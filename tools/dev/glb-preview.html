@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><title>GLB preview</title>
+<style>html,body{margin:0;background:#2a2d33;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const W = innerWidth, H = innerHeight;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.setClearColor(0x2a2d33); document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xffffff, 0x666666, 2.2)); const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(5, 10, 7); scene.add(sun);
+const cam = new THREE.PerspectiveCamera(35, W / H, 0.1, 5000);
+let cur = null;
+const loader = new GLTFLoader().setKTX2Loader(new KTX2Loader().setTranscoderPath('/basis/').detectSupport(r)).setMeshoptDecoder(MeshoptDecoder);
+window.loadGlb = async (url, nodeName) => {
+  if (cur) { scene.remove(cur); cur.traverse((o) => { o.geometry?.dispose(); }); }
+  const g = await loader.loadAsync(url); cur = g.scene; if (nodeName) { const n = g.scene.getObjectByName(nodeName); if (!n) throw new Error('no node ' + nodeName); cur = n.clone(); cur.position.set(0, 0, 0); } scene.add(cur);
+  const b = new THREE.Box3().setFromObject(cur); const size = b.getSize(new THREE.Vector3()); const c = b.getCenter(new THREE.Vector3());
+  window.info = { size: size.toArray().map((v) => +v.toFixed(2)), min: b.min.toArray().map((v) => +v.toFixed(2)) };
+  window.fit = () => { const rad = size.length() * 0.62; return { c, rad }; };
+  return window.info;
+};
+window.view = (az, el, k = 1, ty = null) => { const { c: c0, rad } = window.fit(); const c = c0.clone(); if (ty != null) c.y = ty; const d = k * rad / Math.tan((cam.fov * Math.PI) / 360) * 0.85; cam.position.set(c.x + d * Math.cos(el) * Math.sin(az), c.y + d * Math.sin(el), c.z + d * Math.cos(el) * Math.cos(az)); cam.lookAt(c); r.render(scene, cam); };
+window.ready = true;
+</script>

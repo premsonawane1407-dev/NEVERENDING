@@ -1,0 +1,70 @@
+{
+  "_comment": "Phase 1 tier P1 core direct-download CC0 assets (ASSET_SHORTLIST.md section 2a). Approved by the owner 2026-12-18.",
+  "items": [
+    {
+      "type": "polyhaven-hdri",
+      "assetId": "beach_parking",
+      "res": "1k",
+      "format": "hdr",
+      "role": "IBL lighting only (never shown as a backdrop)",
+      "authors": [
+        "Greg Zaal",
+        "Rico Cilliers"
+      ]
+    },
+    {
+      "type": "ambientcg",
+      "assetId": "Asphalt033",
+      "variant": "1K-JPG",
+      "role": "road base"
+    },
+    {
+      "type": "ambientcg",
+      "assetId": "Concrete034",
+      "variant": "1K-JPG",
+      "role": "sidewalk / curb / driveway"
+    },
+    {
+      "type": "ambientcg",
+      "assetId": "Grass001",
+      "variant": "1K-JPG",
+      "role": "lawn base (to be desaturated/dried in shader)"
+    },
+    {
+      "type": "polyhaven-gltf",
+      "assetId": "modular_electricity_poles",
+      "res": "1k",
+      "authors": [
+        "James Ray Cock"
+      ],
+      "role": "wooden utility pole kit (200k polys: split + decimate)"
+    },
+    {
+      "type": "polyhaven-gltf",
+      "assetId": "covered_car",
+      "res": "1k",
+      "authors": [
+        "MP"
+      ],
+      "role": "tarped abandoned car"
+    },
+    {
+      "type": "polyhaven-gltf",
+      "assetId": "shrub_03",
+      "res": "1k",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "role": "roadside shrub"
+    },
+    {
+      "type": "polyhaven-gltf",
+      "assetId": "small_plastic_torch",
+      "res": "1k",
+      "authors": [
+        "Abiyyu Panggalih (Abiyyu_xyz)"
+      ],
+      "role": "first-person hand flashlight (Phase 2 view-model)"
+    }
+  ]
+}

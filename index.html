@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>THE NEVERENDING — Camera Lab</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; height: 100%; background: #050505; color: #b9b9b0; font: 12px/1.4 ui-monospace, Consolas, monospace; overflow: hidden; }
+      canvas { display: block; width: 100vw; height: 100vh; }
+      #info { position: fixed; left: 12px; top: 10px; white-space: pre; pointer-events: none; }
+      #hud { position: fixed; left: 12px; bottom: 10px; pointer-events: none; color: #c9c9bd; text-shadow: 0 0 3px #000, 0 0 6px #000; letter-spacing: .02em; }
+      /* Original-design timestamp / REC overlay (off by default; no manufacturer UI is imitated) */
+      #rec { position: fixed; left: 28px; top: 22px; display: none; gap: 14px; align-items: center; color: #e6e3d8; font: 600 15px/1 "Bahnschrift", "Arial Narrow", ui-monospace, monospace; letter-spacing: .12em; text-shadow: 0 0 3px #000; pointer-events: none; }
+      #rec .dot { width: 9px; height: 9px; border-radius: 50%; background: #c0392b; box-shadow: 0 0 6px #c0392b; }
+      #rec .cam { opacity: .7; font-weight: 500; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="info">loading the Lab street…</div>
+    <div id="hud"></div>
+    <div id="rec"><span class="dot"></span><span>REC</span><span class="tc">00:00:00:00</span><span class="cam">CAM 01</span></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

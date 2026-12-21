@@ -1,0 +1,43 @@
+{
+  "name": "the-neverending",
+  "version": "0.0.1",
+  "private": true,
+  "description": "THE NEVERENDING - browser-based first-person psychological horror (Phase 1 preparation scaffold)",
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "smoke": "node tools/perf/smoke.mjs",
+    "assets:selftest": "node tools/assets/selftest.mjs",
+    "assets:fetch": "node tools/assets/fetch.mjs",
+    "assets:process": "node tools/assets/process.mjs",
+    "assets:process-trees": "node tools/assets/process-trees.mjs",
+    "assets:credits": "node tools/assets/credits.mjs",
+    "e2e": "node tools/perf/e2e.mjs",
+    "assets:process-viewmodel": "node tools/assets/process-viewmodel.mjs",
+    "assets:inspect-glb": "node tools/assets/inspect-glb.mjs",
+    "assets:credits:release": "node tools/assets/credits.mjs --release"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "4.5.1",
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "@types/three": "0.187.0",
+    "meshoptimizer": "1.2.0",
+    "playwright": "1.66.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

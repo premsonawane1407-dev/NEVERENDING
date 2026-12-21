@@ -1,0 +1,139 @@
+/**
+ * Lightweight 2-D (XZ plane) collision for the kinematic player (and, later, creatures): circle vs static circles and
+ * oriented boxes, a spatial hash for lookups, iterative push-out and slide response. Appearance-blind and allocation-free
+ * in the hot path (preallocated scratch). No physics engine: nothing here is dynamic (DECISIONS: Rapier only if justified).
+ */
+export interface CircleCollider { kind: 'circle'; x: number; z: number; r: number; tag: string }
+export interface BoxCollider { kind: 'box'; cx: number; cz: number; hx: number; hz: number; rot: number; cos: number; sin: number; tag: string }
+export type Collider = (CircleCollider | BoxCollider) & { _q?: number };
+
+export interface Contact {
+  count: number;
+  /** Accumulated push-out normal of this resolve (unit, 0 if none). */
+  nx: number; nz: number;
+  /** Fastest speed (m/s) at which we were moving INTO a surface during the call (for bump feedback). */
+  impact: number;
+  tag: string;
+}
+export const makeContact = (): Contact => ({ count: 0, nx: 0, nz: 0, impact: 0, tag: '' });
+
+const KEY = (ix: number, iz: number): number => (ix + 32768) * 65536 + (iz + 32768);
+
+export class CollisionWorld {
+  private readonly grid = new Map<number, Collider[]>();
+  readonly all: Collider[] = [];
+  private qid = 0;
+  private readonly near: Collider[] = [];
+  constructor(readonly cell = 8) {}
+
+  addCircle(x: number, z: number, r: number, tag = ''): CircleCollider { const c: Collider = { kind: 'circle', x, z, r, tag }; this.insert(c, x - r, x + r, z - r, z + r); return c as CircleCollider; }
+  /** hx/hz = half extents along the box's own axes; rot = rotation about Y (radians). */
+  addBox(cx: number, cz: number, hx: number, hz: number, rot = 0, tag = ''): BoxCollider {
+    const cos = Math.cos(rot), sin = Math.sin(rot);
+    const c: Collider = { kind: 'box', cx, cz, hx, hz, rot, cos, sin, tag };
+    const ex = Math.abs(cos) * hx + Math.abs(sin) * hz, ez = Math.abs(sin) * hx + Math.abs(cos) * hz;
+    this.insert(c, cx - ex, cx + ex, cz - ez, cz + ez); return c as BoxCollider;
+  }
+  private insert(c: Collider, x0: number, x1: number, z0: number, z1: number): void {
+    this.all.push(c);
+    const s = this.cell;
+    for (let ix = Math.floor(x0 / s); ix <= Math.floor(x1 / s); ix++) for (let iz = Math.floor(z0 / s); iz <= Math.floor(z1 / s); iz++) {
+      const k = KEY(ix, iz); let a = this.grid.get(k); if (!a) { a = []; this.grid.set(k, a); } a.push(c);
+    }
+  }
+
+  /**
+   * Horizontal distance along the ray (ox,oz)+t·(dx,dz) (dx,dz unit) to the first collider, or `maxT` if none. Cheap enough to call every frame
+   * (a few cell queries along the ray). Used to stop the flashlight haze at walls; creatures' line-of-sight can reuse it.
+   */
+  raycast(ox: number, oz: number, dx: number, dz: number, maxT: number): number {
+    let best = maxT; const step = this.cell;
+    for (let s = 0; s <= maxT; s += step) {
+      const cs = this.query(ox + dx * (s + step * 0.5), oz + dz * (s + step * 0.5), step * 0.75);
+      for (let i = 0; i < cs.length; i++) {
+        const c = cs[i] as Collider; let t = Infinity;
+        if (c.kind === 'circle') {
+          const fx = ox - c.x, fz = oz - c.z, b = fx * dx + fz * dz, cc = fx * fx + fz * fz - c.r * c.r, disc = b * b - cc;
+          if (disc >= 0) { const r = -b - Math.sqrt(disc); t = r >= 0 ? r : (cc < 0 ? 0 : Infinity); }
+        } else {
+          // into the box's frame (cos/sin as stored: local = R(-rot)·(p - c)); slab test
+          const px = ox - c.cx, pz = oz - c.cz, lx = px * c.cos - pz * c.sin, lz = px * c.sin + pz * c.cos, ldx = dx * c.cos - dz * c.sin, ldz = dx * c.sin + dz * c.cos;
+          let t0 = 0, t1 = Infinity, ok = true;
+          for (const [p, d, h] of [[lx, ldx, c.hx], [lz, ldz, c.hz]] as const) {
+            if (Math.abs(d) < 1e-9) { if (Math.abs(p) > h) ok = false; } else { let a = (-h - p) / d, b2 = (h - p) / d; if (a > b2) { const x = a; a = b2; b2 = x; } t0 = Math.max(t0, a); t1 = Math.min(t1, b2); }
+          }
+          if (ok && t0 <= t1) t = t0;
+        }
+        if (t < best) best = t;
+      }
+      if (best <= s + step) break;
+    }
+    return best;
+  }
+
+  /** Colliders whose cells overlap the circle's bounds (each once). Returns the shared scratch array — do not retain it. */
+  query(x: number, z: number, r: number): Collider[] {
+    const out = this.near; out.length = 0; const q = ++this.qid; const s = this.cell;
+    for (let ix = Math.floor((x - r) / s); ix <= Math.floor((x + r) / s); ix++) for (let iz = Math.floor((z - r) / s); iz <= Math.floor((z + r) / s); iz++) {
+      const a = this.grid.get(KEY(ix, iz)); if (!a) continue;
+      for (let i = 0; i < a.length; i++) { const c = a[i] as Collider; if (c._q !== q) { c._q = q; out.push(c); } }
+    }
+    return out;
+  }
+
+  /**
+   * Push the circle (pos mutated) out of everything it overlaps. Up to 6 relaxation passes handle concave corners.
+   * `contact` accumulates the net push normal. Returns true if any push happened.
+   */
+  resolve(pos: { x: number; z: number }, radius: number, contact: Contact): boolean {
+    contact.count = 0; contact.nx = 0; contact.nz = 0; contact.tag = '';
+    let any = false;
+    for (let pass = 0; pass < 6; pass++) {
+      let pushed = false; const list = this.query(pos.x, pos.z, radius + 0.01);
+      for (let i = 0; i < list.length; i++) {
+        const c = list[i] as Collider;
+        if (c.kind === 'circle') {
+          const dx = pos.x - c.x, dz = pos.z - c.z, rr = radius + c.r; const d2 = dx * dx + dz * dz;
+          if (d2 >= rr * rr) continue;
+          const d = Math.sqrt(d2); const nx = d > 1e-9 ? dx / d : 1, nz = d > 1e-9 ? dz / d : 0; const pen = rr - d;
+          pos.x += nx * pen; pos.z += nz * pen; this.note(contact, nx, nz, c.tag); pushed = true;
+        } else {
+          // circle centre in the box's local frame
+          const dx = pos.x - c.cx, dz = pos.z - c.cz; const lx = dx * c.cos + dz * c.sin, lz = -dx * c.sin + dz * c.cos;
+          const qx = Math.max(-c.hx, Math.min(c.hx, lx)), qz = Math.max(-c.hz, Math.min(c.hz, lz));
+          let ox = lx - qx, oz = lz - qz; const d2 = ox * ox + oz * oz;
+          let nlx: number, nlz: number, pen: number;
+          if (d2 > 1e-12) { if (d2 >= radius * radius) continue; const d = Math.sqrt(d2); nlx = ox / d; nlz = oz / d; pen = radius - d; }
+          else { // centre inside the box: leave through the nearest face
+            const px = c.hx - Math.abs(lx), pz = c.hz - Math.abs(lz);
+            if (px < pz) { nlx = lx >= 0 ? 1 : -1; nlz = 0; pen = px + radius; } else { nlx = 0; nlz = lz >= 0 ? 1 : -1; pen = pz + radius; }
+          }
+          const nx = nlx * c.cos - nlz * c.sin, nz = nlx * c.sin + nlz * c.cos; // local -> world
+          pos.x += nx * pen; pos.z += nz * pen; this.note(contact, nx, nz, c.tag); pushed = true;
+        }
+      }
+      if (!pushed) break; any = true;
+    }
+    const l = Math.hypot(contact.nx, contact.nz); if (l > 1e-9) { contact.nx /= l; contact.nz /= l; }
+    return any;
+  }
+  private note(c: Contact, nx: number, nz: number, tag: string): void { c.count++; c.nx += nx; c.nz += nz; if (!c.tag) c.tag = tag; }
+
+  /**
+   * Move a circle by vel*dt with sub-stepping (no tunnelling) and slide: velocity into a surface is removed,
+   * the tangential part is kept. `vel` is mutated. contact.impact = the fastest inward speed met.
+   */
+  moveAndSlide(pos: { x: number; z: number }, vel: { x: number; z: number }, dt: number, radius: number, contact: Contact): void {
+    const dist = Math.hypot(vel.x, vel.z) * dt; const steps = Math.max(1, Math.ceil(dist / (radius * 0.5))); const h = dt / steps;
+    let impact = 0, count = 0, nx = 0, nz = 0, tag = '';
+    for (let i = 0; i < steps; i++) {
+      pos.x += vel.x * h; pos.z += vel.z * h;
+      if (this.resolve(pos, radius, contact)) {
+        const into = -(vel.x * contact.nx + vel.z * contact.nz);
+        if (into > 0) { vel.x += contact.nx * into; vel.z += contact.nz * into; if (into > impact) impact = into; }
+        count += contact.count; nx = contact.nx; nz = contact.nz; tag = contact.tag;
+      }
+    }
+    contact.count = count; contact.nx = nx; contact.nz = nz; contact.impact = impact; contact.tag = tag;
+  }
+}

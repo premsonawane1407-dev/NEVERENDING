@@ -1,0 +1,117 @@
+{
+  "required": [
+    {
+      "id": "sketchfab/small-trees",
+      "title": "Small Trees",
+      "authors": [
+        "BB ARTS (Sketchfab user BazukaliKartal)"
+      ],
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "url": "https://skfb.ly/oxyMt",
+      "text": "\"Small Trees\" (https://skfb.ly/oxyMt) by BB ARTS is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/)."
+    },
+    {
+      "id": "sketchfab/flashlight",
+      "title": "Flashlight",
+      "authors": [
+        "Tristian Giles"
+      ],
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "url": "https://skfb.ly/otKpG",
+      "text": "\"Flashlight\" (https://skfb.ly/otKpG) by Tristian Giles is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/)."
+    },
+    {
+      "id": "sketchfab/rigged-hand",
+      "title": "Rigged hand - Game model",
+      "authors": [
+        "Lorenzo Drago"
+      ],
+      "license": "Sketchfab-Free-Standard",
+      "licenseUrl": "https://sketchfab.com/licenses",
+      "url": "https://sketchfab.com/3d-models/rigged-hand-game-model-fc296f911fcd4da9ae8542805504fd60",
+      "text": "\"Rigged hand - Game model\" by Lorenzo Drago (https://sketchfab.com/3d-models/rigged-hand-game-model-fc296f911fcd4da9ae8542805504fd60) — Sketchfab Free Standard licence."
+    }
+  ],
+  "courtesy": [
+    {
+      "id": "polyhaven/beach_parking",
+      "title": "beach_parking",
+      "authors": [
+        "Greg Zaal",
+        "Rico Cilliers"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://polyhaven.com/a/beach_parking",
+      "text": "\"beach_parking\" by Greg Zaal, Rico Cilliers — https://polyhaven.com/a/beach_parking — CC0-1.0"
+    },
+    {
+      "id": "ambientcg/Asphalt033",
+      "title": "Asphalt033",
+      "authors": [
+        "ambientCG"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://ambientcg.com/view?id=Asphalt033",
+      "text": "\"Asphalt033\" by ambientCG — https://ambientcg.com/view?id=Asphalt033 — CC0-1.0"
+    },
+    {
+      "id": "ambientcg/Concrete034",
+      "title": "Concrete034",
+      "authors": [
+        "ambientCG"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://ambientcg.com/view?id=Concrete034",
+      "text": "\"Concrete034\" by ambientCG — https://ambientcg.com/view?id=Concrete034 — CC0-1.0"
+    },
+    {
+      "id": "ambientcg/Grass001",
+      "title": "Grass001",
+      "authors": [
+        "ambientCG"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://ambientcg.com/view?id=Grass001",
+      "text": "\"Grass001\" by ambientCG — https://ambientcg.com/view?id=Grass001 — CC0-1.0"
+    },
+    {
+      "id": "polyhaven/modular_electricity_poles",
+      "title": "modular_electricity_poles",
+      "authors": [
+        "James Ray Cock"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://polyhaven.com/a/modular_electricity_poles",
+      "text": "\"modular_electricity_poles\" by James Ray Cock — https://polyhaven.com/a/modular_electricity_poles — CC0-1.0"
+    },
+    {
+      "id": "polyhaven/covered_car",
+      "title": "covered_car",
+      "authors": [
+        "MP"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://polyhaven.com/a/covered_car",
+      "text": "\"covered_car\" by MP — https://polyhaven.com/a/covered_car — CC0-1.0"
+    },
+    {
+      "id": "polyhaven/small_plastic_torch",
+      "title": "small_plastic_torch",
+      "authors": [
+        "Abiyyu Panggalih (Abiyyu_xyz)"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://polyhaven.com/a/small_plastic_torch",
+      "text": "\"small_plastic_torch\" by Abiyyu Panggalih (Abiyyu_xyz) — https://polyhaven.com/a/small_plastic_torch — CC0-1.0"
+    }
+  ]
+}

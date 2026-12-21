@@ -1,0 +1,161 @@
+import {
+  ACESFilmicToneMapping, HalfFloatType, LinearFilter, LinearSRGBColorSpace, NoToneMapping, PCFShadowMap, Quaternion, RGBAFormat, Vector2,
+  WebGLRenderTarget, WebGLRenderer, type PerspectiveCamera, type Scene,
+} from 'three';
+import { AutoExposure } from '../camera/AutoExposure';
+import { DEFAULT_GRADE, LensPass, type GradeParams } from '../camera/LensPass';
+import { PostChain } from '../camera/PostChain';
+import { NO_LENS, type LensParams } from '../camera/Presets';
+import { PerfMonitor } from './Debug';
+import type { Antialiasing } from './Settings';
+
+export type RenderMode = 'raw' | 'lab';
+
+export interface LumaStats { width: number; height: number; meanLuma: number; p5: number; p50: number; p95: number; crushedPct: number; clippedPct: number; meanSat: number }
+
+/**
+ * Owns the WebGL2 renderer and the frame pipeline:
+ *   raw : scene -> canvas with Three's own ACES tone mapping (no post at all)
+ *   lab : scene -> half-float HDR target (MSAA optional, overscanned) -> [GPU auto-exposure] -> ONE lens/tone-map/grade pass -> canvas
+ */
+export class LabRenderer {
+  readonly gl: WebGLRenderer;
+  readonly perf: PerfMonitor;
+  mode: RenderMode = 'lab';
+  lens: LensParams = { ...NO_LENS };
+  grade: GradeParams = { ...DEFAULT_GRADE };
+  fixedExposure = 1;
+  /** 0..1 fraction of native pixel ratio actually rendered. */
+  renderScale = 1;
+  antialiasing: Antialiasing = 'msaa4';
+  private sceneRT: WebGLRenderTarget | null = null;
+  private readonly lensPass = new LensPass();
+  private readonly autoExposure = new AutoExposure();
+  private readonly chain = new PostChain();
+  private readonly prevQ = new Quaternion(); private readonly curQ = new Quaternion(); private readonly dQ = new Quaternion(); private havePrevQ = false;
+  /** Screen-space (source-uv) camera velocity over one shutter, for the motion-blur taps. */
+  private readonly motion = new Vector2();
+  private cssW = 1; private cssH = 1;
+  private outW = 1; private outH = 1;
+  private readonly res = new Vector2(1, 1);
+  readonly supportsHalfFloat: boolean;
+  /** Draw calls / triangles of the scene pass alone (post passes excluded), and of the whole frame. */
+  lastScene = { calls: 0, triangles: 0 };
+
+  constructor(readonly canvas: HTMLCanvasElement) {
+    this.gl = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false, depth: true });
+    this.gl.info.autoReset = false;
+    this.gl.shadowMap.enabled = true;
+    this.gl.shadowMap.type = PCFShadowMap;
+    this.gl.outputColorSpace = 'srgb';
+    this.supportsHalfFloat = this.gl.extensions.has('EXT_color_buffer_float') || this.gl.extensions.has('EXT_color_buffer_half_float');
+    this.perf = new PerfMonitor(this.gl);
+    this.perf.sceneCounts = () => this.lastScene;
+  }
+
+  get outputSize(): Vector2 { return this.res; }
+
+  setSize(cssW: number, cssH: number, dprCap = 2): void {
+    this.cssW = cssW; this.cssH = cssH;
+    const pr = Math.min(window.devicePixelRatio || 1, dprCap) * this.renderScale;
+    this.outW = Math.max(2, Math.round(cssW * pr)); this.outH = Math.max(2, Math.round(cssH * pr));
+    this.gl.setPixelRatio(1);
+    this.gl.setSize(this.outW, this.outH, false);
+    this.canvas.style.width = cssW + 'px'; this.canvas.style.height = cssH + 'px';
+    this.res.set(this.outW, this.outH);
+  }
+  applyRenderScale(scale: number): void { this.renderScale = scale; this.setSize(this.cssW, this.cssH); }
+
+  private ensureTarget(w: number, h: number): WebGLRenderTarget {
+    const samples = this.antialiasing === 'msaa4' ? Math.min(4, this.gl.capabilities.maxSamples) : 0;
+    const t = this.sceneRT;
+    if (t && t.width === w && t.height === h && t.samples === samples) return t;
+    t?.dispose();
+    this.sceneRT = new WebGLRenderTarget(w, h, { type: HalfFloatType, format: RGBAFormat, colorSpace: LinearSRGBColorSpace, depthBuffer: true, stencilBuffer: false, samples, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false });
+    return this.sceneRT;
+  }
+
+  /** Render one frame. `jump` snaps auto-exposure (deterministic stills). */
+  render(scene: Scene, camera: PerspectiveCamera, dt: number, time: number, jump = false, overlay?: { scene: Scene; camera: PerspectiveCamera }): void {
+    const gl = this.gl;
+    gl.info.reset();
+    if (this.mode === 'raw') {
+      gl.toneMapping = ACESFilmicToneMapping; gl.toneMappingExposure = 0.9;
+      gl.setRenderTarget(null); gl.render(scene, camera); this.drawOverlay(overlay, 1);
+      this.lastScene = { calls: gl.info.render.calls, triangles: gl.info.render.triangles };
+      return;
+    }
+    gl.toneMapping = NoToneMapping;
+    const os = this.lens.overscan;
+    const rtW = Math.ceil(this.outW * os), rtH = Math.ceil(this.outH * os);
+    const target = this.ensureTarget(rtW, rtH);
+    const baseFov = camera.fov;
+    if (os !== 1) { camera.fov = (2 * Math.atan(os * Math.tan((baseFov * Math.PI) / 360)) * 180) / Math.PI; camera.updateProjectionMatrix(); }
+    gl.setRenderTarget(target); gl.render(scene, camera); this.drawOverlay(overlay, os);
+    if (os !== 1) { camera.fov = baseFov; camera.updateProjectionMatrix(); }
+    this.lastScene = { calls: gl.info.render.calls, triangles: gl.info.render.triangles };
+    if (this.lens.autoExposure > 0) this.autoExposure.update(gl, target.texture, os, dt, this.grade.keyValue, camera, jump);
+    const useChain = LensPass.needsChain(this.lens);
+    if (useChain) this.chain.run(gl, target.texture, this.autoExposure.texture, rtW, rtH, { threshold: this.lens.bloomThreshold, knee: 0.35 }, camera);
+    this.updateMotion(camera, dt, jump);
+    this.lensPass.set(this.lens, this.grade, this.res, time, this.motion);
+    (this.lensPass.material.uniforms['uFixedExposure'] as { value: number }).value = this.fixedExposure;
+    gl.setRenderTarget(null);
+    this.lensPass.render(gl, target.texture, this.autoExposure.texture, useChain ? this.chain.textures : null, camera);
+  }
+
+  /** Camera rotation since the last frame -> blur streak (physically: angular velocity x shutter time). Zero for stills and when disabled. */
+  private updateMotion(camera: PerspectiveCamera, dt: number, jump: boolean): void {
+    camera.getWorldQuaternion(this.curQ);
+    const k = this.lens.motionBlur;
+    if (!this.havePrevQ || jump || k <= 0 || dt <= 0) { this.motion.set(0, 0); this.prevQ.copy(this.curQ); this.havePrevQ = true; return; }
+    this.dQ.copy(this.prevQ).invert().multiply(this.curQ); this.prevQ.copy(this.curQ);
+    if (this.dQ.w < 0) { this.dQ.x = -this.dQ.x; this.dQ.y = -this.dQ.y; this.dQ.z = -this.dQ.z; this.dQ.w = -this.dQ.w; }
+    const s = Math.hypot(this.dQ.x, this.dQ.y, this.dQ.z); const ang = 2 * Math.atan2(s, this.dQ.w);
+    if (s < 1e-7) { this.motion.set(0, 0); return; }
+    const d = Math.min(0.05, Math.max(1 / 240, dt));
+    const shutter = (1 / 120) * k;                         // seconds of exposure
+    const rate = (ang / d) * shutter;                       // radians swept during the exposure
+    const tanV = Math.tan((camera.fov * Math.PI) / 360), tanH = tanV * camera.aspect;
+    const yaw = (this.dQ.y / s) * rate, pitch = (this.dQ.x / s) * rate;
+    const os = this.lens.overscan;
+    this.motion.set(Math.min(0.06, Math.tan(Math.abs(yaw)) / (2 * tanH) / os) * Math.sign(yaw), Math.min(0.06, Math.tan(Math.abs(pitch)) / (2 * tanV) / os) * Math.sign(pitch));
+  }
+
+  /** First-person overlay (hand + torch): own FOV/near plane, depth cleared so it never clips into the world; same overscan as the world so lens distortion stays consistent. */
+  private drawOverlay(o: { scene: Scene; camera: PerspectiveCamera } | undefined, os: number): void {
+    if (!o) return; const gl = this.gl; const c = o.camera; const baseFov = c.fov;
+    if (os !== 1) { c.fov = (2 * Math.atan(os * Math.tan((baseFov * Math.PI) / 360)) * 180) / Math.PI; c.updateProjectionMatrix(); }
+    gl.autoClear = false; gl.clearDepth(); gl.render(o.scene, c); gl.autoClear = true;
+    if (os !== 1) { c.fov = baseFov; c.updateProjectionMatrix(); }
+  }
+
+  /** Luma/saturation statistics of what is currently on the canvas. Call right after render() in the same task. */
+  readStats(): LumaStats {
+    const g = this.gl.getContext() as WebGL2RenderingContext;
+    const w = this.outW, h = this.outH;
+    const buf = new Uint8Array(w * h * 4);
+    g.bindFramebuffer(g.FRAMEBUFFER, null);
+    g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, buf);
+    return lumaStatsFromRGBA(buf, w, h);
+  }
+
+  dispose(): void { this.sceneRT?.dispose(); this.autoExposure.dispose(); this.chain.dispose(); this.gl.dispose(); }
+}
+
+/** Shared statistic definition (also used for the reference images): Rec.709 weights on sRGB-coded values, HSV saturation. */
+export function lumaStatsFromRGBA(buf: Uint8Array | Uint8ClampedArray, width: number, height: number, stride = 1): LumaStats {
+  const hist = new Uint32Array(256);
+  let n = 0, sum = 0, sat = 0, crushed = 0, clipped = 0;
+  for (let i = 0; i < width * height; i += stride) {
+    const o = i * 4;
+    const r = buf[o] as number, g = buf[o + 1] as number, b = buf[o + 2] as number;
+    const y = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    sum += y; sat += mx > 0 ? (mx - mn) / mx : 0; n++;
+    hist[Math.min(255, Math.round(y * 255))]!++;
+    if (y < 0.08) crushed++; if (y > 0.95) clipped++;
+  }
+  const q = (f: number): number => { let c = 0; const t = f * n; for (let i = 0; i < 256; i++) { c += hist[i] as number; if (c >= t) return i / 255; } return 1; };
+  return { width, height, meanLuma: sum / n, p5: q(0.05), p50: q(0.5), p95: q(0.95), crushedPct: (100 * crushed) / n, clippedPct: (100 * clipped) / n, meanSat: sat / n };
+}

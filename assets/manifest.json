@@ -1,0 +1,919 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "id": "polyhaven/beach_parking",
+      "name": "beach_parking",
+      "source": "polyhaven",
+      "role": "IBL lighting only (never shown as a backdrop)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-18T18:18:39.394Z",
+      "processing": [
+        {
+          "at": "2026-12-18T18:28:02.081Z",
+          "step": "copied unchanged (PMREM at load)"
+        },
+        {
+          "at": "2026-12-19T04:42:38.661Z",
+          "step": "copied unchanged (PMREM at load)"
+        }
+      ],
+      "files": [
+        {
+          "path": "beach_parking_1k.hdr",
+          "bytes": 1383300,
+          "sha256": "813a4fbba50d44fe6a1e6fe2629724c9a17d1a4f0be8ea0f0f6fdbc445e70d6b"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/beach_parking_1k.hdr",
+          "publishedMd5": "6ed13a9de0d38448a8697e42f14a9ec5",
+          "md5Verified": true
+        }
+      ],
+      "pageUrl": "https://polyhaven.com/a/beach_parking",
+      "authors": [
+        "Greg Zaal",
+        "Rico Cilliers"
+      ],
+      "licenseNote": "Poly Haven: all assets CC0 (polyhaven.com/license). No credit required.",
+      "totalBytes": 1383300,
+      "outputs": [
+        {
+          "path": "public/assets/env/beach_parking_1k.hdr",
+          "bytes": 1383300
+        }
+      ],
+      "shippedBytes": 1383300
+    },
+    {
+      "id": "ambientcg/Asphalt033",
+      "name": "Asphalt033",
+      "source": "ambientcg",
+      "role": "road base",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-18T18:18:42.497Z",
+      "processing": [
+        {
+          "at": "2026-12-18T18:28:11.063Z",
+          "step": "toktx KTX2: color ETC1S q192 (sRGB) · rough/ao ETC1S q160 (linear) · normal UASTC lvl2 + zstd18; mipmaps; tiers 1k + 512"
+        }
+      ],
+      "files": [
+        {
+          "path": "Asphalt033.png",
+          "bytes": 398414,
+          "sha256": "a950b15fb4af83c709eb05717ffac9e668f6b6e20301b5f720bb9e55cace4189"
+        },
+        {
+          "path": "Asphalt033_1K-JPG.blend",
+          "bytes": 1324513,
+          "sha256": "77bec8fc7fb7f93c220dafa8c311fecc24d5bec074485eaf01d811b40e4396d3"
+        },
+        {
+          "path": "Asphalt033_1K-JPG.mtlx",
+          "bytes": 2287,
+          "sha256": "f28d34fc7a5a872719c79f05c694efed1e9a25cc0dda4fb169ebd8b3c626ee70"
+        },
+        {
+          "path": "Asphalt033_1K-JPG.tres",
+          "bytes": 1025,
+          "sha256": "bbc435ac4428c9b7fff22fc6676c876e076c7014a4781216745cb96e0209b106"
+        },
+        {
+          "path": "Asphalt033_1K-JPG.usdc",
+          "bytes": 3128,
+          "sha256": "39b2ac15f16bbc4f0a57553a92ad0bbb79331d24832ef2588b5882574382cb62"
+        },
+        {
+          "path": "Asphalt033_1K-JPG_AmbientOcclusion.jpg",
+          "bytes": 931127,
+          "sha256": "3df2051b62cfbdbca1d493a078d5cdcd9f9f7727e5fa5bf3b648426badc08911"
+        },
+        {
+          "path": "Asphalt033_1K-JPG_Color.jpg",
+          "bytes": 1229353,
+          "sha256": "126edfd31019dcc0e108ce6966eb0c23f772f130a3abcc3be6daedc590cbb7f8"
+        },
+        {
+          "path": "Asphalt033_1K-JPG_Displacement.jpg",
+          "bytes": 690009,
+          "sha256": "c20231712f016fee9e7d61e29bf6d2e3a858f40074826615c8c8f406748704dd"
+        },
+        {
+          "path": "Asphalt033_1K-JPG_NormalDX.jpg",
+          "bytes": 2212114,
+          "sha256": "e3e234d48575b320c33255e8c639bbb45f3cc53c22ecf64e38a1fd759e6d45cc"
+        },
+        {
+          "path": "Asphalt033_1K-JPG_NormalGL.jpg",
+          "bytes": 2213358,
+          "sha256": "34bf3e95a41a3856c291d2cb039dc75e5a72cc9499343248c6c7e9c1a91a9336"
+        },
+        {
+          "path": "Asphalt033_1K-JPG_Roughness.jpg",
+          "bytes": 715145,
+          "sha256": "ab1dee12de196e7f1462fd01ebb629e0ae68af9de08c26d38abd2d11dfe2022a"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://ambientcg.com/get?file=Asphalt033_1K-JPG.zip",
+          "bytes": 9722569,
+          "sha256": "c71801b342dbea594dbdd0bd2ddc0a6d13f813c923fca408b9f5b9ee5e58aba2",
+          "note": "zip, extracted then removed"
+        }
+      ],
+      "pageUrl": "https://ambientcg.com/view?id=Asphalt033",
+      "authors": [
+        "ambientCG"
+      ],
+      "licenseNote": "All ambientCG assets are CC0 1.0 (docs.ambientcg.com/license). Credit optional: \"Created using <asset> from ambientCG.com, licensed under CC0 1.0\".",
+      "totalBytes": 9720473,
+      "outputs": [
+        {
+          "path": "public/assets/tex/Asphalt033/color_1k.ktx2",
+          "bytes": 189604
+        },
+        {
+          "path": "public/assets/tex/Asphalt033/normal_1k.ktx2",
+          "bytes": 1297120
+        },
+        {
+          "path": "public/assets/tex/Asphalt033/rough_1k.ktx2",
+          "bytes": 179497
+        },
+        {
+          "path": "public/assets/tex/Asphalt033/ao_1k.ktx2",
+          "bytes": 195555
+        },
+        {
+          "path": "public/assets/tex/Asphalt033/color_512.ktx2",
+          "bytes": 58232
+        },
+        {
+          "path": "public/assets/tex/Asphalt033/normal_512.ktx2",
+          "bytes": 315380
+        },
+        {
+          "path": "public/assets/tex/Asphalt033/rough_512.ktx2",
+          "bytes": 53201
+        },
+        {
+          "path": "public/assets/tex/Asphalt033/ao_512.ktx2",
+          "bytes": 58744
+        }
+      ],
+      "shippedBytes": 2347333
+    },
+    {
+      "id": "ambientcg/Concrete034",
+      "name": "Concrete034",
+      "source": "ambientcg",
+      "role": "sidewalk / curb / driveway",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-18T18:19:07.156Z",
+      "processing": [
+        {
+          "at": "2026-12-18T18:28:14.999Z",
+          "step": "toktx KTX2: color ETC1S q192 (sRGB) · rough/ao ETC1S q160 (linear) · normal UASTC lvl2 + zstd18; mipmaps; tiers 1k + 512"
+        }
+      ],
+      "files": [
+        {
+          "path": "Concrete034.png",
+          "bytes": 229324,
+          "sha256": "1791296c8f27af6e41d6b33d11810cbe6d5d7bc0fa7375a16ce9f8a576274bf0"
+        },
+        {
+          "path": "Concrete034_1K-JPG.blend",
+          "bytes": 1099204,
+          "sha256": "af71e03f0c64564b2008552f3d294f145c5d90d7b00b94dac0969a72782583d3"
+        },
+        {
+          "path": "Concrete034_1K-JPG.mtlx",
+          "bytes": 2302,
+          "sha256": "f3caf9023dfdedd850ec81ccffefd1d68c6f83ea02ef5479776c0656b55e6336"
+        },
+        {
+          "path": "Concrete034_1K-JPG.tres",
+          "bytes": 816,
+          "sha256": "5e63e4936898d527ad0a40850272dbeb64139449d6142b69811775b8636f7aad"
+        },
+        {
+          "path": "Concrete034_1K-JPG.usdc",
+          "bytes": 2907,
+          "sha256": "77ca1e97b3d3a7d0ca1861d9270e4a2c8c1f862fa2161766228bdaf53d89ec52"
+        },
+        {
+          "path": "Concrete034_1K-JPG_Color.jpg",
+          "bytes": 269501,
+          "sha256": "8ceb9186d990b31fce785e06fdc6974c160f1d27c43f6160266f164deba713aa"
+        },
+        {
+          "path": "Concrete034_1K-JPG_Displacement.jpg",
+          "bytes": 189234,
+          "sha256": "136226ea667221e6a62ce23853148ecda4309222c1dea253fa6245709ded9a8a"
+        },
+        {
+          "path": "Concrete034_1K-JPG_NormalDX.jpg",
+          "bytes": 822978,
+          "sha256": "b74da5fbc5f2d36f51f78fcf1064d60d872e31e7bb46beed6bc3107d37eabbe4"
+        },
+        {
+          "path": "Concrete034_1K-JPG_NormalGL.jpg",
+          "bytes": 821681,
+          "sha256": "e509eb9dfa978e780fbebfd2acacc2ce158b5b7ced722ddc0759039dd51e18ca"
+        },
+        {
+          "path": "Concrete034_1K-JPG_Roughness.jpg",
+          "bytes": 217708,
+          "sha256": "a4a9e39857a19afd23a778e5abf44fcdf6bd7f93918f1cf6878b41933e553511"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://ambientcg.com/get?file=Concrete034_1K-JPG.zip",
+          "bytes": 3657575,
+          "sha256": "5839d284d94ffb8d2a56df742ec522b13dd311c52dbd42b8fd33f0409ceedb81",
+          "note": "zip, extracted then removed"
+        }
+      ],
+      "pageUrl": "https://ambientcg.com/view?id=Concrete034",
+      "authors": [
+        "ambientCG"
+      ],
+      "licenseNote": "All ambientCG assets are CC0 1.0 (docs.ambientcg.com/license). Credit optional: \"Created using <asset> from ambientCG.com, licensed under CC0 1.0\".",
+      "totalBytes": 3655655,
+      "outputs": [
+        {
+          "path": "public/assets/tex/Concrete034/color_1k.ktx2",
+          "bytes": 95263
+        },
+        {
+          "path": "public/assets/tex/Concrete034/normal_1k.ktx2",
+          "bytes": 605880
+        },
+        {
+          "path": "public/assets/tex/Concrete034/rough_1k.ktx2",
+          "bytes": 69141
+        },
+        {
+          "path": "public/assets/tex/Concrete034/color_512.ktx2",
+          "bytes": 57177
+        },
+        {
+          "path": "public/assets/tex/Concrete034/normal_512.ktx2",
+          "bytes": 293082
+        },
+        {
+          "path": "public/assets/tex/Concrete034/rough_512.ktx2",
+          "bytes": 43083
+        }
+      ],
+      "shippedBytes": 1163626
+    },
+    {
+      "id": "ambientcg/Grass001",
+      "name": "Grass001",
+      "source": "ambientcg",
+      "role": "lawn base (to be desaturated/dried in shader)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-18T18:19:17.388Z",
+      "processing": [
+        {
+          "at": "2026-12-18T18:28:24.421Z",
+          "step": "toktx KTX2: color ETC1S q192 (sRGB) · rough/ao ETC1S q160 (linear) · normal UASTC lvl2 + zstd18; mipmaps; tiers 1k + 512"
+        }
+      ],
+      "files": [
+        {
+          "path": "Grass001.png",
+          "bytes": 513474,
+          "sha256": "945e9a20bac4631010dfac9ee9bd2deadad1b30444b71b3e7b364a0b25616433"
+        },
+        {
+          "path": "Grass001_1K-JPG.blend",
+          "bytes": 1109012,
+          "sha256": "8f31824c8701f78887b765fb386246fa40f7318d1211b5a730fc512de33e871d"
+        },
+        {
+          "path": "Grass001_1K-JPG.mtlx",
+          "bytes": 2257,
+          "sha256": "ad3e3c65a3bca44f5e49cebbedfaf928f96cd5c85f34525f506209205335d2c1"
+        },
+        {
+          "path": "Grass001_1K-JPG.tres",
+          "bytes": 1015,
+          "sha256": "4e8b779e5c5bc4fd2a63f6c6653561fa42de525f90c734367cd3c464fad3e497"
+        },
+        {
+          "path": "Grass001_1K-JPG.usdc",
+          "bytes": 2966,
+          "sha256": "7512eedc8fbf9b31656fd3ace223e4b54586faa8ccd8d42ad66c0ef99a59c66a"
+        },
+        {
+          "path": "Grass001_1K-JPG_AmbientOcclusion.jpg",
+          "bytes": 902486,
+          "sha256": "a5e6e6a1c4329562e99f009313f09e44dd179dedbfb5dd679feeaf17ca122ab9"
+        },
+        {
+          "path": "Grass001_1K-JPG_Color.jpg",
+          "bytes": 1764300,
+          "sha256": "b9b6d61bc3b6137b868a3447eef18737896acd26d58fe2f4b83ce8c0e9d3f8ad"
+        },
+        {
+          "path": "Grass001_1K-JPG_Displacement.jpg",
+          "bytes": 913308,
+          "sha256": "1879e4fb292a6c091b73366b4b92b2cccff4dcf150b3f34c8943aea26d52ae53"
+        },
+        {
+          "path": "Grass001_1K-JPG_NormalDX.jpg",
+          "bytes": 2337443,
+          "sha256": "69add2a30fec8812b6d630073a941d709f5060a2ddf5bd6696004b1e577a4897"
+        },
+        {
+          "path": "Grass001_1K-JPG_NormalGL.jpg",
+          "bytes": 2338245,
+          "sha256": "eef0b56db5f00a6fcb3d0e0f8463e4e141e88aa85b26527a04d617b75a4ab5d2"
+        },
+        {
+          "path": "Grass001_1K-JPG_Roughness.jpg",
+          "bytes": 823623,
+          "sha256": "8810effd44756341170d551501b7d0c645dc2395dbce46a8c7f1e61045258a06"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://ambientcg.com/get?file=Grass001_1K-JPG.zip",
+          "bytes": 10710313,
+          "sha256": "902f447a64171c8099589642d5bf2d1d6e52c40e94d957eb78eae722084b0cfb",
+          "note": "zip, extracted then removed"
+        }
+      ],
+      "pageUrl": "https://ambientcg.com/view?id=Grass001",
+      "authors": [
+        "ambientCG"
+      ],
+      "licenseNote": "All ambientCG assets are CC0 1.0 (docs.ambientcg.com/license). Credit optional: \"Created using <asset> from ambientCG.com, licensed under CC0 1.0\".",
+      "totalBytes": 10708129,
+      "outputs": [
+        {
+          "path": "public/assets/tex/Grass001/color_1k.ktx2",
+          "bytes": 236206
+        },
+        {
+          "path": "public/assets/tex/Grass001/normal_1k.ktx2",
+          "bytes": 1283366
+        },
+        {
+          "path": "public/assets/tex/Grass001/rough_1k.ktx2",
+          "bytes": 190822
+        },
+        {
+          "path": "public/assets/tex/Grass001/ao_1k.ktx2",
+          "bytes": 191828
+        },
+        {
+          "path": "public/assets/tex/Grass001/color_512.ktx2",
+          "bytes": 72998
+        },
+        {
+          "path": "public/assets/tex/Grass001/normal_512.ktx2",
+          "bytes": 319076
+        },
+        {
+          "path": "public/assets/tex/Grass001/rough_512.ktx2",
+          "bytes": 58348
+        },
+        {
+          "path": "public/assets/tex/Grass001/ao_512.ktx2",
+          "bytes": 58342
+        }
+      ],
+      "shippedBytes": 2410986
+    },
+    {
+      "id": "polyhaven/modular_electricity_poles",
+      "name": "modular_electricity_poles",
+      "source": "polyhaven",
+      "role": "wooden utility pole kit (200k polys: split + decimate)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-18T18:19:55.686Z",
+      "processing": [
+        {
+          "at": "2026-12-18T18:28:31.260Z",
+          "step": "extract+weld+simplify(ratio 0.22, err 0.02)+join+quantize+KTX2(normal UASTC, rest ETC1S)+meshopt -> pole_transformer.glb"
+        },
+        {
+          "at": "2026-12-18T18:28:38.003Z",
+          "step": "extract+weld+simplify(ratio 0.22, err 0.02)+join+quantize+KTX2(normal UASTC, rest ETC1S)+meshopt -> pole_plain.glb"
+        }
+      ],
+      "files": [
+        {
+          "path": "modular_electricity_poles.bin",
+          "bytes": 7215652,
+          "sha256": "143bc8cd007674c74a6bac784a24fd4181234c07498b3a2bbdbf6abcd8a5897f"
+        },
+        {
+          "path": "modular_electricity_poles_1k.gltf",
+          "bytes": 149324,
+          "sha256": "2032fb781809021258ceeb22f163bd9ddca2a9186173ed99ee61130dbb808c62"
+        },
+        {
+          "path": "textures/modular_electricity_poles_arm_1k.jpg",
+          "bytes": 748382,
+          "sha256": "4765dd2e76a1191b271b2fb1c93354fe3b9cb12a323bafd7f1661effe88fc441"
+        },
+        {
+          "path": "textures/modular_electricity_poles_diff_1k.jpg",
+          "bytes": 658915,
+          "sha256": "da86d0fc97683a99fc2670f8b889b9632dd6da05e9c042c40cc7bf9e4d0b0104"
+        },
+        {
+          "path": "textures/modular_electricity_poles_nor_gl_1k.jpg",
+          "bytes": 931236,
+          "sha256": "7c77d694c898139a82a66543e33748b4ab7b1f7cf456cdd453d5509810ae238a"
+        },
+        {
+          "path": "textures/modular_electricity_poles_pieces_arm_1k.jpg",
+          "bytes": 1052303,
+          "sha256": "4648fab787b80889e54ea90e79fcb3de4c644729c16b8616ae79707b3e5515dd"
+        },
+        {
+          "path": "textures/modular_electricity_poles_pieces_diff_1k.jpg",
+          "bytes": 802771,
+          "sha256": "c681efa29ce6b28eb3377cfcdb35d1c88a9265189920e9979419d2d5b4086c1d"
+        },
+        {
+          "path": "textures/modular_electricity_poles_pieces_nor_gl_1k.jpg",
+          "bytes": 865048,
+          "sha256": "c78ec7efc67caebc9d43c1c29e5d3972c23bf17e865267cc3acb793774125caa"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_electricity_poles/modular_electricity_poles_1k.gltf",
+          "publishedMd5": "5c596896d092dfe96b490910f4422743",
+          "md5Verified": true
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_electricity_poles/modular_electricity_poles_pieces_diff_1k.jpg",
+          "publishedMd5": "89d3636e70e2bf7fd8ca25440dbd9f8f",
+          "md5Verified": true
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_electricity_poles/modular_electricity_poles.bin",
+          "publishedMd5": "c6214884e3bd6ea4a2ea20b795c648f4",
+          "md5Verified": true
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_electricity_poles/modular_electricity_poles_pieces_arm_1k.jpg",
+          "publishedMd5": "f1557e1cfdaa2f191697f582063ead9d",
+          "md5Verified": true
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_electricity_poles/modular_electricity_poles_pieces_nor_gl_1k.jpg",
+          "publishedMd5": "54b2b71a53740f86fce87be506c1a89f",
+          "md5Verified": true
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_electricity_poles/modular_electricity_poles_arm_1k.jpg",
+          "publishedMd5": "8242b81c3bc7216233199e122023dfb3",
+          "md5Verified": true
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_electricity_poles/modular_electricity_poles_diff_1k.jpg",
+          "publishedMd5": "34df50003850fdc33507c5d0713af802",
+          "md5Verified": true
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_electricity_poles/modular_electricity_poles_nor_gl_1k.jpg",
+          "publishedMd5": "d2f75d2c5f3868c93f8c4c03bbd78144",
+          "md5Verified": true
+        }
+      ],
+      "pageUrl": "https://polyhaven.com/a/modular_electricity_poles",
+      "authors": [
+        "James Ray Cock"
+      ],
+      "licenseNote": "Poly Haven: all assets CC0 (polyhaven.com/license). No credit required.",
+      "totalBytes": 12423631,
+      "outputs": [
+        {
+          "path": "public/assets/models/pole_transformer.glb",
+          "bytes": 3272548
+        },
+        {
+          "path": "public/assets/models/pole_plain.glb",
+          "bytes": 3244452
+        }
+      ],
+      "shippedBytes": 6517000
+    },
+    {
+      "id": "polyhaven/covered_car",
+      "name": "covered_car",
+      "source": "polyhaven",
+      "role": "tarped abandoned car",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-18T18:20:39.948Z",
+      "processing": [
+        {
+          "at": "2026-12-18T18:28:43.589Z",
+          "step": "extract+weld+simplify(ratio 0.4, err 0.02)+join+quantize+KTX2(normal UASTC, rest ETC1S)+meshopt -> covered_car.glb"
+        }
+      ],
+      "files": [
+        {
+          "path": "covered_car.bin",
+          "bytes": 394464,
+          "sha256": "dcbd7bf82d415e30d02c3e7056013b44729de7b712868b5ab9bf29f2b3b8bc57"
+        },
+        {
+          "path": "covered_car_1k.gltf",
+          "bytes": 9687,
+          "sha256": "80b210b08673833a8085812b9ee71286213b2af92654886e5a1a368977265aa7"
+        },
+        {
+          "path": "textures/covered_car_arm_1k.jpg",
+          "bytes": 745781,
+          "sha256": "e77f73234311701dd8088ec572e61d4ec7838bd28e9ea13ffe5e28f79da8e085"
+        },
+        {
+          "path": "textures/covered_car_diff_1k.jpg",
+          "bytes": 558004,
+          "sha256": "c4616a5c7c1327e4bc127b600e59d9dcb2123f8926f1570a1ca4a068d97f4d34"
+        },
+        {
+          "path": "textures/covered_car_nor_gl_1k.jpg",
+          "bytes": 641340,
+          "sha256": "6769694abe28c53e5c35ad1cefdd462b56416e7d89a6bcf5a9d9f6c922b46d05"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/covered_car/covered_car_1k.gltf",
+          "publishedMd5": "c38cd2ddf3fe2abe7ed8df2fd6020b84",
+          "md5Verified": true
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/covered_car/covered_car.bin",
+          "publishedMd5": "38f16c2c092dff1191ac5383acaf2ca0",
+          "md5Verified": true
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/covered_car/covered_car_nor_gl_1k.jpg",
+          "publishedMd5": "afc43e8dd74213483a454cdb00f0f541",
+          "md5Verified": true
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/covered_car/covered_car_arm_1k.jpg",
+          "publishedMd5": "62f9a8c8719ce46ee5464462ec6ed6fc",
+          "md5Verified": true
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/covered_car/covered_car_diff_1k.jpg",
+          "publishedMd5": "61c107225ca1cbd523d6d6e9c1775f22",
+          "md5Verified": true
+        }
+      ],
+      "pageUrl": "https://polyhaven.com/a/covered_car",
+      "authors": [
+        "MP"
+      ],
+      "licenseNote": "Poly Haven: all assets CC0 (polyhaven.com/license). No credit required.",
+      "totalBytes": 2349276,
+      "outputs": [
+        {
+          "path": "public/assets/models/covered_car.glb",
+          "bytes": 1559300
+        }
+      ],
+      "shippedBytes": 1559300
+    },
+    {
+      "id": "polyhaven/shrub_03",
+      "name": "shrub_03",
+      "source": "polyhaven",
+      "role": "roadside shrub",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-18T18:20:48.965Z",
+      "processing": [
+        {
+          "at": "2026-12-18T18:28:48.647Z",
+          "step": "extract+weld+simplify(ratio 0.6, err 0.01)+join+quantize+KTX2(normal UASTC, rest ETC1S)+meshopt -> shrub.glb"
+        }
+      ],
+      "files": [
+        {
+          "path": "shrub_03.bin",
+          "bytes": 238684,
+          "sha256": "bf4df21e6d2a2bc5f00b4c9142f776171fe7da00cf960001825748067af542b6"
+        },
+        {
+          "path": "shrub_03_1k.gltf",
+          "bytes": 7296,
+          "sha256": "b76d7c14bc027e834e82d3f984c32b5d060e62908aa90ff9420a637ca253a8ea"
+        },
+        {
+          "path": "textures/shrub_03_arm_1k.jpg",
+          "bytes": 396238,
+          "sha256": "3e2b16812a623037138eedace958210c5f3443a827bbe69663045bba5612f815"
+        },
+        {
+          "path": "textures/shrub_03_diff_1k.jpg",
+          "bytes": 481841,
+          "sha256": "3cadc7aba46d3aabbd7d6d2b1d04aa32e2a7da0bc87c2d38ef3cb1ee42cb03ec"
+        },
+        {
+          "path": "textures/shrub_03_nor_gl_1k.jpg",
+          "bytes": 504734,
+          "sha256": "ff856bacfce859b8a7555dd9a3b92fbd36b2e775d486be71df485afb4235d6c9"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/shrub_03/shrub_03_1k.gltf",
+          "publishedMd5": "2c1ef10ff17e23f81d29c851d1409c9a",
+          "md5Verified": true
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_03/shrub_03.bin",
+          "publishedMd5": "c26c6ed23b0034664eab5a0e3ee00f6a",
+          "md5Verified": true
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_03/shrub_03_arm_1k.jpg",
+          "publishedMd5": "67faf4c5c213589b41a3bd18d378fa7d",
+          "md5Verified": true
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_03/shrub_03_diff_1k.jpg",
+          "publishedMd5": "5da9190b7c2837a9e209a3fe774dba3c",
+          "md5Verified": true
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_03/shrub_03_nor_gl_1k.jpg",
+          "publishedMd5": "38956b2171644cfefda2ef542e055100",
+          "md5Verified": true
+        }
+      ],
+      "pageUrl": "https://polyhaven.com/a/shrub_03",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "licenseNote": "Poly Haven: all assets CC0 (polyhaven.com/license). No credit required.",
+      "totalBytes": 1628793,
+      "outputs": [
+        {
+          "path": "assets-src/retired/shrub.glb",
+          "bytes": 1316352
+        }
+      ],
+      "shippedBytes": 1316352,
+      "status": "retired",
+      "retiredNote": "Retired 2026-12-19: replaced by procedural shrubs (src/world/TreeGen.ts buildBush)."
+    },
+    {
+      "id": "sketchfab/small-trees",
+      "name": "Small Trees",
+      "source": "sketchfab",
+      "role": "front-lawn trees (the generated trees in src/world/TreeGen.ts fill back yards and the far background)",
+      "pageUrl": "https://skfb.ly/oxyMt",
+      "canonicalUrl": "https://sketchfab.com/3d-models/small-trees-18445272ace448ceb1429a96f5ecc31b",
+      "authors": [
+        "BB ARTS (Sketchfab user BazukaliKartal)"
+      ],
+      "authorUrl": "https://sketchfab.com/BazukaliKartal",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "creditText": "\"Small Trees\" (https://skfb.ly/oxyMt) by BB ARTS is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "licenseNote": "CC BY 4.0: credit is REQUIRED in the in-game Credits screen. Licence string also embedded in the GLB asset.extras. Downloaded manually by the project owner (Sketchfab login).",
+      "downloadedAt": "2026-12-19T03:41:59.426Z",
+      "providedBy": "project owner (manual download)",
+      "processing": [
+        {
+          "at": "2026-12-19T03:47:35.698Z",
+          "step": "spec-gloss->metal-rough; bark simplify ratio 0.14 (leaf cards separate, untouched); leaf alpha BLEND->MASK 0.45; regroup 3 trees at trunk base; textures 2048->1024, KTX2 (normal UASTC, rest ETC1S); meshopt -> small_trees.glb"
+        },
+        {
+          "at": "2026-12-19T15:39:41.907Z",
+          "step": "spec-gloss->metal-rough; bark simplify ratio 0.42 (leaf cards separate, untouched); leaf alpha BLEND->MASK 0.45; regroup 3 trees at trunk base; textures 2048->1024, KTX2 (normal UASTC, rest ETC1S); meshopt -> small_trees.glb"
+        },
+        {
+          "at": "2026-12-19T15:42:26.171Z",
+          "step": "restored 2026-12-19 after owner feedback (only some trees looked wrong): bark simplify ratio 0.42 (was 0.14, which caused faceted trunks / plank branches); leaf cards get crown normals at load (ScannedTrees.ts) to remove black patches"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://skfb.ly/oxyMt",
+          "note": "owner-downloaded; original kept at assets from user/small_trees.glb (untouched)"
+        }
+      ],
+      "files": [
+        {
+          "path": "small_trees.glb",
+          "bytes": 31252084,
+          "sha256": "d48ae5ec8886edd60a81b011ba4368d2b0ea28858fa1b8fb3b6995b91e31a648"
+        }
+      ],
+      "totalBytes": 31252084,
+      "originalFormat": "glTF 2.0 (Sketchfab 13.84.0 export), KHR_materials_pbrSpecularGlossiness, 7 textures 2048x2048, 112,498 triangles",
+      "outputs": [
+        {
+          "path": "public/assets/models/small_trees.glb",
+          "bytes": 3495264
+        }
+      ],
+      "shippedBytes": 3495264
+    },
+    {
+      "id": "polyhaven/small_plastic_torch",
+      "name": "small_plastic_torch",
+      "source": "polyhaven",
+      "role": "first-person hand flashlight (Phase 2 view-model)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-19T04:41:29.401Z",
+      "processing": [
+        {
+          "at": "2026-12-19T04:42:43.869Z",
+          "step": "extract+weld+simplify(ratio 0.22, err 0.01)+join+quantize+KTX2(normal UASTC, rest ETC1S)+meshopt -> torch.glb"
+        }
+      ],
+      "files": [
+        {
+          "path": "small_plastic_torch.bin",
+          "bytes": 343384,
+          "sha256": "f07f94c3a225a6e588d5de5e12a3d8d629e4d17858094f20b39a19b6f12d8c21"
+        },
+        {
+          "path": "small_plastic_torch_1k.gltf",
+          "bytes": 4656,
+          "sha256": "f6fe489ca6af4b083895f856e745f6d1519858c8254cac6d46a94e8d430a0871"
+        },
+        {
+          "path": "textures/small_plastic_torch_arm_1k.jpg",
+          "bytes": 700501,
+          "sha256": "7411194cfd7c08d3e4eb1fed6cc2499a3d4f775bbe4e480f3831defb126e624c"
+        },
+        {
+          "path": "textures/small_plastic_torch_diff_1k.jpg",
+          "bytes": 533146,
+          "sha256": "0cc7621743eeb123334fff4eb3f6f5da10bcc2c294f1ba216c7f078194228f09"
+        },
+        {
+          "path": "textures/small_plastic_torch_nor_gl_1k.jpg",
+          "bytes": 745488,
+          "sha256": "975374f3ca98229de1af55a964e175ec15ef8d7ea8cd5cbb6fb829bc6802dce8"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/small_plastic_torch/small_plastic_torch_1k.gltf",
+          "publishedMd5": "daef079394852ee603f6395f3578f4ea",
+          "md5Verified": true
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/small_plastic_torch/small_plastic_torch_nor_gl_1k.jpg",
+          "publishedMd5": "ae2fd3c62c1e98dbcd5b4cfc95cd51a1",
+          "md5Verified": true
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/small_plastic_torch/small_plastic_torch_diff_1k.jpg",
+          "publishedMd5": "c41d52ff6796382a48048fd5612177f8",
+          "md5Verified": true
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/small_plastic_torch/small_plastic_torch_arm_1k.jpg",
+          "publishedMd5": "daa9b609db788dfa9830f30777f76bc8",
+          "md5Verified": true
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/small_plastic_torch/small_plastic_torch.bin",
+          "publishedMd5": "13c4f8cdae7249cc9e292fc49237d15b",
+          "md5Verified": true
+        }
+      ],
+      "pageUrl": "https://polyhaven.com/a/small_plastic_torch",
+      "authors": [
+        "Abiyyu Panggalih (Abiyyu_xyz)"
+      ],
+      "licenseNote": "Poly Haven: all assets CC0 (polyhaven.com/license). No credit required.",
+      "totalBytes": 2327175,
+      "outputs": [
+        {
+          "path": "public/assets/models/torch.glb",
+          "bytes": 1530376
+        }
+      ],
+      "shippedBytes": 1530376
+    },
+    {
+      "id": "sketchfab/flashlight",
+      "name": "Flashlight",
+      "source": "sketchfab",
+      "role": "first-person hand flashlight (Phase 2 view-model)",
+      "pageUrl": "https://skfb.ly/otKpG",
+      "authors": [
+        "Tristian Giles"
+      ],
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "creditText": "\"Flashlight\" (https://skfb.ly/otKpG) by Tristian Giles is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "licenseNote": "CC BY 4.0: credit is REQUIRED in the in-game Credits screen. Supplied by the project owner (manual Sketchfab download); licence text as the owner pasted it.",
+      "providedBy": "project owner (manual download)",
+      "downloadedAt": "2026-12-19T04:57:56.148Z",
+      "originalFormat": "glTF 2.0 (Sketchfab export), 1,858 triangles, 4 textures 4096x4096 PNG",
+      "processing": [
+        {
+          "at": "2026-12-19T04:57:56.150Z",
+          "step": "bake node transforms; axis -> Z, lens -> -Z; scale to 0.19 m long, origin at body centre; textures 4096 -> KTX2 (normal UASTC 1024, base ETC1S 2048, ORM/emissive ETC1S 1024); meshopt -> flashlight.glb"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://skfb.ly/otKpG",
+          "note": "owner-downloaded; original kept untouched at assets from user/flashlight.glb and assets-src/sketchfab/flashlight/flashlight.glb"
+        }
+      ],
+      "files": [
+        {
+          "path": "flashlight.glb",
+          "bytes": 30662684,
+          "sha256": "0e157cec88b7ae52382329a77af99caa710650aefd47914a622251abbb3f518f"
+        }
+      ],
+      "totalBytes": 30662684,
+      "outputs": [
+        {
+          "path": "public/assets/models/flashlight.glb",
+          "bytes": 1506352
+        }
+      ],
+      "shippedBytes": 1506352
+    },
+    {
+      "id": "sketchfab/rigged-hand",
+      "name": "Rigged hand - Game model",
+      "source": "sketchfab",
+      "role": "first-person hand (Phase 2 view-model)",
+      "pageUrl": "https://sketchfab.com/3d-models/rigged-hand-game-model-fc296f911fcd4da9ae8542805504fd60",
+      "authors": [
+        "Lorenzo Drago"
+      ],
+      "authorUrl": "https://sketchfab.com/LorenzoDrago",
+      "license": "Sketchfab-Free-Standard",
+      "licenseUrl": "https://sketchfab.com/licenses",
+      "creditRequired": true,
+      "creditText": "\"Rigged hand - Game model\" by Lorenzo Drago (https://sketchfab.com/3d-models/rigged-hand-game-model-fc296f911fcd4da9ae8542805504fd60) — Sketchfab Free Standard licence.",
+      "distribution": {
+        "status": "blocked-pending-owner-decision",
+        "approvedByOwner": false
+      },
+      "licenseNote": "NOT a Creative Commons licence. Sketchfab Standard licence (https://sketchfab.com/licenses): clause 2.2(b)/(h) forbids making the asset available in a way that lets third parties download, extract or access it as a stand-alone file; clause 2.7 requires terms on the host site that prohibit republication of the asset. A web game serves this GLB to every player, so a PUBLIC release needs an owner decision (ship, replace the model, or obfuscate/convert and accept the residual risk). Local Lab/dev use is unaffected. Author also tags the model NoAI (may not be used in datasets/generative AI; not applicable to this project).",
+      "providedBy": "project owner (manual download)",
+      "downloadedAt": "2026-12-19T04:58:01.172Z",
+      "originalFormat": "glTF 2.0 (Sketchfab export), 4,112 triangles, 23-joint skin, 1 test animation, 3 textures 1024x1024 PNG",
+      "processing": [
+        {
+          "at": "2026-12-19T04:58:01.172Z",
+          "step": "test animation removed (fingers posed procedurally); rig and weights untouched; textures -> KTX2 1024 (normal UASTC, rest ETC1S); meshopt -> hand.glb"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://sketchfab.com/3d-models/rigged-hand-game-model-fc296f911fcd4da9ae8542805504fd60",
+          "note": "owner-downloaded; original kept untouched at assets from user/rigged_hand_-_game_model.glb and assets-src/sketchfab/rigged-hand/"
+        }
+      ],
+      "files": [
+        {
+          "path": "rigged_hand_-_game_model.glb",
+          "bytes": 2994408,
+          "sha256": "6e920befc85415247a7f41589e59b886e67ba9edbddc13574a2494e60a063146"
+        }
+      ],
+      "totalBytes": 2994408,
+      "outputs": [
+        {
+          "path": "public/assets/models/hand.glb",
+          "bytes": 1368432
+        }
+      ],
+      "shippedBytes": 1368432
+    }
+  ],
+  "updated": "2026-12-19T04:58:01.181Z"
+}

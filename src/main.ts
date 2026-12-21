@@ -1,0 +1,41 @@
+/**
+ * THE NEVERENDING — Camera Lab entry (Phase 1). Boots the Lab street, control panel, and the `window.__lab` API that
+ * the Playwright harness uses for deterministic stills, luma statistics and performance capture.
+ */
+import { LabApp } from './lab/LabApp';
+import { buildUI } from './lab/LabUI';
+import { POSES } from './world/Lab';
+
+declare global { interface Window { __lab?: unknown } }
+
+const canvas = document.getElementById('view') as HTMLCanvasElement;
+const info = document.getElementById('info');
+const app = new LabApp();
+const q = new URLSearchParams(location.search);
+
+app.init(canvas).then(() => {
+  if (info) info.style.display = 'none';
+  if (!q.has('nogui') && !q.has('play')) buildUI(app);
+  if (q.has('hud') === false && q.has('nohud')) { const h = document.getElementById('hud'); if (h) h.style.display = 'none'; }
+  if (q.has('twohands')) app.play.view.setTwoHands(true);
+  if (q.has('play')) { app.play.enter(); const h = document.getElementById('hud'); if (h) h.style.display = 'none'; }
+  window.__lab = {
+    app, poses: POSES.map((p) => p.name),
+    ready: true,
+    gpu: (() => { const g = app.renderer.gl.getContext(); const d = g.getExtension('WEBGL_debug_renderer_info'); return d ? String(g.getParameter(d.UNMASKED_RENDERER_WEBGL)) : 'unknown'; })(),
+    info: () => ({ buildMs: app.buildMs, ...app.lab.stats, render: { calls: app.renderer.gl.info.render.calls, triangles: app.renderer.gl.info.render.triangles }, memory: app.renderer.gl.info.memory, gpuTimer: app.renderer.perf.gpuTimerAvailable }),
+    still: (t?: number) => app.still(t), resume: () => app.resume(), stats: () => app.stats(),
+    setPose: (i: number) => app.setPose(i), setFog: (f: 'light' | 'medium' | 'heavy') => app.setFog(f),
+    /** One-call deterministic state for captures. Awaits texture reloads; returns luma stats of the resulting still. */
+    setState: async (s: { mode?: 'lab' | 'raw'; cam?: 'documentary' | 'bodycam'; intensity?: number; mask?: boolean; letterbox?: boolean; timestamp?: boolean; fog?: 'light' | 'medium' | 'heavy'; pose?: number; preset?: 'low' | 'medium' | 'high'; creature?: number | null; flashlight?: boolean; fx?: Partial<typeof app.fx>; t?: number }) => {
+      if (s.preset) { app.setGraphicsPreset(s.preset); await app.lab.setTextureQuality(app.settings.graphics.textureQuality); }
+      app.mode = s.mode ?? 'lab'; app.settings.camera.preset = s.cam ?? 'documentary'; app.settings.camera.intensity = s.intensity ?? 60;
+      app.settings.camera.circularMask = !!s.mask; app.settings.camera.letterbox = !!s.letterbox; app.settings.camera.timestampOverlay = !!s.timestamp;
+      Object.assign(app.fx, { distortion: true, chromaticAberration: true, vignette: true, grain: true, dust: true, autoExposure: true }, s.fx ?? {});
+      app.setFog(s.fog ?? 'medium'); app.setPose(s.pose ?? 0); app.lab.flashlight.setOn(s.flashlight ?? true);
+      const c = s.creature; app.lab.standIn.group.visible = c != null; if (c != null) app.lab.standIn.place(0.6, app.lab.camera.position.z - c);
+      app.applyAll(); app.lab.frozenTime = s.t ?? 12; const st = app.stats(); return st;
+    },
+    perfReset: () => app.renderer.perf.reset(), perf: () => app.renderer.perf.snapshot(),
+  };
+}).catch((e) => { if (info) info.textContent = 'Lab failed to start: ' + String(e?.message ?? e); console.error(e); });

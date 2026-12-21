@@ -1,0 +1,28 @@
+# build / tooling
+node_modules/
+dist/
+.tools/
+*.log
+perf-results/
+
+# originals and downloads: licences forbid redistributing the raw files (Fab "Standard", Sketchfab "Free Standard") and they are ~1 GB
+assets-src/
+assets from user/
+*.crdownload
+
+# owner's private research and reference images (third-party screenshots)
+AI discussions and Research by User/
+image refs/
+
+# large capture sets: only the curated look-dev stills are kept
+captures/*
+!captures/lookdev/
+
+# the hand view-model is a Sketchfab "Free Standard" model: that licence forbids making it downloadable by others.
+# The game runs without it (torch only). See assets/manifest.json -> distribution.
+public/assets/models/hand.glb
+
+# local machine settings / secrets
+.claude/settings.local.json
+.env
+.env.*

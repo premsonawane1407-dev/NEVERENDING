@@ -1,0 +1,130 @@
+/**
+ * Typed, versioned, hand-validated settings (DECISIONS §3). One schema for every player-facing option so later
+ * phases only READ it. Unknown/invalid stored values fall back to defaults field by field — never throws.
+ */
+export type GraphicsPreset = 'low' | 'medium' | 'high' | 'custom';
+export type ShadowQuality = 'off' | 'low' | 'medium' | 'high';
+export type TextureQuality = 'low' | 'high';
+export type FogQuality = 'low' | 'medium' | 'high';
+export type Antialiasing = 'off' | 'msaa4';
+export type CameraPreset = 'documentary' | 'bodycam';
+
+export interface GraphicsSettings {
+  preset: GraphicsPreset;
+  /** Fraction of native resolution (0.5–1). */
+  renderScale: number;
+  shadowQuality: ShadowQuality;
+  /** low = 512 px texture tier, high = 1k tier. */
+  textureQuality: TextureQuality;
+  /** Scales all camera/lens effects, 0–100 (0 = lens pass only tone-maps). */
+  postProcessIntensity: number;
+  fogQuality: FogQuality;
+  /** Multiplier on creature LOD switch distances (0.5–2). */
+  creatureLodDistance: number;
+  antialiasing: Antialiasing;
+}
+/** Camera-comfort controls (Phase 2): per-source strength 0–100 % of the designed amount, plus a master and a reduce-motion preset. */
+export interface MotionSettings {
+  master: number;
+  /** Walk/sprint head bob. */
+  bob: number;
+  /** Lateral weight-shift sway and forward/back lean. */
+  sway: number;
+  /** Roll tilt (turn lean, step roll). Always additionally capped by an absolute limit in degrees. */
+  roll: number;
+  breathing: number;
+  /** Landings, curb steps, bumps against obstacles. */
+  impacts: number;
+  /** Strongly reduces bob/roll, removes sway and the sprint lens modulation (accessibility). */
+  reduceMotion: boolean;
+}
+export interface CameraSettings {
+  preset: CameraPreset;
+  motion: MotionSettings;
+  /** Camera-effect intensity, 0–100 %. */
+  intensity: number;
+  circularMask: boolean;
+  letterbox: boolean;
+  /** Original-design timestamp / REC overlay. Off by default. */
+  timestampOverlay: boolean;
+}
+export interface AccessibilitySettings { reducedFlashing: boolean }
+export interface Settings {
+  version: 1;
+  graphics: GraphicsSettings;
+  camera: CameraSettings;
+  accessibility: AccessibilitySettings;
+}
+
+export const SETTINGS_KEY = 'neverending.settings';
+
+/** Preset bundles. "custom" is what the player gets after touching an individual option. */
+export const GRAPHICS_PRESETS: Record<Exclude<GraphicsPreset, 'custom'>, Omit<GraphicsSettings, 'preset' | 'postProcessIntensity'>> = {
+  low:    { renderScale: 0.7,  shadowQuality: 'off',    textureQuality: 'low',  fogQuality: 'low',    creatureLodDistance: 0.7, antialiasing: 'off' },
+  medium: { renderScale: 0.85, shadowQuality: 'low',    textureQuality: 'high', fogQuality: 'medium', creatureLodDistance: 1.0, antialiasing: 'off' },
+  high:   { renderScale: 1.0,  shadowQuality: 'high',   textureQuality: 'high', fogQuality: 'high',   creatureLodDistance: 1.3, antialiasing: 'msaa4' },
+};
+
+export function defaultSettings(): Settings {
+  return {
+    version: 1,
+    graphics: { preset: 'high', postProcessIntensity: 100, ...GRAPHICS_PRESETS.high },
+    camera: { preset: 'documentary', motion: { master: 100, bob: 100, sway: 100, roll: 100, breathing: 100, impacts: 100, reduceMotion: false }, intensity: 60, circularMask: false, letterbox: false, timestampOverlay: false },
+    accessibility: { reducedFlashing: false },
+  };
+}
+
+export function applyGraphicsPreset(g: GraphicsSettings, preset: Exclude<GraphicsPreset, 'custom'>): GraphicsSettings {
+  return { ...g, ...GRAPHICS_PRESETS[preset], preset };
+}
+
+const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T => (typeof v === 'string' && (allowed as readonly string[]).includes(v) ? (v as T) : fallback);
+const num = (v: unknown, lo: number, hi: number, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback);
+const bool = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback);
+const obj = (v: unknown): Record<string, unknown> => (v !== null && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+
+/** Validates arbitrary parsed JSON into a complete Settings object (clamping numbers, defaulting the rest). */
+export function validateSettings(raw: unknown): Settings {
+  const d = defaultSettings();
+  const r = obj(raw);
+  const g = obj(r['graphics']);
+  const c = obj(r['camera']);
+  const a = obj(r['accessibility']);
+  return {
+    version: 1,
+    graphics: {
+      preset: oneOf(g['preset'], ['low', 'medium', 'high', 'custom'] as const, d.graphics.preset),
+      renderScale: num(g['renderScale'], 0.5, 1, d.graphics.renderScale),
+      shadowQuality: oneOf(g['shadowQuality'], ['off', 'low', 'medium', 'high'] as const, d.graphics.shadowQuality),
+      textureQuality: oneOf(g['textureQuality'], ['low', 'high'] as const, d.graphics.textureQuality),
+      postProcessIntensity: num(g['postProcessIntensity'], 0, 100, d.graphics.postProcessIntensity),
+      fogQuality: oneOf(g['fogQuality'], ['low', 'medium', 'high'] as const, d.graphics.fogQuality),
+      creatureLodDistance: num(g['creatureLodDistance'], 0.5, 2, d.graphics.creatureLodDistance),
+      antialiasing: oneOf(g['antialiasing'], ['off', 'msaa4'] as const, d.graphics.antialiasing),
+    },
+    camera: {
+      preset: oneOf(c['preset'], ['documentary', 'bodycam'] as const, d.camera.preset),
+      motion: (() => { const m = obj(c['motion']); const dm = d.camera.motion; return { master: num(m['master'], 0, 100, dm.master), bob: num(m['bob'], 0, 100, dm.bob), sway: num(m['sway'], 0, 100, dm.sway), roll: num(m['roll'], 0, 100, dm.roll), breathing: num(m['breathing'], 0, 100, dm.breathing), impacts: num(m['impacts'], 0, 100, dm.impacts), reduceMotion: bool(m['reduceMotion'], dm.reduceMotion) }; })(),
+      intensity: num(c['intensity'], 0, 100, d.camera.intensity),
+      circularMask: bool(c['circularMask'], d.camera.circularMask),
+      letterbox: bool(c['letterbox'], d.camera.letterbox),
+      timestampOverlay: bool(c['timestampOverlay'], d.camera.timestampOverlay),
+    },
+    accessibility: { reducedFlashing: bool(a['reducedFlashing'], d.accessibility.reducedFlashing) },
+  };
+}
+
+export interface KeyValueStorage { getItem(k: string): string | null; setItem(k: string, v: string): void }
+
+export function loadSettings(storage: KeyValueStorage | null): Settings {
+  if (!storage) return defaultSettings();
+  try {
+    const s = storage.getItem(SETTINGS_KEY);
+    return s ? validateSettings(JSON.parse(s)) : defaultSettings();
+  } catch {
+    return defaultSettings();
+  }
+}
+export function saveSettings(storage: KeyValueStorage | null, s: Settings): void {
+  try { storage?.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch { /* quota/private mode: settings simply don't persist */ }
+}
