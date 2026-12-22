@@ -29,3 +29,6 @@
 * modular_electricity_poles — James Ray Cock — https://polyhaven.com/a/modular_electricity_poles — CC0-1.0
 * covered_car — MP — https://polyhaven.com/a/covered_car — CC0-1.0
 * small_plastic_torch — Abiyyu Panggalih (Abiyyu_xyz) — https://polyhaven.com/a/small_plastic_torch — CC0-1.0
+* The Huntress (calm) — project owner (AI image-to-3D) —  — owner-generated; the generating service ("Miora", as named by the owner) and its terms are NOT yet confirmed
+* The Huntress (hunter) — project owner (AI image-to-3D) —  — owner-generated; the generating service ("Miora", as named by the owner) and its terms are NOT yet confirmed
+* The Huntress (chainsaw) — project owner (AI image-to-3D) —  — owner-generated; the generating service ("Miora", as named by the owner) and its terms are NOT yet confirmed

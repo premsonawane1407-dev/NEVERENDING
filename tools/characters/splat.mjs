@@ -1,0 +1,13 @@
+/** Software point-splat render of a GLB's vertex colours (base colour texture sampled at the vertex UVs): works for the 1.5 M-triangle originals too.
+ *   node tools/characters/splat.mjs in.glb out.png [--view front|side|back] [--x0 -0.5 --x1 0.5 --y0 0 --y1 1.2] [--px 1000] [--scale 1] */
+import { NodeIO } from '@gltf-transform/core'; import { KHRONOS_EXTENSIONS } from '@gltf-transform/extensions'; import sharp from 'sharp';
+const a = process.argv.slice(2); const opt = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
+const doc = await new NodeIO().registerExtensions(KHRONOS_EXTENSIONS).read(a[0]); const prim = doc.getRoot().listMeshes()[0].listPrimitives()[0]; const mat = prim.getMaterial();
+const P = prim.getAttribute('POSITION').getArray(), UV = prim.getAttribute('TEXCOORD_0').getArray(), n = P.length / 3; const { data: T, info } = await sharp(Buffer.from(mat.getBaseColorTexture().getImage())).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], P[i * 3 + c]); hi[c] = Math.max(hi[c], P[i * 3 + c]); }
+const view = opt('--view', 'front'), H = hi[1] - lo[1]; const sc = +opt('--scale', 1); const x0 = +opt('--x0', lo[0]), x1 = +opt('--x1', hi[0]), y0 = +opt('--y0', lo[1]), y1 = +opt('--y1', hi[1]); const W = +opt('--px', 1000), Hpx = Math.round(W * (y1 - y0) / (x1 - x0));
+const col = Buffer.alloc(W * Hpx * 3, 30), zb = new Float32Array(W * Hpx).fill(-1e9); const sgn = view === 'back' ? -1 : 1;
+for (let i = 0; i < n; i++) { let hx = view === 'side' ? P[i * 3 + 2] : P[i * 3] * sgn, hz = view === 'side' ? P[i * 3] : P[i * 3 + 2] * sgn; const hy = P[i * 3 + 1]; const px = Math.round((hx - x0) / (x1 - x0) * (W - 1)), py = Math.round((1 - (hy - y0) / (y1 - y0)) * (Hpx - 1)); if (px < 0 || py < 0 || px >= W || py >= Hpx) continue;
+  const u = UV[i * 2] - Math.floor(UV[i * 2]), v = UV[i * 2 + 1] - Math.floor(UV[i * 2 + 1]); const tx = Math.min(info.width - 1, Math.floor(u * info.width)), ty = Math.min(info.height - 1, Math.floor(v * info.height)); const o = (ty * info.width + tx) * 3;
+  for (let dy = 0; dy <= sc; dy++) for (let dx = 0; dx <= sc; dx++) { const x = px + dx, y = py + dy; if (x >= W || y >= Hpx) continue; const k = y * W + x; if (hz > zb[k]) { zb[k] = hz; col[k * 3] = T[o]; col[k * 3 + 1] = T[o + 1]; col[k * 3 + 2] = T[o + 2]; } } }
+await sharp(col, { raw: { width: W, height: Hpx, channels: 3 } }).png().toFile(a[1]); console.log('saved', a[1], `${W}x${Hpx}`, 'model size', hi.map((v, i) => +(v - lo[i]).toFixed(3)));

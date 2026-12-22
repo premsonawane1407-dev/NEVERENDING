@@ -4,7 +4,7 @@
  * --flat      flat ground (A/B against the terrain)
  * --world city [--seed 7001] [--at x,z,yaw]   the streamed city (default position = its spawn street, or --at world metres + yaw radians)
  * --env dusk|day|night   environment preset;  --vol off|low|medium|high   volumetric light quality
- * --js "code"  run JavaScript in the page before the shot (e.g. lab.atmosphere.pushEvent(...)); `L` = window.__lab, `lab` = app.lab
+ * --js "code"  run JavaScript (it may await) in the page before the shot (e.g. lab.atmosphere.pushEvent(...)); `L` = window.__lab, `lab` = app.lab
  * --vmcam x,y,z   inspect the hand/torch from another viewpoint (camera space metres; the overlay camera looks at the rig)
  * --grip main|support:key=value,...   override grip parameters (psi,phi,z,depth) before shooting
  * Enters play mode (unpaused), optionally walks for --secs holding --keys with synthetic frames, then renders one deterministic frame.
@@ -19,9 +19,9 @@ const o = { city, at: at ? at.split(',').map(Number) : null, x: +opt('--x', 4.4)
 await withPage({ gpu: opt('--gpu', 'dgpu'), width: +opt('--w', 1920), height: +opt('--h', 1080), query: '?nogui&nohud&fresh' + (a.includes('--flat') ? '&flat' : '') + (city ? '&world=city' + (opt('--seed', null) ? '&seed=' + opt('--seed') : '') : '') + (opt('--env', null) ? '&env=' + opt('--env') : '') + (opt('--vol', null) ? '&vol=' + opt('--vol') : '') }, async (page, messages) => {
   await page.waitForFunction(() => window.__lab && window.__lab.ready, null, { timeout: 120000 });
   if (a.includes('--bodycam')) await page.evaluate(() => window.__lab.setState({ cam: 'bodycam' }));
-  const stats = await page.evaluate((o) => {
+  const stats = await page.evaluate(async (o) => {
     const L = window.__lab, app = L.app, play = app.play; app.paused = true; app.setFog(o.fog); app.lab.flashlight.setOn(o.flash === 'on');
-    if (o.js) new Function('L', 'lab', 'app', o.js)(L, app.lab, app);
+    if (o.js) await new (Object.getPrototypeOf(async function () {}).constructor)('L', 'lab', 'app', o.js)(L, app.lab, app);   // (the code may await, e.g. loading a character)
     if (o.city) { const sp = app.lab.spawn; const at = o.at ?? [sp.x, sp.z, sp.yaw]; o.x = at[0]; o.z = at[1]; o.yaw = at[2]; app.lab.city.preload(o.x, o.z); }
     play.enter(); play.setPaused(false); play.player.teleport(o.x, o.z, o.yaw, o.pitch); play.motion.reset(); play.loop.reset();
     const map = { W: 'KeyW', A: 'KeyA', S: 'KeyS', D: 'KeyD', Shift: 'ShiftLeft' };

@@ -23,3 +23,8 @@ captures/*
 .claude/settings.local.json
 .env
 .env.*
+
+# owner-generated characters (AI image-to-3D, tool and terms to be confirmed by the owner): keep out of the public repo until then
+public/assets/models/huntress_*.glb
+public/assets/characters/
+captures/char/

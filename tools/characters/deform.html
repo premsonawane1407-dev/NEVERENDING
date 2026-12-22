@@ -1,0 +1,108 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Deformation test scene</title>
+<style>
+html,body{margin:0;background:#778;overflow:hidden;font:12px/1.35 system-ui,sans-serif}canvas{display:block}
+#ui{position:fixed;left:8px;top:8px;width:250px;background:#0b0d12e8;color:#dfe3ec;padding:10px 12px;border-radius:6px;max-height:calc(100vh - 36px);overflow:auto}
+#ui h1{font-size:13px;margin:0 0 6px;color:#fff}#ui label{display:block;margin:6px 0 2px;color:#9aa3b5}#ui select,#ui input[type=range]{width:100%}
+#ui .row{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}#ui button{background:#27304a;color:#dfe3ec;border:0;border-radius:4px;padding:3px 7px;cursor:pointer}#ui button:hover{background:#3a4770}
+#ui .on{background:#4a6bd8}#info{margin-top:8px;color:#9aa3b5;white-space:pre-wrap}.tag{position:fixed;bottom:12px;color:#fff;background:#0b0d12cc;padding:2px 8px;border-radius:4px;font-weight:600;pointer-events:none}
+</style></head>
+<body><div id="ui"></div><div class="tag" id="tagL"></div><div class="tag" id="tagR"></div><script type="module">
+// Deformation test scene (interactive).  npm run dev, then open /tools/characters/deform.html?model=huntress_hunter
+// Poses the rig with the shared scenario functions (src/characters/animation/Scenarios.ts) and shows the soft-tissue layer (pose-space correctives + secondary motion)
+// next to plain skinning, so the difference at the joints is visible.  Drag = orbit, wheel = zoom, right-drag = pan.  Keys: 1..9 scenarios, C = compare on/off, S = soft layer on/off.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RigBones } from '/src/characters/animation/RigBones.ts';
+import { SoftTissue } from '/src/characters/realism/SoftTissue.ts';
+import { SCENARIOS, applyScenario, measureBody } from '/src/characters/animation/Scenarios.ts';
+
+const q = new URLSearchParams(location.search);
+const models = ['huntress_hunter', 'huntress_chainsaw', 'huntress_calm'];
+const st = { model: q.get('model') ?? 'huntress_hunter', scenario: q.get('scenario') ?? 'arms-forward', compare: q.get('compare') !== '0', soft: q.get('soft') !== '0', corr: 1, jig: 1, speed: 1, play: true, wire: false };
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight); document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8a93a4);
+scene.add(new THREE.HemisphereLight(0xdfe6f5, 0x55503f, 1.5)); const sun = new THREE.DirectionalLight(0xfff0dd, 2.2); sun.position.set(-20, 40, 35); scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x3d4a35 })); ground.position.y = -0.01; scene.add(ground);
+const grid = new THREE.GridHelper(40, 80, 0x66775a, 0x4d5c43); grid.position.y = 0; scene.add(grid);
+const cam = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.05, 200); cam.position.set(1.6, 1.3, 3.2);   // (aspect is set every frame: the compare view is two half-width halves)
+const controls = new OrbitControls(cam, renderer.domElement); controls.target.set(0, 1.0, 0); controls.enableDamping = true;
+addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight));
+
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+let chars = [], info = { bake: '', targets: 0 };
+async function makeChar(model, x, soft) {
+  const gltf = await loader.loadAsync(`/assets/characters/${model}.glb`); const root = gltf.scene; root.position.x = x; scene.add(root);
+  const skinned = []; root.traverse((o) => { if (o.isMesh) { o.visible = o.name === 'LOD0'; o.frustumCulled = false; if (o.isSkinnedMesh) skinned.push(o); } }); root.updateMatrixWorld(true);
+  const rig = new RigBones(root), lod0 = skinned.find((m) => m.name === 'LOD0');
+  const armBind = { Left: 0, Right: 0 }; for (const s of ['Left', 'Right']) { const a = rig.bindPos.get(s + 'ForeArm'); if (a) armBind[s] = Math.atan2(-a.y, Math.abs(a.x)) * 180 / Math.PI; }
+  const foot = { Left: root.worldToLocal(rig.worldPos('LeftFoot', new THREE.Vector3())), Right: root.worldToLocal(rig.worldPos('RightFoot', new THREE.Vector3())) };
+  const body = measureBody(root, rig); const grip = model.includes('chainsaw'); let sf = null;
+  if (soft) { const t0 = performance.now(); sf = new SoftTissue(root, rig, { lod0, all: skinned, material: lod0.material, grip }); info.bake = `${sf.bakeMs.toFixed(0)} ms (${(performance.now() - t0).toFixed(0)} ms incl. shader setup)`; info.targets = sf.driver?.samples.length ?? 0; }
+  return { root, rig, soft: sf, armBind, foot, body, noArms: grip, x, skinned, t: 0, last: 0 };
+}
+async function build() {
+  for (const c of chars) { scene.remove(c.root); } chars = [];
+  chars.push(await makeChar(st.model, 0, false)); chars[0].plain = true; chars.push(await makeChar(st.model, 0, true));   // the same place: in compare mode the two halves of the screen show one each
+  if (!st.compare) { scene.remove(chars[0].root); chars.shift(); }
+  for (const c of chars) c.root.traverse((o) => { if (o.isMesh && o.material) o.material.wireframe = st.wire; });
+  tags(); ui();
+}
+const tags = () => { const L = document.getElementById('tagL'), R = document.getElementById('tagR'); L.style.display = R.style.display = st.compare ? '' : 'none'; L.textContent = 'plain skinning'; R.textContent = 'soft tissue (correctives + secondary motion)'; L.style.left = 'calc(25% - 50px)'; R.style.left = 'calc(75% - 150px)'; };
+function applySettings() { for (const c of chars) { if (c.soft?.driver) c.soft.driver.strength = st.soft ? st.corr : 0; if (c.soft?.body) c.soft.body.amount = st.soft ? st.jig : 0; } }
+function usable(n) { return !st.model.includes('chainsaw') || /^(torso|squat|walk|run)/.test(n); }
+let clock = new THREE.Clock(), tScene = 0, frames = 0, fpsT = 0, fps = 0;
+let lastScenario = '';
+function stepAll(dt) {
+  const sc = SCENARIOS[st.scenario], dyn = !!sc.duration; let restart = false;
+  if (st.play) tScene += dt * st.speed;
+  if (st.scenario !== lastScenario) { lastScenario = st.scenario; tScene = 0; restart = true; }
+  if (dyn && tScene > sc.duration + 1.0) { tScene = 0; restart = true; }   // a dynamic scenario (run, then stop) loops with a second of rest at the end
+  for (const c of chars) {
+    const ctx = (t, d) => ({ rig: c.rig, root: c.root, armBind: c.armBind, body: c.body, t, dt: d, foot: c.foot, noArms: c.noArms });
+    if (!dyn) { c.root.position.z = 0; c.rig.reset(); applyScenario(st.scenario, ctx(0, 0)); c.soft?.update(dt); continue; }
+    if (restart || c.sim === undefined) { c.root.position.z = 0; c.root.userData = {}; c.soft?.body?.reset(); c.sim = 0; c.rig.reset(); applyScenario(st.scenario, ctx(0, 0)); }
+    const target = Math.min(tScene, sc.duration); let n = 0;
+    while (c.sim < target - 1e-6 && n++ < 12) { const d = Math.min(1 / 60, target - c.sim); c.rig.reset(); applyScenario(st.scenario, ctx(c.sim + d, d)); c.soft?.update(d); c.sim += d; }
+  }
+  const z = chars[0]?.root.position.z ?? 0, dz = z - (stepAll.z ?? 0); stepAll.z = z; cam.position.z += dz; controls.target.z += dz; grid.position.z = Math.round(z / 0.5) * 0.5;
+}
+const presets = {
+  'Full body': ['Hips', 3.2, 0.12, 0.0], 'Upper body': ['Spine2', 1.5, 0.2, 0.0], 'Bust': ['Spine2', 0.85, 0.12, -0.05], 'Face': ['Head', 0.8, 0.0, 0.05],
+  'L shoulder': ['LeftArm', 0.7, 0.1, 0.0], 'L elbow': ['LeftForeArm', 0.6, 0.15, 0.0], 'Hands': ['LeftHand', 0.55, 0.15, 0.0], 'Hips': ['Hips', 1.3, 0.1, 0.0], 'L knee': ['LeftLeg', 0.8, 0.12, 0.0],
+};
+function frame(name) { const [bone, d, , ] = presets[name]; const c = chars[chars.length - 1], p = c.rig.worldPos(bone, new THREE.Vector3()); const dir = cam.position.clone().sub(controls.target).normalize(); controls.target.copy(p); cam.position.copy(p).addScaledVector(dir, d); }
+function ui() {
+  const el = document.getElementById('ui'); const names = Object.keys(SCENARIOS);
+  el.innerHTML = `<h1>Deformation test scene</h1><label>Model</label><select id="m">${models.map((m) => `<option ${m === st.model ? 'selected' : ''}>${m}</option>`).join('')}</select>
+  <label>Scenario</label><select id="s">${names.map((n, i) => `<option value="${n}" ${n === st.scenario ? 'selected' : ''} ${usable(n) ? '' : 'disabled'}>${i + 1}. ${SCENARIOS[n].label}</option>`).join('')}</select>
+  <div class="row"><button id="cmp" class="${st.compare ? 'on' : ''}">compare (C)</button><button id="sf" class="${st.soft ? 'on' : ''}">soft layer (S)</button><button id="pl" class="${st.play ? 'on' : ''}">play</button><button id="wf" class="${st.wire ? 'on' : ''}">wireframe</button></div>
+  <label>Correctives strength <span id="cv">${st.corr}</span></label><input id="c" type="range" min="0" max="1.5" step="0.05" value="${st.corr}">
+  <label>Secondary motion (1 = natural, higher = exaggerated) <span id="jv">${st.jig}</span></label><input id="j" type="range" min="0" max="2.5" step="0.1" value="${st.jig}">
+  <label>Speed <span id="sv">${st.speed}</span></label><input id="sp" type="range" min="0.1" max="2" step="0.1" value="${st.speed}">
+  <label>Camera</label><div class="row">${Object.keys(presets).map((k) => `<button data-p="${k}">${k}</button>`).join('')}</div><div id="info"></div>`;
+  const $ = (i) => document.getElementById(i);
+  $('m').onchange = (e) => { st.model = e.target.value; if (!usable(st.scenario)) st.scenario = 'torso-forward'; build(); };
+  $('s').onchange = (e) => { st.scenario = e.target.value; }; $('cmp').onclick = () => { st.compare = !st.compare; build(); }; $('sf').onclick = () => { st.soft = !st.soft; applySettings(); ui(); };
+  $('pl').onclick = () => { st.play = !st.play; ui(); }; $('wf').onclick = () => { st.wire = !st.wire; for (const c of chars) c.root.traverse((o) => { if (o.isMesh && o.material) o.material.wireframe = st.wire; }); ui(); };
+  $('c').oninput = (e) => { st.corr = +e.target.value; $('cv').textContent = st.corr; applySettings(); }; $('j').oninput = (e) => { st.jig = +e.target.value; $('jv').textContent = st.jig; applySettings(); }; $('sp').oninput = (e) => { st.speed = +e.target.value; $('sv').textContent = st.speed; };
+  for (const b of el.querySelectorAll('button[data-p]')) b.onclick = () => frame(b.dataset.p);
+}
+addEventListener('keydown', (e) => { const names = Object.keys(SCENARIOS); const i = '123456789'.indexOf(e.key); if (i >= 0 && names[i] && usable(names[i])) { st.scenario = names[i]; ui(); } else if (e.key === 'c') { st.compare = !st.compare; build(); } else if (e.key === 's') { st.soft = !st.soft; applySettings(); ui(); } });
+await build(); applySettings();
+function draw() {
+  const W = innerWidth, H = innerHeight;
+  if (st.compare && chars.length === 2) {   // split screen, one camera: the left half shows plain skinning, the right half the soft-tissue layer
+    cam.aspect = W / 2 / H; cam.updateProjectionMatrix(); renderer.setScissorTest(true);
+    for (const k of [0, 1]) { chars.forEach((c, i) => { c.root.visible = i === k; }); renderer.setViewport(k * W / 2, 0, W / 2, H); renderer.setScissor(k * W / 2, 0, W / 2, H); renderer.render(scene, cam); }
+    chars.forEach((c) => { c.root.visible = true; });
+  } else { cam.aspect = W / H; cam.updateProjectionMatrix(); renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); renderer.render(scene, cam); }
+}
+function loop() {
+  requestAnimationFrame(loop); const dt = Math.min(clock.getDelta(), 0.05); stepAll(dt); applySettings(); controls.update(); draw();
+  frames++; fpsT += dt; if (fpsT > 0.5) { fps = frames / fpsT; frames = 0; fpsT = 0; const i = document.getElementById('info'); if (i) i.textContent = `${fps.toFixed(0)} fps\ncorrective bake at load: ${info.bake}\ncorrective targets: ${info.targets} (LOD0 only)\nscenario time ${tScene.toFixed(2)} s`; }
+}
+window.__deform = { st, chars: () => chars, setScenario: (n) => { st.scenario = n; ui(); }, frame };
+window.__done = true; loop();
+</script></body></html>

@@ -1,0 +1,82 @@
+<!doctype html><html><head><meta charset="utf-8"><title>rig viewer</title><style>html,body{margin:0;background:#778}canvas{display:block}</style></head>
+<body><script type="module">
+// Look-dev page for baked / rigged characters (driven by tools/characters/rigview.mjs).
+//   ?model=huntress_calm  &view=front|side|back|top|persp  &cx=0 &cy=0.9 &hh=0.95 (ortho window centre / half height)  &yaw=30 &pitch=10 &dist=3
+//   &joints=/captures/char/calm.joints.json   (draw joint markers + bones of a rig description before it is skinned)
+//   &bones=1        (draw the skeleton of a skinned model)      &weights=LeftArm   (heat-map of one bone's weights)      &lod=0|1|2
+//   &pose=<json>    {"LeftArm":[x,y,z] degrees (euler XYZ, added to the bind pose)}   &anim=idle&t=1.5   (procedural animation at time t, once the animator exists)
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { HumanAnimator, CALM, DISTRESSED, HUNTER, CHAINSAW } from '/src/characters/animation/HumanAnimator.ts';
+import { RigBones } from '/src/characters/animation/RigBones.ts';
+import { SoftTissue } from '/src/characters/realism/SoftTissue.ts';
+import { SCENARIOS, applyScenario, measureBody } from '/src/characters/animation/Scenarios.ts';
+const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? +q.get(k) : d);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(innerWidth, innerHeight); document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8a93a4);
+scene.add(new THREE.HemisphereLight(0xdfe6f5, 0x55503f, 1.5)); const sun = new THREE.DirectionalLight(0xfff0dd, 2.2); sun.position.set(-20, 40, 35); scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x3d4a35 })); ground.position.y = -0.01; scene.add(ground);
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+const gltf = await loader.loadAsync(`/public/assets/characters/${q.get('model')}.glb`.replace('/public', ''));
+const root = gltf.scene; scene.add(root);
+const lod = num('lod', 0); const meshes = []; root.traverse((o) => { if (o.isMesh) meshes.push(o); }); for (const m of meshes) m.visible = m.name === 'LOD' + lod; root.updateMatrixWorld(true);
+const bones = []; root.traverse((o) => { if (o.isBone) bones.push(o); });
+if (q.has('pose')) { const pose = JSON.parse(q.get('pose')); for (const b of bones) { const p = pose[b.name]; if (p) b.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(p[0] * Math.PI / 180, p[1] * Math.PI / 180, p[2] * Math.PI / 180, 'XYZ'))); } root.updateMatrixWorld(true); }
+const heat = (name) => { for (const m of meshes) { if (!m.isSkinnedMesh) continue; const g = m.geometry, si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), col = new Float32Array(si.count * 3);
+    const idx = m.skeleton.bones.findIndex((b) => b.name === name);
+    for (let i = 0; i < si.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === idx) w += sw.getComponent(i, k); const c = new THREE.Color().setHSL((1 - w) * 0.66, 1, w > 0.001 ? 0.5 : 0.22); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); if (!m.userData.heat) { m.userData.heat = true; m.material = new THREE.MeshBasicMaterial({ vertexColors: true }); } } };
+const heatNames = q.has('weights') ? q.get('weights').split(',') : [];
+let animator = null; const animTimes = q.has('times') ? q.get('times').split(',').map(Number) : [num('t', 0)];
+if (q.has('anim')) { animator = new HumanAnimator(root, num('seed', 1)); const st = { calm: CALM, distressed: DISTRESSED, hunter: HUNTER, chainsaw: CHAINSAW }[q.get('anim')] ?? CALM; animator.style = { ...st }; if (q.has('look')) { const l = q.get('look').split(',').map(Number); animator.gaze = new THREE.Vector3(l[0], l[1], l[2]); } if (q.has('style')) Object.assign(animator.style, JSON.parse(q.get('style'))); }
+// ---- deformation scenarios (?scenario=a,b,c&soft=0|1|corr|jig): pose the rig with the shared scenario functions; soft = pose-space correctives + secondary motion
+const scenarioNames = q.has('scenario') ? q.get('scenario').split(',') : []; let soft = null, srig = null;
+if (scenarioNames.length || q.has('soft')) {
+  srig = new RigBones(root); const mode = q.get('soft') ?? '0'; const skinned = meshes.filter((m) => m.isSkinnedMesh), lod0 = skinned.find((m) => m.name === 'LOD0');
+  if (mode !== '0' && lod0) { const t0 = performance.now(); soft = new SoftTissue(root, srig, { lod0, all: skinned, material: lod0.material, grip: q.has('grip'), correctives: mode !== 'jig', secondary: mode !== 'corr', gain: q.has('gain') ? +q.get('gain') : undefined }); window.__soft = { ms: performance.now() - t0, bakeMs: soft.bakeMs, targets: soft.driver?.samples.length ?? 0 }; }
+}
+const runScenario = (spec) => { const [name, at] = spec.split('@'); const stopAt = at === undefined ? 99 : +at; const armBind = { Left: 0, Right: 0 }; for (const s of ['Left', 'Right']) { const a = srig.bindPos.get(s + 'ForeArm'); if (a) armBind[s] = Math.atan2(-a.y, Math.abs(a.x)) * 180 / Math.PI; }
+  root.position.set(0, 0, 0); root.updateMatrixWorld(true); srig.reset(); srig.update();   // the standing feet are measured in the bind pose, not in whatever the previous column ended in
+  const foot = { Left: root.worldToLocal(srig.worldPos('LeftFoot', new THREE.Vector3())), Right: root.worldToLocal(srig.worldPos('RightFoot', new THREE.Vector3())) }; const body = measureBody(root, srig); const sc = SCENARIOS[name]; const dur = Math.max(sc.duration ?? 0, 0.6), hold = num('hold', 0);
+  root.position.set(0, 0, 0); root.userData = {}; window.__jig = []; if (soft?.body) soft.body.reset(); let t = 0; const dt = 1 / 60;
+  for (let i = 0; i <= Math.round(dur / dt); i++) { srig.reset(); applyScenario(name, { rig: srig, root, armBind, body, t, dt: i ? dt : 0, foot }); if (soft) { soft.update(dt); if (soft.body) { const u = soft.body.uniform.value; (window.__jig ??= []).push([+t.toFixed(2), ...[0, 1, 2, 4].map((k) => +(u[k].length() * 1000).toFixed(1))]); } } t += dt; if (stopAt < t) break; }
+  root.position.set(0, 0, 0);   // the run travels metres: bring her back under the camera for the capture (the springs have already seen the motion)
+  root.updateMatrixWorld(true);
+  if (soft?.driver) { const lod0 = srig.skinned.find((m) => m.name === 'LOD0'), inf = lod0.morphTargetInfluences, ma = lod0.geometry.morphAttributes.position, n = lod0.geometry.getAttribute('position').count; let mx = 0, sum = 0, cnt = 0; for (let v = 0; v < n; v++) { let x = 0, y = 0, z = 0; for (let k = 0; k < ma.length; k++) { const w = inf[k]; if (w) { x += w * ma[k].getX(v); y += w * ma[k].getY(v); z += w * ma[k].getZ(v); } } const m = Math.hypot(x, y, z); if (m > 0.0005) { sum += m; cnt++; } mx = Math.max(mx, m); } ((window.__corr ??= {})[name] = { maxMm: +(mx * 1000).toFixed(1), meanMm: cnt ? +(sum / cnt * 1000).toFixed(1) : 0, verts: cnt, active: Array.from(inf).map((w, k) => [soft.driver.samples[k].name, +w.toFixed(2)]).filter((q) => q[1] > 0.05) }); }
+  const dir = (a, b) => srig.worldPos(b, new THREE.Vector3()).sub(srig.worldPos(a, new THREE.Vector3())).normalize().toArray().map((v) => +v.toFixed(2)); const wp = (b) => srig.worldPos(b, new THREE.Vector3()).toArray().map((v) => +v.toFixed(3)); (window.__dbg ??= {})[spec] = { hipsY: wp('Hips')[1], lAnk: wp('LeftFoot'), rAnk: wp('RightFoot'), lHip: wp('LeftUpLeg'), lKnee: wp('LeftLeg'), armBind, arm: dir('LeftArm', 'LeftForeArm'), fore: dir('LeftForeArm', 'LeftHand'), q: srig.get('LeftArm').quaternion.toArray().map((v) => +v.toFixed(3)) }; };
+let simT = 0; if (animator) animator.speed = num('walk', 0);
+const advance = (to) => { while (simT < to - 1e-6) { const dt = Math.min(1 / 60, to - simT); animator.update(dt); simT += dt; } root.updateMatrixWorld(true); };
+const marks = new THREE.Group(); scene.add(marks); const dot = new THREE.SphereGeometry(0.008), dotMat = new THREE.MeshBasicMaterial({ color: 0xffee00, depthTest: false });
+if (q.has('joints')) {
+  const J = await (await fetch('/' + q.get('joints').replace(/^\/+/, ''))).json(); const pos = {}; for (const j of J.joints) pos[j.name] = new THREE.Vector3(...j.pos);
+  for (const j of J.joints) { const d = new THREE.Mesh(dot, dotMat); d.position.copy(pos[j.name]); d.renderOrder = 10; marks.add(d); if (j.parent && pos[j.parent]) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([pos[j.parent], pos[j.name]]), new THREE.LineBasicMaterial({ color: 0x00ffff, depthTest: false })); l.renderOrder = 9; marks.add(l); } }
+}
+if (q.get('bones')) { const bm = new THREE.LineBasicMaterial({ color: 0x00ffff, depthTest: false }); for (const b of bones) { const w = new THREE.Vector3(); b.getWorldPosition(w); const d = new THREE.Mesh(dot, dotMat); d.position.copy(w); d.renderOrder = 10; marks.add(d); if (b.parent && b.parent.isBone) { const pw = new THREE.Vector3(); b.parent.getWorldPosition(pw); const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([pw, w]), bm); l.renderOrder = 9; marks.add(l); } } }
+const view = q.get('view') ?? 'front';
+if (q.has('grid')) { // measuring grid: thin line every 5 cm, thick every 10 cm, in the plane of the view (labels: every 0.1 m is in the file name of the shot)
+  const pts = [], thick = [], R = 2, st = 0.05; const add = (a, b, k) => { (k ? thick : pts).push(...a, ...b); };
+  for (let i = -40; i <= 40; i++) { const v = i * st, k = i % 2 === 0;
+    if (view === 'front' || view === 'back') { add([v, -R, 1.5], [v, R, 1.5], k); add([-R, v, 1.5], [R, v, 1.5], k); }
+    else if (view === 'side') { add([1.5, -R, v], [1.5, R, v], k); add([1.5, v, -R], [1.5, v, R], k); }
+    else { add([v, 1.9, -R], [v, 1.9, R], k); add([-R, 1.9, v], [R, 1.9, v], k); } }
+  for (const [arr, c] of [[pts, 0x335577], [thick, 0xffee55]]) { const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: c, depthTest: false, transparent: true, opacity: 0.6 })); l.renderOrder = 20; scene.add(l); } }
+const makeCam = (w, h) => { let cam;
+  if (view === 'persp') { cam = new THREE.PerspectiveCamera(num('fov', 35), w / h, 0.05, 100); const yaw = num('yaw', 30) * Math.PI / 180, pitch = num('pitch', 8) * Math.PI / 180, d = num('dist', 3.4), cy = num('cy', 0.85); cam.position.set(Math.sin(yaw) * Math.cos(pitch) * d, cy + Math.sin(pitch) * d, Math.cos(yaw) * Math.cos(pitch) * d); cam.lookAt(num('cx', 0), cy, 0); }
+  else { const hh = num('hh', 0.95), cy = num('cy', 0.85), cx = num('cx', 0); cam = new THREE.OrthographicCamera(-hh * w / h, hh * w / h, hh, -hh, 0.1, 100); const dir = { front: [0, 0, 1], back: [0, 0, -1], side: [1, 0, 0], top: [0, 1, 0] }[view]; if (view === 'top') { cam.position.set(cx, 10, 0); cam.up.set(0, 0, -1); cam.lookAt(cx, 0, 0); } else { cam.position.set(cx * (dir[0] ? 0 : 1) + dir[0] * 10, cy, dir[2] * 10); cam.lookAt(cx * (dir[0] ? 0 : 1), cy, 0); } }
+  return cam; };
+if (scenarioNames.length) { const cols = Math.min(scenarioNames.length, num('cols', 5)), rows = Math.ceil(scenarioNames.length / cols), tw = Math.floor(innerWidth / cols), th = Math.floor(innerHeight / rows), cam = makeCam(tw, th); renderer.setScissorTest(true); renderer.autoClear = false; renderer.clear();
+  scenarioNames.forEach((n, i) => { runScenario(n); const x = (i % cols) * tw, y = innerHeight - (Math.floor(i / cols) + 1) * th; renderer.setViewport(x, y, tw, th); renderer.setScissor(x, y, tw, th); renderer.render(scene, cam); }); }
+else if (animator && animTimes.length > 1) { const cols = Math.min(animTimes.length, num('cols', 4)), rows = Math.ceil(animTimes.length / cols), tw = Math.floor(innerWidth / cols), th = Math.floor(innerHeight / rows), cam = makeCam(tw, th); renderer.setScissorTest(true); renderer.autoClear = false; renderer.clear();
+  animTimes.forEach((tt, i) => { advance(tt); const x = (i % cols) * tw, y = innerHeight - (Math.floor(i / cols) + 1) * th; renderer.setViewport(x, y, tw, th); renderer.setScissor(x, y, tw, th); renderer.render(scene, cam); }); }
+else if (heatNames.length > 1) { const cols = Math.min(heatNames.length, num('cols', 4)), rows = Math.ceil(heatNames.length / cols), tw = Math.floor(innerWidth / cols), th = Math.floor(innerHeight / rows), cam = makeCam(tw, th); renderer.setScissorTest(true); renderer.autoClear = false; renderer.clear();
+  heatNames.forEach((n, i) => { heat(n); const x = (i % cols) * tw, y = innerHeight - (Math.floor(i / cols) + 1) * th; renderer.setViewport(x, y, tw, th); renderer.setScissor(x, y, tw, th); renderer.render(scene, cam); }); }
+else { if (animator) advance(animTimes[0]); if (heatNames.length === 1) heat(heatNames[0]); const cam = makeCam(innerWidth, innerHeight); renderer.render(scene, cam);
+  if (q.has('grid') && view !== 'persp') { // metre labels every 10 cm along the left and bottom edge (screen right = +x for front/top, -z for side, -x for back)
+    const hh = num('hh', 0.95), cy = num('cy', 0.85), cx = num('cx', 0), W = innerWidth, H = innerHeight, pxm = H / (2 * hh);
+    const hAxis = { front: (t) => [t, cy, 0], back: (t) => [t, cy, 0], side: (t) => [0, cy, t], top: (t) => [t, 0, 0] }[view], vAxis = { front: (t) => [cx, t, 0], back: (t) => [cx, t, 0], side: (t) => [0, t, 0], top: (t) => [cx, 0, t] }[view];
+    const put = (txt, x, y, col) => { const d = document.createElement('div'); d.textContent = txt; d.style.cssText = 'position:fixed;font:11px monospace;color:' + col + ';background:#0008;padding:0 2px;left:' + x + 'px;top:' + y + 'px;pointer-events:none'; document.body.appendChild(d); };
+    const sc = (pt) => { const v = new THREE.Vector3(...pt).project(cam); return [(v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * H]; };
+    for (let i = -20; i <= 20; i++) { const t = +(i * 0.1).toFixed(2); const [hx] = sc(hAxis(t)); if (hx > 0 && hx < W - 20) put(t.toFixed(1), hx + 2, H - 16, '#ffee55'); const [, vy] = sc(vAxis(t)); if (vy > 0 && vy < H - 16) put(t.toFixed(1), 2, vy - 7, '#9fe'); } } }
+window.__done = { bones: bones.length, meshes: meshes.map((m) => m.name + (m.isSkinnedMesh ? ':skinned' : '')) };
+</script></body></html>

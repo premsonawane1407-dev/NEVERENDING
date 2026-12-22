@@ -34,6 +34,8 @@ export class AssetLoader {
     return p;
   }
 
+  /** A baked character (assets/characters/<name>.glb, see tools/characters/retopo.mjs). */
+  character(name: string): Promise<Group> { return this.gltf.loadAsync(`${BASE}assets/characters/${name}.glb`).then((g) => g.scene); }
   model(name: string): Promise<Group> { return this.gltf.loadAsync(`${BASE}assets/models/${name}.glb`).then((g) => g.scene); }
 
   /** HDR environment -> prefiltered PMREM (lighting only; never drawn as a backdrop). */

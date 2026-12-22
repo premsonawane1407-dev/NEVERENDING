@@ -1411,6 +1411,123 @@
         }
       ],
       "sha256": "f262f890dc499104e0fca4fb6cb011a078e1dc5909ae10c1107520c7b1f2390e"
+    },
+    {
+      "id": "owner/huntress_calm",
+      "name": "The Huntress (calm)",
+      "source": "owner-generated",
+      "role": "Stage 1-2 appearance: natural human, clean burgundy floral dress (T-pose)",
+      "pageUrl": "",
+      "authors": [
+        "project owner (AI image-to-3D)"
+      ],
+      "authorUrl": "",
+      "license": "owner-generated; the generating service (\"Miora\", as named by the owner) and its terms are NOT yet confirmed",
+      "providedBy": "project owner (converted from the owner's reference images with \"Miora\" and downloaded)",
+      "ingestedAt": "2026-12-22T07:46:29.635Z",
+      "unlit": false,
+      "processing": [
+        {
+          "at": "2026-12-22T07:46:29.637Z",
+          "step": "tools/characters/retopo.mjs: 1.5 M-triangle sculpt -> LOD0 ~24 k / LOD1 ~6 k / LOD2 ~1.5 k triangles (meshoptimizer, ~1 mm from the sculpt), new UVs, 2048 px base / normal / metal-roughness baked from the original textures, scaled to 1.68 m"
+        }
+      ],
+      "origin": [
+        {
+          "url": "",
+          "note": "owner-supplied; original kept untouched at assets from user/horror character/the Huntress/calm version/calm version horror character 2.glb"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/characters/huntress_calm.glb",
+          "bytes": 5605452
+        }
+      ],
+      "sha256": "395dca6b694c4990abd02ff274f59797f664bfd2b59428940ad3060ae373da6a",
+      "distribution": {
+        "status": "blocked-pending-owner-decision",
+        "approvedByOwner": false,
+        "note": "Confirm the generating service's licence for outputs (commercial use, attribution, public redistribution) before any public release or push. Outputs are git-ignored until then."
+      }
+    },
+    {
+      "id": "owner/huntress_hunter",
+      "name": "The Huntress (hunter)",
+      "source": "owner-generated",
+      "role": "Stage 3 appearance: bloodied, torn dress (T-pose)",
+      "pageUrl": "",
+      "authors": [
+        "project owner (AI image-to-3D)"
+      ],
+      "authorUrl": "",
+      "license": "owner-generated; the generating service (\"Miora\", as named by the owner) and its terms are NOT yet confirmed",
+      "providedBy": "project owner (converted from the owner's reference images with \"Miora\" and downloaded)",
+      "ingestedAt": "2026-12-22T07:46:29.723Z",
+      "unlit": false,
+      "processing": [
+        {
+          "at": "2026-12-22T07:46:29.723Z",
+          "step": "tools/characters/retopo.mjs: 1.5 M-triangle sculpt -> LOD0 ~24 k / LOD1 ~6 k / LOD2 ~1.5 k triangles (meshoptimizer, ~1 mm from the sculpt), new UVs, 2048 px base / normal / metal-roughness baked from the original textures, scaled to 1.68 m"
+        }
+      ],
+      "origin": [
+        {
+          "url": "",
+          "note": "owner-supplied; original kept untouched at assets from user/horror character/the Huntress/hunter/horror character 2.glb"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/characters/huntress_hunter.glb",
+          "bytes": 6133264
+        }
+      ],
+      "sha256": "9929e0405094d4b5c7988d6b4770da310069591082fe4a4801b397fc915be40d",
+      "distribution": {
+        "status": "blocked-pending-owner-decision",
+        "approvedByOwner": false,
+        "note": "Confirm the generating service's licence for outputs (commercial use, attribution, public redistribution) before any public release or push. Outputs are git-ignored until then."
+      }
+    },
+    {
+      "id": "owner/huntress_chainsaw",
+      "name": "The Huntress (chainsaw)",
+      "source": "owner-generated",
+      "role": "Stage 3 appearance holding the chainsaw (standing pose, chainsaw merged into the mesh)",
+      "pageUrl": "",
+      "authors": [
+        "project owner (AI image-to-3D)"
+      ],
+      "authorUrl": "",
+      "license": "owner-generated; the generating service (\"Miora\", as named by the owner) and its terms are NOT yet confirmed",
+      "providedBy": "project owner (converted from the owner's reference images with \"Miora\" and downloaded)",
+      "ingestedAt": "2026-12-22T07:46:29.820Z",
+      "unlit": false,
+      "processing": [
+        {
+          "at": "2026-12-22T07:46:29.820Z",
+          "step": "tools/characters/retopo.mjs: 1.5 M-triangle sculpt -> LOD0 ~24 k / LOD1 ~6 k / LOD2 ~1.5 k triangles (meshoptimizer, ~1 mm from the sculpt), new UVs, 2048 px base / normal / metal-roughness baked from the original textures, scaled to 1.68 m"
+        }
+      ],
+      "origin": [
+        {
+          "url": "",
+          "note": "owner-supplied; original kept untouched at assets from user/horror character/the Huntress/holding chainsaw/huntress with chainsaw , character 2.glb"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/characters/huntress_chainsaw.glb",
+          "bytes": 6900384
+        }
+      ],
+      "sha256": "25ccfdae09a1700cdb63a204a8d00672c7861aeffa16d592ea6fb24eb921ceb6",
+      "distribution": {
+        "status": "blocked-pending-owner-decision",
+        "approvedByOwner": false,
+        "note": "Confirm the generating service's licence for outputs (commercial use, attribution, public redistribution) before any public release or push. Outputs are git-ignored until then."
+      }
     }
   ],
   "updated": "2026-12-19T04:58:01.181Z"

@@ -3,6 +3,7 @@ import { DEFAULT_GRADE, type GradeParams } from '../camera/LensPass';
 import { NO_LENS, lensParamsFor, type LensParams } from '../camera/Presets';
 import { LabRenderer, type LumaStats, type RenderMode } from '../core/Renderer';
 import { applyGraphicsPreset, defaultSettings, loadSettings, saveSettings, type GraphicsPreset, type Settings } from '../core/Settings';
+import { CharacterStage } from '../characters/CharacterStage';
 import { Lab, POSES } from '../world/Lab';
 import type { FogPresetName } from '../world/materials';
 import { LabCamera } from './LabCamera';
@@ -16,7 +17,7 @@ export class LabApp {
   fx: FxToggles = { distortion: true, chromaticAberration: true, vignette: true, grain: true, dust: true, autoExposure: true };
   grade: GradeParams = { ...DEFAULT_GRADE };
   mode: RenderMode = 'lab';
-  renderer!: LabRenderer; loader!: AssetLoader; lab!: Lab; cam!: LabCamera; play!: PlayMode;
+  renderer!: LabRenderer; loader!: AssetLoader; lab!: Lab; cam!: LabCamera; play!: PlayMode; stage!: CharacterStage;
   paused = false; time = 0; private last = 0;
   /** 0..1 sprint-driven boost of the lens effects (play mode only; off with reduce-motion). Capped so Documentary never exceeds its 100 % values. */
   sprintBoost = 0;
@@ -43,6 +44,9 @@ export class LabApp {
     // the hands ("First Person hands rigged", CC BY); without the file the torch is shown on its own
     const hand = await this.loader.model('hands_fp').catch(() => { console.info('[view-model] hands model not found - playing with the torch only.'); return null; });
     this.play = new PlayMode(this, canvas, { flashlight, hand });
+    this.stage = new CharacterStage(this.loader, this.lab.scene); this.onFrame.push((dt) => this.stage.update(this.lab.camera, dt));
+    const want = new URLSearchParams(location.search).get('char'); if (want) void this.showCharacter(want);   // ?char=huntress_hunter : look-dev, 9 m ahead of the spawn
+    window.addEventListener('keydown', (e) => { const k = ({ Digit1: 'huntress_calm', Digit2: 'huntress_hunter', Digit3: 'huntress_chainsaw' } as Record<string, string>)[e.code]; if (k && this.stage.activeName) void this.showCharacter(k); });
     this.cam.setPose(POSES[0]!);
     this.applyAll();
     window.addEventListener('resize', () => this.resize());
@@ -130,12 +134,18 @@ export class LabApp {
     if (this.recEl && this.recEl.style.display !== 'none') { const t = Math.floor(this.time); const f = Math.floor((this.time % 1) * 24); const tc = (n: number): string => String(n).padStart(2, '0'); const el = this.recEl.querySelector('.tc'); if (el) el.textContent = `${tc(Math.floor(t / 3600))}:${tc(Math.floor(t / 60) % 60)}:${tc(t % 60)}:${tc(f)}`; }
   }
 
+  /** Look-dev: show a baked character (assets/characters/<name>.glb) `ahead` metres in front of the spawn point, facing it. */
+  async showCharacter(name: string, ahead = 9): Promise<void> {
+    const sp = this.lab.spawn; const m = await this.stage.show(name); void m; if (!sp) return; const fx = -Math.sin(sp.yaw), fz = -Math.cos(sp.yaw), x = sp.x + fx * ahead, z = sp.z + fz * ahead;
+    this.stage.place(x, this.lab.groundY(x, z), z, this.lab.camera.position.clone().set(sp.x, 0, sp.z));
+  }
+
   // ---------------- deterministic stills + stats (used by the harness)
   /** Render exactly one frame at a frozen time with snapped exposure (deterministic), leaving the loop paused. */
   still(t = 12): void {
     this.paused = true; this.lab.frozenTime = t; this.time = t;
     this.cam.scripted = true; this.path.on = false;
-    this.lab.update(0.016, t); if (this.play.active) this.play.update(0); else this.cam.apply();
+    this.lab.update(0.016, t); this.stage.advanceTo(this.lab.camera, Math.min(t, 4)); if (this.play.active) this.play.update(0); else this.cam.apply();
     this.renderer.render(this.lab.scene, this.lab.camera, 0.016, t, true, this.play.active ? this.play.view : undefined);
   }
   resume(): void { this.paused = false; this.lab.frozenTime = null; this.cam.scripted = false; this.last = performance.now(); }
