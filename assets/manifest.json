@@ -865,56 +865,6 @@
       "shippedBytes": 1506352
     },
     {
-      "id": "sketchfab/rigged-hand",
-      "name": "Rigged hand - Game model",
-      "source": "sketchfab",
-      "role": "first-person hand (Phase 2 view-model)",
-      "pageUrl": "https://sketchfab.com/3d-models/rigged-hand-game-model-fc296f911fcd4da9ae8542805504fd60",
-      "authors": [
-        "Lorenzo Drago"
-      ],
-      "authorUrl": "https://sketchfab.com/LorenzoDrago",
-      "license": "Sketchfab-Free-Standard",
-      "licenseUrl": "https://sketchfab.com/licenses",
-      "creditRequired": true,
-      "creditText": "\"Rigged hand - Game model\" by Lorenzo Drago (https://sketchfab.com/3d-models/rigged-hand-game-model-fc296f911fcd4da9ae8542805504fd60) — Sketchfab Free Standard licence.",
-      "distribution": {
-        "status": "blocked-pending-owner-decision",
-        "approvedByOwner": false
-      },
-      "licenseNote": "NOT a Creative Commons licence. Sketchfab Standard licence (https://sketchfab.com/licenses): clause 2.2(b)/(h) forbids making the asset available in a way that lets third parties download, extract or access it as a stand-alone file; clause 2.7 requires terms on the host site that prohibit republication of the asset. A web game serves this GLB to every player, so a PUBLIC release needs an owner decision (ship, replace the model, or obfuscate/convert and accept the residual risk). Local Lab/dev use is unaffected. Author also tags the model NoAI (may not be used in datasets/generative AI; not applicable to this project).",
-      "providedBy": "project owner (manual download)",
-      "downloadedAt": "2026-12-19T04:58:01.172Z",
-      "originalFormat": "glTF 2.0 (Sketchfab export), 4,112 triangles, 23-joint skin, 1 test animation, 3 textures 1024x1024 PNG",
-      "processing": [
-        {
-          "at": "2026-12-19T04:58:01.172Z",
-          "step": "test animation removed (fingers posed procedurally); rig and weights untouched; textures -> KTX2 1024 (normal UASTC, rest ETC1S); meshopt -> hand.glb"
-        }
-      ],
-      "origin": [
-        {
-          "url": "https://sketchfab.com/3d-models/rigged-hand-game-model-fc296f911fcd4da9ae8542805504fd60",
-          "note": "owner-downloaded; original kept untouched at assets from user/rigged_hand_-_game_model.glb and assets-src/sketchfab/rigged-hand/"
-        }
-      ],
-      "files": [
-        {
-          "path": "rigged_hand_-_game_model.glb",
-          "bytes": 2994408,
-          "sha256": "6e920befc85415247a7f41589e59b886e67ba9edbddc13574a2494e60a063146"
-        }
-      ],
-      "totalBytes": 2994408,
-      "outputs": [
-        {
-          "path": "public/assets/models/hand.glb",
-          "bytes": 1368432
-        }
-      ],
-      "shippedBytes": 1368432
-    },
-    {
       "id": "sketchfab/us_house_a",
       "name": "American house",
       "source": "sketchfab",
@@ -1425,6 +1375,42 @@
         }
       ],
       "sha256": "7bbddd10c698c660a6fb22d43c58c4ce8455619e8345c13d92a4202d8047d47f"
+    },
+    {
+      "id": "sketchfab/hands_fp",
+      "name": "First Person hands rigged",
+      "source": "sketchfab",
+      "role": "first-person hands (view-model)",
+      "pageUrl": "https://sketchfab.com/3d-models/first-person-hands-rigged-547a45535f0c4fe787948f7a7a6a88db",
+      "authors": [
+        "DavidFischer"
+      ],
+      "authorUrl": "https://sketchfab.com/davidfischer",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "creditText": "\"First Person hands rigged\" (https://skfb.ly/BRVC) by David Fischer is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "providedBy": "project owner (manual download)",
+      "ingestedAt": "2026-12-22T04:36:12.733Z",
+      "unlit": false,
+      "processing": [
+        {
+          "at": "2026-12-22T04:36:12.734Z",
+          "step": "prune/dedup/weld, simplify ratio 1.000 (8152 -> 8152 tris), textures <= 512px (jpeg q80, webp where alpha cut-outs), meshopt"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://sketchfab.com/3d-models/first-person-hands-rigged-547a45535f0c4fe787948f7a7a6a88db",
+          "note": "owner-downloaded; original kept at assets from user/first_person_hands_rigged.glb (untouched)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/hands_fp.glb",
+          "bytes": 87068
+        }
+      ],
+      "sha256": "f262f890dc499104e0fca4fb6cb011a078e1dc5909ae10c1107520c7b1f2390e"
     }
   ],
   "updated": "2026-12-19T04:58:01.181Z"

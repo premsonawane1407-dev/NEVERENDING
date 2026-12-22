@@ -18,9 +18,6 @@ image refs/
 captures/*
 !captures/lookdev/
 
-# the hand view-model is a Sketchfab "Free Standard" model: that licence forbids making it downloadable by others.
-# The game runs without it (torch only). See assets/manifest.json -> distribution.
-public/assets/models/hand.glb
 
 # local machine settings / secrets
 .claude/settings.local.json

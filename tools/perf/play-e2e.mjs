@@ -114,10 +114,10 @@ await withPage({ gpu, query: '?nogui&nohud&fresh', width: 1280, height: 720, ext
 
   // ---- the licensed hand really grips the torch (contact-fitted), and the second hand is optional
   const grip = await E(() => { const P = window.__P; const v = P.play.view; v.setTwoHands(false); const one = v.hands.length; const st = v.hands[0].stats; const mirrored = v.hands[0].mirror; v.setTwoHands(true); const two = v.hands.length; const st2 = v.hands[1].stats; v.setTwoHands(false);
-    return { one, two, st, st2, mirrored }; });
+    return { one, two, st, st2, mirrored, palmMin: v.hands[0].spec.minPalmTouch }; });
   check('one right hand by default; the supporting (mirrored) hand is optional', grip.one === 1 && grip.two === 2 && grip.mirrored === false);
   check('grip: the skin touches the barrel (≥ 60 vertices within 3 mm) and does not sink into it (≤ 12 vertices > 1.5 mm inside)', grip.st.touch >= 60 && grip.st.pen <= 12, JSON.stringify(grip.st));
-  check('grip: fingers AND palm are in contact, not just fingertips', grip.st.fingerTouch >= 25 && grip.st.palmTouch >= 8, `fingers ${grip.st.fingerTouch}, palm ${grip.st.palmTouch}`);
+  check('grip: fingers AND palm are in contact, not just fingertips', grip.st.fingerTouch >= 25 && grip.st.palmTouch >= grip.palmMin, `fingers ${grip.st.fingerTouch}, palm ${grip.st.palmTouch}`);
   check('support hand also touches the barrel without sinking in', grip.st2.touch >= 40 && grip.st2.pen <= 15, JSON.stringify(grip.st2));
 
   // ---- a window that cannot capture the mouse (embedded pane, sandboxed frame) must not log unhandled errors, and must say why

@@ -1,13 +1,13 @@
-import { AdditiveBlending, AmbientLight, CanvasTexture, Color, CylinderGeometry, DirectionalLight, Euler, Group, Matrix4, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, PointLight, Quaternion, Scene, Sprite, SpriteMaterial, Vector3, type Texture } from 'three';
+import { AdditiveBlending, AmbientLight, CanvasTexture, Color, DirectionalLight, Euler, Group, Matrix4, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, PointLight, Quaternion, Scene, Sprite, SpriteMaterial, Vector3, type Texture } from 'three';
 import type { Multipliers } from '../camera/CameraMotion';
 import { makeSpring, springStep } from '../camera/Spring';
-import { HandRig, type GripPose } from './HandRig';
+import { HANDS_SPEC, HandRig, type GripPose } from './HandRig';
 
 /**
  * First-person hand + flashlight. Rendered in its OWN pass (own FOV and near plane, depth cleared) so it can never clip
  * into walls. The rig lags a little behind aim changes, bobs with the footsteps, lowers when sprinting, and the flashlight
  * beam follows the TORCH (not the crosshair). All sway is comfort-scaled; the aim itself is never touched.
- * Models: flashlight (CC BY, Tristian Giles) and a rigged hand (Sketchfab Free Standard, Lorenzo Drago; see assets/manifest.json: public distribution is gated).
+ * Models: flashlight (CC BY, Tristian Giles) and rigged hands (CC BY, David Fischer; see assets/manifest.json).
  * The fingers are posed procedurally around the barrel (HandRig); a second, mirrored hand can support the torch.
  */
 export interface ViewState { dt: number; stepPhase: number; speed: number; walkSpeed: number; sprintFactor: number; yawRate: number; pitchRate: number; time: number }
@@ -34,13 +34,11 @@ export class ViewModel {
   /** the halo follows the torch on/off state */
   setLightOn(on: boolean): void { this.glow.visible = on; }
   readonly hands: HandRig[] = [];
-  /** sleeve meshes (toggled by tuning tools) */
-  readonly sleeves: Object3D[] = [];
   private handSource: Object3D | null = null; private twoHands = true; private skinMat: MeshStandardMaterial | undefined;
   /** Grip tuning (kept public so the tools can sweep it): roll around the barrel, finger tilt, position along the barrel, palm offset from the axis. */
   static readonly GRIP: { main: GripParams; support: GripParams } = {
-    main: { dir: 1, psi: 60, phi: 75, z: 0.020, depth: 0.0, squeeze: 0.06, spread: { index: 0.05, pinky: -0.06 } },
-    support: { dir: 1, psi: 330, phi: 20, z: -0.030, depth: 0.0, squeeze: 0.06 },
+    main: { dir: 1, psi: 40, phi: 32, z: 0.06, depth: 0.0, squeeze: 0.06 },
+    support: { dir: 1, psi: 260, phi: 40, z: -0.015, depth: 0.0, squeeze: 0.06 },
   };
 
   constructor(parts: { flashlight: Object3D; hand: Object3D | null }, env: Texture | null, twoHands = false) {
@@ -55,8 +53,8 @@ export class ViewModel {
     torch.traverse((o) => { const me = o as Mesh; if (me.isMesh) { me.castShadow = false; me.receiveShadow = false; me.frustumCulled = false; const mat = me.material as MeshStandardMaterial; if (mat) mat.envMapIntensity = 1.0; } });
     this.rig.add(torch);
     // --- hands
-    this.handSource = parts.hand; this.twoHands = twoHands;
-    const firstMat = (parts.hand ? HandRig.meshOf(parts.hand)?.material : undefined) as MeshStandardMaterial | undefined; if (firstMat) { this.skinMat = HandRig.skinMaterial(firstMat); this.skinMat.color.setRGB(0.82, 0.78, 0.76); }
+    this.handSource = parts.hand; this.twoHands = twoHands; 
+    const firstMat = parts.hand ? HandRig.skinSourceMaterial(parts.hand) : undefined; if (firstMat) { this.skinMat = HandRig.skinMaterial(firstMat); const sc = HANDS_SPEC.skinColor; if (sc) this.skinMat.color.setRGB(sc[0], sc[1], sc[2]); }
     this.buildHands();
     this.rig.traverse((o) => { o.frustumCulled = false; });
     this.scene.add(this.rig);
@@ -78,9 +76,9 @@ export class ViewModel {
 
   /** (Re)build and pose the hand(s) from ViewModel.GRIP. Public so tuning tools can sweep the numbers. */
   buildHands(): void {
-    for (const h of this.hands) h.root.removeFromParent(); this.hands.length = 0; this.sleeves.length = 0;
+    for (const h of this.hands) h.root.removeFromParent(); this.hands.length = 0;
     const src = this.handSource; if (!src) return;                       // no hand model shipped (licence): the torch is shown on its own
-    const mk = (mirror: boolean): HandRig => new HandRig(src, mirror, 0.19, this.skinMat);
+    const mk = (mirror: boolean): HandRig => new HandRig(src, mirror, 0.19, this.skinMat, HANDS_SPEC);
     const place = (h: HandRig, g: GripParams): void => {
       const psi = g.psi * DEG, phi = g.phi * DEG; const n = new Vector3(Math.cos(psi), Math.sin(psi), 0), t = new Vector3(-Math.sin(psi) * g.dir, Math.cos(psi) * g.dir, 0);
       const fingers = t.clone().multiplyScalar(Math.cos(phi)).add(new Vector3(0, 0, -Math.sin(phi)));
@@ -90,17 +88,9 @@ export class ViewModel {
       h.pose({ curl: fit.curl, spread: g.spread });
       h.stats = h.contactStats(new Matrix4().copy(this.rig.matrixWorld).invert(), TORCH_R);
     };
-    const right = mk(false); place(right, ViewModel.GRIP.main); this.hands.push(right); this.addSleeve(right);
-    if (this.twoHands) { const left = mk(true); place(left, ViewModel.GRIP.support); this.hands.push(left); this.addSleeve(left); }
+    const right = mk(false); place(right, ViewModel.GRIP.main); this.hands.push(right);
+    if (this.twoHands) { const left = mk(true); place(left, ViewModel.GRIP.support); this.hands.push(left); }
     this.rig.traverse((o) => { o.frustumCulled = false; });
-  }
-
-  /** Jacket sleeve hiding the cut wrist: a tapered cylinder along the forearm (hand -Y), built in the hand's own units. */
-  private addSleeve(h: HandRig): void {
-    const k = h.scale; const mat = new MeshStandardMaterial({ color: new Color(0.045, 0.05, 0.047), roughness: 0.95, metalness: 0, envMapIntensity: 0.25 });
-    const len = 0.34 / k, rTop = 0.034 / k, rBot = 0.043 / k;
-    const sleeve = new Mesh(new CylinderGeometry(rTop, rBot, len, 20, 1, true), mat); sleeve.position.set(-3.7, -2.8 - len / 2 + 0.03 / k, 20); sleeve.material.side = 2; h.root.add(sleeve); this.sleeves.push(sleeve);
-    const cuff = new Mesh(new CylinderGeometry(rTop * 1.08, rTop * 1.08, 0.03 / k, 20, 1, false), mat); cuff.position.set(-3.7, -2.8 + 0.012 / k, 20); h.root.add(cuff); this.sleeves.push(cuff);
   }
 
   /** Aspect must follow the main camera. */

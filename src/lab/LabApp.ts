@@ -39,7 +39,9 @@ export class LabApp {
     this.lab = new Lab(this.renderer, this.loader);
     this.cam = new LabCamera(this.lab.camera, canvas);
     await this.lab.build(this.settings);
-    const [flashlight, hand] = await Promise.all([this.loader.model('flashlight'), this.loader.model('hand').catch(() => { console.info('[view-model] hand model not found (it is not distributed with the repository: licence) - playing with the torch only.'); return null; })]);
+    const flashlight = await this.loader.model('flashlight');
+    // the hands ("First Person hands rigged", CC BY); without the file the torch is shown on its own
+    const hand = await this.loader.model('hands_fp').catch(() => { console.info('[view-model] hands model not found - playing with the torch only.'); return null; });
     this.play = new PlayMode(this, canvas, { flashlight, hand });
     this.cam.setPose(POSES[0]!);
     this.applyAll();

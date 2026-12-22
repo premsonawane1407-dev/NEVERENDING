@@ -5,7 +5,6 @@
 ## Required attribution (Creative Commons Attribution, and other licences that require a credit)
 * "Small Trees" (https://skfb.ly/oxyMt) by BB ARTS is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 * "Flashlight" (https://skfb.ly/otKpG) by Tristian Giles is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
-* "Rigged hand - Game model" by Lorenzo Drago (https://sketchfab.com/3d-models/rigged-hand-game-model-fc296f911fcd4da9ae8542805504fd60) — Sketchfab Free Standard licence.
 * "American house" (https://sketchfab.com/3d-models/american-house-9c350ad0ba50436f95688afc3ffc12bb) by Ashkod is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 * "Abandoned Generic Sedan 1 - Game Ready" (https://sketchfab.com/3d-models/abandoned-generic-sedan-1-game-ready-6a2169dafc254f399387a679305bb1bf) by Rashad Ibrahimli is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 * "Suburban House" (https://sketchfab.com/3d-models/suburban-house-efcc220c62f641d29a1480e8b221c7b3) by Bogdan Strielecki is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
@@ -20,6 +19,7 @@
 * "Realistic HD Rosemary willow (84/99)" (https://skfb.ly/pqoqE) by PlantCatalog is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 * "Realistic Trees Collection" (https://sketchfab.com/3d-models/realistic-trees-collection-fe67c886eebf4bcb988d7c45e69995ad) by Jungle Jim is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 * "Vegetation Pack" (https://skfb.ly/pFnUE) by golukumar is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+* "First Person hands rigged" (https://skfb.ly/BRVC) by David Fischer is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 
 ## Courtesy credits (CC0 / public domain — credit not required)
 * beach_parking — Greg Zaal, Rico Cilliers — https://polyhaven.com/a/beach_parking — CC0-1.0

@@ -2,15 +2,33 @@ import { Group, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vecto
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 /**
- * Wraps the licensed rigged hand ("Rigged hand - Game model", Lorenzo Drago) and poses its fingers procedurally around a barrel.
- * Source facts (measured, see tools/perf/dbg-hand.mjs): a RIGHT hand, 23 joints, fingers along +Y, palm faces -Z, thumb on the -X side,
- * about 310 source units wrist-to-fingertip. `mirror` flips it into a left hand (negative X scale, winding handled by three).
+ * Wraps the rigged first-person hands ("First Person hands rigged", David Fischer, CC BY 4.0) and poses the fingers procedurally around a barrel.
+ * The model is two arms in one mesh: only the right arm up to the elbow is kept, and it is turned into the frame this class works in (fingers along +Y, palm faces -Z,
+ * thumb on the -X side) from its rest pose, so another rigged hand only needs a new HandSpec. `mirror` flips it into a left hand (negative X scale, winding handled by three).
  */
-const FINGERS = {
-  index: ['Bone009_02', 'Bone010_03', 'Bone011_04'], middle: ['Bone012_05', 'Bone013_06', 'Bone014_07'],
-  ring: ['Bone015_08', 'Bone016_09', 'Bone017_010'], pinky: ['Bone018_011', 'Bone019_012', 'Bone020_013'], thumb: ['Bone003_014', 'Bone004_015', 'Bone005_016'],
-} as const;
-export type FingerName = keyof typeof FINGERS;
+export type FingerName = 'index' | 'middle' | 'ring' | 'pinky' | 'thumb';
+const FINGER_NAMES: FingerName[] = ['index', 'middle', 'ring', 'pinky', 'thumb'];
+/** Everything that is specific to one hand model: bone names (as three.js sanitises them), which skin to keep, whether to turn it into the canonical frame. */
+export interface HandSpec {
+  fingers: Record<FingerName, [string, string, string]>;
+  /** last joint of each finger -> its end bone */ ends: Record<string, string>;
+  /** first joint of index, middle, ring, pinky (the knuckle row) */ knuckles: string[];
+  /** the bone the anchor leans back toward */ wrist: string;
+  /** bones whose skin counts as palm */ palmGroups: string[];
+  thumbTip: string;
+  /** wrist-to-middle-fingertip length in source units (null = measure it) */ lengthUnits: number | null;
+  /** turn the model so the fingers point +Y and the palm faces -Z (the frame this class works in), measured from the rest pose of a RIGHT hand */ canonicalise: boolean;
+  /** skin triangles with a vertex whose dominant bone matches are dropped (the other arm, the upper arm) */ dropBones?: RegExp;
+  /** override of the skin colour (null = the model's own) */ skinColor: [number, number, number] | null;
+  /** palm vertices that must touch the barrel for the grip test (a coarser mesh has fewer) */ minPalmTouch: number;
+}
+/** "First Person hands rigged" (David Fischer, CC BY 4.0): a pair of bare arms; only the right arm up to the elbow is kept. */
+export const HANDS_SPEC: HandSpec = {
+  fingers: { index: ['f_index01R_027', 'f_index02R_028', 'f_index03R_029'], middle: ['f_middle01R_016', 'f_middle02R_017', 'f_middle03R_018'], ring: ['f_ring01R_020', 'f_ring02R_021', 'f_ring03R_022'], pinky: ['f_pinky01R_012', 'f_pinky02R_013', 'f_pinky03R_014'], thumb: ['thumb01R_023', 'thumb02R_024', 'thumb03R_025'] },
+  ends: { f_index03R_029: 'f_index03R_end_057', f_middle03R_018: 'f_middle03R_end_054', f_ring03R_022: 'f_ring03R_end_055', f_pinky03R_014: 'f_pinky03R_end_053', thumb03R_025: 'thumb03R_end_056' },
+  knuckles: ['f_index01R_027', 'f_middle01R_016', 'f_ring01R_020', 'f_pinky01R_012'], wrist: 'handR_010', palmGroups: ['handR_010', 'palm_indexR_026', 'palm_middleR_015', 'palm_ringR_019', 'palm_pinkyR_011'], thumbTip: 'thumb03R_end_056',
+  lengthUnits: null, canonicalise: true, dropBones: /(L(_end)?_\d+$|^upper_arm|^deltoid|^clavicle)/, skinColor: [0.31, 0.20, 0.145], minPalmTouch: 1,
+};
 export interface GripPose {
   /** radians of flexion for [base, middle, tip] joint; positive = curl toward the palm */
   curl: Record<FingerName, [number, number, number]>;
@@ -19,13 +37,13 @@ export interface GripPose {
   /** extra twist of the thumb about its own long axis (radians) */
   thumbTwist?: number;
 }
-const LENGTH_UNITS = 310;
 
 export class HandRig {
   /** 0 = anchor on the knuckle row, 1 = on the palm base joint */
   static ANCHOR_BACK = 0.12;
   readonly root = new Group();
   readonly scale: number;
+  readonly spec: HandSpec;
   /** palm centre in hand-root units (pre-scale), measured from the rest pose */
   readonly palm = new Vector3();
   readonly skin: SkinnedMesh;
@@ -37,32 +55,44 @@ export class HandRig {
   private readonly distal = new Map<string, number[]>();
   private readonly qa = new Quaternion(); private readonly ax = new Vector3(1, 0, 0); private readonly az = new Vector3(0, 0, 1); private readonly ay = new Vector3(0, 1, 0);
 
-  constructor(source: Object3D, readonly mirror: boolean, lengthM = 0.19, sharedMaterial?: MeshStandardMaterial) {
-    const model = cloneSkinned(source);
-    this.scale = lengthM / LENGTH_UNITS;
-    this.root.add(model);
-    let skin: SkinnedMesh | null = null;
-    model.traverse((o) => { const b = o as Bone; if (b.isBone) { this.bones.set(b.name, b); this.bind.set(b.name, b.quaternion.clone()); } const s = o as SkinnedMesh; if (s.isSkinnedMesh) skin = s; });
-    if (!skin) throw new Error('hand model has no skinned mesh');
+  constructor(source: Object3D, readonly mirror: boolean, lengthM = 0.19, sharedMaterial?: MeshStandardMaterial, spec: HandSpec = HANDS_SPEC) {
+    this.spec = spec; const FINGERS = spec.fingers;
+    const model = cloneSkinned(source), wrap = new Group(); wrap.add(model); this.root.add(wrap);
+    const skins: SkinnedMesh[] = [];
+    model.traverse((o) => { const b = o as Bone; if (b.isBone) { this.bones.set(b.name, b); this.bind.set(b.name, b.quaternion.clone()); } const s = o as SkinnedMesh; if (s.isSkinnedMesh) skins.push(s); });
+    if (!skins.length) throw new Error('hand model has no skinned mesh');
+    // one arm only: drop the triangles that belong to the other arm / the upper arm (geometry is cloned, the source model stays whole)
+    if (spec.dropBones) for (const s of skins) HandRig.trim(s, spec.dropBones);
+    const skin = skins.reduce((a, b) => (b.geometry.getAttribute('position').count > a.geometry.getAttribute('position').count ? b : a));
     this.skin = skin;
-    (skin as SkinnedMesh).frustumCulled = false; (skin as SkinnedMesh).castShadow = false; (skin as SkinnedMesh).receiveShadow = false;
-    if (sharedMaterial) (skin as SkinnedMesh).material = sharedMaterial;
+    for (const s of skins) { s.frustumCulled = false; s.castShadow = false; s.receiveShadow = false; if (sharedMaterial) s.material = s === skin ? sharedMaterial : HandRig.lighter(sharedMaterial); }
     model.updateMatrixWorld(true);
+    if (spec.canonicalise) {
+      // measured from the rest pose of a right hand: fingers = wrist -> mean fingertip; thumb side = pinky -> index knuckle (across the hand); palm normal = thumb x fingers
+      const w = this.bones.get(spec.wrist)!.getWorldPosition(new Vector3()), q = (n: string): Vector3 => this.bones.get(n)!.getWorldPosition(new Vector3());
+      const tips = ['index', 'middle', 'ring', 'pinky'].map((f) => q(spec.ends[FINGERS[f as FingerName][2]]!)).reduce((a, b) => a.add(b), new Vector3()).multiplyScalar(0.25);
+      const f = tips.sub(w).normalize(), t = q(spec.knuckles[0]!).sub(q(spec.knuckles[3]!)); t.addScaledVector(f, -t.dot(f)).normalize();
+      const palm = new Vector3().crossVectors(t, f).normalize(), z = palm.clone().negate(), x = new Vector3().crossVectors(f, z).normalize();
+      wrap.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(x, f, z).invert());
+      this.root.updateMatrixWorld(true);
+    }
+    const lengthUnits = spec.lengthUnits ?? this.bones.get(spec.ends[FINGERS.middle[2]]!)!.getWorldPosition(new Vector3()).distanceTo(this.bones.get(spec.wrist)!.getWorldPosition(new Vector3()));
+    this.scale = lengthM / lengthUnits;
     // anchor = just behind the knuckle row (mean of the four MCP joints): in a power grip the barrel crosses the base of the fingers, so
     // that line must sit on the barrel or the fingers cannot reach back around it
     const p = (n: string): Vector3 => this.bones.get(n)!.getWorldPosition(new Vector3());
-    const knuckle = ['Bone009_02', 'Bone012_05', 'Bone015_08', 'Bone018_011'].map(p).reduce((a, b) => a.add(b), new Vector3()).multiplyScalar(0.25);
-    this.palm.copy(knuckle).lerp(p('Bone001_01'), HandRig.ANCHOR_BACK);
+    const knuckle = spec.knuckles.map(p).reduce((a, b) => a.add(b), new Vector3()).multiplyScalar(0.25);
+    this.palm.copy(knuckle).lerp(p(spec.wrist), HandRig.ANCHOR_BACK);
     // which rotation sign curls a finger toward the palm (-Z)? measure it instead of assuming
-    const tipBone = this.bones.get('Bone011_04')!; const bone = this.bones.get('Bone009_02')!; const q0 = bone.quaternion.clone();
+    const tipBone = this.bones.get(FINGERS.index[2])!; const bone = this.bones.get(FINGERS.index[0])!; const q0 = bone.quaternion.clone();
     const z0 = tipBone.getWorldPosition(new Vector3()).z; bone.quaternion.copy(q0).multiply(this.qa.setFromAxisAngle(this.ax, 0.4)); model.updateMatrixWorld(true);
     const z1 = tipBone.getWorldPosition(new Vector3()).z; bone.quaternion.copy(q0); this.sign = z1 < z0 ? 1 : -1;
     // group skin vertices by dominant bone (used by the contact fit)
     const geo = this.skin.geometry; const si = geo.getAttribute('skinIndex'), sw = geo.getAttribute('skinWeight'); const names = this.skin.skeleton.bones.map((b) => b.name);
     for (let i = 0; i < si.count; i++) { let best = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; best = si.getComponent(i, k); } } const n = names[best]!; let g = this.groups.get(n); if (!g) this.groups.set(n, g = []); g.push(i); }
-    const END: Record<string, string> = { Bone011_04: 'Bone011_end_017', Bone014_07: 'Bone014_end_018', Bone017_010: 'Bone017_end_019', Bone020_013: 'Bone020_end_020', Bone005_016: 'Bone005_end_021' };
+    const END = spec.ends;
     const vtmp = new Vector3();
-    for (const f of Object.keys(FINGERS) as FingerName[]) FINGERS[f].forEach((n, i) => {
+    for (const f of FINGER_NAMES) FINGERS[f].forEach((n, i) => {
       const next = i < 2 ? FINGERS[f][i + 1]! : END[n]!; const p0 = p(n), p1 = p(next), ax = p1.clone().sub(p0), l2 = ax.lengthSq(); const keep: number[] = [];
       for (const vi of this.groups.get(n) ?? []) { this.skin.getVertexPosition(vi, vtmp); vtmp.applyMatrix4(this.skin.matrixWorld); if (vtmp.sub(p0).dot(ax) / l2 >= 0.4) keep.push(vi); }
       this.distal.set(n, keep);
@@ -72,8 +102,8 @@ export class HandRig {
 
   /** Apply a grip. Each joint = bind rotation × flexion about the joint's own X axis. */
   pose(g: GripPose): void {
-    (Object.keys(FINGERS) as FingerName[]).forEach((f) => {
-      const names = FINGERS[f]; const c = g.curl[f]; const spread = g.spread?.[f] ?? 0;
+    FINGER_NAMES.forEach((f) => {
+      const names = this.spec.fingers[f]; const c = g.curl[f]; const spread = g.spread?.[f] ?? 0;
       names.forEach((n, i) => {
         const b = this.bones.get(n)!; const bind = this.bind.get(n)!;
         if (f === 'thumb') b.quaternion.copy(bind).multiply(this.qa.setFromAxisAngle(this.thumbAxis === 'x' ? this.ax : this.thumbAxis === 'z' ? this.az : this.ay, this.thumbSign * c[i]!));
@@ -117,17 +147,17 @@ export class HandRig {
     const clear = o.clearance ?? 0.0006, halfLen = o.halfLen ?? 0.1, maxC = o.maxCurl ?? 1.75, step = o.step ?? 0.03, squeeze = o.squeeze ?? 0.06;
     this.update();
     // 1. palm depth (palm-dominated vertices = wrist + palm bones)
-    const palmIdx = [...(this.groups.get('Bone_00') ?? []), ...(this.groups.get('Bone001_01') ?? [])];
+    const palmIdx = this.spec.palmGroups.flatMap((n) => this.groups.get(n) ?? []);
     for (let it = 0; it < 4; it++) { this.update(); const mr = this.minRadial(palmIdx, toRig, halfLen); if (!Number.isFinite(mr)) break; const d = r + clear - mr; this.root.position.addScaledVector(radial, d); this.root.updateMatrixWorld(true); if (Math.abs(d) < 2e-5) break; }
     // 2. finger contact: all joints curl together; a phalanx that touches the barrel stops itself AND every joint upstream of it
     //    (curling them further would push it in), while the joints beyond it keep wrapping until they touch too.
     const curl = { index: [0, 0, 0], middle: [0, 0, 0], ring: [0, 0, 0], pinky: [0, 0, 0], thumb: [0, 0, 0] } as Record<FingerName, [number, number, number]>;
-    for (const f of ['index', 'middle', 'ring', 'pinky', 'thumb'] as FingerName[]) {
-      const names = FINGERS[f]; const ang = [0, 0, 0]; const blocked = [false, false, false];
+    for (const f of FINGER_NAMES) {
+      const names = this.spec.fingers[f]; const ang = [0, 0, 0]; const blocked = [false, false, false];
       let axis = this.ax, sgn = this.sign;
       if (f === 'thumb') {
         // pick the bend axis/sign that brings the thumb tip closest to the barrel axis for a trial flexion of 0.5 rad on all joints
-        let best = Infinity; const tip = this.bones.get('Bone005_end_021')!; const tv = new Vector3();
+        let best = Infinity; const tip = this.bones.get(this.spec.thumbTip)!; const tv = new Vector3();
         for (const [ax, name] of [[this.ax, 'x'], [this.az, 'z'], [this.ay, 'y']] as const) for (const sg of [1, -1]) {
           names.forEach((n, i) => this.bones.get(n)!.quaternion.copy(this.bind.get(n)!).multiply(this.qa.setFromAxisAngle(ax, sg * 0.5 * (i === 0 ? 0.6 : 1)))); this.update();
           tip.getWorldPosition(tv).applyMatrix4(toRig); const d = Math.hypot(tv.x, tv.y) + 0.0 * Math.abs(tv.z); if (d < best) { best = d; axis = ax; sgn = sg; this.thumbAxis = name as 'x' | 'z'; this.thumbSign = sg; }
@@ -157,8 +187,8 @@ export class HandRig {
   contactStats(toRig: Matrix4, r: number, halfLen = 0.095): { touch: number; pen: number; thumbTouch: number; fingerTouch: number; palmTouch: number; penThumb: number; penFinger: number; penPalm: number } {
     this.update(); const out = { touch: 0, pen: 0, thumbTouch: 0, fingerTouch: 0, palmTouch: 0, penThumb: 0, penFinger: 0, penPalm: 0 }; const v = this.tmp;
     const tag = new Map<number, 'thumb' | 'finger' | 'palm'>();
-    for (const f of Object.keys(FINGERS) as FingerName[]) for (const n of FINGERS[f]) for (const i of this.groups.get(n) ?? []) tag.set(i, f === 'thumb' ? 'thumb' : 'finger');
-    for (const n of ['Bone_00', 'Bone001_01']) for (const i of this.groups.get(n) ?? []) tag.set(i, 'palm');
+    for (const f of FINGER_NAMES) for (const n of this.spec.fingers[f]) for (const i of this.groups.get(n) ?? []) tag.set(i, f === 'thumb' ? 'thumb' : 'finger');
+    for (const n of this.spec.palmGroups) for (const i of this.groups.get(n) ?? []) tag.set(i, 'palm');
     const n = this.skin.geometry.getAttribute('position').count;
     for (let i = 0; i < n; i++) {
       this.skin.getVertexPosition(i, v); v.applyMatrix4(this.skin.matrixWorld).applyMatrix4(toRig); if (Math.abs(v.z) > halfLen) continue;
@@ -178,5 +208,17 @@ export class HandRig {
     };
     return m;
   }
+  /** Clone the mesh's geometry without the triangles that touch a vertex whose dominant bone matches `drop`. */
+  private static trim(s: SkinnedMesh, drop: RegExp): void {
+    const g = s.geometry.clone(), si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), names = s.skeleton.bones.map((b) => b.name), idx = g.index; if (!idx) { s.geometry = g; return; }
+    const gone = new Uint8Array(si.count);
+    for (let i = 0; i < si.count; i++) { let best = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; best = si.getComponent(i, k); } } gone[i] = drop.test(names[best]!) ? 1 : 0; }
+    const keep: number[] = []; for (let t = 0; t < idx.count; t += 3) { const a = idx.getX(t), b = idx.getX(t + 1), c = idx.getX(t + 2); if (!gone[a] && !gone[b] && !gone[c]) keep.push(a, b, c); }
+    g.setIndex(keep); s.geometry = g;
+  }
+  /** Same skin a touch lighter (fingernails). */
+  private static lighter(m: MeshStandardMaterial): MeshStandardMaterial { const c = m.clone(); c.color.multiplyScalar(1.12); return c; }
+  /** Material of the biggest skinned mesh (the skin; a small second mesh may be the fingernails). */
+  static skinSourceMaterial(o: Object3D): MeshStandardMaterial | undefined { let best: SkinnedMesh | null = null; o.traverse((c) => { const s = c as SkinnedMesh; if (s.isSkinnedMesh && (!best || s.geometry.getAttribute('position').count > best.geometry.getAttribute('position').count)) best = s; }); return (best as SkinnedMesh | null)?.material as MeshStandardMaterial | undefined; }
   static meshOf(o: Object3D): Mesh | null { let r: Mesh | null = null; o.traverse((c) => { if ((c as Mesh).isMesh && !r) r = c as Mesh; }); return r; }
 }

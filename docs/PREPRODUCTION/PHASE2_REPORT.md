@@ -50,7 +50,7 @@ Run it: `npm run dev` → open `http://localhost:5173/?play` (or the **▶ PLAY*
 | Asset | Author | Licence | Status |
 |---|---|---|---|
 | Flashlight | Tristian Giles | **CC BY 4.0** | Credit text recorded verbatim; appears in the generated credits |
-| Rigged hand — Game model | Lorenzo Drago | **Sketchfab "Free Standard" — not Creative Commons** | **Public release blocked pending your decision.** I read Sketchfab's licence text: it forbids making the model available "in a way that allows third parties to use, download, extract or access" it as a stand-alone file and requires terms on the host site against republication. A browser game sends the GLB to every player. Local/dev use is unaffected. |
+| Rigged hand — Game model *(replaced and removed 2026-12-22, see DECISIONS §14.7)* | Lorenzo Drago | **Sketchfab "Free Standard" — not Creative Commons** | **Public release blocked pending your decision.** I read Sketchfab's licence text: it forbids making the model available "in a way that allows third parties to use, download, extract or access" it as a stand-alone file and requires terms on the host site against republication. A browser game sends the GLB to every player. Local/dev use is unaffected. |
 | Poly Haven torch (CC0) | Abiyyu Panggalih | CC0 | Now unused by the view-model; still in the repo |
 
 Both files were processed from your originals (never modified): flashlight 29.2 MB → 1.44 MB, hand 3 MB → 1.31 MB (KTX2 + meshopt). Details in `DECISIONS.md` §12.

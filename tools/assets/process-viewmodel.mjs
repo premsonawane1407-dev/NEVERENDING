@@ -1,11 +1,9 @@
 /**
- * Processes the two owner-supplied Sketchfab first-person models:
+ * Processes the owner-supplied Sketchfab flashlight (the hands are ingested with tools/assets/ingest-glb.mjs):
  *   flashlight  ("Flashlight" by Tristian Giles, CC BY 4.0)   -> public/assets/models/flashlight.glb
- *   hand        ("Rigged hand - Game model" by Lorenzo Drago, Sketchfab Free Standard) -> public/assets/models/hand.glb
  * Flashlight: transform baked, axis along Z with the LENS toward -Z, scaled to a real torch length, origin at the middle of the body;
  *             4096² PNG textures -> KTX2 (base/normal 2048, the rest 1024).
- * Hand:       test animation removed (we pose the fingers procedurally), rig and skin weights untouched, textures -> KTX2 1024.
- * Both then meshopt-compressed. Originals are never touched.   node tools/assets/process-viewmodel.mjs
+ * Then meshopt-compressed. Originals are never touched.   node tools/assets/process-viewmodel.mjs
  */
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -82,34 +80,6 @@ const triCount = (doc) => Math.round(doc.getRoot().listMeshes().reduce((s, m) =>
   });
 }
 
-// ------------------------------------------------------------------ hand
-{
-  const SRC = resolve(root, 'assets-src/sketchfab/rigged-hand/rigged_hand_-_game_model.glb'), OUT = resolve(outDir, 'hand.glb');
-  const doc = await io.read(SRC); const R = doc.getRoot(); const before = triCount(doc); const clips = R.listAnimations().length;
-  for (const a of R.listAnimations()) a.dispose();
-  await doc.transform(prune());
-  const a = join(stage, 'hd_a.glb'), b = join(stage, 'hd_b.glb');
-  await io.write(a, doc);
-  cli('uastc', a, b, '--slots', 'normalTexture', '--level', '2', '--zstd', '18', '--resize', '1024');
-  cli('etc1s', b, a, '--quality', '190', '--compression', '2', '--resize', '1024');
-  cli('meshopt', a, OUT, '--level', 'medium');
-  const fin = await io.read(OUT);
-  console.log(`hand.glb: ${(statSync(OUT).size / 1048576).toFixed(2)} MB (from ${(statSync(SRC).size / 1048576).toFixed(2)} MB), ${triCount(fin)} tris, skins ${fin.getRoot().listSkins().length}, animations ${fin.getRoot().listAnimations().length} (removed ${clips})`);
-  upsert({
-    id: 'sketchfab/rigged-hand', name: 'Rigged hand - Game model', source: 'sketchfab', role: 'first-person hand (Phase 2 view-model)',
-    pageUrl: 'https://sketchfab.com/3d-models/rigged-hand-game-model-fc296f911fcd4da9ae8542805504fd60', authors: ['Lorenzo Drago'], authorUrl: 'https://sketchfab.com/LorenzoDrago',
-    license: 'Sketchfab-Free-Standard', licenseUrl: 'https://sketchfab.com/licenses',
-    creditRequired: true,
-    creditText: '"Rigged hand - Game model" by Lorenzo Drago (https://sketchfab.com/3d-models/rigged-hand-game-model-fc296f911fcd4da9ae8542805504fd60) — Sketchfab Free Standard licence.',
-    distribution: { status: 'blocked-pending-owner-decision', approvedByOwner: false },
-    licenseNote: 'NOT a Creative Commons licence. Sketchfab Standard licence (https://sketchfab.com/licenses): clause 2.2(b)/(h) forbids making the asset available in a way that lets third parties download, extract or access it as a stand-alone file; clause 2.7 requires terms on the host site that prohibit republication of the asset. A web game serves this GLB to every player, so a PUBLIC release needs an owner decision (ship, replace the model, or obfuscate/convert and accept the residual risk). Local Lab/dev use is unaffected. Author also tags the model NoAI (may not be used in datasets/generative AI; not applicable to this project).',
-    providedBy: 'project owner (manual download)', downloadedAt: new Date().toISOString(), originalFormat: `glTF 2.0 (Sketchfab export), ${before.toLocaleString()} triangles, 23-joint skin, 1 test animation, 3 textures 1024x1024 PNG`,
-    processing: [{ at: new Date().toISOString(), step: 'test animation removed (fingers posed procedurally); rig and weights untouched; textures -> KTX2 1024 (normal UASTC, rest ETC1S); meshopt -> hand.glb' }],
-    origin: [{ url: 'https://sketchfab.com/3d-models/rigged-hand-game-model-fc296f911fcd4da9ae8542805504fd60', note: 'owner-downloaded; original kept untouched at assets from user/rigged_hand_-_game_model.glb and assets-src/sketchfab/rigged-hand/' }],
-    files: [{ path: 'rigged_hand_-_game_model.glb', bytes: statSync(SRC).size, sha256: sha(SRC) }], totalBytes: statSync(SRC).size,
-    outputs: [{ path: 'public/assets/models/hand.glb', bytes: statSync(OUT).size }], shippedBytes: statSync(OUT).size,
-  });
-}
 rmSync(stage, { recursive: true, force: true });
 manifest.updated = new Date().toISOString();
 writeFileSync(mp, JSON.stringify(manifest, null, 2) + '\n');
