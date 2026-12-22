@@ -1,8 +1,10 @@
 import {
-  ACESFilmicToneMapping, HalfFloatType, LinearFilter, LinearSRGBColorSpace, NoToneMapping, PCFShadowMap, Quaternion, RGBAFormat, Vector2,
+  ACESFilmicToneMapping, DepthTexture, HalfFloatType, LinearFilter, LinearSRGBColorSpace, NoToneMapping, PCFShadowMap, Quaternion, RGBAFormat, Vector2,
   WebGLRenderTarget, WebGLRenderer, type PerspectiveCamera, type Scene,
 } from 'three';
 import { AutoExposure } from '../camera/AutoExposure';
+import type { AtmosphereSystem } from '../atmosphere/AtmosphereSystem';
+import { VolumetricPass } from '../atmosphere/Volumetrics';
 import { DEFAULT_GRADE, LensPass, type GradeParams } from '../camera/LensPass';
 import { PostChain } from '../camera/PostChain';
 import { NO_LENS, type LensParams } from '../camera/Presets';
@@ -28,6 +30,12 @@ export class LabRenderer {
   /** 0..1 fraction of native pixel ratio actually rendered. */
   renderScale = 1;
   antialiasing: Antialiasing = 'msaa4';
+  /** World atmosphere (lights, zones, quality). When set and not `off`, the scene target carries a depth texture and the localised ray-march runs between the world and the first-person overlay. */
+  atmosphere: AtmosphereSystem | null = null;
+  private readonly vol = new VolumetricPass();
+  /** Debug: scale the scattering and/or show it alone (set from the console / tools). */
+  /** gain/only are debug dials; toe/ceil shape how scattered light is composited (see LensPass): toe hides a faint uniform veil, ceil bounds what a beam can add. */
+  volDebug = { gain: 1, only: false, toe: 0.022, ceil: 0.26 };
   private sceneRT: WebGLRenderTarget | null = null;
   private readonly lensPass = new LensPass();
   private readonly autoExposure = new AutoExposure();
@@ -66,12 +74,12 @@ export class LabRenderer {
   }
   applyRenderScale(scale: number): void { this.renderScale = scale; this.setSize(this.cssW, this.cssH); }
 
-  private ensureTarget(w: number, h: number): WebGLRenderTarget {
+  private ensureTarget(w: number, h: number, withDepthTexture: boolean): WebGLRenderTarget {
     const samples = this.antialiasing === 'msaa4' ? Math.min(4, this.gl.capabilities.maxSamples) : 0;
     const t = this.sceneRT;
-    if (t && t.width === w && t.height === h && t.samples === samples) return t;
-    t?.dispose();
-    this.sceneRT = new WebGLRenderTarget(w, h, { type: HalfFloatType, format: RGBAFormat, colorSpace: LinearSRGBColorSpace, depthBuffer: true, stencilBuffer: false, samples, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false });
+    if (t && t.width === w && t.height === h && t.samples === samples && !!t.depthTexture === withDepthTexture) return t;
+    t?.depthTexture?.dispose(); t?.dispose();
+    this.sceneRT = new WebGLRenderTarget(w, h, { type: HalfFloatType, format: RGBAFormat, colorSpace: LinearSRGBColorSpace, depthBuffer: true, stencilBuffer: false, samples, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false, ...(withDepthTexture ? { depthTexture: new DepthTexture(w, h) } : {}) });
     return this.sceneRT;
   }
 
@@ -88,10 +96,17 @@ export class LabRenderer {
     gl.toneMapping = NoToneMapping;
     const os = this.lens.overscan;
     const rtW = Math.ceil(this.outW * os), rtH = Math.ceil(this.outH * os);
-    const target = this.ensureTarget(rtW, rtH);
+    const atm = this.atmosphere; const wantDepth = !!atm && atm.quality !== 'off';
+    const target = this.ensureTarget(rtW, rtH, wantDepth);
+    if (atm) atm.viewHeightPx = rtH;
     const baseFov = camera.fov;
     if (os !== 1) { camera.fov = (2 * Math.atan(os * Math.tan((baseFov * Math.PI) / 360)) * 180) / Math.PI; camera.updateProjectionMatrix(); }
-    gl.setRenderTarget(target); gl.render(scene, camera); this.drawOverlay(overlay, os);
+    gl.setRenderTarget(target); target.resolveDepthBuffer = true; gl.render(scene, camera);
+    const volOn = wantDepth && !!target.depthTexture && atm!.volumetricsActive;
+    if (volOn) this.vol.render(gl, camera, target.depthTexture!, atm!, rtW, rtH);
+    if (wantDepth) target.resolveDepthBuffer = false;                  // the overlay clears and redraws depth: keep the WORLD depth for the lens pass
+    this.drawOverlay(overlay, os);
+    target.resolveDepthBuffer = true;
     if (os !== 1) { camera.fov = baseFov; camera.updateProjectionMatrix(); }
     this.lastScene = { calls: gl.info.render.calls, triangles: gl.info.render.triangles };
     if (this.lens.autoExposure > 0) this.autoExposure.update(gl, target.texture, os, dt, this.grade.keyValue, camera, jump);
@@ -99,6 +114,8 @@ export class LabRenderer {
     if (useChain) this.chain.run(gl, target.texture, this.autoExposure.texture, rtW, rtH, { threshold: this.lens.bloomThreshold, knee: 0.35 }, camera);
     this.updateMotion(camera, dt, jump);
     this.lensPass.set(this.lens, this.grade, this.res, time, this.motion);
+    this.lensPass.setVolDebug(this.volDebug.gain, this.volDebug.only, this.volDebug.toe, this.volDebug.ceil);
+    this.lensPass.setAtmosphere(volOn ? this.vol.texture : null, volOn ? target.depthTexture : null, this.vol.size, camera.near, camera.far);
     (this.lensPass.material.uniforms['uFixedExposure'] as { value: number }).value = this.fixedExposure;
     gl.setRenderTarget(null);
     this.lensPass.render(gl, target.texture, this.autoExposure.texture, useChain ? this.chain.textures : null, camera);
@@ -140,7 +157,7 @@ export class LabRenderer {
     return lumaStatsFromRGBA(buf, w, h);
   }
 
-  dispose(): void { this.sceneRT?.dispose(); this.autoExposure.dispose(); this.chain.dispose(); this.gl.dispose(); }
+  dispose(): void { this.vol.dispose(); this.sceneRT?.dispose(); this.autoExposure.dispose(); this.chain.dispose(); this.gl.dispose(); }
 }
 
 /** Shared statistic definition (also used for the reference images): Rec.709 weights on sRGB-coded values, HSV saturation. */

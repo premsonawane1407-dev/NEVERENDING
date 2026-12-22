@@ -31,6 +31,7 @@ export class LabApp {
     const t0 = performance.now();
     const q = new URLSearchParams(location.search);
     this.settings = loadSettings(q.has('fresh') ? null : window.localStorage);
+    { const v = q.get('vol'); if (v === 'off' || v === 'low' || v === 'medium' || v === 'high') this.settings.graphics.atmosphere = v; }
     if (q.get('preset') === 'low' || q.get('preset') === 'medium' || q.get('preset') === 'high') this.settings.graphics = applyGraphicsPreset(this.settings.graphics, q.get('preset') as 'low' | 'medium' | 'high');
     this.renderer = new LabRenderer(canvas);
     this.renderer.setSize(window.innerWidth, window.innerHeight);

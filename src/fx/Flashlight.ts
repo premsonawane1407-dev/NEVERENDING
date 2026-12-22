@@ -12,6 +12,8 @@ export class Flashlight {
   readonly motes: Points;           // add to the scene (world-space)
   readonly light: SpotLight;
   on = true;
+  /** True while the atmosphere's ray-march draws the beam and the lit dust: the legacy fake cone and motes then stay hidden. */
+  private volumetric = false;
   private readonly cone: Mesh;
   private readonly coneMat: ShaderMaterial;
   private readonly moteMat: ShaderMaterial;
@@ -24,6 +26,7 @@ export class Flashlight {
   constructor() {
     this.light = new SpotLight(new Color(1.0, 0.95, 0.86), 150, 70, this.angle, 1.0, 1.2);
     this.group.position.set(0.13, -0.12, -0.2);   // overwritten every frame by the view-model (beam follows the torch)
+    this.light.position.set(0, 0, 0);             // three.js lights default to (0, 1, 0): without this the real light and the volumetric beam start 1 m above the torch
     this.light.target.position.set(0.0, 0.0, -10);
     this.group.add(this.light, this.light.target);
 
@@ -92,7 +95,10 @@ export class Flashlight {
     this.motes = new Points(pg, this.moteMat); this.motes.frustumCulled = false; this.motes.renderOrder = 21;
   }
 
-  setOn(v: boolean): void { this.on = v; this.light.visible = v; this.cone.visible = v; (this.moteMat.uniforms['uOn'] as { value: number }).value = v ? 1 : 0; }
+  setOn(v: boolean): void { this.on = v; this.light.visible = v; this.syncLegacy(); }
+  /** Switch between the legacy fake shaft + 450 cone-only motes (atmosphere quality `off`) and the volumetric pipeline. */
+  setVolumetric(v: boolean): void { if (v === this.volumetric) return; this.volumetric = v; this.syncLegacy(); }
+  private syncLegacy(): void { const show = this.on && !this.volumetric; this.cone.visible = show; this.motes.visible = !this.volumetric; (this.moteMat.uniforms['uOn'] as { value: number }).value = show ? 1 : 0; }
 
   /**
    * `collision` (optional) lets the haze stop where the beam meets a wall, tree or pole; the ground always stops it.

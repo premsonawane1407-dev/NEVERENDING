@@ -2,18 +2,19 @@ import { Group, InstancedMesh, Matrix4, Quaternion, Vector3, type Scene, type Te
 import { mulberry32 } from '../core/Rng';
 import type { CollisionWorld } from '../physics/Collision2D';
 import { buildFences, type FenceRun, type FenceStyle } from './Fences';
+import type { LotSpec, StreetGrade } from './Grading';
 import { buildHouse, makeHouseMesh, makeWindowCards, type HouseKind, type HouseParts, type HouseSpec } from './House';
 import { BACK_D, FAR_D, HOUSE_FRONT_X, SIDEWALK_OUT, Z_FAR } from './Layout';
 import { buildBush, buildTree, createFoliageMaterials, type TreeOpts, type TreeParts } from './TreeGen';
 import { prepareScannedTrees } from './ScannedTrees';
 import { PROP_COLLIDER, buildProps, type PropItem, type PropKind } from './Yard';
 
-/** Flat concrete areas on the ground (driveways, front walks): the Lab builds the meshes, the ground sampler reads the heights. */
-export interface Pad { x0: number; x1: number; z0: number; z1: number; y: number }
+/** Concrete foundation under a house, reaching down to the lowest ground under its footprint (houses sit on level pads on sloping ground). */
+export interface Skirt { x: number; z: number; rot: number; w: number; d: number; yBottom: number; yTop: number }
 export interface CarSpot { x: number; z: number; ry: number; tint: number }
-export interface NeighborhoodResult { pads: Pad[]; mailboxes: Array<{ x: number; z: number; face: number }>; carSpots: CarSpot[]; stats: { houses: number; trees: number; bushes: number; props: number; fenceMetres: number; fenceTriangles: number; lots: number } }
+export interface NeighborhoodResult { /** world positions of wall lanterns (porch / garage) */ porchLights: Array<{ x: number; y: number; z: number }>; skirts: Skirt[]; mailboxes: Array<{ x: number; z: number; face: number; y: number }>; carSpots: CarSpot[]; stats: { houses: number; trees: number; bushes: number; props: number; fenceMetres: number; fenceTriangles: number; lots: number } }
 
-interface Lot { side: -1 | 1; edgeNear: number; edgeFar: number; zc: number; spec: HouseSpec; parts: HouseParts; z0: number; doorZ: number; driveZ: number | null }
+interface Lot { mesh: Group; extent: { min: number; max: number }; side: -1 | 1; edgeNear: number; edgeFar: number; zc: number; spec: HouseSpec; parts: HouseParts; z0: number; doorZ: number; driveZ: number | null }
 
 const TREES: Array<TreeOpts & { seed: number }> = [
   { seed: 11, height: 9.5, leafiness: 0.80, trunkR: 0.27, spread: 1.00, lean: 0.10, autumn: 0.40 },
@@ -25,11 +26,11 @@ const TREES: Array<TreeOpts & { seed: number }> = [
 ];
 
 /** `treeModel`: the decoded detailed-tree GLB (front lawns use it when present; yards and the far background use the generated trees). */
-export function buildNeighborhood(scene: Scene, collision: CollisionWorld, env: Texture | null, treeModel: Group | null = null): NeighborhoodResult {
+export function buildNeighborhood(scene: Scene, collision: CollisionWorld, env: Texture | null, treeModel: Group | null, grade: StreetGrade): NeighborhoodResult {
   const scanned = treeModel ? prepareScannedTrees(treeModel) : [];
   const scannedSpots: Array<{ x: number; z: number; v: number; s: number }> = [];
   const cards = makeWindowCards();
-  const pads: Pad[] = []; const mailboxes: NeighborhoodResult['mailboxes'] = []; const carSpots: CarSpot[] = [];
+  const mailboxes: NeighborhoodResult['mailboxes'] = []; const carSpots: CarSpot[] = [];
   const props: PropItem[] = []; const fences: FenceRun[] = [];
   const stats = { houses: 0, trees: 0, bushes: 0, props: 0, fenceMetres: 0, fenceTriangles: 0, lots: 0 };
   const rnd = mulberry32(31337);
@@ -69,11 +70,25 @@ export function buildNeighborhood(scene: Scene, collision: CollisionWorld, env: 
       { const [px, pz] = spec.kind === 'cottage' ? toW(0, D / 2 + 1.05) : spec.kind === 'ranch' ? toW(doorLocal, D / 2 + 0.75) : toW(0, D / 2 + 0.85);
         collision.addBox(px, pz, spec.kind === 'cottage' ? W / 2 : spec.kind === 'ranch' ? 1.1 : 0.95, spec.kind === 'cottage' ? 1.05 : 0.8, rc, 'porch'); }
       stats.houses++;
-      lots.push({ side, edgeNear: edge, edgeFar: edge - width, zc, spec, parts, z0, doorZ, driveZ });
+      lots.push({ mesh: g, extent: parts.extent, side, edgeNear: edge, edgeFar: edge - width, zc, spec, parts, z0, doorZ, driveZ });
       edge -= width;
     }
   }
   stats.lots = lots.length;
+
+  // ------------------------------------------------------------------ grading: each lot gets its own level, houses and their foundation skirts follow
+  const specs: LotSpec[] = lots.map((l) => ({ side: l.side, zNear: l.edgeNear, zFar: l.edgeFar, zPlateau: l.zc, halfPlateau: (l.extent.max - l.extent.min) / 2 + 1.0, zDoor: l.doorZ, zDrive: l.driveZ, stoop: l.spec.kind === 'cottage' ? 2.3 : 1.9, footD: l.parts.footprint.d, key: l.spec.seed }));
+  grade.setLots(specs);
+  const skirts: Skirt[] = []; const porchLights: NeighborhoodResult['porchLights'] = [];
+  lots.forEach((l, i) => {
+    const gl = grade.lots[i]!; l.mesh.position.y = gl.houseY;
+    const th = l.mesh.rotation.y, cs = Math.cos(th), sn = Math.sin(th), D = l.parts.footprint.d; let low = Infinity;
+    const toW = (lx: number, lz: number): [number, number] => [l.mesh.position.x + lx * cs + lz * sn, l.mesh.position.z - lx * sn + lz * cs];
+    for (let a = 0; a <= 4; a++) for (const lz of [-D / 2, 0, D / 2]) { const [wx, wz] = toW(l.extent.min + (l.extent.max - l.extent.min) * a / 4, lz); low = Math.min(low, grade.base(wx, wz)); }
+    for (const [lx, ly, lz] of l.parts.lightPoints) { const [wx, wz] = toW(lx, lz); porchLights.push({ x: wx, y: gl.houseY + ly, z: wz }); }
+    const [cx, cz] = toW((l.extent.min + l.extent.max) / 2, 0);
+    skirts.push({ x: cx, z: cz, rot: th, w: l.extent.max - l.extent.min + 0.1, d: D + 0.1, yBottom: low - 0.15, yTop: gl.houseY + 0.08 });
+  });
 
   // ------------------------------------------------------------------ per-lot: pads, mailboxes, fences, props, plants
   const treeSpots: Array<{ x: number; z: number; v: number; s: number }> = [];
@@ -87,15 +102,11 @@ export function buildNeighborhood(scene: Scene, collision: CollisionWorld, env: 
   };
   const lotLine = new Map<string, FenceStyle | null>();                      // one style per shared lot line
   for (const lot of lots) {
-    const { side, spec, parts } = lot; const D = parts.footprint.d;
+    const { side, parts } = lot; const D = parts.footprint.d;
     const houseBackD = HOUSE_FRONT_X + D;
-    // ---- pads
-    if (lot.driveZ !== null) pads.push({ x0: side < 0 ? -HOUSE_FRONT_X : SIDEWALK_OUT, x1: side < 0 ? -SIDEWALK_OUT : HOUSE_FRONT_X, z0: lot.driveZ - 1.8, z1: lot.driveZ + 1.8, y: 0.07 });
-    const stoop = spec.kind === 'cottage' ? 2.3 : 1.9;
-    pads.push({ x0: side < 0 ? -(HOUSE_FRONT_X - stoop) : SIDEWALK_OUT, x1: side < 0 ? -SIDEWALK_OUT : HOUSE_FRONT_X - stoop, z0: lot.doorZ - 0.6, z1: lot.doorZ + 0.6, y: 0.07 });
     // ---- mailbox
     const mz = Math.min(lot.edgeNear - 1.5, Math.max(lot.edgeFar + 1.5, (lot.driveZ ?? lot.doorZ) + 2.9));
-    mailboxes.push({ x: side * (SIDEWALK_OUT + 0.55), z: mz, face: -side });
+    mailboxes.push({ x: side * (SIDEWALK_OUT + 0.55), z: mz, face: -side, y: 0 });
     // ---- fences: shared lot lines (side), back line, optional front line
     const drawLine = (z: number, st: FenceStyle | null): void => {
       if (!st || z > 20 || z < Z_FAR + 30) return;
@@ -165,14 +176,15 @@ export function buildNeighborhood(scene: Scene, collision: CollisionWorld, env: 
     while (z > Z_FAR + 20) {
       const kind: HouseKind = pick<HouseKind>(['colonial', 'cottage', 'ranch', 'ranch']); const spec: HouseSpec = { kind, colorway: Math.floor(rnd() * 8), seed: 900 + hi++, garage: 'none', litWindows: 0 };
       const parts = buildHouse(spec); const g = makeHouseMesh(parts, spec, cards, env, true);
-      g.rotation.y = side < 0 ? -Math.PI / 2 : Math.PI / 2; g.position.set(side * (FAR_D + parts.footprint.d / 2), 0.04, z); houses.add(g);
+      g.rotation.y = side < 0 ? -Math.PI / 2 : Math.PI / 2; g.position.set(side * (FAR_D + parts.footprint.d / 2), grade.groundY(side * (FAR_D + parts.footprint.d / 2), z) - 0.02, z); houses.add(g);
       z -= parts.footprint.w + 7 + rnd() * 9;
     }
   }
 
   // ------------------------------------------------------------------ build meshes: fences, props, trees, shrubs
-  const fb = buildFences(fences, 4242); scene.add(fb.group); stats.fenceMetres = fb.stats.metres; stats.fenceTriangles = fb.stats.triangles;
+  const fb = buildFences(fences, 4242, (x, z) => grade.groundY(x, z)); scene.add(fb.group); stats.fenceMetres = fb.stats.metres; stats.fenceTriangles = fb.stats.triangles;
   for (const c of fb.colliders) collision.addBox(c.cx, c.cz, c.hx, c.hz, 0, 'fence');
+  for (const p of props) p.y = grade.groundY(p.x, p.z);
   const pm = buildProps(props); if (pm) scene.add(pm); stats.props = props.length;
   for (const p of props) { const c = PROP_COLLIDER[p.kind]; if (!c) continue; if ('r' in c) collision.addCircle(p.x, p.z, c.r * (p.s ?? 1), 'prop'); else { const q = Math.abs(Math.sin(p.ry)) > 0.7; collision.addBox(p.x, p.z, q ? c.hz : c.hx, q ? c.hx : c.hz, 0, 'prop'); } }
 
@@ -184,7 +196,7 @@ export function buildNeighborhood(scene: Scene, collision: CollisionWorld, env: 
     const chunks = new Map<number, Array<{ x: number; z: number; s: number }>>();
     for (const p of spots) { const k = Math.floor((p.z - Z_FAR) / 60); (chunks.get(k) ?? chunks.set(k, []).get(k))!.push(p); }
     for (const list of chunks.values()) {
-      const ms = list.map((p) => { q.setFromAxisAngle(up, prng() * 6.283); return new Matrix4().compose(new Vector3(p.x, 0.02, p.z), q, new Vector3(p.s, p.s * (0.92 + prng() * 0.16), p.s)); });
+      const ms = list.map((p) => { q.setFromAxisAngle(up, prng() * 6.283); return new Matrix4().compose(new Vector3(p.x, grade.groundY(p.x, p.z) - 0.02, p.z), q, new Vector3(p.s, p.s * (0.92 + prng() * 0.16), p.s)); });
       const bark = new InstancedMesh(parts.bark, mats.bark, ms.length); const leaf = new InstancedMesh(parts.leaves, mats.leaf, ms.length);
       ms.forEach((m, i) => { bark.setMatrixAt(i, m); leaf.setMatrixAt(i, m); });
       bark.castShadow = castShadow; leaf.castShadow = castShadow; bark.receiveShadow = true; leaf.receiveShadow = true; leaf.customDepthMaterial = mats.leafDepth;
@@ -203,12 +215,13 @@ export function buildNeighborhood(scene: Scene, collision: CollisionWorld, env: 
     for (const p of spots) { const k = Math.floor((p.z - Z_FAR) / 60); (chunks.get(k) ?? chunks.set(k, []).get(k))!.push(p); }
     for (const list of chunks.values()) {
       const bark = new InstancedMesh(st.bark, st.barkMat, list.length); const leaf = new InstancedMesh(st.leaves, st.leafMat, list.length);
-      list.forEach((p, i) => { q.setFromAxisAngle(up, prng() * 6.283); const place = new Matrix4().compose(new Vector3(p.x, 0.02, p.z), q, new Vector3(p.s, p.s, p.s)); bark.setMatrixAt(i, place.clone().multiply(st.barkLocal)); leaf.setMatrixAt(i, place.clone().multiply(st.leafLocal)); });
+      list.forEach((p, i) => { q.setFromAxisAngle(up, prng() * 6.283); const place = new Matrix4().compose(new Vector3(p.x, grade.groundY(p.x, p.z) - 0.02, p.z), q, new Vector3(p.s, p.s, p.s)); bark.setMatrixAt(i, place.clone().multiply(st.barkLocal)); leaf.setMatrixAt(i, place.clone().multiply(st.leafLocal)); });
       for (const m of [bark, leaf]) { m.castShadow = true; m.receiveShadow = true; m.computeBoundingSphere(); }
       leaf.customDepthMaterial = st.leafDepth; scene.add(bark, leaf);
     }
     stats.trees += spots.length; for (const t of spots) collision.addCircle(t.x, t.z, Math.max(0.3, st.trunkR * t.s * 1.6), 'tree');
   });
   [301, 302, 303].forEach((seed, v) => { const parts = buildBush(seed, 1.0, 0.45 + v * 0.2); const spots = bushSpots.filter((b) => b.v === v); instance(parts, spots, false); stats.bushes += spots.length; for (const b of spots) if (b.s > 0.8) collision.addCircle(b.x, b.z, b.s * 0.5, 'bush'); });
-  return { pads, mailboxes, carSpots, stats };
+  for (const m of mailboxes) m.y = grade.groundY(m.x, m.z);
+  return { porchLights, skirts, mailboxes, carSpots, stats };
 }

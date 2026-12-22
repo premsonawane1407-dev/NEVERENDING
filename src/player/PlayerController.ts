@@ -12,13 +12,15 @@ export interface PlayerConfig {
   accel: number; sprintAccel: number; decel: number;
   strideWalk: number; strideSprint: number;
   maxStep: number; pitchLimit: number; mouseSensitivity: number;
+  /** Ground changes smaller than this per tick are slope/lip (smoothed, no camera step); larger are real steps (curb, stairs). */
+  stepThreshold: number; slopeSmoothing: number;
 }
 export const DEFAULT_PLAYER: PlayerConfig = {
   radius: 0.30, eyeHeight: 1.45,
   walkSpeed: 1.55, sprintMultiplier: 2.25, backwardFactor: 0.70, strafeFactor: 0.85,
   accel: 6.0, sprintAccel: 5.5, decel: 8.0,
   strideWalk: 0.72, strideSprint: 1.05,
-  maxStep: 0.25, pitchLimit: 1.48, mouseSensitivity: 0.0022,
+  maxStep: 0.25, pitchLimit: 1.48, mouseSensitivity: 0.0022, stepThreshold: 0.05, slopeSmoothing: 25,
 };
 
 export type Surface = 'asphalt' | 'concrete' | 'grass' | 'dirt';
@@ -98,7 +100,8 @@ export class PlayerController {
     // ground height + surface (steps up/down are instant for the body; the CAMERA softens them)
     this.ground.sample(this.x, this.z, this.g);
     const dy = this.g.y - this.y;
-    if (Math.abs(dy) > 1e-4) { if (Math.abs(dy) <= c.maxStep) { this.y = this.g.y; this.stepDelta = dy; } else { this.y += Math.sign(dy) * c.maxStep; this.stepDelta = Math.sign(dy) * c.maxStep; } }
+    if (Math.abs(dy) > c.stepThreshold) { if (Math.abs(dy) <= c.maxStep) { this.y = this.g.y; this.stepDelta = dy; } else { this.y += Math.sign(dy) * c.maxStep; this.stepDelta = Math.sign(dy) * c.maxStep; } }
+    else if (dy !== 0) { this.y += Math.abs(dy) < 1e-4 ? dy : dy * Math.min(1, dt * c.slopeSmoothing); }       // slopes, slab lips, gutters: followed smoothly, no step bob
     // A height STEP is discrete: do not interpolate it across the frame. CameraMotion's step layer cancels exactly this jump and
     // glides back; interpolating it as well would double-count and drop the camera (found by the Phase 2 e2e: 15.7 cm snap).
     if (this.stepDelta !== 0) this.prevY = this.y;

@@ -44,7 +44,7 @@ export class StandIn {
     this.group.visible = false;
   }
 
-  place(x: number, z: number): void { this.group.position.set(x, 0, z); }
+  place(x: number, z: number, y = 0): void { this.group.position.set(x, y, z); }
 
   update(camera: Camera): void {
     if (!this.group.visible) return;

@@ -29,7 +29,24 @@ function chainTexture(): DataTexture {
   const t = new DataTexture(d, S, S, RGBAFormat, UnsignedByteType); t.wrapS = t.wrapT = RepeatWrapping; t.colorSpace = SRGBColorSpace; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
-export function buildFences(runs: FenceRun[], seed: number): FenceBuild {
+interface FenceMats { privacy: MeshStandardMaterial; picket: MeshStandardMaterial; chainPosts: MeshStandardMaterial; chain: MeshStandardMaterial }
+let FENCE_MATS: FenceMats | null = null;
+/** One set of fence materials for the whole world (the city builds fences once per street). */
+function fenceMats(): FenceMats {
+  if (FENCE_MATS) return FENCE_MATS;
+  const chain = new MeshStandardMaterial({ map: chainTexture(), color: new Color(0.55, 0.57, 0.58), roughness: 0.5, metalness: 0.55, alphaTest: 0.4, alphaToCoverage: true, side: DoubleSide }); patchMaterial(chain, { feature: 'none' });
+  FENCE_MATS = {
+    privacy: patchMaterial(new MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.9 }), { feature: 'planks' }),
+    picket: patchMaterial(new MeshStandardMaterial({ color: new Color(0.46, 0.45, 0.41), vertexColors: true, roughness: 0.86 }), { feature: 'grime' }),
+    chainPosts: patchMaterial(new MeshStandardMaterial({ color: new Color(0.30, 0.31, 0.32), vertexColors: true, roughness: 0.55, metalness: 0.6 }), { feature: 'grime' }),
+    chain,
+  };
+  return FENCE_MATS;
+}
+
+export function buildFences(runs: FenceRun[], seed: number, groundY?: (x: number, z: number) => number): FenceBuild {
+  /** Raise every vertex by the ground height under it: panels and rails rake with the slope, posts stand on the ground. */
+  const lift = (g: BufferGeometry): BufferGeometry => { if (!groundY) return g; const p = g.getAttribute('position'); for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + groundY(p.getX(i), p.getZ(i))); return g; };
   const rnd = mulberry32(seed);
   const picket: BufferGeometry[] = [], privacy: BufferGeometry[] = [], chain: BufferGeometry[] = [], chainPosts: BufferGeometry[] = [];
   const colliders: FenceCollider[] = []; let metres = 0;
@@ -40,7 +57,7 @@ export function buildFences(runs: FenceRun[], seed: number): FenceBuild {
     /** Box in run-local space (X along the run, centred at distance s along it), then rotated + moved into the world. */
     const box = (s: number, y: number, off: number, w: number, h: number, t: number, shade: number, lean = 0, tint?: [number, number, number]): BufferGeometry => {
       const g = new BoxGeometry(w, h, t); if (lean) g.rotateX(lean); g.translate(s, y, off);
-      g.applyMatrix4(new Matrix4().makeRotationY(th)); g.translate(run.x0, 0, run.z0); return colored(g.toNonIndexed(), shade, tint);
+      g.applyMatrix4(new Matrix4().makeRotationY(th)); g.translate(run.x0, 0, run.z0); return colored(lift(g).toNonIndexed(), shade, tint);
     };
     const n = Math.max(1, Math.round(len / (run.style === 'chainlink' ? 3.0 : 2.4))); const sp = len / n;
     if (run.style === 'privacy') {
@@ -63,9 +80,11 @@ export function buildFences(runs: FenceRun[], seed: number): FenceBuild {
     } else {
       const H = 1.22;
       for (let i = 0; i <= n; i++) chainPosts.push(box(i * sp, H / 2 + 0.02, 0, 0.055, H + 0.04, 0.055, 0.8 + rnd() * 0.2));
-      chainPosts.push(box(len / 2, H, 0, len, 0.045, 0.045, 0.9));
-      const p = new PlaneGeometry(len, H - 0.1); const uvs = p.getAttribute('uv'); for (let i = 0; i < uvs.count; i++) uvs.setXY(i, uvs.getX(i) * (len / 0.40), uvs.getY(i) * ((H - 0.1) / 0.40));
-      p.translate(len / 2, (H - 0.1) / 2 + 0.06, 0.0); p.applyMatrix4(new Matrix4().makeRotationY(th)); p.translate(run.x0, 0, run.z0); chain.push(p);
+      for (let i = 0; i < n; i++) {                                                        // top rail + mesh per post-to-post section so they follow the ground
+        chainPosts.push(box((i + 0.5) * sp, H, 0, sp, 0.045, 0.045, 0.9));
+        const p = new PlaneGeometry(sp, H - 0.1); const uvs = p.getAttribute('uv'); for (let k = 0; k < uvs.count; k++) uvs.setXY(k, uvs.getX(k) * (sp / 0.40), uvs.getY(k) * ((H - 0.1) / 0.40));
+        p.translate((i + 0.5) * sp, (H - 0.1) / 2 + 0.06, 0.0); p.applyMatrix4(new Matrix4().makeRotationY(th)); p.translate(run.x0, 0, run.z0); chain.push(lift(p));
+      }
     }
     const t = run.style === 'privacy' ? 0.08 : 0.06; const cx = (run.x0 + run.x1) / 2, cz = (run.z0 + run.z1) / 2;
     colliders.push(Math.abs(dz) < 1e-6 ? { cx, cz, hx: len / 2, hz: t } : { cx, cz, hx: t, hz: len / 2 });
@@ -75,12 +94,8 @@ export function buildFences(runs: FenceRun[], seed: number): FenceBuild {
   const add = (geos: BufferGeometry[], mat: MeshStandardMaterial, shadow: boolean): void => {
     if (!geos.length) return; const g = mergeGeometries(geos) as BufferGeometry; const m = new Mesh(g, mat); m.castShadow = shadow; m.receiveShadow = true; group.add(m); triangles += g.getAttribute('position').count / 3;
   };
-  add(privacy, patchMaterial(new MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.9 }), { feature: 'planks' }), true);
-  add(picket, patchMaterial(new MeshStandardMaterial({ color: new Color(0.46, 0.45, 0.41), vertexColors: true, roughness: 0.86 }), { feature: 'grime' }), true);
-  add(chainPosts, patchMaterial(new MeshStandardMaterial({ color: new Color(0.30, 0.31, 0.32), vertexColors: true, roughness: 0.55, metalness: 0.6 }), { feature: 'grime' }), true);
-  if (chain.length) {
-    const cm = new MeshStandardMaterial({ map: chainTexture(), color: new Color(0.55, 0.57, 0.58), roughness: 0.5, metalness: 0.55, alphaTest: 0.4, alphaToCoverage: true, side: DoubleSide });
-    patchMaterial(cm, { feature: 'none' }); add(chain.map((g) => (g.index ? g.toNonIndexed() : g)), cm, false);
-  }
+  const fm = fenceMats();
+  add(privacy, fm.privacy, true); add(picket, fm.picket, true); add(chainPosts, fm.chainPosts, true);
+  if (chain.length) add(chain.map((g) => (g.index ? g.toNonIndexed() : g)), fm.chain, false);
   return { group, colliders, stats: { runs: runs.length, metres, triangles } };
 }

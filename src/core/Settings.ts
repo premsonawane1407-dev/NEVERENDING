@@ -7,6 +7,8 @@ export type ShadowQuality = 'off' | 'low' | 'medium' | 'high';
 export type TextureQuality = 'low' | 'high';
 export type FogQuality = 'low' | 'medium' | 'high';
 export type Antialiasing = 'off' | 'msaa4';
+/** Volumetric light / dust quality (atmosphere/types.ts QUALITY). */
+export type AtmosphereQuality = 'off' | 'low' | 'medium' | 'high';
 export type CameraPreset = 'documentary' | 'bodycam';
 
 export interface GraphicsSettings {
@@ -19,6 +21,8 @@ export interface GraphicsSettings {
   /** Scales all camera/lens effects, 0–100 (0 = lens pass only tone-maps). */
   postProcessIntensity: number;
   fogQuality: FogQuality;
+  /** Localised volumetric light, Tyndall scatter and lit dust. `off` = the legacy fake flashlight cone and motes. */
+  atmosphere: AtmosphereQuality;
   /** Multiplier on creature LOD switch distances (0.5–2). */
   creatureLodDistance: number;
   antialiasing: Antialiasing;
@@ -60,9 +64,9 @@ export const SETTINGS_KEY = 'neverending.settings';
 
 /** Preset bundles. "custom" is what the player gets after touching an individual option. */
 export const GRAPHICS_PRESETS: Record<Exclude<GraphicsPreset, 'custom'>, Omit<GraphicsSettings, 'preset' | 'postProcessIntensity'>> = {
-  low:    { renderScale: 0.7,  shadowQuality: 'off',    textureQuality: 'low',  fogQuality: 'low',    creatureLodDistance: 0.7, antialiasing: 'off' },
-  medium: { renderScale: 0.85, shadowQuality: 'low',    textureQuality: 'high', fogQuality: 'medium', creatureLodDistance: 1.0, antialiasing: 'off' },
-  high:   { renderScale: 1.0,  shadowQuality: 'high',   textureQuality: 'high', fogQuality: 'high',   creatureLodDistance: 1.3, antialiasing: 'msaa4' },
+  low:    { renderScale: 0.7,  shadowQuality: 'off',    textureQuality: 'low',  fogQuality: 'low',    atmosphere: 'low',    creatureLodDistance: 0.7, antialiasing: 'off' },
+  medium: { renderScale: 0.85, shadowQuality: 'low',    textureQuality: 'high', fogQuality: 'medium', atmosphere: 'medium', creatureLodDistance: 1.0, antialiasing: 'off' },
+  high:   { renderScale: 1.0,  shadowQuality: 'high',   textureQuality: 'high', fogQuality: 'high',   atmosphere: 'high',   creatureLodDistance: 1.3, antialiasing: 'msaa4' },
 };
 
 export function defaultSettings(): Settings {
@@ -99,6 +103,7 @@ export function validateSettings(raw: unknown): Settings {
       textureQuality: oneOf(g['textureQuality'], ['low', 'high'] as const, d.graphics.textureQuality),
       postProcessIntensity: num(g['postProcessIntensity'], 0, 100, d.graphics.postProcessIntensity),
       fogQuality: oneOf(g['fogQuality'], ['low', 'medium', 'high'] as const, d.graphics.fogQuality),
+      atmosphere: oneOf(g['atmosphere'], ['off', 'low', 'medium', 'high'] as const, d.graphics.atmosphere),
       creatureLodDistance: num(g['creatureLodDistance'], 0.5, 2, d.graphics.creatureLodDistance),
       antialiasing: oneOf(g['antialiasing'], ['off', 'msaa4'] as const, d.graphics.antialiasing),
     },

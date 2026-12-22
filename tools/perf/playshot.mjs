@@ -1,5 +1,10 @@
 /**
  * First-person still: node tools/perf/playshot.mjs <out.png> [--x 4.4 --z 16 --yaw 0 --pitch 0] [--keys W,Shift --secs 3] [--flash on|off] [--fog medium] [--w 1920 --h 1080]
+ * --bodycam   use the Bodycam preset instead of Documentary
+ * --flat      flat ground (A/B against the terrain)
+ * --world city [--seed 7001] [--at x,z,yaw]   the streamed city (default position = its spawn street, or --at world metres + yaw radians)
+ * --env dusk|day|night   environment preset;  --vol off|low|medium|high   volumetric light quality
+ * --js "code"  run JavaScript in the page before the shot (e.g. lab.atmosphere.pushEvent(...)); `L` = window.__lab, `lab` = app.lab
  * --vmcam x,y,z   inspect the hand/torch from another viewpoint (camera space metres; the overlay camera looks at the rig)
  * --grip main|support:key=value,...   override grip parameters (psi,phi,z,depth) before shooting
  * Enters play mode (unpaused), optionally walks for --secs holding --keys with synthetic frames, then renders one deterministic frame.
@@ -9,12 +14,15 @@ import { dirname, resolve } from 'node:path';
 import { root, withPage } from './browser.mjs';
 const a = process.argv.slice(2); const opt = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
 const out = resolve(root, a[0] ?? 'perf-results/play.png'); mkdirSync(dirname(out), { recursive: true });
-const o = { x: +opt('--x', 4.4), z: +opt('--z', 16), yaw: +opt('--yaw', 0), pitch: +opt('--pitch', 0.02), keys: (opt('--keys', '') || '').split(',').filter(Boolean), secs: +opt('--secs', 0), flash: opt('--flash', 'on'), fog: opt('--fog', 'medium'), mouse: opt('--mouse', null), vmcam: opt('--vmcam', null), grip: opt('--grip', null) };
-await withPage({ gpu: opt('--gpu', 'dgpu'), width: +opt('--w', 1920), height: +opt('--h', 1080), query: '?nogui&nohud&fresh' }, async (page, messages) => {
+const city = opt('--world', null) === 'city', at = opt('--at', null);
+const o = { city, at: at ? at.split(',').map(Number) : null, x: +opt('--x', 4.4), z: +opt('--z', 16), yaw: +opt('--yaw', 0), pitch: +opt('--pitch', 0.02), keys: (opt('--keys', '') || '').split(',').filter(Boolean), secs: +opt('--secs', 0), flash: opt('--flash', 'on'), fog: opt('--fog', 'medium'), mouse: opt('--mouse', null), vmcam: opt('--vmcam', null), grip: opt('--grip', null), js: opt('--js', null) };
+await withPage({ gpu: opt('--gpu', 'dgpu'), width: +opt('--w', 1920), height: +opt('--h', 1080), query: '?nogui&nohud&fresh' + (a.includes('--flat') ? '&flat' : '') + (city ? '&world=city' + (opt('--seed', null) ? '&seed=' + opt('--seed') : '') : '') + (opt('--env', null) ? '&env=' + opt('--env') : '') + (opt('--vol', null) ? '&vol=' + opt('--vol') : '') }, async (page, messages) => {
   await page.waitForFunction(() => window.__lab && window.__lab.ready, null, { timeout: 120000 });
+  if (a.includes('--bodycam')) await page.evaluate(() => window.__lab.setState({ cam: 'bodycam' }));
   const stats = await page.evaluate((o) => {
     const L = window.__lab, app = L.app, play = app.play; app.paused = true; app.setFog(o.fog); app.lab.flashlight.setOn(o.flash === 'on');
-    if (o.grip) { /* handled below */ }
+    if (o.js) new Function('L', 'lab', 'app', o.js)(L, app.lab, app);
+    if (o.city) { const sp = app.lab.spawn; const at = o.at ?? [sp.x, sp.z, sp.yaw]; o.x = at[0]; o.z = at[1]; o.yaw = at[2]; app.lab.city.preload(o.x, o.z); }
     play.enter(); play.setPaused(false); play.player.teleport(o.x, o.z, o.yaw, o.pitch); play.motion.reset(); play.loop.reset();
     const map = { W: 'KeyW', A: 'KeyA', S: 'KeyS', D: 'KeyD', Shift: 'ShiftLeft' };
     for (const k of Object.values(map)) play.input.injectKey(k, false); for (const k of o.keys) play.input.injectKey(map[k], true);

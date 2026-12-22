@@ -34,6 +34,17 @@ export class CollisionWorld {
     const ex = Math.abs(cos) * hx + Math.abs(sin) * hz, ez = Math.abs(sin) * hx + Math.abs(cos) * hz;
     this.insert(c, cx - ex, cx + ex, cz - ez, cz + ez); return c as BoxCollider;
   }
+  /** Take a collider out again (streamed chunks unload). Cheap: swap-pop in `all`, splice from the few cells it touched. */
+  remove(c: Collider): void {
+    const i = this.all.indexOf(c); if (i < 0) return; const last = this.all.pop()!; if (i < this.all.length) this.all[i] = last;
+    let x0: number, x1: number, z0: number, z1: number;
+    if (c.kind === 'circle') { x0 = c.x - c.r; x1 = c.x + c.r; z0 = c.z - c.r; z1 = c.z + c.r; }
+    else { const ex = Math.abs(c.cos) * c.hx + Math.abs(c.sin) * c.hz, ez = Math.abs(c.sin) * c.hx + Math.abs(c.cos) * c.hz; x0 = c.cx - ex; x1 = c.cx + ex; z0 = c.cz - ez; z1 = c.cz + ez; }
+    const s = this.cell;
+    for (let ix = Math.floor(x0 / s); ix <= Math.floor(x1 / s); ix++) for (let iz = Math.floor(z0 / s); iz <= Math.floor(z1 / s); iz++) {
+      const k = KEY(ix, iz), a = this.grid.get(k); if (!a) continue; const j = a.indexOf(c); if (j >= 0) a.splice(j, 1); if (!a.length) this.grid.delete(k);
+    }
+  }
   private insert(c: Collider, x0: number, x1: number, z0: number, z1: number): void {
     this.all.push(c);
     const s = this.cell;

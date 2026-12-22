@@ -1,4 +1,4 @@
-# Phase 3 — endless street NETWORK: design proposal (2026-12-19) — awaiting go
+# Phase 3 — endless street NETWORK: design (2026-12-19) — rules LOCKED 2026-12-21, stage 1 starts after the terrain-elevation slice
 
 Owner choice 2026-12-19 (overrides the logged "linear corridor", DECISIONS Q9): **a full 2-D street network**, walk any direction forever. Not started.
 The corridor was my recommendation because this is the most expensive option; this plan is how it stays affordable.
@@ -32,7 +32,8 @@ The corridor was my recommendation because this is the most expensive option; th
 3. **Soak + audit:** 30-minute walk, seed determinism tests, automated floating/intersecting object audit, perf on RTX 4050 and Radeon 780M.
 4. **Dressing fixes already noted:** lawn reads as gravel, oversized bush leaves, black windows (interior silhouettes + a few lit windows).
 
-## 5. Proposed design rules (owner questions 2026-12-19 — recommendations, pending owner confirmation)
+## 5. Design rules — LOCKED by the owner 2026-12-21 ("lock in these four rules and start stage 1")
+Order agreed in practice: the terrain/road elevation system (docs/PREPRODUCTION/TERRAIN_ELEVATION_DESIGN.md) lands on the current street first, because stage 1's per-chunk builders must call the shared elevation functions (`Terrain`, `StreetGrade`) instead of assuming y = 0.
 **A. Procedural vs downloaded models.** Consistency comes from the shared shading pipeline (one fog/lighting/grime patch, one texel density, one palette, ambientCG CC0 surfaces), not from who made the mesh.
 * Generate: roads, curbs, junctions, sidewalks, lots, ordinary houses/garages, fences, shopfronts, poles/wires — anything that must connect at arbitrary junction shapes or exist in hundreds of variants.
 * Download (hero pieces only): unique landmarks and props — a distinctive house or church, a gas-station canopy, a bus shelter, a particular car, a payphone. Gate: PBR (not KHR_materials_unlit / baked light), ≤ 20–40 k tris, ≤ 2 k textures, 1 unit = 1 m, US-style, CC0 or CC-BY. Check with `node tools/assets/ingest-glb.mjs <file>`; accepted ones are re-skinned through `patchMaterial` (our fog + grime) so they match.

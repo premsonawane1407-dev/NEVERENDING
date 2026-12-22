@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><title>model viewer</title><style>html,body{margin:0;background:#778}canvas{display:block}</style></head>
+<body><script type="module">
+// Standalone look-dev page for ingested models (driven by tools/city/viewer.mjs): ?model=name&scale=1&yaw=30&pitch=35&dist=30&cut=2.0&top=1&at=x,z&h=1.6
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? +q.get(k) : d);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(innerWidth, innerHeight); document.body.appendChild(renderer.domElement); renderer.localClippingEnabled = true;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8a93a4);
+scene.add(new THREE.HemisphereLight(0xdfe6f5, 0x55503f, 1.7)); const sun = new THREE.DirectionalLight(0xfff0dd, 2.2); sun.position.set(-20, 40, 25); scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x3d4a35 })); ground.position.y = -0.02; scene.add(ground);
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+const gltf = await loader.loadAsync(`/public/assets/models/${q.get('model')}.glb`.replace('/public', ''));
+const m = gltf.scene; m.scale.setScalar(num('scale', 1)); m.updateMatrixWorld(true);
+const box = new THREE.Box3().setFromObject(m); const c = box.getCenter(new THREE.Vector3()); m.position.set(-c.x, -box.min.y * 0 , -c.z); scene.add(m); m.updateMatrixWorld(true); ground.position.y = box.min.y - 0.05;
+const cut = num('cut', 1e9); if (cut < 1e8) renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, -1, 0), cut)];
+const size = box.getSize(new THREE.Vector3()); const R = Math.max(size.x, size.z);
+let cam; const w = innerWidth, h = innerHeight;
+if (q.get('front')) { const sy = size.y * 0.55 + 0.2; cam = new THREE.OrthographicCamera(-sy * w / h, sy * w / h, sy, -sy, 0.1, 500); const cy = (box.min.y + box.max.y) / 2; cam.position.set(0, cy, 100); cam.lookAt(0, cy, 0); window.__ortho = { s: sy, cy, aspect: w / h }; }
+ else if (q.get('top')) { const s = R * 0.62; cam = new THREE.OrthographicCamera(-s * w / h, s * w / h, s, -s, 0.1, 500); cam.position.set(0, 100, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0); }
+else { cam = new THREE.PerspectiveCamera(num('fov', 45), w / h, 0.05, 800); const yaw = num('yaw', 30) * Math.PI / 180, pitch = num('pitch', 25) * Math.PI / 180, d = num('dist', R * 1.5); const eye = num('eye', 0);
+  if (eye) { const at = (q.get('at') ?? '0,0').split(',').map(Number); cam.position.set(at[0], eye, at[1]); cam.rotation.set(pitch, yaw, 0, 'YXZ'); }
+  else { cam.position.set(Math.sin(yaw) * Math.cos(pitch) * d, size.y * 0.4 + Math.sin(pitch) * d, Math.cos(yaw) * Math.cos(pitch) * d); cam.lookAt(0, size.y * 0.4, 0); } }
+renderer.render(scene, cam); window.__done = { ortho: window.__ortho ?? null, size: size.toArray().map((v) => +v.toFixed(2)), min: box.min.toArray().map((v) => +v.toFixed(2)), center: c.toArray().map((v) => +v.toFixed(2)) };
+</script></body></html>

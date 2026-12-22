@@ -50,13 +50,16 @@ export class PlayMode {
     this.menu.onChange = () => { this.refreshComfort(); app.applyAll(); };
     this.menu.onExit = () => { this.exit(); this.onExit?.(); };
     this.player = new PlayerController(app.lab.collision, app.lab.ground);
-    this.player.teleport(START.x, START.z, START.yaw, START.pitch);
+    this.spawnPlayer();
     this.player.onFootstep = (foot, _surface, speed, _sprint) => { this.footsteps++; this.motion.footstep(foot, speed, this.player.sprintFactor, this.mult); };
     canvas.addEventListener('click', () => { if (this.active && !this.input.locked) this.input.requestLock(); });
     this.input.onLockChange = (locked) => { if (!this.active) return; if (locked) { this.everLocked = true; this.menu.setNotice(null); } this.setPaused(!locked); };
     this.input.onLockDenied = (r) => { if (r.permanent) { this.menu.setNotice('This window does not allow mouse capture, so mouse-look cannot work here. Open this page in Microsoft Edge or Google Chrome to play.'); if (this.active && !this.menu.visible) this.syncMenu(); } };
     this.refreshComfort();
   }
+
+  /** Lab street: the fixed START; city (?world=city): the street the city picked. */
+  private spawnPlayer(): void { const sp = this.app.lab.spawn; if (sp) this.player.teleport(sp.x, sp.z, sp.yaw, START.pitch); else this.player.teleport(START.x, START.z, START.yaw, START.pitch); }
 
   refreshComfort(): void { multipliersFrom(this.app.settings.camera.motion, this.mult); }
 
@@ -65,7 +68,7 @@ export class PlayMode {
 
   enter(): void {
     this.app.cam.suspended = true;
-    this.active = true; this.paused = !this.input.locked; this.player.teleport(START.x, START.z, START.yaw, START.pitch);
+    this.active = true; this.paused = !this.input.locked; this.spawnPlayer();
     this.motion.reset(); this.loop.reset(); this.lastYaw = this.player.yaw; this.lastPitch = this.player.pitch; this.pitchRate = 0; this.yawRate = 0; this.refreshComfort(); this.syncMenu(); this.onPauseChange?.(this.paused);
   }
   exit(): void { this.app.cam.suspended = false; this.active = false; this.app.setSprintBoost(0); this.input.exitLock(); this.input.releaseAll(); this.menu.hide(); }

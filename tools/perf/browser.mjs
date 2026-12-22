@@ -13,9 +13,10 @@ export async function withPage(opts, fn) {
   const { gpu = 'dgpu', width = 1920, height = 1080, dev = true, query = '', channel = 'msedge', uncapped = false, headless = true, extraArgs = [] } = opts;
   const { chromium } = await import('playwright');
   const vite = await import('vite');
-  const port = dev ? 5180 : 4180;
+  const port = Number(process.env.PERF_PORT) || (dev ? 5180 : 4180);   // PERF_PORT lets two sessions run the tools at the same time
   let server;
-  if (dev) { server = await vite.createServer({ root, logLevel: 'error', server: { port, strictPort: true, host: '127.0.0.1' } }); await server.listen(); }
+  // PERF_NO_HMR=1: another session editing src/ must not hot-reload a measurement page
+  if (dev) { server = await vite.createServer({ root, logLevel: 'error', server: { port, strictPort: true, host: '127.0.0.1', ...(process.env.PERF_NO_HMR ? { hmr: false } : {}) } }); await server.listen(); }
   else { server = await vite.preview({ root, logLevel: 'error', preview: { port, strictPort: true, host: '127.0.0.1' } }); }
   const args = ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--use-angle=d3d11', ...(gpu === 'dgpu' ? ['--force_high_performance_gpu'] : []), ...(uncapped ? ['--disable-frame-rate-limit', '--disable-gpu-vsync'] : []), ...extraArgs];
   const browser = await chromium.launch({ channel, headless, args });
@@ -24,7 +25,9 @@ export async function withPage(opts, fn) {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
     page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') messages.push(`${m.type()}: ${m.text()}`); });
     page.on('pageerror', (e) => messages.push(`pageerror: ${e.message}`));
-    await page.goto(`http://127.0.0.1:${port}/${query}`, { waitUntil: 'load' });
+    // the streamed city is the game's default world; the measurement tools were written against the straight Lab street, so they ask for it unless they pick a world
+    const q = /[?&]world=/.test(query) ? query : query ? `${query}&world=lab` : '?world=lab';
+    await page.goto(`http://127.0.0.1:${port}/${q}`, { waitUntil: 'load' });
     return await fn(page, messages, { browserVersion: browser.version() });
   } finally {
     await browser.close().catch(() => {});

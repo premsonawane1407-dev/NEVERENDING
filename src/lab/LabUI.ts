@@ -37,7 +37,7 @@ export function buildUI(app: LabApp): GUI {
   const env = gui.addFolder('Atmosphere');
   const e = { fog: app.lab.fogPreset as FogPresetName, creature: false, creatureDist: 40 };
   env.add(e, 'fog', ['light', 'medium', 'heavy']).name('Fog density').onChange((f: FogPresetName) => app.setFog(f));
-  const placeCreature = (): void => { app.lab.standIn.group.visible = e.creature; app.lab.standIn.place(app.lab.camera.position.x * 0 + 0.6, app.lab.camera.position.z - e.creatureDist); };
+  const placeCreature = (): void => { app.lab.standIn.group.visible = e.creature; { const cx = 0.6, cz = app.lab.camera.position.z - e.creatureDist; app.lab.standIn.place(cx, cz, app.lab.groundY(cx, cz)); } };
   env.add(e, 'creature').name('Stand-in creature').onChange(placeCreature);
   env.add(e, 'creatureDist', 15, 140, 1).name('Creature distance (m)').onChange(placeCreature);
 
@@ -48,6 +48,7 @@ export function buildUI(app: LabApp): GUI {
   gfx.add(s.graphics, 'textureQuality', ['low', 'high']).name('Textures').onChange(custom);
   gfx.add(s.graphics, 'postProcessIntensity', 0, 100, 1).name('Post-processing %').onChange(custom);
   gfx.add(s.graphics, 'fogQuality', ['low', 'medium', 'high']).name('Fog quality').onChange(custom);
+  gfx.add(s.graphics, 'atmosphere', ['off', 'low', 'medium', 'high']).name('Volumetric light').onChange(custom);
   gfx.add(s.graphics, 'creatureLodDistance', 0.5, 2, 0.05).name('Creature LOD dist ×').onChange(custom);
   gfx.add(s.graphics, 'antialiasing', ['off', 'msaa4']).name('Anti-aliasing').onChange(custom);
   gui.add(s.accessibility, 'reducedFlashing').name('Reduced flashing').onChange(refresh);

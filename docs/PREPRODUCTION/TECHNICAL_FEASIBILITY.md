@@ -204,7 +204,7 @@ Vanilla TypeScript + CSS (no React): screens are small classes that mount/unmoun
 | Shadows | **1** directional light (overcast ⇒ soft/low-contrast) with a tight 2k (A) / 1k (B) map around the player; everything else uses blob/baked AO; flashlight shadow optional on High only |
 | Lights | ≤ 1–2 real-time dynamic lights plus the flashlight; streetlights are **emissive + additive light-pool cards + analytic road specular**, not real lights |
 | Wet road | Roughness/puddle mask + environment map + **analytic specular streaks from the nearest 4 streetlights**; no SSR |
-| Fog | Exp² + height falloff in material shaders, sky-matched; aerial-perspective desaturation per material; **no ray-marched volumetrics**; flashlight "volume" = additive cone with scrolling noise |
+| Fog | Exp² + height falloff in material shaders, sky-matched; aerial-perspective desaturation per material; ~~no ray-marched volumetrics~~ **superseded 2026-12-21: localised, budgeted ray-marching (half-res, per-ray light hulls, depth-clipped; see ATMOSPHERIC_LIGHTING_DESIGN.md); the additive cone + motes remain as the quality-Off fallback** |
 | Particles | One `Points`/instanced quad system, ≤ 500 dust motes, ≤ ≈2k rain streaks (optional); particles are pooled |
 | Textures | KTX2 (UASTC normals / ETC1S colour), 1k default, 2k only hero; ORM-packed; shared |
 | Disposal | Central `ResourceTracker`; leak test = soak 30–60 min while counting `renderer.info.memory` and JS heap |

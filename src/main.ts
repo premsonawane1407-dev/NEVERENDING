@@ -33,7 +33,7 @@ app.init(canvas).then(() => {
       app.settings.camera.circularMask = !!s.mask; app.settings.camera.letterbox = !!s.letterbox; app.settings.camera.timestampOverlay = !!s.timestamp;
       Object.assign(app.fx, { distortion: true, chromaticAberration: true, vignette: true, grain: true, dust: true, autoExposure: true }, s.fx ?? {});
       app.setFog(s.fog ?? 'medium'); app.setPose(s.pose ?? 0); app.lab.flashlight.setOn(s.flashlight ?? true);
-      const c = s.creature; app.lab.standIn.group.visible = c != null; if (c != null) app.lab.standIn.place(0.6, app.lab.camera.position.z - c);
+      const c = s.creature; app.lab.standIn.group.visible = c != null; if (c != null) { const cz = app.lab.camera.position.z - c; app.lab.standIn.place(0.6, cz, app.lab.groundY(0.6, cz)); }
       app.applyAll(); app.lab.frozenTime = s.t ?? 12; const st = app.stats(); return st;
     },
     perfReset: () => app.renderer.perf.reset(), perf: () => app.renderer.perf.snapshot(),

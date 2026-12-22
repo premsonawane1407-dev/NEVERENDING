@@ -21,6 +21,7 @@ const FRAG = /* glsl */ `
 precision highp float;
 in vec2 vUv;
 uniform sampler2D tScene, tExposure, tS1, tS2, tB3, tB4, tB5, tB6;
+uniform sampler2D tVol, tDepth; uniform float uVolOn, uVolGain, uVolOnly, uVolToe, uVolCeil; uniform vec2 uVolSize, uNF;
 uniform vec2  uRes;          // output size in pixels
 uniform float uSrcScale;     // render-target overscan factor
 uniform float uK;            // barrel distortion
@@ -41,6 +42,22 @@ float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
 vec3 toSRGB(vec3 c){ return mix(c*12.92, 1.055*pow(max(c,0.0), vec3(1.0/2.4)) - 0.055, step(0.0031308, c)); }
 float luma(vec3 c){ return dot(c, vec3(0.2126,0.7152,0.0722)); }
+
+// depth-aware upsample of the half-resolution atmosphere (rgb = scattered light, a = linear view depth of the pixel it was marched for)
+float linZ(float d){ float zn = d*2.0 - 1.0; return min(2.0*uNF.x*uNF.y / (uNF.y + uNF.x - zn*(uNF.y - uNF.x)), 1000.0); }
+vec3 volUp(vec2 uv){
+  float d0 = texture(tDepth, uv).r; float z = d0 >= 0.99999 ? 1000.0 : linZ(d0);
+  vec2 p = uv*uVolSize - 0.5; vec2 f = fract(p); ivec2 i0 = ivec2(floor(p)); ivec2 mx = ivec2(uVolSize) - 1;
+  vec3 acc = vec3(0.0); float ws = 0.0; vec4 nearest = vec4(0.0); float nd = 1e9;
+  for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
+    vec4 s = texelFetch(tVol, clamp(i0 + ivec2(i, j), ivec2(0), mx), 0);
+    float wb = (i == 0 ? 1.0 - f.x : f.x) * (j == 0 ? 1.0 - f.y : f.y);
+    float dz = abs(s.a - z) / (0.15 * z + 0.4); float w = wb * exp(-dz*dz*6.0) + 1e-5;
+    if (dz < nd) { nd = dz; nearest = s; }
+    acc += s.rgb * w; ws += w;
+  }
+  return ws > 1e-3 ? acc / ws : nearest.rgb;
+}
 
 // cubic B-spline filtered fetch (4 bilinear taps): smooth enlargement of the tiny blur levels, no blocky glow
 vec3 bspline(sampler2D t, vec2 uv){
@@ -98,6 +115,15 @@ void main(){
     vec3 detail = clamp(sharp - s1, -vec3(1.5), vec3(1.5));
     col = sharp + detail * uSharpen * (1.0 - ew);
     col = mix(col, mix(s1, s2, smoothstep(0.55, 1.0, r)), ew);
+  }
+  if (uVolOn > 0.5) {
+    // The scattering is meant to read as light caught by the camera, never as a shape: soft ceiling in display-referred terms (so a beam can add at most
+    // ~a quarter of a stop of 'white'), and a tiny toe so a thin veil never lifts the crushed blacks of the Bodycam grade.
+    vec3 v = volUp(suv) * uVolGain; float lv = luma(v) * expo;
+    // toe: a faint, wide veil is what the fog already is (approved look), so it is suppressed; only concentrated light (lamp glow, torch beam, a shaft) passes.
+    // ceiling: whatever passes can never add more than ~uVolCeil of display-referred light, so no beam turns into a white solid.
+    v *= (lv / (lv + uVolToe)) / (1.0 + lv / uVolCeil);
+    col = col * (1.0 - uVolOnly) + v;
   }
   col *= expo;
 
@@ -199,6 +225,7 @@ export class LensPass {
         uDither: { value: 1 / 255 },
         uBloom: { value: 0 }, uBloomThreshold: { value: 0.9 }, uGlowTint: { value: 0.5 }, uSoft: { value: 0 }, uSoftStart: { value: 0.5 }, uSharpen: { value: 0 }, uCompress: { value: 0 }, uChain: { value: 0 },
         uMotion: { value: new Vector2(0, 0) }, uMotionOn: { value: 0 },
+        tVol: { value: blank }, tDepth: { value: blank }, uVolOn: { value: 0 }, uVolGain: { value: 1 }, uVolOnly: { value: 0 }, uVolToe: { value: 0.022 }, uVolCeil: { value: 0.26 }, uVolSize: { value: new Vector2(1, 1) }, uNF: { value: new Vector2(0.08, 700) },
       },
     });
     this.mesh = new Mesh(fullscreenTriangle(), this.material);
@@ -221,6 +248,14 @@ export class LensPass {
     u['uBloom']!.value = lens.bloom; u['uBloomThreshold']!.value = lens.bloomThreshold; u['uSoft']!.value = lens.soft; u['uSoftStart']!.value = lens.softStart;
     u['uSharpen']!.value = lens.sharpen; u['uCompress']!.value = lens.compress; u['uChain']!.value = LensPass.needsChain(lens) ? 1 : 0;
     (u['uMotion']!.value as Vector2).copy(motion); u['uMotionOn']!.value = motion.lengthSq() > 1e-10 ? 1 : 0;
+  }
+
+  /** Hand the half-resolution atmosphere (or null) to the shader; the same `suv` that undoes the lens distortion samples it. */
+  /** Debug: scale the scattering (tuning) or show it alone. */
+  setVolDebug(gain: number, only: boolean, toe = 0.022, ceil = 0.26): void { const u = this.material.uniforms as Record<string, { value: unknown }>; u['uVolGain']!.value = gain; u['uVolOnly']!.value = only ? 1 : 0; u['uVolToe']!.value = toe; u['uVolCeil']!.value = ceil; }
+  setAtmosphere(vol: Texture | null, depth: Texture | null, size: Vector2, near: number, far: number): void {
+    const u = this.material.uniforms as Record<string, { value: unknown }>;
+    u['tVol']!.value = vol; u['tDepth']!.value = depth; u['uVolOn']!.value = vol && depth ? 1 : 0; (u['uVolSize']!.value as Vector2).copy(size); (u['uNF']!.value as Vector2).set(near, far);
   }
 
   render(renderer: WebGLRenderer, scene: Texture, exposure: Texture, chain: Texture[] | null, camera: Camera): void {

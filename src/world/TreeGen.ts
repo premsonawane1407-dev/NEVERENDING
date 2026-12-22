@@ -11,7 +11,8 @@ import { patchMaterial } from './materials';
  *  - foliage is alpha-tested leaf-clump cards whose normals point away from the crown centre, so a crown shades like a volume instead of going black,
  *  - everything is deterministic per seed; one bark mesh + one leaf mesh per variant, instanced by the caller.
  */
-export interface TreeOpts { height: number; leafiness: number; trunkR: number; spread: number; lean: number; autumn: number }
+/** `far`: distance version for the city's tree LOD (1: fewer tube sides, no twig tubes; 2: trunk and scaffold limbs only; the leaf cards stay). */
+export interface TreeOpts { height: number; leafiness: number; trunkR: number; spread: number; lean: number; autumn: number; far?: 1 | 2 }
 export interface TreeParts { bark: BufferGeometry; leaves: BufferGeometry; height: number; radius: number }
 
 class Buf {
@@ -116,7 +117,7 @@ export function buildTree(seed: number, o: TreeOpts): TreeParts {
     for (let i = 0; i < n; i++) { const t = 0.25 + 0.7 * (i / n) + rnd() * 0.05; const s = at(b2, t); lvl3.push(grow(s.p, tilted(s.d, 0.5 + rnd() * 0.7, az0 += golden), 0.55 + rnd() * 0.9, Math.max(s.r * 0.6, 0.012), 3)); }
   }
   const bark = new Buf();
-  for (const b of branches) tube(bark, b.pts, b.radii, b.level === 0 ? 9 : b.level === 1 ? 6 : b.level === 2 ? 4 : 3, 0.9);
+  for (const b of branches) { if (o.far && b.level >= (o.far === 2 ? 2 : 3)) continue; tube(bark, b.pts, b.radii, o.far ? (b.level === 0 ? (o.far === 2 ? 5 : 6) : b.level === 1 ? (o.far === 2 ? 3 : 4) : 3) : b.level === 0 ? 9 : b.level === 1 ? 6 : b.level === 2 ? 4 : 3, 0.9); }
 
   // crown extents (for leaf normals + reporting)
   let maxR = 0, top = 0; for (const b of branches) for (const p of b.pts) { maxR = Math.max(maxR, Math.hypot(p.x, p.z)); top = Math.max(top, p.y); }

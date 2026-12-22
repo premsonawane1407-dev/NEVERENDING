@@ -46,11 +46,11 @@ function gableRoof(w: number, d: number, rise: number, over: number, x: number, 
 
 interface WinDef { x: number; y: number; z: number; w: number; h: number; ry: number; shutters?: boolean }
 
-export interface HouseParts { siding: BufferGeometry; roof: BufferGeometry; trim: BufferGeometry; doors: BufferGeometry; lights: BufferGeometry | null; windows: Record<WindowVariant, BufferGeometry | null>; height: number; footprint: { w: number; d: number }; /** local-x extent of house + garage */ extent: { min: number; max: number } }
+export interface HouseParts { /** local positions of the wall lanterns (porch / garage) so the atmosphere can scatter their light */ lightPoints: Array<[number, number, number]>; siding: BufferGeometry; roof: BufferGeometry; trim: BufferGeometry; doors: BufferGeometry; lights: BufferGeometry | null; windows: Record<WindowVariant, BufferGeometry | null>; height: number; footprint: { w: number; d: number }; /** local-x extent of house + garage */ extent: { min: number; max: number } }
 
 export function buildHouse(spec: HouseSpec): HouseParts {
   const rnd = mulberry32(spec.seed);
-  const siding: BufferGeometry[] = [], roof: BufferGeometry[] = [], trim: BufferGeometry[] = [], doors: BufferGeometry[] = [], lights: BufferGeometry[] = [];
+  const siding: BufferGeometry[] = [], roof: BufferGeometry[] = [], trim: BufferGeometry[] = [], doors: BufferGeometry[] = [], lights: BufferGeometry[] = []; const lightPoints: Array<[number, number, number]> = [];
   const wins: WinDef[] = [];
   let W: number, D: number, H: number; let doorX = 0;
   if (spec.kind === 'colonial') {
@@ -95,7 +95,7 @@ export function buildHouse(spec: HouseSpec): HouseParts {
     roof.push(box(2.4, 0.12, 1.7, doorX, 2.45, D / 2 + 0.8, 0, 0.16));
   }
   const lightX = (spec.kind === 'cottage' ? 0.9 : doorX + 0.85), lightY = 1.95, lightZ = spec.kind === 'cottage' ? D / 2 + 0.06 : D / 2 + 0.06;
-  if (rnd() < 0.55 || spec.litWindows > 0) lights.push(box(0.12, 0.22, 0.12, lightX, lightY, lightZ));
+  if (rnd() < 0.55 || spec.litWindows > 0) { lights.push(box(0.12, 0.22, 0.12, lightX, lightY, lightZ)); lightPoints.push([lightX, lightY, lightZ + 0.2]); }
   trim.push(box(W + 0.1, 0.42, D + 0.1, 0, 0.21, 0));                                   // concrete foundation
   trim.push(box(0.9, 0.8, 0.9, W / 2 + 0.55, 0.4, -D / 4));                             // AC condenser
   trim.push(box(0.08, H - 0.2, 0.08, -W / 2 + 0.1, (H - 0.2) / 2 + 0.2, D / 2 + 0.06));  // downspouts
@@ -111,7 +111,7 @@ export function buildHouse(spec: HouseSpec): HouseParts {
     doors.push(box(3.1, 2.15, 0.14, gx, 1.075, D / 2 + 0.07));
     for (let i = 1; i < 4; i++) trim.push(box(3.1, 0.035, 0.05, gx, i * 0.54, D / 2 + 0.145));
     trim.push(box(gw + 0.1, 0.3, gd + 0.1, gx, 0.15, gz), box(0.08, gh0 - 0.2, 0.08, gx + (spec.garage === 'left' ? -1 : 1) * (gw / 2 - 0.1), (gh0 - 0.2) / 2 + 0.2, D / 2 + 0.06));
-    lights.push(box(0.12, 0.22, 0.12, gx + 1.9, 2.5, D / 2 + 0.06));
+    lights.push(box(0.12, 0.22, 0.12, gx + 1.9, 2.5, D / 2 + 0.06)); lightPoints.push([gx + 1.9, 2.5, D / 2 + 0.26]);
     if (spec.garage === 'left') minX = gx - gw / 2; else maxX = gx + gw / 2;
   }
   // window frames + sills (trim) and the window quads (cards) grouped by variant
@@ -133,7 +133,7 @@ export function buildHouse(spec: HouseSpec): HouseParts {
   const windows = {} as Record<WindowVariant, BufferGeometry | null>;
   (Object.keys(buckets) as WindowVariant[]).forEach((k) => { windows[k] = buckets[k].length ? (mergeGeometries(buckets[k]) as BufferGeometry) : null; });
   const m = (a: BufferGeometry[]): BufferGeometry => mergeGeometries(a) as BufferGeometry;
-  return { siding: m(siding), roof: m(roof), trim: m(trim), doors: m(doors), lights: lights.length ? m(lights) : null, windows, height: H, footprint: { w: W, d: D }, extent: { min: minX, max: maxX } };
+  return { lightPoints, siding: m(siding), roof: m(roof), trim: m(trim), doors: m(doors), lights: lights.length ? m(lights) : null, windows, height: H, footprint: { w: W, d: D }, extent: { min: minX, max: maxX } };
 }
 
 /** Interior-silhouette card textures (shared). */

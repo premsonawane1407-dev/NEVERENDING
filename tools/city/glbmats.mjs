@@ -1,0 +1,6 @@
+/** List the materials of ingested models: node tools/city/glbmats.mjs us_house_a suburban_house_b ... */
+import { NodeIO } from '@gltf-transform/core'; import { KHRONOS_EXTENSIONS, EXTMeshoptCompression, EXTTextureWebP } from '@gltf-transform/extensions'; import { MeshoptDecoder } from 'meshoptimizer';
+await MeshoptDecoder.ready; const io = new NodeIO().registerExtensions(KHRONOS_EXTENSIONS).registerExtensions([EXTMeshoptCompression, EXTTextureWebP]).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+for (const n of process.argv.slice(2)) { const d = await io.read(`public/assets/models/${n}.glb`); console.log('==', n);
+  for (const m of d.getRoot().listMaterials()) { const bc = m.getBaseColorFactor().map((v) => +v.toFixed(2)), em = m.getEmissiveFactor().map((v) => +v.toFixed(2)); const tx = m.getBaseColorTexture(); const tex = tx ? tx.getSize() : null;
+    console.log(m.getName().padEnd(26), 'base', bc.join(','), 'em', em.join(','), 'rough', +m.getRoughnessFactor().toFixed(2), 'metal', +m.getMetallicFactor().toFixed(2), 'alpha', m.getAlphaMode(), 'tex', tex ? tex.join('x') : '-', m.getEmissiveTexture() ? 'EMTEX' : '', m.getNormalTexture() ? 'N' : '', m.getMetallicRoughnessTexture() ? 'MR' : ''); } }

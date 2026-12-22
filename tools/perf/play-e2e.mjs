@@ -53,8 +53,33 @@ await withPage({ gpu, query: '?nogui&nohud&fresh', width: 1280, height: 720, ext
     P.hold(['KeyW']); P.run(9, 1 / 60, () => { if (P.p.stepDelta !== 0) stepDeltas.push(+P.p.stepDelta.toFixed(3)); if (lastY !== null) maxJump = Math.max(maxJump, Math.abs(P.cam.position.y - lastY)); lastY = P.cam.position.y; });
     return { surfaces: [...surf], stepDeltas, maxJump, x: P.p.x }; });
   check('footsteps report the surface under the player (asphalt → concrete → grass)', ['asphalt', 'concrete', 'grass'].every((s) => walkAcross.surfaces.includes(s)), walkAcross.surfaces.join(', '));
-  check('curb and sidewalk produce step events (+15 cm curb, then −3 cm to the sidewalk)', walkAcross.stepDeltas.length >= 2, JSON.stringify(walkAcross.stepDeltas));
-  check('the camera GLIDES over curbs: largest per-frame vertical jump while walking over them < 1.5 cm', walkAcross.maxJump < 0.015, `${(walkAcross.maxJump * 100).toFixed(2)} cm`);
+  check('curb and sidewalk produce step events (curb up ~18 cm incl. the gutter pan, then down to the sidewalk)', walkAcross.stepDeltas.length >= 2 && walkAcross.stepDeltas[0] > 0.12, JSON.stringify(walkAcross.stepDeltas));
+  const bigStep = Math.max(0, ...walkAcross.stepDeltas.map(Math.abs));
+  check('the camera GLIDES over curbs: largest per-frame vertical jump while walking over them < 10 % of the step height', walkAcross.maxJump < 0.10 * bigStep, `${(walkAcross.maxJump * 100).toFixed(2)} cm of a ${(bigStep * 100).toFixed(1)} cm step`);
+
+  // ---- terrain: the street rises and falls, houses sit at different heights; the player follows it without floating, jitter or step-bobbing
+  const hill = await E(() => { const P = window.__P; const L = P.app.lab; P.reset(0, -400, 0); P.p.teleport(0.5, 30, 0, 0); P.hold(['KeyW', 'ShiftLeft']);
+    const g = { y: 0, surface: '' }; let maxFloat = 0, maxJump = 0, lastY = null, steps = 0, minEye = 9, climb = 0, lastGy = null; const eyeH = P.p.cfg.eyeHeight;
+    P.run(70, 1 / 60, () => { L.ground.sample(P.p.x, P.p.z, g); maxFloat = Math.max(maxFloat, Math.abs(P.p.y - g.y)); if (P.p.stepDelta !== 0) steps++; if (lastY !== null) maxJump = Math.max(maxJump, Math.abs(P.cam.position.y - lastY)); lastY = P.cam.position.y; minEye = Math.min(minEye, P.cam.position.y - g.y); if (lastGy !== null) climb += g.y - lastGy; lastGy = g.y; });
+    return { z: P.p.z, maxFloat, maxJump, steps, minEye, climb, eyeH }; });
+  check('sprinting down the whole street: reaches the far end (the hill does not block or trap the player)', hill.z < -190, 'z=' + hill.z.toFixed(1));
+  check('the body follows the ground: never floats or sinks more than 3 cm while sprinting over the hill', hill.maxFloat < 0.03, (hill.maxFloat * 100).toFixed(2) + ' cm');
+  check('smooth slope: the road produces no step events, and the camera never jumps more than 1.2 cm per frame', hill.steps === 0 && hill.maxJump < 0.012, hill.steps + ' step events, max jump ' + (hill.maxJump * 100).toFixed(2) + ' cm');
+  check('the eye stays about 1.45 m above the ground the whole way (no clipping into the hill)', hill.minEye > 1.30, 'min ' + hill.minEye.toFixed(2) + ' m');
+  check('the street really climbs: net rise of more than 3 m between the first and last metre of the walk', hill.climb > 3.0, hill.climb.toFixed(2) + ' m');
+
+  const upStairs = await E(() => { const P = window.__P; const L = P.app.lab; const G = L.grade; const pad = G.pads.filter((p) => p.kind === 'walk' && p.stairs).sort((a, b) => b.stairs.n - a.stairs.n)[0]; if (!pad) return { none: true, pads: G.pads.length, terraced: G.lots.filter((l) => l.terraced).length };
+    const s = pad.side; P.reset(0, -400, 0); P.p.teleport(s * 4.6, pad.zc, s > 0 ? -Math.PI / 2 : Math.PI / 2, 0); P.hold(['KeyW']); let steps = 0; const g = { y: 0, surface: '' }; L.ground.sample(s * 4.6, pad.zc, g); const y0 = g.y;
+    const upd = P.p.step.bind(P.p); P.p.step = (...a) => { const r = upd(...a); if (P.p.stepDelta !== 0) steps++; return r; };      // count per fixed tick (the loop runs 2 ticks per frame)
+    P.run(10, 1 / 60); P.p.step = upd;
+    return { none: false, n: pad.stairs.n, steps, rise: P.p.y - y0, d: Math.abs(P.p.x), d1: pad.d1, side: s, terraced: G.lots.filter((l) => l.terraced).length }; });
+  check('a front walk with stairs can be climbed to the door: step events match the risers, and it ends level with the porch', !upStairs.none && upStairs.steps >= upStairs.n - 1 && upStairs.d > upStairs.d1 - 1.0 && upStairs.rise > 0.5, JSON.stringify(upStairs));
+
+  const wall = await E(() => { const P = window.__P; const L = P.app.lab; const G = L.grade; let pick = null; for (const l of G.lots) { if (!l.terraced) continue; const z = l.zPlateau; if (G.wallHeight(l.side, z) > 0.45 && !G.wallGaps(l.side).some(([a, b]) => z > a - 2 && z < b + 2)) { pick = { side: l.side, z }; break; } } if (!pick) return { none: true };
+    P.reset(0, -400, 0); P.p.teleport(pick.side * 4.6, pick.z, pick.side > 0 ? -Math.PI / 2 : Math.PI / 2, 0); P.hold(['KeyW', 'ShiftLeft']); const g = { y: 0, surface: '' }; L.ground.sample(pick.side * 4.6, pick.z, g); const y0 = g.y; let maxRise = 0;
+    P.run(6, 1 / 60, () => { maxRise = Math.max(maxRise, P.p.y - y0); });
+    return { none: false, d: Math.abs(P.p.x), maxRise, wallH: G.wallHeight(pick.side, pick.z) }; });
+  check('a retaining wall blocks the player (cannot be walked or sprinted up)', !wall.none && wall.d < 5.3 && wall.maxRise < 0.3, JSON.stringify(wall));
 
   // ---- comfort controls
   const comfort = await E(() => { const P = window.__P; const run = (m) => { P.reset(0, 40, 0); P.p.teleport(0, 40, 0, 0); P.app.settings.camera.motion = m; P.play.refreshComfort(); P.hold(['KeyW', 'ShiftLeft']); let mx = 0, mr = 0, my = 0; P.run(10, 1 / 60, (i) => { const ph = i % 120; if (ph === 30 || ph === 90) P.play.input.injectMouse(150, 0); else if (ph === 60) P.play.input.injectMouse(-300, 0); mx = Math.max(mx, Math.abs(P.play.motion.offX)); mr = Math.max(mr, Math.abs(P.play.motion.roll)); my = Math.max(my, Math.abs(P.play.motion.offY)); }); return { mx, mr, my }; };

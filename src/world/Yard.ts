@@ -7,7 +7,7 @@ import { patchMaterial } from './materials';
  * Each kind is built once in a local frame (ground at y=0, "front" toward +z) and placed many times; everything ends up in ONE mesh/material.
  */
 export type PropKind = 'bin' | 'recycle' | 'hydrant' | 'hoop' | 'bike' | 'ball' | 'shed' | 'swing' | 'trampoline' | 'wood' | 'grill' | 'chair' | 'clothesline' | 'doghouse' | 'planter' | 'sign' | 'wheelbarrow';
-export interface PropItem { kind: PropKind; x: number; z: number; ry: number; s?: number }
+export interface PropItem { kind: PropKind; x: number; z: number; ry: number; s?: number; /** ground height under the prop */ y?: number }
 /** Solid footprint of each kind for the collision world: circle radius, or box half extents (local), or none. */
 export const PROP_COLLIDER: Partial<Record<PropKind, { r: number } | { hx: number; hz: number }>> = {
   bin: { r: 0.32 }, recycle: { r: 0.32 }, hydrant: { r: 0.2 }, hoop: { r: 0.12 }, shed: { hx: 1.25, hz: 1.55 }, swing: { hx: 1.7, hz: 1.1 }, trampoline: { r: 1.65 }, wood: { hx: 0.6, hz: 0.6 }, grill: { r: 0.4 }, doghouse: { hx: 0.45, hz: 0.55 }, planter: { r: 0.45 },
@@ -82,15 +82,16 @@ function build(kind: PropKind): BufferGeometry {
   }
 }
 
+let PROP_MAT: MeshStandardMaterial | null = null;
 export function buildProps(items: PropItem[]): Mesh | null {
   if (!items.length) return null;
   const cache = new Map<PropKind, BufferGeometry>(); const parts: BufferGeometry[] = [];
   for (const it of items) {
     let g = cache.get(it.kind); if (!g) { g = build(it.kind); cache.set(it.kind, g); }
     const c = g.clone(); const s = it.s ?? 1;
-    c.applyMatrix4(new Matrix4().compose(new Vector3(it.x, 0.03, it.z), new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), it.ry), new Vector3(s, s, s))); parts.push(c);
+    c.applyMatrix4(new Matrix4().compose(new Vector3(it.x, (it.y ?? 0) + 0.03, it.z), new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), it.ry), new Vector3(s, s, s))); parts.push(c);
   }
   const geo = mergeGeometries(parts) as BufferGeometry;
-  const mat = patchMaterial(new MeshStandardMaterial({ color: new Color(1, 1, 1), vertexColors: true, roughness: 0.7, metalness: 0.15 }), { feature: 'grime' });
+  const mat = PROP_MAT ?? (PROP_MAT = patchMaterial(new MeshStandardMaterial({ color: new Color(1, 1, 1), vertexColors: true, roughness: 0.7, metalness: 0.15 }), { feature: 'grime' }));
   const m = new Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; return m;
 }

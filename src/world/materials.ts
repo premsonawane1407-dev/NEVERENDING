@@ -1,4 +1,6 @@
 import { Color, Vector3, type Material } from 'three';
+import { ATMO_FIELD } from '../atmosphere/glsl';
+import { atmoUniforms } from '../atmosphere/uniforms';
 
 interface ShaderLike { uniforms: Record<string, { value: unknown }>; vertexShader: string; fragmentShader: string }
 
@@ -63,11 +65,15 @@ uniform vec3 uLampPos[${MAX_LAMPS}]; uniform vec3 uLampCol; uniform float uLampP
 uniform vec3 uSidingColor;
 #endif
 ${COMMON}
+${ATMO_FIELD}
 float labFogFactor(){
   float hf = 1.0;
   if (uFogQuality > 0.5) { float hAvg = 0.5*(vWPos.y + cameraPosition.y); hf = exp(-max(hAvg, 0.0) * uFogHeightFalloff); }
   // distance is computed PER FRAGMENT from world position: per-vertex distance interpolates wrongly across huge triangles (road/lawn planes)
-  float x = length(vWPos - cameraPosition) * uFogDensity * hf;
+  // the medium is not the same everywhere: zone volumes, mist pockets and patchiness (atmosphere/Zones) scale the density along the view ray
+  float am = 1.0;
+  if (uFogQuality > 0.5) { vec3 dv = vWPos - cameraPosition; am = 0.5 * (atmoDensityMul(cameraPosition + dv*0.30) + atmoDensityMul(cameraPosition + dv*0.75)); }
+  float x = length(vWPos - cameraPosition) * uFogDensity * hf * am;
   float f = 1.0 - exp(-x*x);
   if (uFogQuality > 1.5) f *= 0.92 + 0.16 * labNoise(vWPos.xz * 0.045 + vec2(uTime*0.012, 0.0)); // ground-fog wisps (High only)
   return clamp(f, 0.0, 1.0);
@@ -213,7 +219,7 @@ export function patchMaterial<T extends Material>(m: T, o: PatchOptions = {}): T
   (m as Material & { fog?: boolean }).fog = false;
   const siding = feature === 'siding' ? o.sidingColor ?? new Color(0.5, 0.5, 0.5) : null;
   m.onBeforeCompile = ((shader: ShaderLike) => {
-    Object.assign(shader.uniforms, { uFogColor: labUniforms.uFogColor, uFogDensity: labUniforms.uFogDensity, uFogHeightFalloff: labUniforms.uFogHeightFalloff, uFogQuality: labUniforms.uFogQuality, uFogDesat: labUniforms.uFogDesat, uTime: labUniforms.uTime, uWet: labUniforms.uWet });
+    Object.assign(shader.uniforms, { uFogColor: labUniforms.uFogColor, uFogDensity: labUniforms.uFogDensity, uFogHeightFalloff: labUniforms.uFogHeightFalloff, uFogQuality: labUniforms.uFogQuality, uFogDesat: labUniforms.uFogDesat, uTime: labUniforms.uTime, uWet: labUniforms.uWet, uAtmoBase: atmoUniforms.uAtmoBase, uAtmoDrift: atmoUniforms.uAtmoDrift, uAtmoVolA: atmoUniforms.uAtmoVolA, uAtmoVolB: atmoUniforms.uAtmoVolB, uAtmoVolC: atmoUniforms.uAtmoVolC });
     const defs = (o.lamps ? '#define LAB_LAMPS\n' : '') + (siding ? '#define LAB_SIDING\n' : '');
     if (o.lamps) Object.assign(shader.uniforms, { uLampPos: labUniforms.uLampPos, uLampCol: labUniforms.uLampCol, uLampPow: labUniforms.uLampPow });
     if (siding) shader.uniforms['uSidingColor'] = { value: siding };

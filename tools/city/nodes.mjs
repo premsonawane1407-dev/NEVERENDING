@@ -1,0 +1,6 @@
+/** Node tree of a GLB with triangle counts and bounds: node tools/city/nodes.mjs public/assets/models/<name>.glb */
+import { NodeIO } from '@gltf-transform/core'; import { KHRONOS_EXTENSIONS, EXTMeshoptCompression, EXTTextureWebP } from '@gltf-transform/extensions'; import { MeshoptDecoder } from 'meshoptimizer'; import { getBounds } from '@gltf-transform/functions';
+await MeshoptDecoder.ready; const io = new NodeIO().registerExtensions(KHRONOS_EXTENSIONS).registerExtensions([EXTMeshoptCompression, EXTTextureWebP]).registerDependencies({ 'meshopt.decoder': MeshoptDecoder }); const doc = await io.read(process.argv[2]); const root = doc.getRoot();
+const walk = (n, d) => { const b = getBounds(n); const m = n.getMesh(); const tris = m ? m.listPrimitives().reduce((s, p) => s + (p.getIndices()?.getCount() ?? p.getAttribute('POSITION').getCount()) / 3, 0) : 0;
+  console.log(' '.repeat(d * 2) + (n.getName() || '(unnamed)') + (m ? ` [mesh ${m.getName()} ${Math.round(tris)}t mats=${[...new Set(m.listPrimitives().map((p) => p.getMaterial()?.getName()))].join(',')}]` : '') + ` min(${b.min.map((v) => v.toFixed(2))}) max(${b.max.map((v) => v.toFixed(2))})`); n.listChildren().forEach((c) => walk(c, d + 1)); };
+root.listScenes().forEach((s) => s.listChildren().forEach((n) => walk(n, 0)));
