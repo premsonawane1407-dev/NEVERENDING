@@ -6,6 +6,20 @@
 * "Small Trees" (https://skfb.ly/oxyMt) by BB ARTS is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 * "Flashlight" (https://skfb.ly/otKpG) by Tristian Giles is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 * "Rigged hand - Game model" by Lorenzo Drago (https://sketchfab.com/3d-models/rigged-hand-game-model-fc296f911fcd4da9ae8542805504fd60) — Sketchfab Free Standard licence.
+* "American house" (https://sketchfab.com/3d-models/american-house-9c350ad0ba50436f95688afc3ffc12bb) by Ashkod is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+* "Abandoned Generic Sedan 1 - Game Ready" (https://sketchfab.com/3d-models/abandoned-generic-sedan-1-game-ready-6a2169dafc254f399387a679305bb1bf) by Rashad Ibrahimli is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+* "Suburban House" (https://sketchfab.com/3d-models/suburban-house-efcc220c62f641d29a1480e8b221c7b3) by Bogdan Strielecki is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+* "Modern Minimalist House" (https://sketchfab.com/3d-models/modern-minimalist-house-57b4a6c1ea5e4f69ad6a82c73d4c6803) by AVILOV is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+* "1936 American Sedan FREE" (https://sketchfab.com/3d-models/1936-american-sedan-free-cb881d73969a4109a694483dacd00e7c) by Libau Media is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+* "Basketball Hoop Panel" (https://sketchfab.com/3d-models/basketball-hoop-panel-a30a5de53a6748c39cbd2923946b5993) by Nimrod Assaf is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+* "PBR Street Props Pack (Game Ready)" (https://sketchfab.com/3d-models/pbr-street-props-pack-game-ready-8013d8e6af4645d1a7c3d5b24054bfc8) by MadeByYeshe is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+* "Old rusty roof house 3d model free" (https://sketchfab.com/3d-models/old-rusty-roof-house-3d-model-free-942e1fdd572346cd8f823c83c41148c3) by iGauravRajput is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+* "Pine tree" (https://skfb.ly/pAsx6) by Georgeous is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+* "Daisies" (https://skfb.ly/o9vES) by evolveduk is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+* "grass" (https://skfb.ly/pt8WT) by POZITIVIK6 is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+* "Realistic HD Rosemary willow (84/99)" (https://skfb.ly/pqoqE) by PlantCatalog is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+* "Realistic Trees Collection" (https://sketchfab.com/3d-models/realistic-trees-collection-fe67c886eebf4bcb988d7c45e69995ad) by Jungle Jim is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+* "Vegetation Pack" (https://skfb.ly/pFnUE) by golukumar is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 
 ## Courtesy credits (CC0 / public domain — credit not required)
 * beach_parking — Greg Zaal, Rico Cilliers — https://polyhaven.com/a/beach_parking — CC0-1.0

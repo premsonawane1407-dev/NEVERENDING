@@ -913,6 +913,518 @@
         }
       ],
       "shippedBytes": 1368432
+    },
+    {
+      "id": "sketchfab/us_house_a",
+      "name": "American house",
+      "source": "sketchfab",
+      "role": "city house variant (US two-storey)",
+      "pageUrl": "https://sketchfab.com/3d-models/american-house-9c350ad0ba50436f95688afc3ffc12bb",
+      "authors": [
+        "Ashkod"
+      ],
+      "authorUrl": "https://sketchfab.com/askod192",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "creditText": "\"American house\" (https://sketchfab.com/3d-models/american-house-9c350ad0ba50436f95688afc3ffc12bb) by Ashkod is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "providedBy": "project owner (manual download)",
+      "ingestedAt": "2026-12-21T17:52:53.600Z",
+      "unlit": false,
+      "processing": [
+        {
+          "at": "2026-12-21T17:52:53.602Z",
+          "step": "spec-gloss->metal-rough, prune/dedup/weld, simplify ratio 1.000 (3613 -> 2355 tris), textures <= 1024px jpeg q80, meshopt"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://sketchfab.com/3d-models/american-house-9c350ad0ba50436f95688afc3ffc12bb",
+          "note": "owner-downloaded; original kept at assets from user/american_house.glb (untouched)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/us_house_a.glb",
+          "bytes": 2479288
+        }
+      ],
+      "sha256": "ae711ccc157ccd6f7ccf7edf288f52522e4d618aa8801c225bc51699545c8538"
+    },
+    {
+      "id": "sketchfab/abandoned_sedan",
+      "name": "Abandoned Generic Sedan 1 - Game Ready",
+      "source": "sketchfab",
+      "role": "abandoned car (neglected zones)",
+      "pageUrl": "https://sketchfab.com/3d-models/abandoned-generic-sedan-1-game-ready-6a2169dafc254f399387a679305bb1bf",
+      "authors": [
+        "Rashad Ibrahimli"
+      ],
+      "authorUrl": "https://sketchfab.com/rashad-ibrahimli",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "creditText": "\"Abandoned Generic Sedan 1 - Game Ready\" (https://sketchfab.com/3d-models/abandoned-generic-sedan-1-game-ready-6a2169dafc254f399387a679305bb1bf) by Rashad Ibrahimli is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "providedBy": "project owner (manual download)",
+      "ingestedAt": "2026-12-21T17:52:54.708Z",
+      "unlit": false,
+      "processing": [
+        {
+          "at": "2026-12-21T17:52:54.710Z",
+          "step": "prune/dedup/weld, simplify ratio 0.938 (9591 -> 8715 tris), textures <= 1024px jpeg q80, meshopt"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://sketchfab.com/3d-models/abandoned-generic-sedan-1-game-ready-6a2169dafc254f399387a679305bb1bf",
+          "note": "owner-downloaded; original kept at assets from user/abandoned_generic_sedan_1_-_game_ready.glb (untouched)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/abandoned_sedan.glb",
+          "bytes": 752300
+        }
+      ],
+      "sha256": "258559236572b6d064f85b35230c1f49095d73e9f31e85675be15d5f66146123"
+    },
+    {
+      "id": "sketchfab/suburban_house_b",
+      "name": "Suburban House",
+      "source": "sketchfab",
+      "role": "city house variant (suburban two-storey)",
+      "pageUrl": "https://sketchfab.com/3d-models/suburban-house-efcc220c62f641d29a1480e8b221c7b3",
+      "authors": [
+        "Bogdan Strielecki"
+      ],
+      "authorUrl": "https://sketchfab.com/strielecki",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "creditText": "\"Suburban House\" (https://sketchfab.com/3d-models/suburban-house-efcc220c62f641d29a1480e8b221c7b3) by Bogdan Strielecki is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "providedBy": "project owner (manual download)",
+      "ingestedAt": "2026-12-21T17:53:06.672Z",
+      "unlit": false,
+      "processing": [
+        {
+          "at": "2026-12-21T17:53:06.673Z",
+          "step": "spec-gloss->metal-rough, prune/dedup/weld, simplify ratio 0.150 (146269 -> 50325 tris), textures <= 1024px jpeg q80, meshopt"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://sketchfab.com/3d-models/suburban-house-efcc220c62f641d29a1480e8b221c7b3",
+          "note": "owner-downloaded; original kept at assets from user/suburban_house.glb (untouched)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/suburban_house_b.glb",
+          "bytes": 1305296
+        }
+      ],
+      "sha256": "3036fcac80fdbb02b44fe7da92f79139805000314e691ebef3d8c0733a8a9ce8"
+    },
+    {
+      "id": "sketchfab/modern_house_c",
+      "name": "Modern Minimalist House",
+      "source": "sketchfab",
+      "role": "city house variant (modern, quiet zones)",
+      "pageUrl": "https://sketchfab.com/3d-models/modern-minimalist-house-57b4a6c1ea5e4f69ad6a82c73d4c6803",
+      "authors": [
+        "AVILOV"
+      ],
+      "authorUrl": "https://sketchfab.com/avilov",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "creditText": "\"Modern Minimalist House\" (https://sketchfab.com/3d-models/modern-minimalist-house-57b4a6c1ea5e4f69ad6a82c73d4c6803) by AVILOV is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "providedBy": "project owner (manual download)",
+      "ingestedAt": "2026-12-21T17:53:08.767Z",
+      "unlit": false,
+      "processing": [
+        {
+          "at": "2026-12-21T17:53:08.769Z",
+          "step": "prune/dedup/weld, simplify ratio 0.323 (43408 -> 22958 tris), textures <= 1024px jpeg q80, meshopt"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://sketchfab.com/3d-models/modern-minimalist-house-57b4a6c1ea5e4f69ad6a82c73d4c6803",
+          "note": "owner-downloaded; original kept at assets from user/modern_minimalist_house.glb (untouched)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/modern_house_c.glb",
+          "bytes": 4930588
+        }
+      ],
+      "sha256": "a4a30d2294e963e8d9cde121c11f3ceea5ee4887ee1d404e53b19dffdf207364"
+    },
+    {
+      "id": "sketchfab/sedan_1936",
+      "name": "1936 American Sedan FREE",
+      "source": "sketchfab",
+      "role": "parked classic car (rare)",
+      "pageUrl": "https://sketchfab.com/3d-models/1936-american-sedan-free-cb881d73969a4109a694483dacd00e7c",
+      "authors": [
+        "Libau Media"
+      ],
+      "authorUrl": "https://sketchfab.com/robinmikart",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "creditText": "\"1936 American Sedan FREE\" (https://sketchfab.com/3d-models/1936-american-sedan-free-cb881d73969a4109a694483dacd00e7c) by Libau Media is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "providedBy": "project owner (manual download)",
+      "ingestedAt": "2026-12-21T17:53:10.700Z",
+      "unlit": false,
+      "processing": [
+        {
+          "at": "2026-12-21T17:53:10.701Z",
+          "step": "prune/dedup/weld, simplify ratio 0.151 (79471 -> 28803 tris), textures <= 512px jpeg q80, meshopt"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://sketchfab.com/3d-models/1936-american-sedan-free-cb881d73969a4109a694483dacd00e7c",
+          "note": "owner-downloaded; original kept at assets from user/1936_american_sedan_free.glb (untouched)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/sedan_1936.glb",
+          "bytes": 1834764
+        }
+      ],
+      "sha256": "3aec3ac48a7c59814af739d243e0094f646e8ee502994ade6b08857ae22a89c2"
+    },
+    {
+      "id": "sketchfab/basketball_hoop",
+      "name": "Basketball Hoop Panel",
+      "source": "sketchfab",
+      "role": "driveway basketball hoop",
+      "pageUrl": "https://sketchfab.com/3d-models/basketball-hoop-panel-a30a5de53a6748c39cbd2923946b5993",
+      "authors": [
+        "Nimrod Assaf"
+      ],
+      "authorUrl": "https://sketchfab.com/nimrodassaf",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "creditText": "\"Basketball Hoop Panel\" (https://sketchfab.com/3d-models/basketball-hoop-panel-a30a5de53a6748c39cbd2923946b5993) by Nimrod Assaf is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "providedBy": "project owner (manual download)",
+      "ingestedAt": "2026-12-21T17:53:12.669Z",
+      "unlit": false,
+      "processing": [
+        {
+          "at": "2026-12-21T17:53:12.670Z",
+          "step": "prune/dedup/weld, simplify ratio 0.993 (6044 -> 6000 tris), textures <= 512px jpeg q80, meshopt"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://sketchfab.com/3d-models/basketball-hoop-panel-a30a5de53a6748c39cbd2923946b5993",
+          "note": "owner-downloaded; original kept at assets from user/basketball_hoop_panel.glb (untouched)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/basketball_hoop.glb",
+          "bytes": 292580
+        }
+      ],
+      "sha256": "1638838fa6d86ebb28d8ee0bca1a8f73e756610965c3f49fde050678318d5324"
+    },
+    {
+      "id": "sketchfab/street_props",
+      "name": "PBR Street Props Pack (Game Ready)",
+      "source": "sketchfab",
+      "role": "bins, hydrants and street props",
+      "pageUrl": "https://sketchfab.com/3d-models/pbr-street-props-pack-game-ready-8013d8e6af4645d1a7c3d5b24054bfc8",
+      "authors": [
+        "MadeByYeshe"
+      ],
+      "authorUrl": "https://sketchfab.com/MadeByYeshe",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "creditText": "\"PBR Street Props Pack (Game Ready)\" (https://sketchfab.com/3d-models/pbr-street-props-pack-game-ready-8013d8e6af4645d1a7c3d5b24054bfc8) by MadeByYeshe is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "providedBy": "project owner (manual download)",
+      "ingestedAt": "2026-12-21T17:53:15.215Z",
+      "unlit": false,
+      "processing": [
+        {
+          "at": "2026-12-21T17:53:15.217Z",
+          "step": "prune/dedup/weld, simplify ratio 1.000 (20635 -> 18627 tris), textures <= 512px jpeg q80, meshopt"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://sketchfab.com/3d-models/pbr-street-props-pack-game-ready-8013d8e6af4645d1a7c3d5b24054bfc8",
+          "note": "owner-downloaded; original kept at assets from user/pbr_street_props_pack_game_ready.glb (untouched)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/street_props.glb",
+          "bytes": 5381816
+        }
+      ],
+      "sha256": "856bc3f5d6f00762600280e712de67328be4618f100563f69f3e7583da91c941"
+    },
+    {
+      "id": "sketchfab/rusty_house",
+      "name": "Old rusty roof house 3d model free",
+      "source": "sketchfab",
+      "role": "enterable old house (neglected / outskirts)",
+      "pageUrl": "https://sketchfab.com/3d-models/old-rusty-roof-house-3d-model-free-942e1fdd572346cd8f823c83c41148c3",
+      "authors": [
+        "iGauravRajput"
+      ],
+      "authorUrl": "https://sketchfab.com/iGauravRajput",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "creditText": "\"Old rusty roof house 3d model free\" (https://sketchfab.com/3d-models/old-rusty-roof-house-3d-model-free-942e1fdd572346cd8f823c83c41148c3) by iGauravRajput is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "providedBy": "project owner (manual download)",
+      "ingestedAt": "2026-12-21T18:01:18.199Z",
+      "unlit": false,
+      "processing": [
+        {
+          "at": "2026-12-21T18:01:18.200Z",
+          "step": "prune/dedup/weld, simplify ratio 0.225 (133463 -> 29999 tris), textures <= 1024px jpeg q80, meshopt"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://sketchfab.com/3d-models/old-rusty-roof-house-3d-model-free-942e1fdd572346cd8f823c83c41148c3",
+          "note": "owner-downloaded; original kept at assets from user/old_rusty_roof_house_3d_model_free.glb (untouched)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/rusty_house.glb",
+          "bytes": 1163008
+        }
+      ],
+      "sha256": "86fd21e828191c8500618d904d4eecf9b5031cd91f67d8747bf6254c16343946"
+    },
+    {
+      "id": "sketchfab/pine_tree",
+      "name": "Pine tree",
+      "source": "sketchfab",
+      "role": "pine tree for woods and quiet lots",
+      "pageUrl": "https://sketchfab.com/3d-models/pine-tree-6c0ca146235e49529828136cd0cee63a",
+      "authors": [
+        "Georgeous"
+      ],
+      "authorUrl": "https://sketchfab.com/intice184",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "creditText": "\"Pine tree\" (https://skfb.ly/pAsx6) by Georgeous is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "providedBy": "project owner (manual download)",
+      "ingestedAt": "2026-12-22T02:59:17.590Z",
+      "unlit": false,
+      "processing": [
+        {
+          "at": "2026-12-22T02:59:17.596Z",
+          "step": "prune/dedup/weld, simplify ratio 1.000 (20517 -> 20517 tris), textures <= 1024px (jpeg q80, webp where alpha cut-outs), meshopt"
+        },
+        {
+          "at": "2026-12-22T03:07:32.461Z",
+          "step": "[mid-distance LOD file] prune/dedup/weld, simplify ratio 0.219 (20517 -> 4437 tris), textures <= 512px (jpeg q80, webp where alpha cut-outs), meshopt"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://sketchfab.com/3d-models/pine-tree-6c0ca146235e49529828136cd0cee63a",
+          "note": "owner-downloaded; original kept at assets from user/pine_tree.glb (untouched)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/pine_tree.glb",
+          "bytes": 1105836
+        },
+        {
+          "path": "public/assets/models/pine_tree_lod.glb",
+          "bytes": 336588
+        }
+      ],
+      "sha256": "c3bbfb1ba4a1d6ca4c03859695881a5b8e854e190476f4bce3b2f1b90344f314"
+    },
+    {
+      "id": "sketchfab/daisies",
+      "name": "Daisies",
+      "source": "sketchfab",
+      "role": "wildflower patches on lawns and meadows (flowers + leaves; the thin stems mesh is dropped)",
+      "pageUrl": "https://sketchfab.com/3d-models/daisies-c914e2eb8bab46e0b60b891aa4b125fe",
+      "authors": [
+        "evolveduk"
+      ],
+      "authorUrl": "https://sketchfab.com/evolveduk",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "creditText": "\"Daisies\" (https://skfb.ly/o9vES) by evolveduk is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "providedBy": "project owner (manual download)",
+      "ingestedAt": "2026-12-22T03:07:15.472Z",
+      "unlit": false,
+      "processing": [
+        {
+          "at": "2026-12-22T03:07:15.474Z",
+          "step": "prune/dedup/weld, simplify ratio 1.000 (8000 -> 8000 tris), textures <= 512px (jpeg q80, webp where alpha cut-outs), meshopt"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://sketchfab.com/3d-models/daisies-c914e2eb8bab46e0b60b891aa4b125fe",
+          "note": "owner-downloaded; original kept at assets from user/daisies.glb (untouched)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/daisies.glb",
+          "bytes": 297968
+        }
+      ],
+      "sha256": "f7910d6de7c1a58d8282fe9186121a1670ff50dc771ff4ce6b4f0347a2f20a50"
+    },
+    {
+      "id": "sketchfab/grass_tufts",
+      "name": "grass",
+      "source": "sketchfab",
+      "role": "grass tuft for lawns and woods floor (one clump of the pack)",
+      "pageUrl": "https://sketchfab.com/3d-models/grass-29befae1e68541838c485e800042b4f7",
+      "authors": [
+        "POZITIVIK6"
+      ],
+      "authorUrl": "https://sketchfab.com/n.narejniy",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "creditText": "\"grass\" (https://skfb.ly/pt8WT) by POZITIVIK6 is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "providedBy": "project owner (manual download)",
+      "ingestedAt": "2026-12-22T03:07:17.174Z",
+      "unlit": false,
+      "processing": [
+        {
+          "at": "2026-12-22T03:07:17.176Z",
+          "step": "spec-gloss->metal-rough, prune/dedup/weld, simplify ratio 0.568 (6690 -> 3799 tris), textures <= 512px (jpeg q80, webp where alpha cut-outs), meshopt"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://sketchfab.com/3d-models/grass-29befae1e68541838c485e800042b4f7",
+          "note": "owner-downloaded; original kept at assets from user/grass.glb (untouched)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/grass_tufts.glb",
+          "bytes": 128012
+        }
+      ],
+      "sha256": "0d6809bf646fd5d16d02b8b2329ec9dd371b65e4fc6000eb81b5b854299dfb4c"
+    },
+    {
+      "id": "sketchfab/willow_shrub",
+      "name": "Realistic HD Rosemary willow (84/99)",
+      "source": "sketchfab",
+      "role": "willow shrub, understory",
+      "pageUrl": "https://sketchfab.com/3d-models/realistic-hd-rosemary-willow-8499-a9b18b9dd30d46eeb6d503e27b07a701",
+      "authors": [
+        "PlantCatalog"
+      ],
+      "authorUrl": "https://sketchfab.com/PlantCatalog",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "creditText": "\"Realistic HD Rosemary willow (84/99)\" (https://skfb.ly/pqoqE) by PlantCatalog is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "providedBy": "project owner (manual download)",
+      "ingestedAt": "2026-12-22T03:07:18.757Z",
+      "unlit": false,
+      "processing": [
+        {
+          "at": "2026-12-22T03:07:18.758Z",
+          "step": "prune/dedup/weld, simplify ratio 0.264 (32185 -> 8231 tris), textures <= 512px (jpeg q80, webp where alpha cut-outs), meshopt"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://sketchfab.com/3d-models/realistic-hd-rosemary-willow-8499-a9b18b9dd30d46eeb6d503e27b07a701",
+          "note": "owner-downloaded; original kept at assets from user/realistic_hd_rosemary_willow_8499.glb (untouched)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/willow_shrub.glb",
+          "bytes": 700736
+        }
+      ],
+      "sha256": "a837dbf18c26374a9145f59ee6b3d735c1b3a192470f2b346ee38ea35b0e65ca"
+    },
+    {
+      "id": "sketchfab/trees_collection",
+      "name": "Realistic Trees Collection",
+      "source": "sketchfab",
+      "role": "deciduous tree variety for woods",
+      "pageUrl": "https://sketchfab.com/3d-models/realistic-trees-collection-fe67c886eebf4bcb988d7c45e69995ad",
+      "authors": [
+        "Jungle Jim"
+      ],
+      "authorUrl": "https://sketchfab.com/jungle_jim",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "creditText": "\"Realistic Trees Collection\" (https://sketchfab.com/3d-models/realistic-trees-collection-fe67c886eebf4bcb988d7c45e69995ad) by Jungle Jim is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "providedBy": "project owner (manual download)",
+      "ingestedAt": "2026-12-22T02:59:25.674Z",
+      "unlit": false,
+      "processing": [
+        {
+          "at": "2026-12-22T02:59:25.675Z",
+          "step": "prune/dedup/weld, simplify ratio 1.000 (127462 -> 127462 tris), textures <= 512px (jpeg q80, webp where alpha cut-outs), meshopt"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://sketchfab.com/3d-models/realistic-trees-collection-fe67c886eebf4bcb988d7c45e69995ad",
+          "note": "owner-downloaded; original kept at assets from user/realistic_trees_collection.glb (untouched)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/trees_collection.glb",
+          "bytes": 3534848
+        }
+      ],
+      "sha256": "773324d3894dbc10468b062c1519e701b8e3415773af2d7f666224eddc128f72"
+    },
+    {
+      "id": "sketchfab/vegetation_pack",
+      "name": "Vegetation Pack",
+      "source": "sketchfab",
+      "role": "ferns for the woods understory (the rest of the showroom pack is not used)",
+      "pageUrl": "https://sketchfab.com/3d-models/vegetation-pack-da04bbf692c14d39a6afe63d565af073",
+      "authors": [
+        "golukumar"
+      ],
+      "authorUrl": "https://sketchfab.com/mortalityrexotable",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "creditText": "\"Vegetation Pack\" (https://skfb.ly/pFnUE) by golukumar is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "providedBy": "project owner (manual download)",
+      "ingestedAt": "2026-12-22T03:05:29.721Z",
+      "unlit": false,
+      "processing": [
+        {
+          "at": "2026-12-22T03:05:29.723Z",
+          "step": "prune/dedup/weld, simplify ratio 1.000 (1314974 -> 4838 tris), textures <= 512px (jpeg q80, webp where alpha cut-outs), meshopt"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://sketchfab.com/3d-models/vegetation-pack-da04bbf692c14d39a6afe63d565af073",
+          "note": "owner-downloaded; original kept at assets from user/vegetation_pack.glb (untouched)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/vegetation_pack.glb",
+          "bytes": 268004
+        }
+      ],
+      "sha256": "7bbddd10c698c660a6fb22d43c58c4ce8455619e8345c13d92a4202d8047d47f"
     }
   ],
   "updated": "2026-12-19T04:58:01.181Z"
