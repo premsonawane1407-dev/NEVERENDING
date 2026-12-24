@@ -139,8 +139,8 @@ async function stills() {
     await shot(page, 'menu_default');
     const sel = () => E(page, () => window.__M.ui.selected);
     check('NEW GAME starts selected', (await sel()) === 'new', `selected ${await sel()}`);
-    await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
-    check('arrow keys move the selection (3 down = SETTINGS)', (await sel()) === 'settings', `selected ${await sel()}`);
+    await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
+    check('arrow keys move the selection (4 down = SETTINGS)', (await sel()) === 'settings', `selected ${await sel()}`);
     await page.keyboard.press('ArrowUp'); check('arrow up moves back (ANTAGONISTS)', (await sel()) === 'antagonists', `selected ${await sel()}`);
     await page.hover('.nv-item[data-id="credits"]'); await page.waitForTimeout(250);
     check('hovering an item selects it', (await sel()) === 'credits', `selected ${await sel()}`);
@@ -260,7 +260,7 @@ async function realtime() {
       };
       requestAnimationFrame(step);
     });
-    await page.dblclick('.nv-item[data-id="new"]');
+    await page.dblclick('.nv-item[data-id="new"]'); await page.click('[data-diff="normal"]');
     await page.waitForTimeout(1400); await shot(page, 'newgame_1_handover_start');
     await page.waitForTimeout(1600); await shot(page, 'newgame_2_lowered_hand');
     await page.waitForTimeout(1400); await shot(page, 'newgame_3_torch_on');

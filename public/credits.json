@@ -198,6 +198,30 @@
       "url": "https://skfb.ly/owqND",
       "text": "\"Realistic Female\" (https://skfb.ly/owqND) by Biviyt is licensed under Creative Commons Attribution-ShareAlike (http://creativecommons.org/licenses/by-sa/4.0/).",
       "note": "Adapted for this game (new skeleton, fewer triangles, smaller textures, converted materials). The adapted model is itself CC BY-SA 4.0. skfb.ly/owqND - creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "id": "sketchfab/daren",
+      "title": "Daren - LOD Man character",
+      "authors": [
+        "Egunoff"
+      ],
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "url": "https://sketchfab.com/3d-models/daren-lod-man-character-682af9b4e83b4bcbba145b2596ba2abe",
+      "text": "\"Daren - LOD Man character\" (https://sketchfab.com/3d-models/daren-lod-man-character-682af9b4e83b4bcbba145b2596ba2abe) by Egunoff is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "note": "Adapted for this game (new skeleton, smaller files, converted materials)."
+    },
+    {
+      "id": "sketchfab/suit",
+      "title": "Male Character in Suit",
+      "authors": [
+        "sthaarpit"
+      ],
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "url": "https://skfb.ly/pzrBP",
+      "text": "\"Male Character in Suit\" (https://skfb.ly/pzrBP) by sthaarpit is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "note": "Adapted for this game (new skeleton, fewer triangles, smaller textures)."
     }
   ],
   "courtesy": [

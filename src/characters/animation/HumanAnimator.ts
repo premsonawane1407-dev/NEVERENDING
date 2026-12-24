@@ -84,6 +84,10 @@ export class HumanAnimator {
   time = 0;
   /** Speed over the ground in m/s, set by whatever moves the character (the animator does not move the root). 0 = standing: the idle layers only. */
   speed = 0;
+  /** how far forward this arm is in the gait's swing this frame (degrees, + forward) */
+  armSwing(side: 'Left' | 'Right'): number { return this.swing[side]; }
+  /** walking backwards: the same stride run the other way (`speed` stays positive) */
+  backwards = false;
   private gaitW = 0; private gaitV = 0; private gaitPhase = 0;
   /** Ankle targets, in the character's own frame (planted feet); the frame moves with the character root. */
   readonly footTarget = { Left: new Vector3(), Right: new Vector3() };
@@ -256,9 +260,9 @@ export class HumanAnimator {
     const root = rig.root; const pole = this._w;
     this.gaitV += (this.speed - this.gaitV) * (1 - Math.exp(-dt / 0.18)); this.gaitW += (smoothstep(0.03, 0.4, this.gaitV) - this.gaitW) * (1 - Math.exp(-dt / 0.12));
     if (this.gaitW > 0.002) {
-      const before = this.gaitPhase; this.gaitPhase = advancePhase(this.gaitPhase, dt, this.gaitV); const gs = styleFor(this.gaitV, { ...WALK, ...st.gait }, { ...RUN, ...st.runGait }); this.elbowSwing = gs.elbowSwing; this.gaitElbow = gs.elbow;
+      const before = this.gaitPhase; this.gaitPhase = advancePhase(this.gaitPhase, this.backwards ? -dt : dt, this.gaitV); if (this.gaitPhase < 0) this.gaitPhase += 1; const gs = styleFor(this.gaitV, { ...WALK, ...st.gait }, { ...RUN, ...st.runGait }); this.elbowSwing = gs.elbowSwing; this.gaitElbow = gs.elbow;
       const foot = { Left: this.footTarget.Left.clone(), Right: this.footTarget.Right.clone() }; foot.Left.x += st.stance; foot.Right.x -= st.stance;
-      if (this.onFootfall && this.gaitW > 0.5) { const off = legTiming(gs, this.gaitW, this.gaitV).offset; if (this.gaitPhase < before) this.onFootfall('Left', this.gaitV); else if (before < off && this.gaitPhase >= off) this.onFootfall('Right', this.gaitV); }
+      if (this.onFootfall && !this.backwards && this.gaitW > 0.5) { const off = legTiming(gs, this.gaitW, this.gaitV).offset; if (this.gaitPhase < before) this.onFootfall('Left', this.gaitV); else if (before < off && this.gaitPhase >= off) this.onFootfall('Right', this.gaitV); }
       poseGait({ rig, root, foot, armBind: this.armBind, noArms: !!(st.grip || this.armIK), swingOut: this.swing, toeOut: st.toeOut ?? this.toeOutDeg, layer: true, elbowBase: st.elbow }, this.gaitPhase, this.gaitV, { weight: this.gaitW, style: gs });
     } else {
     this.swing.Left = this.swing.Right = 0; this.gaitElbow = 0;

@@ -325,7 +325,7 @@ export class MenuDirector {
     const app = this.app;
     return {
       sound: (name: SoundName, value?: number) => { this.sounds?.play(name, value === undefined ? {} : { value }); },
-      activate: (id) => { if (id === 'new') this.startNewGame(); else if (id === 'antagonists') this.studio(); else this.exit(); },
+      activate: (id) => { if (id === 'new') this.startNewGame(); else if (id === 'exit') this.exit(); else this.studio(id); },
       settingsChanged: (what) => { if (what === 'audio') this.engine?.setLevels(app.settings.audio); if (what === 'motion') { if (this.hd) this.hd.calm = app.settings.camera.motion.reduceMotion ? 0.45 : 1; app.play.refreshComfort(); this.ui.setCalm(this.osCalm || app.settings.camera.motion.reduceMotion); } app.applyAll(); },
       presetChosen: (q) => { app.setGraphicsPreset(q); void app.lab.setTextureQuality(app.settings.graphics.textureQuality); },
       begin: () => this.begin(),
@@ -334,10 +334,10 @@ export class MenuDirector {
   }
   private exit(): void { this.ui.showExit(); this.engine?.setDuck(0, 0.45); }
   /** The antagonist studio (src/gallery) over the menu; its Back brings the menu back as it was. */
-  private studio(): void {
+  private studio(mode: 'protagonists' | 'antagonists'): void {
     const back = (): void => { this.ui.away(false); if (this.flow.state === 'MENU_IDLE') this.ui.setInteractive(true); };
     this.ui.setInteractive(false); this.ui.away(true);
-    void this.app.openGallery(back, () => { this.startAsHer(); }).catch((e: unknown) => { console.warn('[menu] the studio would not open', e); back(); });
+    void this.app.openGallery(back, () => { this.startAsHer(); }, mode).catch((e: unknown) => { console.warn('[menu] the studio would not open', e); back(); });
   }
 
   /** Programmatic menu choice (tests). */

@@ -14,7 +14,7 @@ import { disposeGroup } from '../city/RoadMesh';
 import { menuFlags } from '../menu/entry';
 import { heroSpawnOverride } from '../menu/heroHook';
 import type { MenuDirector } from '../menu/MenuDirector';
-import type { Gallery } from '../gallery/Gallery';
+import type { Gallery, StudioMode } from '../gallery/Gallery';
 import type { AsHer } from '../hunt/PlayAsHer';
 import { Lab, POSES } from '../world/Lab';
 import type { FogPresetName } from '../world/materials';
@@ -41,7 +41,7 @@ export class LabApp {
   asHer: AsHer | null = null; private huntReady: Promise<void> = Promise.resolve(); private becoming = false;
   /** The cinematic opening + main menu (src/menu), when the game was opened with ?menu. It borrows the player's camera through PlayMode's intro layer. */
   menu: MenuDirector | null = null;
-  /** The antagonist studio (src/gallery), made the first time it is opened; while open it is drawn in place of the street. */
+  /** The studio (src/gallery), made the first time it is opened; while open it is drawn in place of the street. */
   gallery: Gallery | null = null;
   paused = false; time = 0; private last = 0;
   /** 0..1 sprint-driven boost of the lens effects (play mode only; off with reduce-motion). Capped so Documentary never exceeds its 100 % values. */
@@ -99,8 +99,10 @@ export class LabApp {
   }
 
   /** The game camera's field of view follows the lens preset (a bodycam is a wide lens). */
+  /** the field of view the lens preset asks for (the third-person view narrows from it) */
+  get lensFov(): number { return this.mode === 'raw' ? NO_LENS.fovDeg : this.renderer.lens.fovDeg; }
   private syncFov(): void {
-    const fov = this.mode === 'raw' ? NO_LENS.fovDeg : this.renderer.lens.fovDeg;
+    const fov = this.lensFov;
     if (Math.abs(this.lab.camera.fov - fov) > 1e-3) { this.lab.camera.fov = fov; this.lab.camera.updateProjectionMatrix(); }
   }
 
@@ -203,9 +205,9 @@ export class LabApp {
   }
 
   /** Open the antagonist studio; `onClose` runs when the visitor leaves it, `onPlay` if they choose to play as her. */
-  async openGallery(onClose?: () => void, onPlay?: () => void): Promise<void> {
+  async openGallery(onClose?: () => void, onPlay?: () => void, mode?: StudioMode): Promise<void> {
     const { Gallery } = await import('../gallery/Gallery');
-    (this.gallery ??= new Gallery(this)).show(onClose, onPlay);
+    (this.gallery ??= new Gallery(this)).show(onClose, onPlay, mode);
   }
 
   /** Look-dev: show a baked character (assets/characters/<name>.glb) `ahead` metres in front of the spawn point, facing it. */

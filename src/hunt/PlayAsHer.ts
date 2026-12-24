@@ -10,6 +10,7 @@ import type { SawSound } from './HuntAudio';
 import { Prey, type HunterSense, type PreyWorld } from './Prey';
 import { applySawPose, easePose, restPose } from './sawPose';
 import { findSafeHouse, SafeHouseView } from './SafeHouse';
+import { protagonist } from '../player/protagonists';
 import { SurvivorFigure } from './SurvivorFigure';
 
 /** her legs: a walk, a charge, and the lurch left to her when the charge is spent (metres a second) */
@@ -52,7 +53,8 @@ export async function playAsHer(app: LabApp): Promise<AsHer | null> {
   const looks: Array<{ look: LookHandle; fill: number; rim: number }> = [];
   model.root.traverse((o) => { const l = ((o as Mesh).material as Material | undefined)?.userData['charLook'] as LookHandle | undefined; if (l && !looks.some((k) => k.look === l)) { looks.push({ look: l, fill: l.params.fill, rim: l.params.rim }); l.params.fill = SEEN.fill; l.params.rim = SEEN.rim; l.sync(); } });
   const glow = lab.atmosphere.addLight({ kind: 'point', position: new Vector3(), color: new Color(0.62, 0.72, 1.0), intensity: SEEN.light, range: 6 });
-  const figure = new SurvivorFigure(await app.loader.model('survivor'), lab.scene, lab.atmosphere);
+  const who = protagonist(app.settings.play.protagonist);
+  const figure = new SurvivorFigure(await app.loader.model(who.model), lab.scene, lab.atmosphere, { calibrated: true, build: who.build, look: { torch: 0.6, sweat: 0, hairShade: 1 } });
   let prey: Prey | null = null, house: SafeHouseView | null = null;
   let heading = 0, swingT = -1, struck = false, breath = BREATH, overT = -1, revving = false, noticed = false, told = false, wasPaused = false, started = 0;
   let over: 'caught' | 'escaped' | null = null;

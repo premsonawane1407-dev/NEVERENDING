@@ -10,6 +10,11 @@ export type Antialiasing = 'off' | 'msaa4';
 /** Volumetric light / dust quality (atmosphere/types.ts QUALITY). */
 export type AtmosphereQuality = 'off' | 'low' | 'medium' | 'high';
 export type CameraPreset = 'documentary' | 'bodycam';
+/** Where you see your own character from: through their eyes, or over their shoulder. */
+export type ViewMode = 'first' | 'third';
+/** How hard the Huntress is to get away from (the numbers: hunt/difficulty.ts). */
+export type Difficulty = 'easy' | 'normal' | 'difficult' | 'extreme';
+export interface PlaySettings { /** who you play (player/protagonists.ts) */ protagonist: string; /** the last difficulty chosen at New Game */ difficulty: Difficulty }
 
 export interface GraphicsSettings {
   preset: GraphicsPreset;
@@ -43,6 +48,7 @@ export interface MotionSettings {
   reduceMotion: boolean;
 }
 export interface CameraSettings {
+  view: ViewMode;
   preset: CameraPreset;
   motion: MotionSettings;
   /** Camera-effect intensity, 0–100 %. */
@@ -52,7 +58,7 @@ export interface CameraSettings {
   /** Original-design timestamp / REC overlay. Off by default. */
   timestampOverlay: boolean;
 }
-export interface AccessibilitySettings { reducedFlashing: boolean }
+export interface AccessibilitySettings { reducedFlashing: boolean; /** what is said, shown as text */ captions: boolean }
 /** Loudness, 0-100 %: the master, the menu / interface sounds, and the ambience (wind, lamp hum, room tone). */
 export interface AudioSettings { master: number; ui: number; ambience: number }
 export interface Settings {
@@ -61,6 +67,7 @@ export interface Settings {
   camera: CameraSettings;
   accessibility: AccessibilitySettings;
   audio: AudioSettings;
+  play: PlaySettings;
 }
 
 export const SETTINGS_KEY = 'neverending.settings';
@@ -76,9 +83,10 @@ export function defaultSettings(): Settings {
   return {
     version: 1,
     graphics: { preset: 'high', postProcessIntensity: 100, ...GRAPHICS_PRESETS.high },
-    camera: { preset: 'documentary', motion: { master: 100, bob: 100, sway: 100, roll: 100, breathing: 100, impacts: 100, reduceMotion: false }, intensity: 60, circularMask: false, letterbox: false, timestampOverlay: false },
-    accessibility: { reducedFlashing: false },
+    camera: { view: 'first', preset: 'documentary', motion: { master: 100, bob: 100, sway: 100, roll: 100, breathing: 100, impacts: 100, reduceMotion: false }, intensity: 60, circularMask: false, letterbox: false, timestampOverlay: false },
+    accessibility: { reducedFlashing: false, captions: true },
     audio: { master: 90, ui: 85, ambience: 80 },   // measured balance: a choice peaks about -9 dBFS, the street sits about -33 dBFS RMS
+    play: { protagonist: 'survivor', difficulty: 'normal' },
   };
 }
 
@@ -99,6 +107,7 @@ export function validateSettings(raw: unknown): Settings {
   const c = obj(r['camera']);
   const a = obj(r['accessibility']);
   const au = obj(r['audio']);
+  const pl = obj(r['play']);
   return {
     version: 1,
     graphics: {
@@ -113,6 +122,7 @@ export function validateSettings(raw: unknown): Settings {
       antialiasing: oneOf(g['antialiasing'], ['off', 'msaa4'] as const, d.graphics.antialiasing),
     },
     camera: {
+      view: oneOf(c['view'], ['first', 'third'] as const, d.camera.view),
       preset: oneOf(c['preset'], ['documentary', 'bodycam'] as const, d.camera.preset),
       motion: (() => { const m = obj(c['motion']); const dm = d.camera.motion; return { master: num(m['master'], 0, 100, dm.master), bob: num(m['bob'], 0, 100, dm.bob), sway: num(m['sway'], 0, 100, dm.sway), roll: num(m['roll'], 0, 100, dm.roll), breathing: num(m['breathing'], 0, 100, dm.breathing), impacts: num(m['impacts'], 0, 100, dm.impacts), reduceMotion: bool(m['reduceMotion'], dm.reduceMotion) }; })(),
       intensity: num(c['intensity'], 0, 100, d.camera.intensity),
@@ -120,8 +130,9 @@ export function validateSettings(raw: unknown): Settings {
       letterbox: bool(c['letterbox'], d.camera.letterbox),
       timestampOverlay: bool(c['timestampOverlay'], d.camera.timestampOverlay),
     },
-    accessibility: { reducedFlashing: bool(a['reducedFlashing'], d.accessibility.reducedFlashing) },
+    accessibility: { reducedFlashing: bool(a['reducedFlashing'], d.accessibility.reducedFlashing), captions: bool(a['captions'], d.accessibility.captions) },
     audio: { master: num(au['master'], 0, 100, d.audio.master), ui: num(au['ui'], 0, 100, d.audio.ui), ambience: num(au['ambience'], 0, 100, d.audio.ambience) },
+    play: { protagonist: typeof pl['protagonist'] === 'string' ? pl['protagonist'] : d.play.protagonist, difficulty: oneOf(pl['difficulty'], ['easy', 'normal', 'difficult', 'extreme'] as const, d.play.difficulty) },
   };
 }
 

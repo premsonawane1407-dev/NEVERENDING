@@ -41,6 +41,8 @@ export const HUNT_DEFAULTS = {
   reach: 1.9, hitReach: 2.15, windup: 0.55, strikeAt: 0.75, hitsToKill: 2, woundStagger: 2.6, missStagger: 1.3, captureFor: 2.6,
   loseSightAfter: 1.6, searchFor: 22, lookFor: 2.4,
   hearRun: 16, hearWalk: 5,
+  /** how far she sees, against what the light allows (difficulty.ts) */
+  sight: 1,
 };
 export type HuntConfig = typeof HUNT_DEFAULTS;
 
@@ -74,7 +76,10 @@ export class Hunt {
   private was = 0; private struck = false; private readonly grabFrom = { x: 0, z: 0 };
   private seed: number;
 
-  constructor(private readonly world: HuntWorld, cfg: Partial<HuntConfig> = {}, seed = 1) { this.cfg = { ...HUNT_DEFAULTS, ...cfg }; this.seed = seed >>> 0 || 1; this.wait = this.cfg.firstDelay; }
+  constructor(private readonly world: HuntWorld, private readonly given: Partial<HuntConfig> = {}, seed = 1) { this.cfg = { ...HUNT_DEFAULTS, ...given }; this.seed = seed >>> 0 || 1; this.wait = this.cfg.firstDelay; }
+
+  /** A difficulty, over the defaults; what the hunt was built with still wins (`?hunt=now`). */
+  tune(over: Partial<HuntConfig>): void { Object.assign(this.cfg, HUNT_DEFAULTS, over, this.given); }
 
   private rnd(): number { let a = (this.seed = (this.seed + 0x6d2b79f5) >>> 0); a = Math.imul(a ^ (a >>> 15), a | 1); a ^= a + Math.imul(a ^ (a >>> 7), a | 61); return ((a ^ (a >>> 14)) >>> 0) / 4294967296; }
   private between(a: number, b: number): number { return a + (b - a) * this.rnd(); }
@@ -155,7 +160,7 @@ export class Hunt {
 
   private sense(dt: number): void {
     const c = this.cfg, p = this.p, dx = p.x - this.x, dz = p.z - this.z, d = Math.hypot(dx, dz), dark = clamp(this.world.darkness(), 0, 1);
-    const range = p.torch ? 55 - 10 * dark : 45 - 35 * dark;                                    // a lit torch gives the player away in the dark
+    const range = (p.torch ? 55 - 10 * dark : 45 - 35 * dark) * c.sight;                                    // a lit torch gives the player away in the dark
     const half = (this.state === 'charge' || this.state === 'attack' ? 110 : this.state === 'observe' || this.state === 'startSaw' ? 180 : 80) * DEG;
     const off = Math.abs(wrapAngle(Math.atan2(dx, dz) - this.yaw));
     this.seeing = d < range && (d < 2.2 || off <= half) && this.world.lineOfSight(this.x, this.z, p.x, p.z);

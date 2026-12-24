@@ -132,7 +132,7 @@ async function traceScenario() {
   await withPage({ gpu: 'dgpu', width: 1600, height: 900, query: `?menu&gate=0&intro=0${BASE}`, prepare: noRealMouse }, async (page, messages) => {
     await toMenu(page); await install(page);
     const ground = await E(page, () => window.__M.app.lab.groundY(window.__M.p.x, window.__M.p.z));
-    await page.click('.nv-item[data-id="new"]');
+    await page.click('.nv-item[data-id="new"]'); await page.click('[data-diff="normal"]');
     const stills = [];
     for (const t of [0.15, 1.1, 1.9, 2.7, 3.4, 4.0, 5.0, 5.8]) { await waitNg(page, t); const f = `${OUT}/h_${String(t).replace('.', '_')}.png`; await page.screenshot({ path: f }); stills.push(f); }
     await waitNg(page, 7.6);
@@ -177,7 +177,7 @@ async function lockLossScenario() {
   await withPage({ gpu: 'dgpu', width: 1600, height: 900, query: `?menu&gate=0&intro=0${BASE}`, prepare: noRealMouse }, async (page, messages) => {
     await toMenu(page); await install(page);
     const ground = await E(page, () => window.__M.app.lab.groundY(window.__M.p.x, window.__M.p.z));
-    await page.click('.nv-item[data-id="new"]');
+    await page.click('.nv-item[data-id="new"]'); await page.click('[data-diff="normal"]');
     await waitNg(page, 2.0);
     const before = await E(page, () => window.__M.inp.locked);
     await E(page, () => document.exitPointerLock());
@@ -208,7 +208,7 @@ async function lockDeniedScenario() {
   await withPage({ gpu: 'dgpu', width: 1600, height: 900, query: `?menu&gate=0&intro=0${BASE}`, prepare }, async (page, messages) => {
     await toMenu(page); await install(page);
     const ground = await E(page, () => window.__M.app.lab.groundY(window.__M.p.x, window.__M.p.z));
-    await page.click('.nv-item[data-id="new"]');
+    await page.click('.nv-item[data-id="new"]'); await page.click('[data-diff="normal"]');
     await waitNg(page, 7.2);
     const end = await E(page, () => ({ paused: window.__M.play.paused, card: window.__M.play.menu.visible, intro: window.__M.I.on, locked: window.__M.inp.locked, torch: window.__M.app.lab.flashlight.on, notice: document.querySelector('#pm-notice')?.textContent ?? '' }));
     check('with mouse capture refused, the transition still completes, then the card shows with the notice (no crash, no stuck camera)', end.paused === true && end.card === true && end.intro === false && end.torch === true && /does not allow mouse capture/.test(end.notice), JSON.stringify(end).slice(0, 260));
@@ -223,7 +223,7 @@ async function calmScenario() {
   await withPage({ gpu: 'dgpu', width: 1600, height: 900, query: `?menu&gate=0&intro=0${BASE}`, prepare: async (page) => { await noRealMouse(page); await page.emulateMedia({ reducedMotion: 'reduce' }); } }, async (page, messages) => {
     await toMenu(page); await install(page);
     const ground = await E(page, () => window.__M.app.lab.groundY(window.__M.p.x, window.__M.p.z));
-    await page.click('.nv-item[data-id="new"]');
+    await page.click('.nv-item[data-id="new"]'); await page.click('[data-diff="normal"]');
     await waitNg(page, 7.6);
     const rows = await rowsOf(page), log = await logOf(page);
     continuity(rows, log, ground, 'reduced motion');

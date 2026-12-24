@@ -7,20 +7,21 @@
  * fonts only), but left-aligned over the street instead of boxed: no big rectangular buttons, the items are lines of text that lean in when pointed at.
  * One exception to "no gradients" (decision Q16): a very soft dark scrim behind the left column, so the type stays readable over a bright lamp or a pale house.
  */
-import type { Settings } from '../core/Settings';
+import type { Settings, Difficulty } from '../core/Settings';
+import { LEVELS } from '../hunt/difficulty';
 import type { SoundName } from '../audio/synth';
 import { GAME_TITLE } from './entry';
 import { ramp } from './timeline';
 
-export type MenuItemId = 'new' | 'continue' | 'antagonists' | 'settings' | 'credits' | 'exit';
-export type PanelId = 'settings' | 'credits';
+export type MenuItemId = 'new' | 'continue' | 'protagonists' | 'antagonists' | 'settings' | 'credits' | 'exit';
+export type PanelId = 'settings' | 'credits' | 'difficulty';
 export interface MenuHooks {
   /** The screen wants a sound played (hover, select, toggle...). `value` 0..1 for sounds that depend on one (a slider position). */
   sound(name: SoundName, value?: number): void;
   /** The player chose an item that leaves the menu or needs the game (NEW GAME, EXIT). Panels and the denied CONTINUE are handled here. */
-  activate(id: 'new' | 'antagonists' | 'exit'): void;
+  activate(id: 'new' | 'protagonists' | 'antagonists' | 'exit'): void;
   /** A setting changed in the SETTINGS panel (audio, motion and flashing are already stored in the Settings object; `preset` carries the quality the player picked, which the director applies). */
-  settingsChanged(what: 'audio' | 'motion' | 'flashing'): void;
+  settingsChanged(what: 'audio' | 'motion' | 'flashing' | 'view'): void;
   presetChosen(preset: 'low' | 'medium' | 'high'): void;
   /** "Click to begin" was pressed. */
   begin(): void;
@@ -32,7 +33,7 @@ export interface MenuFrame {
 }
 
 const NO_HOOKS: MenuHooks = { sound: () => undefined, activate: () => undefined, settingsChanged: () => undefined, presetChosen: () => undefined, begin: () => undefined, returned: () => undefined };
-const ITEMS: ReadonlyArray<{ id: MenuItemId; label: string }> = [{ id: 'new', label: 'New game' }, { id: 'continue', label: 'Continue' }, { id: 'antagonists', label: 'Antagonists' }, { id: 'settings', label: 'Settings' }, { id: 'credits', label: 'Credits' }, { id: 'exit', label: 'Exit' }];
+const ITEMS: ReadonlyArray<{ id: MenuItemId; label: string }> = [{ id: 'new', label: 'New game' }, { id: 'continue', label: 'Continue' }, { id: 'protagonists', label: 'Protagonists' }, { id: 'antagonists', label: 'Antagonists' }, { id: 'settings', label: 'Settings' }, { id: 'credits', label: 'Credits' }, { id: 'exit', label: 'Exit' }];
 const ACCENT = '#a8433a';
 /** the least opacity a layer waits at (1/255, invisible): at exactly 0 the browser skips painting it until the frame it is first shown */
 const UNSEEN = 0.004;
@@ -67,6 +68,8 @@ const CSS = `
 .nv-item{font-family:inherit;background:none;border:0;text-align:left}
 .nv-backwrap{margin-top:3.4vh}
 .nv-backitem{opacity:1;pointer-events:auto}
+.nv-diffs{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:clamp(4px,1.1vh,14px)}
+.nv-diff{opacity:1;pointer-events:auto;outline:none}.nv-diff small{margin-left:calc(36px + 2em);text-transform:none;letter-spacing:.16em}.nv-diff.sel small{opacity:1}
 .nv-backitem:hover .t,.nv-backitem:focus-visible .t{transform:translateX(36px);color:#f3f0e6}
 .nv-backitem:hover::before,.nv-backitem:focus-visible::before{width:22px}
 .nv-panel{display:none;margin-top:4.8vh;width:min(560px,48vw);max-width:100%;opacity:0;transform:translateY(10px);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.2,1);pointer-events:auto}
@@ -86,7 +89,7 @@ const CSS = `
 .nv-sw i{position:absolute;left:3px;top:3px;width:9px;height:9px;border-radius:50%;background:#85857c;transition:transform .4s cubic-bezier(.2,.7,.2,1),background .35s}
 .nv-sw[aria-checked=true]{border-color:${ACCENT};background:rgba(168,67,58,.14)}.nv-sw[aria-checked=true] i{transform:translateX(23px);background:#e8d4cd}
 .nv-sw:hover,.nv-sw:focus-visible{border-color:#9a9a90;outline:none}.nv-sw[aria-checked=true]:hover,.nv-sw[aria-checked=true]:focus-visible{border-color:#c4584c}
-.nv-seg{display:flex;gap:1.7em}
+.panel-open .nv-foot{visibility:hidden}.nv-seg{display:flex;gap:1.7em}.nv-seg.wide{grid-column:2/-1}.nv-seg.wide button{white-space:nowrap;letter-spacing:.2em}
 .nv-seg button{position:relative;padding:.35em 0;border:0;background:none;color:#7d7d74;font:inherit;letter-spacing:.3em;text-transform:uppercase;cursor:pointer;transition:color .3s}
 .nv-seg button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:${ACCENT};transform:scaleX(0);transform-origin:left;transition:transform .45s cubic-bezier(.2,.7,.2,1)}
 .nv-seg button:hover,.nv-seg button:focus-visible{color:#e6e3d8;outline:none}.nv-seg button[aria-pressed=true]{color:#f3f0e6}.nv-seg button[aria-pressed=true]::after{transform:scaleX(1)}
@@ -157,6 +160,7 @@ export class MenuUI {
         <ul class="nv-list" role="menu" data-k="list">${ITEMS.map((it) => `<li class="nv-item${it.id === 'continue' ? ' off' : ''}" role="menuitem" data-id="${it.id}"${it.id === 'continue' ? ' aria-disabled="true"' : ''}><span class="t">${it.label}</span>${it.id === 'continue' ? '<small>No saved game</small>' : ''}</li>`).join('')}</ul>
         <div class="nv-panel" data-k="settings" role="dialog" aria-label="Settings"></div>
         <div class="nv-panel" data-k="credits" role="dialog" aria-label="Credits"></div>
+        <div class="nv-panel" data-k="difficulty" role="dialog" aria-label="Difficulty"></div>
       </div>
       <div class="nv-foot" data-k="foot">Headphones recommended</div>
       <div class="nv-skip" data-k="skip">Press any key to skip</div>
@@ -211,7 +215,7 @@ export class MenuUI {
   setInteractive(on: boolean): void {
     this.interactive = on; this.root.querySelector('.nv-col')!.setAttribute('aria-hidden', on ? 'false' : 'true');
     this.items.forEach((li) => li.classList.toggle('live', on && Number(li.style.opacity || 0) > 0.6));
-    (this.el['settings']!.style as CSSStyleDeclaration).pointerEvents = (this.el['credits']!.style as CSSStyleDeclaration).pointerEvents = on ? 'auto' : 'none';
+    for (const k of ['settings', 'credits', 'difficulty']) (this.el[k]!.style as CSSStyleDeclaration).pointerEvents = on ? 'auto' : 'none';
   }
   /** NEW GAME has been chosen: that line brightens, k = 0..1 (the others stay as they are). */
   chosen(id: MenuItemId | null, k: number): void {
@@ -234,9 +238,9 @@ export class MenuUI {
   activate(i: number): void {
     const it = ITEMS[i]; if (!it || !this.interactive || this.panel) return; this.select(i, false);
     switch (it.id) {
-      case 'new': this.hooks.sound('confirm'); this.hooks.activate('new'); break;
+      case 'new': this.openPanel('difficulty'); break;
       case 'continue': { this.hooks.sound('denied'); const li = this.items[i]!; li.classList.remove('flash'); void li.offsetWidth; li.classList.add('flash'); setTimeout(() => li.classList.remove('flash'), 1800); this.announce('No saved game.'); break; }
-      case 'antagonists': this.hooks.sound('confirm'); this.hooks.activate('antagonists'); break;
+      case 'protagonists': case 'antagonists': this.hooks.sound('confirm'); this.hooks.activate(it.id); break;
       case 'settings': this.openPanel('settings'); break;
       case 'credits': this.openPanel('credits'); break;
       case 'exit': this.hooks.sound('back'); this.hooks.activate('exit'); break;
@@ -248,7 +252,7 @@ export class MenuUI {
     if (this.exiting) { if (e.code === 'Enter' || e.code === 'Escape' || e.code === 'Space') { e.preventDefault(); this.leaveExit(); } return; }
     if (this.gateOpen) { if ((e.code === 'Enter' || e.code === 'Space') && this.el['gate']!.classList.contains('ready')) { e.preventDefault(); this.hooks.begin(); } return; }
     if (!this.interactive || e.ctrlKey || e.altKey || e.metaKey) return;
-    if (this.panel) { if (e.code === 'Escape') { e.preventDefault(); this.closePanel(true); } return; }
+    if (this.panel) { if (e.code === 'Escape') { e.preventDefault(); this.closePanel(true); } else if (this.panel === 'difficulty') this.difficultyKey(e); return; }
     switch (e.code) {
       case 'ArrowDown': case 'KeyS': e.preventDefault(); this.select(this.sel + 1, true); break;
       case 'ArrowUp': case 'KeyW': e.preventDefault(); this.select(this.sel - 1, true); break;
@@ -261,14 +265,43 @@ export class MenuUI {
   // ------------------------------------------------------------------------------------------------ panels
   openPanel(which: PanelId): void {
     if (this.panel) return; this.panel = which; this.hooks.sound('open');
-    if (which === 'credits') void this.loadCredits(); else this.syncSettings();
-    this.el['list']!.style.display = 'none'; const p = this.el[which]!; p.style.display = 'block'; void p.offsetWidth; p.classList.add('show');
-    const first = p.querySelector<HTMLElement>('input,button'); first?.focus({ preventScroll: true }); this.announce(which === 'settings' ? 'Settings' : 'Credits');
+    if (which === 'credits') void this.loadCredits(); else if (which === 'settings') this.syncSettings(); else this.buildDifficulty();
+    this.root.classList.add('panel-open'); this.el['list']!.style.display = 'none'; const p = this.el[which]!; p.style.display = 'block'; void p.offsetWidth; p.classList.add('show');
+    const first = p.querySelector<HTMLElement>(which === 'difficulty' ? `[data-diff="${this.settings.play.difficulty}"]` : 'input,button'); first?.focus({ preventScroll: true });
+    this.announce(which === 'settings' ? 'Settings' : which === 'credits' ? 'Credits' : 'Choose a difficulty');
   }
   closePanel(viaKey = false): void {
-    const which = this.panel; if (!which) return; this.hooks.sound(viaKey ? 'close' : 'back'); this.panel = null;
+    const which = this.panel; if (!which) return; this.hooks.sound(viaKey ? 'close' : 'back'); this.panel = null; this.root.classList.remove('panel-open');
     const p = this.el[which]!; p.classList.remove('show'); p.style.opacity = ''; setTimeout(() => { if (this.panel === null) { p.style.display = 'none'; this.el['list']!.style.display = ''; } }, 120);
     (document.activeElement as HTMLElement | null)?.blur?.();
+  }
+
+  // ------------------------------------------------------------------------------------------------ NEW GAME: how hard
+  private buildDifficulty(): void {
+    const p = this.el['difficulty']!;
+    p.innerHTML = `<h2>New game</h2><ul class="nv-diffs">${LEVELS.map((l) => `<li><button type="button" class="nv-item nv-diff" data-diff="${l.id}"><span class="t">${l.name}</span><small>${l.line}</small></button></li>`).join('')}</ul>${this.backButton()}`;
+    p.querySelectorAll<HTMLButtonElement>('.nv-diff').forEach((b) => {
+      b.addEventListener('focus', () => p.querySelectorAll('.nv-diff').forEach((o) => o.classList.toggle('sel', o === b)));
+      b.addEventListener('pointerenter', () => { if (!this.interactive) return; this.hooks.sound('hover'); b.focus({ preventScroll: true }); });
+      // (the second click of a double click on "New game" lands here: it must not pick for you)
+      b.addEventListener('click', (e) => { if (this.interactive && e.detail <= 1) this.startAt(b.dataset['diff'] as Difficulty); });
+    });
+    this.wireBack(p);
+  }
+  private difficultyKey(e: KeyboardEvent): void {
+    const all = [...this.el['difficulty']!.querySelectorAll<HTMLButtonElement>('button')], n = all.length, i = Math.max(0, all.indexOf(document.activeElement as HTMLButtonElement));
+    const to = (k: number): void => { all[(k + n) % n]!.focus({ preventScroll: true }); this.hooks.sound('hover'); };
+    switch (e.code) {
+      case 'ArrowDown': case 'KeyS': e.preventDefault(); to(i + 1); break;
+      case 'ArrowUp': case 'KeyW': e.preventDefault(); to(i - 1); break;
+      case 'Enter': case 'Space': e.preventDefault(); if (!e.repeat) all[i]!.click(); break;
+    }
+  }
+  private startAt(d: Difficulty): void {
+    this.settings.play.difficulty = d; this.hooks.settingsChanged('view');                   // (which also saves it)
+    const p = this.el['difficulty']!; this.panel = null; this.root.classList.remove('panel-open'); p.classList.remove('show'); p.style.display = 'none'; this.el['list']!.style.display = '';
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    this.hooks.sound('confirm'); this.hooks.activate('new');
   }
 
   private backButton(): string { return '<div class="nv-backwrap"><button type="button" class="nv-item nv-backitem" data-back="1"><span class="t">Back</span></button></div>'; }
@@ -278,19 +311,21 @@ export class MenuUI {
     const toggle = (id: string, label: string, hint: string, on: boolean): string => `<div class="nv-row toggle"><label for="nv-${id}">${label}<small>${hint}</small></label><button type="button" class="nv-sw" id="nv-${id}" role="switch" aria-checked="${on}"><i></i></button></div>`;
     p.innerHTML = `<h2>Settings</h2>
       <div class="nv-sec">Sound</div>${slider('master', 'Master', s.audio.master)}${slider('ui', 'Interface', s.audio.ui)}${slider('ambience', 'Ambience', s.audio.ambience)}
-      <div class="nv-sec">Comfort</div>${toggle('motion', 'Reduce camera motion', 'a calmer opening, no sway', s.camera.motion.reduceMotion)}${toggle('flash', 'Reduced flashing', 'no flicker in the lights', s.accessibility.reducedFlashing)}
-      <div class="nv-sec">Graphics</div><div class="nv-row"><span>Quality</span><div class="nv-seg" id="nv-preset">${(['low', 'medium', 'high'] as const).map((q) => `<button type="button" data-q="${q}" aria-pressed="false">${q}</button>`).join('')}</div></div>
+      <div class="nv-sec">Comfort</div>${toggle('motion', 'Reduce camera motion', 'a calmer opening, no sway', s.camera.motion.reduceMotion)}${toggle('flash', 'Reduced flashing', 'no flicker in the lights', s.accessibility.reducedFlashing)}${toggle('captions', 'Captions', 'what is said, as text', s.accessibility.captions)}
+      <div class="nv-sec">Graphics</div><div class="nv-row"><span>View</span><div class="nv-seg wide" id="nv-view">${([['first', 'First person'], ['third', 'Third person']] as const).map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="false">${t}</button>`).join('')}</div></div>
+      <div class="nv-row"><span>Quality</span><div class="nv-seg" id="nv-preset">${(['low', 'medium', 'high'] as const).map((q) => `<button type="button" data-q="${q}" aria-pressed="false">${q}</button>`).join('')}</div></div>
       ${this.backButton()}`;
     for (const k of ['master', 'ui', 'ambience'] as const) {
       const input = p.querySelector<HTMLInputElement>(`#nv-${k}`)!, out = p.querySelector<HTMLElement>(`#nv-${k}-v`)!;
       const paint = (): void => { input.style.setProperty('--p', input.value + '%'); out.textContent = input.value; };
       paint(); input.addEventListener('input', () => { s.audio[k] = Number(input.value); paint(); this.hooks.sound('detent', Number(input.value) / 100); this.hooks.settingsChanged('audio'); });
     }
-    const flip = (id: string, get: () => boolean, set: (v: boolean) => void, what: 'motion' | 'flashing'): void => {
+    const flip = (id: string, get: () => boolean, set: (v: boolean) => void, what: 'motion' | 'flashing' | 'view'): void => {
       const b = p.querySelector<HTMLElement>(`#nv-${id}`)!; b.addEventListener('click', () => { const v = !get(); set(v); b.setAttribute('aria-checked', String(v)); this.hooks.sound(v ? 'toggleOn' : 'toggleOff'); this.hooks.settingsChanged(what); });
     };
-    flip('motion', () => s.camera.motion.reduceMotion, (v) => { s.camera.motion.reduceMotion = v; this.setCalm(v); }, 'motion'); flip('flash', () => s.accessibility.reducedFlashing, (v) => { s.accessibility.reducedFlashing = v; }, 'flashing');
+    flip('motion', () => s.camera.motion.reduceMotion, (v) => { s.camera.motion.reduceMotion = v; this.setCalm(v); }, 'motion'); flip('flash', () => s.accessibility.reducedFlashing, (v) => { s.accessibility.reducedFlashing = v; }, 'flashing'); flip('captions', () => s.accessibility.captions, (v) => { s.accessibility.captions = v; }, 'view');
     p.querySelectorAll<HTMLElement>('#nv-preset button').forEach((b) => b.addEventListener('click', () => { const q = b.dataset['q'] as 'low' | 'medium' | 'high'; if (s.graphics.preset === q) return; this.hooks.sound('select'); this.hooks.presetChosen(q); this.syncSettings(); }));
+    p.querySelectorAll<HTMLElement>('#nv-view button').forEach((b) => b.addEventListener('click', () => { const v = b.dataset['v'] as 'first' | 'third'; if (s.camera.view === v) return; s.camera.view = v; this.hooks.sound('select'); this.hooks.settingsChanged('view'); this.syncSettings(); }));
     this.wireBack(p);
   }
   private wireBack(p: HTMLElement): void { const b = p.querySelector<HTMLElement>('[data-back]')!; b.addEventListener('click', () => this.closePanel()); b.addEventListener('pointerenter', () => this.hooks.sound('hover')); }
@@ -298,8 +333,9 @@ export class MenuUI {
   syncSettings(): void {
     const s = this.settings, p = this.el['settings']!;
     for (const k of ['master', 'ui', 'ambience'] as const) { const i = p.querySelector<HTMLInputElement>(`#nv-${k}`)!; i.value = String(s.audio[k]); i.style.setProperty('--p', i.value + '%'); p.querySelector<HTMLElement>(`#nv-${k}-v`)!.textContent = i.value; }
-    p.querySelector('#nv-motion')!.setAttribute('aria-checked', String(s.camera.motion.reduceMotion)); p.querySelector('#nv-flash')!.setAttribute('aria-checked', String(s.accessibility.reducedFlashing));
+    p.querySelector('#nv-motion')!.setAttribute('aria-checked', String(s.camera.motion.reduceMotion)); p.querySelector('#nv-flash')!.setAttribute('aria-checked', String(s.accessibility.reducedFlashing)); p.querySelector('#nv-captions')!.setAttribute('aria-checked', String(s.accessibility.captions));
     p.querySelectorAll<HTMLElement>('#nv-preset button').forEach((b) => b.setAttribute('aria-pressed', String(s.graphics.preset === b.dataset['q'])));
+    p.querySelectorAll<HTMLElement>('#nv-view button').forEach((b) => b.setAttribute('aria-pressed', String(s.camera.view === b.dataset['v'])));
   }
   private async loadCredits(): Promise<void> {
     const p = this.el['credits']!; if (!this.creditsLoaded) {

@@ -22,6 +22,10 @@
 * "First Person hands rigged" (https://skfb.ly/BRVC) by David Fischer is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 * "Realistic Female" (https://skfb.ly/owqND) by Biviyt is licensed under Creative Commons Attribution-ShareAlike (http://creativecommons.org/licenses/by-sa/4.0/).
   Adapted for this game (new skeleton, fewer triangles, smaller textures, converted materials). The adapted model is itself CC BY-SA 4.0. skfb.ly/owqND - creativecommons.org/licenses/by-sa/4.0
+* "Daren - LOD Man character" (https://sketchfab.com/3d-models/daren-lod-man-character-682af9b4e83b4bcbba145b2596ba2abe) by Egunoff is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+  Adapted for this game (new skeleton, smaller files, converted materials).
+* "Male Character in Suit" (https://skfb.ly/pzrBP) by sthaarpit is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+  Adapted for this game (new skeleton, fewer triangles, smaller textures).
 
 ## Courtesy credits (CC0 / public domain — credit not required)
 * beach_parking — Greg Zaal, Rico Cilliers — https://polyhaven.com/a/beach_parking — CC0-1.0

@@ -116,7 +116,7 @@ async function traceScenario() {
   console.log('\n=== 1. trace: the hand comes up into view, every frame ===');
   await withPage({ gpu: 'dgpu', width: 1600, height: 900, query: `?menu&gate=0&intro=0${BASE}`, prepare: noRealMouse }, async (page, messages) => {
     await toMenu(page); await install(page);
-    await page.click('.nv-item[data-id="new"]'); await waitNg(page, 6.0);
+    await page.click('.nv-item[data-id="new"]'); await page.click('[data-diff="normal"]'); await waitNg(page, 6.0);
     const rows = await rowsOf(page); report.scenarios.trace = analyse(rows); report.scenarios.trace.rows = between(rows, 1.9, 3.7).map((r) => r.map((x) => num(x, 5)));
     const bad = messages.filter(Boolean); check('console is clean (no errors, no warnings)', bad.length === 0, bad.slice(0, 4).join(' | '));
   });
@@ -126,7 +126,7 @@ async function stillsScenario() {
   console.log('\n=== 2. stills: the reveal for the eye ===');
   await withPage({ gpu: 'dgpu', width: 1600, height: 900, query: `?menu&gate=0&intro=0${BASE}`, prepare: noRealMouse }, async (page, messages) => {
     await toMenu(page); await install(page);
-    await page.click('.nv-item[data-id="new"]');
+    await page.click('.nv-item[data-id="new"]'); await page.click('[data-diff="normal"]');
     const times = [1.9, 2.25, 2.5, 2.8, 3.1, 3.4, 3.7, 4.8], files = [], crops = [], got = [];
     for (const t of times) { got.push(num(await freezeAt(page, t), 3)); const f = `${OUT}/r_${String(t).replace('.', '_')}.png`; await page.screenshot({ path: f }); files.push(f); const c = `${OUT}/c_${String(t).replace('.', '_')}.jpg`; await sharp(f).extract({ left: 700, top: 360, width: 900, height: 540 }).resize(800).jpeg({ quality: 86 }).toFile(c); crops.push(c); await thaw(page); }
     report.scenarios.stills = { asked: times, frozenAt: got };
@@ -140,7 +140,7 @@ async function freezeScenario() {
   console.log('\n=== 3. freeze: the page freezes for 1.5 s while the hand is coming in ===');
   await withPage({ gpu: 'dgpu', width: 1600, height: 900, query: `?menu&gate=0&intro=0${BASE}`, prepare: noRealMouse }, async (page, messages) => {
     await toMenu(page); await install(page);
-    await page.click('.nv-item[data-id="new"]'); await waitNg(page, 2.5);
+    await page.click('.nv-item[data-id="new"]'); await page.click('[data-diff="normal"]'); await waitNg(page, 2.5);
     await E(page, () => { const t0 = performance.now(); while (performance.now() - t0 < 1500); });
     await waitNg(page, 6.0);
     const rows = await rowsOf(page); report.scenarios.freeze = analyse(rows, 'with a 1.5 s freeze', { freeze: true }); report.scenarios.freeze.rows = between(rows, 2.3, 4.2).map((r) => r.map((x) => num(x, 5)));

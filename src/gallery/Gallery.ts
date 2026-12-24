@@ -1,21 +1,27 @@
 /**
- * The antagonist studio: who is in the game (and who is coming), each of their forms and animations, seen from any side. It has its own scene and camera and is drawn
- * by the game's picture pipeline in place of the street (LabApp.frame asks `open`), so nothing in the street is touched. Opened from the main menu.
+ * The studio: who is in the game (and who is coming), each of their forms and animations, seen from any side. It has its own scene and camera and is drawn by the
+ * game's picture pipeline in place of the street (LabApp.frame asks `open`), so nothing in the street is touched. Opened from the main menu for the antagonists,
+ * or for the protagonists, where the one you play is chosen.
  */
-import { Group, PerspectiveCamera, PMREMGenerator, Vector3, type Material, type Mesh, type Texture } from 'three';
+import { Group, PerspectiveCamera, PMREMGenerator, Vector3, type Material, type Mesh, type MeshStandardMaterial, type Object3D, type Texture } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import type { LookHandle } from '../characters/CharacterLook';
+import type { HumanAnimator } from '../characters/animation/HumanAnimator';
+import type { LookHandle, LookParams } from '../characters/CharacterLook';
 import { CharacterModel } from '../characters/CharacterModel';
 import { PROP } from '../hunt/armSaw';
 import { armedModel } from '../hunt/HuntHost';
 import { SawFx } from '../hunt/SawFx';
+import { SurvivorFigure } from '../hunt/SurvivorFigure';
 import { applySawPose, easePose, restPose, type SawPose } from '../hunt/sawPose';
 import type { SawBar } from '../hunt/splitWelds';
 import type { LabApp } from '../lab/LabApp';
-import { ROSTER, type Move, type SawAct } from './roster';
+import { PROTAGONISTS } from '../player/protagonists';
+import { PLAYERS, ROSTER, type Antagonist, type Form, type Move, type SawAct } from './roster';
 import { buildStudio, type StudioSet } from './studioSet';
 
-interface Shown { model: CharacterModel; fx: SawFx | null }
+export type StudioMode = 'antagonists' | 'protagonists';
+/** someone standing in the light: a monster, or one of the people you can play */
+interface Shown { root: Object3D; animator: HumanAnimator | null; fx: SawFx | null; setStyle(name: string): void; step(camera: PerspectiveCamera, dt: number, move: Move, at: Group, t: number): void }
 
 const clamp = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
 const bump = (u: number): number => (u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u) ** 2);
@@ -74,9 +80,9 @@ export class Gallery {
   private env: Texture | null = null;
   private readonly models = new Map<string, Promise<Shown>>();
   private shown: Shown | null = null;
-  private who = 0; private form = 0; private moveAt = 0; private move: Move | null = null;
+  private mode: StudioMode = 'antagonists'; private roster: readonly Antagonist[] = ROSTER; private who = 0; private antagonist = 0; private form = 0; private moveAt = 0; private move: Move | null = null;
   private clock = 0; private t = 0; private angle = -Math.PI / 2; private token = 0;
-  private readonly live = restPose(); private readonly want = restPose(); private rev = 0;
+  private readonly live = restPose(); private readonly want = restPose(); private rev = 0; private readonly gaze = new Vector3();
   // the free view: around her, up and down, near and far
   private yaw = 0; private pitch = 0.05; private dist = 4.3; private lift = 0; private readonly target = new Vector3(0, 0.98, 0); private fresh = true;
   private saved: { atmosphere: LabApp['renderer']['atmosphere']; maxEv: number } | null = null;
@@ -88,12 +94,15 @@ export class Gallery {
     const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
     const root = (this.root = document.createElement('div')); root.className = 'gl-root'; root.dataset['gallery'] = 'root';
     root.innerHTML = `<div class="gl-drag"></div><div class="gl-words left" data-k="forms"></div><div class="gl-words right" data-k="moves"></div>
-      <div class="gl-name"><button type="button" class="gl-prev" aria-label="Previous antagonist">&#8249;</button><div aria-live="polite"><b></b><span></span></div><button type="button" class="gl-next" aria-label="Next antagonist">&#8250;</button></div>
+      <div class="gl-name"><button type="button" class="gl-prev" aria-label="Previous">&#8249;</button><div aria-live="polite"><b></b><span></span></div><button type="button" class="gl-next" aria-label="Next">&#8250;</button></div>
       <div class="gl-load"></div><button type="button" class="gl-back">Back</button><button type="button" class="gl-play">Play as her</button>
-      <div class="gl-hint">&#8592; &#8594; who &middot; &#8593; &#8595; pose &middot; space form &middot; drag to turn &middot; scroll to zoom &middot; esc back</div>`;
+      <div class="gl-hint"></div>`;
     document.body.appendChild(root);
     this.q('.gl-back').addEventListener('click', () => this.close());
-    this.q('.gl-play').addEventListener('click', () => { const play = this.onPlay; if (!play) return; this.onClose = null; this.close(); play(); });
+    this.q('.gl-play').addEventListener('click', () => {
+      if (this.mode === 'protagonists') { this.app.settings.play.protagonist = this.roster[this.who]!.id; this.app.applyAll(); this.button(); return; }
+      const play = this.onPlay; if (!play) return; this.onClose = null; this.close(); play();
+    });
     this.q('.gl-prev').addEventListener('click', () => this.cycle(-1)); this.q('.gl-next').addEventListener('click', () => this.cycle(1));
     const drag = this.q('.gl-drag'); let held = -1;
     drag.addEventListener('pointerdown', (e) => { held = e.pointerId; drag.setPointerCapture(e.pointerId); });
@@ -113,13 +122,18 @@ export class Gallery {
   private readonly key = (e: KeyboardEvent): void => {
     e.stopPropagation();
     if (e.code === 'Escape' || e.code === 'Backspace') { e.preventDefault(); this.close(); } else if (e.code === 'ArrowLeft') this.cycle(-1); else if (e.code === 'ArrowRight') this.cycle(1);
-    else if (e.code === 'ArrowUp' || e.code === 'ArrowDown') { e.preventDefault(); const n = ROSTER[this.who]!.forms[this.form]?.moves.length ?? 0; if (n) this.pick(this.who, this.form, (this.moveAt + (e.code === 'ArrowUp' ? n - 1 : 1)) % n); }
-    else if (e.code === 'Space') { e.preventDefault(); const n = ROSTER[this.who]!.forms.length; if (n) this.pick(this.who, (this.form + 1) % n, 0); }
+    else if (e.code === 'ArrowUp' || e.code === 'ArrowDown') { e.preventDefault(); const n = this.roster[this.who]!.forms[this.form]?.moves.length ?? 0; if (n) this.pick(this.who, this.form, (this.moveAt + (e.code === 'ArrowUp' ? n - 1 : 1)) % n); }
+    else if (e.code === 'Space') { e.preventDefault(); const n = this.roster[this.who]!.forms.length; if (n) this.pick(this.who, (this.form + 1) % n, 0); }
   };
 
-  show(onClose?: () => void, onPlay?: () => void): void {
+  show(onClose?: () => void, onPlay?: () => void, mode: StudioMode = 'antagonists'): void {
     if (this.open) return;
     const r = this.app.renderer; this.onClose = onClose ?? null; this.onPlay = onPlay ?? null;
+    if (this.mode === 'antagonists') this.antagonist = this.who;
+    this.mode = mode; this.roster = mode === 'protagonists' ? PLAYERS : ROSTER; this.form = 0; this.moveAt = 0;
+    this.who = mode === 'protagonists' ? Math.max(0, PLAYERS.findIndex((p) => p.id === this.app.settings.play.protagonist && p.forms.length)) : this.antagonist;
+    if (this.shown) { this.shown.root.visible = false; this.shown = null; }
+    this.q('.gl-hint').innerHTML = `&#8592; &#8594; who &middot; &#8593; &#8595; pose${mode === 'antagonists' ? ' &middot; space form' : ''} &middot; drag to turn &middot; scroll to zoom &middot; esc back`;
     if (!this.set) {
       this.set = buildStudio(); this.set.scene.add(this.anchor);
       const gen = new PMREMGenerator(r.gl); this.env = gen.fromScene(new RoomEnvironment(), 0.04).texture; gen.dispose(); this.set.scene.environment = this.env; this.set.scene.environmentIntensity = 0.015;      // (only so that the steel of the saw has something to catch)
@@ -137,16 +151,42 @@ export class Gallery {
     const done = this.onClose; this.onClose = null; done?.();
   }
 
-  private cycle(by: number): void { this.pick((this.who + by + ROSTER.length) % ROSTER.length, 0, 0); }
+  private cycle(by: number): void { this.pick((this.who + by + this.roster.length) % this.roster.length, 0, 0); }
 
-  private load(model: string): Promise<Shown> {
-    let p = this.models.get(model);
+  /** bottom right: play as her (the Huntress), or choose this person */
+  private button(): void {
+    const b = this.q<HTMLButtonElement>('.gl-play'), a = this.roster[this.who]!, chosen = this.mode === 'protagonists' && this.app.settings.play.protagonist === a.id;
+    b.textContent = this.mode === 'antagonists' ? 'Play as her' : chosen ? 'Chosen' : 'Choose';
+    b.disabled = chosen; b.classList.toggle('sel', chosen);
+    b.style.display = a.forms.length && (this.mode === 'protagonists' || this.onPlay) ? '' : 'none';
+  }
+
+  /** their street shading is made to survive the torch; here the one lamp is allowed to light them, with next to nothing filling the shadows */
+  private relight(root: Object3D, more: Partial<LookParams> = {}): void {
+    root.traverse((o) => { const look = ((o as Mesh).material as Material | undefined)?.userData['charLook'] as LookHandle | undefined; if (look) { Object.assign(look.params, { torch: 0.56, knee: 0.34, room: 0.34, fill: 0.25, rim: 0.05 }, more); look.sync(); } });
+  }
+
+  private async person(model: string): Promise<Shown> {
+    const build = PROTAGONISTS.find((p) => p.model === model)?.build;
+    const figure = new SurvivorFigure(await this.app.loader.model(model), this.set!.scene, this.app.lab.atmosphere, { lights: false, build, look: { sweat: 0, hairShade: 1 } });
+    figure.root.visible = false;
+    // pale skin and a white top under one hard lamp glare on top and go black underneath: less of the lamp, and a warm bounce off the boards
+    this.relight(figure.root, { torch: 0.4, fill: 1.1, sky: [0.06, 0.056, 0.052], ground: [0.17, 0.13, 0.1] });
+    figure.root.traverse((o) => { const m = (o as Mesh).material as MeshStandardMaterial | undefined; if (m && /shirt/i.test(m.name)) m.color.multiplyScalar(0.55); });
+    return { root: figure.root, animator: figure.animator, fx: null, setStyle: () => {}, step: (camera, dt, move, at, t) => {
+      figure.animator.gaze = move.gaze !== false && move.speed === 0 ? camera.getWorldPosition(this.gaze) : null;
+      figure.update(dt, { x: at.position.x, y: 0, z: at.position.z, yaw: at.rotation.y, speed: move.speed, state: move.pose ?? 'walk', t, torch: false });
+    } };
+  }
+
+  private load(form: Form): Promise<Shown> {
+    const model = form.model, key = form.playable ? `player:${model}` : model;
+    let p = this.models.get(key);
     if (!p) {
-      p = (async (): Promise<Shown> => {
+      p = form.playable ? this.person(model) : (async (): Promise<Shown> => {
         const m = model === 'armed' ? await armedModel(this.app) : new CharacterModel(await this.app.stage.scene(model));
         m.root.visible = false; this.anchor.add(m.root);
-        // her street shading is made to survive the torch; here the one lamp is allowed to light her, with next to nothing filling the shadows
-        m.root.traverse((o) => { const look = ((o as Mesh).material as Material | undefined)?.userData['charLook'] as LookHandle | undefined; if (look) { Object.assign(look.params, { torch: 0.56, knee: 0.34, room: 0.34, fill: 0.25, rim: 0.05 }); look.sync(); } });
+        this.relight(m.root);
         let fx: SawFx | null = null;
         const anim = m.animator;
         if (model === 'armed' && anim?.rig.has('Chainsaw')) {
@@ -154,27 +194,27 @@ export class Gallery {
           if (bar) fx = new SawFx(saw, bar, new Group());         // the chain runs; the exhaust is left out (indoors it hangs as a grey lump)
           anim.overlay = (rig) => applySawPose(rig, this.live, this.clock);
         }
-        return { model: m, fx };
+        return { root: m.root, animator: m.animator, fx, setStyle: (name) => m.setStyle(name), step: (camera, dt, move) => { if (m.animator) m.animator.speed = move.speed; m.update(camera, dt, move.gaze !== false && move.speed === 0); } };
       })();
-      this.models.set(model, p); p.catch(() => this.models.delete(model));
+      this.models.set(key, p); p.catch(() => this.models.delete(key));
     }
     return p;
   }
 
   /** Choose who, which form and which move; the lights cut while the change is made. */
   private pick(who: number, form: number, move: number): void {
-    const a = ROSTER[who]!, f = a.forms[form], mv = f?.moves[move] ?? null, changedBody = who !== this.who || form !== this.form || !this.shown;
+    const a = this.roster[who]!, f = a.forms[form], mv = f?.moves[move] ?? null, changedBody = who !== this.who || form !== this.form || !this.shown;
     this.who = who; this.form = form; this.moveAt = move; this.lists();
     this.q('.gl-name b').textContent = a.name; this.q('.gl-name span').textContent = f ? f.line : a.line;
-    this.q<HTMLButtonElement>('.gl-play').style.display = f && this.onPlay ? '' : 'none';
+    this.button();
     const token = ++this.token, load = this.q('.gl-load'); load.textContent = '';
-    if (!f || !mv) { this.set?.blink(0.3); this.set?.show(a.figure ?? 'none'); if (this.shown) this.shown.model.root.visible = false; this.shown = null; this.move = null; return; }
+    if (!f || !mv) { this.set?.blink(0.3); this.set?.show(a.figure ?? 'none'); if (this.shown) this.shown.root.visible = false; this.shown = null; this.move = null; return; }
     if (changedBody) load.textContent = 'Developing…';
-    void this.load(f.model === 'armed' ? 'armed' : f.model).then((s) => {
+    void this.load(f).then((s) => {
       if (token !== this.token) return;                                                        // something else has been asked for since
       load.textContent = ''; this.set!.blink(changedBody ? 0.3 : 0.18); this.set!.show(null);
-      if (this.shown && this.shown !== s) { this.shown.model.root.visible = false; this.shown.fx?.update(0, 0, true); }
-      this.shown = s; s.model.root.visible = true; this.move = mv; this.t = 0; s.model.setStyle(mv.style); s.model.animator?.resetHair();
+      if (this.shown && this.shown !== s) { this.shown.root.visible = false; this.shown.fx?.update(0, 0, true); }
+      this.shown = s; s.root.visible = true; this.move = mv; this.t = 0; s.setStyle(mv.style); s.animator?.resetHair();
       if (mv.speed === 0) this.angle = -Math.PI / 2;
       if (changedBody) this.app.renderer.precompile(this.set!.scene, this.camera, this.set!.scene);
     }).catch((e: unknown) => { console.warn('[studio] could not load', f.model, e); if (token === this.token) load.textContent = f.model === 'armed' ? `Missing ${PROP.model} or the hunter model` : 'This one is missing'; });
@@ -185,8 +225,8 @@ export class Gallery {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (on) b.className = 'sel'; b.setAttribute('aria-pressed', String(on));
       b.style.animationDelay = `${-i * 1.3}s`; b.addEventListener('click', act); return b;
     };
-    const a = ROSTER[this.who]!, f = a.forms[this.form];
-    this.q('[data-k=forms]').replaceChildren(...a.forms.map((x, i) => word(x.label, i, i === this.form, () => this.pick(this.who, i, 0))));
+    const a = this.roster[this.who]!, f = a.forms[this.form];
+    this.q('[data-k=forms]').replaceChildren(...(a.forms.length > 1 ? a.forms : []).map((x, i) => word(x.label, i, i === this.form, () => this.pick(this.who, i, 0))));
     this.q('[data-k=moves]').replaceChildren(...(f?.moves ?? []).map((x, i) => word(x.label, i + 2, i === this.moveAt, () => this.pick(this.who, this.form, i))));
   }
 
@@ -202,7 +242,6 @@ export class Gallery {
       if (pace > 0) { this.angle += (pace * dt) / radius; this.anchor.position.set(radius * Math.sin(this.angle), 0, radius * Math.cos(this.angle)); this.anchor.rotation.set(0, this.angle + Math.PI / 2, 0); }
       else { this.anchor.position.set(0, 0, 0); this.anchor.rotation.set(0, 0, 0); }
       this.anchor.updateMatrixWorld(true);
-      if (s.model.animator) s.model.animator.speed = pace;
       this.rev = sawAct(mv.saw ?? 'rest', this.t, this.want); easePose(this.live, this.want, dt);
     }
     set.follow(this.anchor.position.x * (pace > 0 ? 1 : 0), this.anchor.position.z * (pace > 0 ? 1 : 0)); set.update(this.clock, dt);
@@ -214,7 +253,7 @@ export class Gallery {
     const c = Math.cos(this.pitch), d = s ? this.dist : this.dist * 1.2;      // (The Hollow is very tall)
     cam.position.set(this.target.x + Math.sin(this.yaw) * c * d, Math.max(0.2, this.target.y + Math.sin(this.pitch) * d), this.target.z + Math.cos(this.yaw) * c * d);
     cam.lookAt(this.target); cam.updateMatrixWorld(true);
-    if (s && mv) { s.model.update(cam, dt, mv.gaze !== false && pace === 0); s.fx?.update(dt, this.rev, false); }
+    if (s && mv) { s.step(cam, dt, mv, this.anchor, this.t); s.fx?.update(dt, this.rev, false); }
     r.maxEv = 0;                                                                              // (the time of day sets this for the street as it moves on)
     r.render(set.scene, cam, dt, this.clock, this.fresh);
     this.fresh = false;

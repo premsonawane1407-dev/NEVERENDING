@@ -1,17 +1,35 @@
 /**
- * The one you hunt, as she looks: "Realistic Female" by Biviyt (CC BY-SA 4.0, converted by tools/characters/prey.mjs) walking and running on the same animator as
- * the Huntress, a torch in her right hand, crouching when she hides and going over backwards when the saw takes her. The torch is a real light in the street's air.
+ * The survivor: "Realistic Female" by Biviyt (CC BY-SA 4.0, converted by tools/characters/prey.mjs) walking and running on the same animator as the Huntress, a
+ * torch in her right hand, crouching when she hides and going over backwards when the saw takes her. She is who you hunt when you play as the Huntress (her torch
+ * is then a light of her own in the street's air) and who you are in the third-person view (PlayerBody moves the game's flashlight into her hand instead).
  */
-import { Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, Vector3, type Object3D } from 'three';
+import { CircleGeometry, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3, type Object3D } from 'three';
 import { CALM, HumanAnimator, type Style } from '../characters/animation/HumanAnimator';
 import { solveLeg } from '../characters/animation/LegIK';
 import type { RigBones } from '../characters/animation/RigBones';
 import type { AtmosphereSystem } from '../atmosphere/AtmosphereSystem';
 import type { AtmoLight } from '../atmosphere/types';
+import { applyCharacterLook, characterLookEnvironment, type LookHandle, type LookParams } from '../characters/CharacterLook';
 import { patchMaterial } from '../world/materials';
+import type { Acting } from '../player/acting';
+import { bodyLook, paleness, type BodyLook } from '../player/look';
 import type { PreyState } from './Prey';
 
-export interface FigureState { x: number; y: number; z: number; yaw: number; speed: number; state: PreyState; t: number; torch: boolean }
+export interface FigureState { x: number; y: number; z: number; yaw: number; speed: number; state: PreyState; t: number; torch: boolean; /** 0..1 how far under a lit streetlamp */ lamp?: number; /** where the torch arm points (default: straight ahead, a little down) */ aim?: { yaw: number; pitch: number }; backwards?: boolean; /** how they are carrying themselves (player/acting.ts): the one you play; without it they simply walk */ acting?: Acting }
+export interface FigureOptions { /** false: no light of her own */ lights?: boolean; /** the characters' torch / fill / rim shading, so that she reads in the dark */ look?: Partial<LookParams>; /** follow the time of day (player/look.ts) */ calibrated?: boolean; build?: 'male' }
+
+/** how bright a texture's colours are (linear; the brighter half of it, so that the unused black parts of the sheet do not count) */
+function brightness(material: MeshStandardMaterial): number {
+  const image = material.map?.image as CanvasImageSource | undefined; const tint = material.color.r * 0.2126 + material.color.g * 0.7152 + material.color.b * 0.0722;
+  if (!image) return tint;
+  const ctx = new OffscreenCanvas(16, 16).getContext('2d', { willReadFrequently: true }); if (!ctx) return tint;
+  ctx.drawImage(image, 0, 0, 16, 16); const d = ctx.getImageData(0, 0, 16, 16).data, v: number[] = [];
+  for (let i = 0; i < d.length; i += 4) v.push(((0.2126 * d[i]! + 0.7152 * d[i + 1]! + 0.0722 * d[i + 2]!) / 255) ** 2.2);
+  v.sort((a, b) => a - b); return tint * (v.slice(v.length / 2).reduce((s, x) => s + x, 0) / (v.length / 2));
+}
+
+/** a man's frightened walk: a wider track, quieter hips, arms held a little further off a broader chest */
+const MALE: Partial<Style> = { armDrop: 77, gait: { narrow: 0.13, track: 0.11, cross: 0, hipIn: 0.4, sway: 0.015, limp: 0 } };
 
 /** a frightened person, not a catwalk: an ordinary track, no crossing steps, shoulders up, breathing hard */
 const SCARED: Style = { ...CALM, breathHz: 0.4, breathDepth: 1.5, sway: 0.5, tension: 0.6, slump: 0.15, elbow: 22, gait: { narrow: 0.1, track: 0.09, cross: 0, hipIn: 1, sway: 0.016, limp: 0 }, runGait: { lean: 13 } };
@@ -24,30 +42,51 @@ export class SurvivorFigure {
   private readonly anim: HumanAnimator;
   private readonly foot = { Left: new Vector3(), Right: new Vector3() };
   private readonly torch = new Group(); private readonly lens: Mesh;
-  private readonly beam: AtmoLight; private readonly spill: AtmoLight;
+  private readonly beam: AtmoLight | null = null; private readonly spill: AtmoLight | null = null;
+  /** the lens of the torch in her hand, in the world, as of the last update */
+  readonly torchHead = new Vector3();
   private readonly own: Array<{ dispose(): void }> = [];
-  private crouch = 0; private fall = 0; private yaw = 0;
+  private readonly shaded: Array<{ material: MeshStandardMaterial; base: Color; pale: number; look: LookHandle }> = []; private shade: BodyLook = { fill: -1, rim: -1, tint: -1 };
+  private readonly calibrated: boolean;
+  /** their own copy of the style, so that what one is feeling does not reach the others */
+  private readonly mood: Style = { ...SCARED, gait: { ...SCARED.gait }, runGait: { ...SCARED.runGait } };
+  private acting: Acting | null = null; private readonly eyes = new Vector3(); private readonly here = new Vector3(); private readonly there = new Vector3();
+  private crouch = 0; private fall = 0; private yaw = 0; private armYaw = 0; private armPitch = -0.12;
   private readonly at = new Vector3(); private readonly dir = new Vector3(); private readonly a = new Vector3(); private readonly b = new Vector3();
 
+  /** for the studio: who they look at, and settling the hair after a jump */
+  get animator(): HumanAnimator { return this.anim; }
+
   /** `model` is the loaded survivor.glb (its scene); it is drawn under `parent` until `dispose`. */
-  constructor(model: Object3D, parent: Object3D, private readonly atmosphere: AtmosphereSystem) {
+  constructor(model: Object3D, parent: Object3D, private readonly atmosphere: AtmosphereSystem, options: FigureOptions = {}) {
     model.traverse((o) => {
       const m = o as Mesh; if (!m.isMesh) return; m.castShadow = true; m.frustumCulled = false;
       const mat = m.material as MeshStandardMaterial; patchMaterial(mat, { feature: 'none', fog: 'normal' });
+      if (options.look) { const look = applyCharacterLook(mat, options.look); if (options.calibrated) this.shaded.push({ material: mat, base: mat.color.clone(), pale: paleness(brightness(mat)), look }); }
       this.own.push(m.geometry, mat); for (const t of [mat.map, mat.normalMap]) if (t) this.own.push(t);
     });
+    this.calibrated = !!options.calibrated;
+    if (options.build === 'male') Object.assign(this.mood, MALE, { gait: { ...MALE.gait } });
     this.tumble.add(model); this.root.add(this.tumble);
-    this.anim = new HumanAnimator(model, 5); this.anim.style = SCARED;
+    this.anim = new HumanAnimator(model, 5); this.anim.style = this.mood;
     this.anim.rig.update(); for (const s of ['Left', 'Right'] as const) model.worldToLocal(this.anim.rig.worldPos(`${s}Foot`, this.foot[s]));
     this.anim.overlay = (rig) => this.pose(rig, model);
     const metal = new MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.4, metalness: 0.6 }), glow = new MeshBasicMaterial({ color: new Color(6, 5.4, 4.2) });
     patchMaterial(metal, { feature: 'none', fog: 'normal' }); patchMaterial(glow, { feature: 'none', fog: 'normal' });
-    const barrel = new CylinderGeometry(0.026, 0.019, 0.17, 12), disc = new SphereGeometry(0.022, 10, 8);
-    const body = new Mesh(barrel, metal); body.rotation.x = Math.PI / 2; this.lens = new Mesh(disc, glow); this.lens.position.z = 0.09;
+    const barrel = new CylinderGeometry(0.026, 0.019, 0.17, 12), disc = new CircleGeometry(0.02, 14);                  // (flat, so that it only glows seen from the front)
+    const body = new Mesh(barrel, metal); body.rotation.x = Math.PI / 2; this.lens = new Mesh(disc, glow); this.lens.position.z = 0.0855;
     this.torch.add(body, this.lens); this.root.add(this.torch); this.own.push(barrel, disc, metal, glow);
     this.root.name = 'survivor'; parent.add(this.root);
+    if (options.lights === false) return;
     this.beam = atmosphere.addLight({ kind: 'spot', position: this.at, color: new Color(1, 0.94, 0.82), intensity: 75, range: 30, innerAngle: 0.12, outerAngle: 0.45, decay: 1.3, coreRadius: 0.4 });
     this.spill = atmosphere.addLight({ kind: 'point', position: this.at, color: new Color(1, 0.9, 0.74), intensity: 2.2, range: 4 });
+  }
+
+  /** swing a bone part of the way (`w`) from where it points now to (lx, ly, lz) in their own frame */
+  private lay(rig: RigBones, bone: string, child: string, lx: number, ly: number, lz: number, w: number): void {
+    const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
+    rig.update(); rig.worldPos(bone, this.here); rig.worldPos(child, this.there).sub(this.here).normalize();
+    rig.aim(bone, child, this.there.lerp(this.here.set(lx * cos + lz * sin, ly, -lx * sin + lz * cos).normalize(), w));
   }
 
   /** after the walk: the torch arm held out ahead, the crouch of hiding, arms flung as they go down */
@@ -58,26 +97,57 @@ export class SurvivorFigure {
       for (const s of ['Left', 'Right'] as const) solveLeg(rig, s, model.localToWorld(this.a.copy(this.foot[s])), this.b.set(sin, 0, cos), 0);      // feet stay, knees go forward
     }
     if (f > 0) { rig.add('LeftArm', 0, 0, 60 * f); rig.add('RightArm', 0, 0, -60 * f); rig.add('Head', -18 * f, 0, 0); return; }
-    // the upper arm down and a little forward, the forearm out ahead: (-cos, sin) is their right hand side
-    rig.aim('RightArm', 'RightForeArm', this.a.set(sin * 0.4 - cos * 0.14, -0.9, cos * 0.4 + sin * 0.14));
-    rig.aim('RightForeArm', 'RightHand', this.a.set(sin * 0.96, -0.12, cos * 0.96));
+    // upper body into the run, the turn and the start and stop
+    const m = this.acting; if (m) { rig.add('Spine', m.lean * 0.45, 0, -m.bank * 0.45); rig.add('Spine1', m.lean * 0.3, 0, -m.bank * 0.3); rig.add('Spine2', m.lean * 0.25, 0, -m.bank * 0.25); rig.update(); }
+    // the upper arm down and a little forward, the forearm out toward what she lights: (-cos, sin) is their right hand side. Running, it pumps with the stride
+    const t = this.anim.time, shake = 1 + 3 * (m?.tremble ?? 0), p = m?.pump ?? 0, stride = Math.sin((this.anim.armSwing('Right') * Math.PI) / 180);
+    const wy = m ? (0.024 * Math.sin(t * 1.9) + 0.012 * Math.sin(t * 4.3 + 1)) * shake : 0, wp = m ? (0.018 * Math.sin(t * 2.6 + 2) + 0.009 * Math.sin(t * 5.1)) * shake : 0;   // a hand is never quite still
+    const as = Math.sin(this.armYaw + wy), ac = Math.cos(this.armYaw + wy), up = Math.max(-0.7, Math.min(0.75, this.armPitch + wp)), fwd = 0.4 + (0.6 * stride - 0.25) * p;
+    rig.aim('RightArm', 'RightForeArm', this.a.set(as * fwd - cos * 0.14, -0.9 + Math.max(0, up) * 0.45, ac * fwd + sin * 0.14));
+    rig.aim('RightForeArm', 'RightHand', this.a.set(as * Math.cos(up) * (1 - 0.3 * p), Math.sin(up) + p * (0.55 + 0.25 * stride), ac * Math.cos(up) * (1 - 0.3 * p)));
+    if (!m) return;
+    if (m.guard > 0.01) { this.lay(rig, 'LeftArm', 'LeftForeArm', 0.2, -0.86, 0.32, m.guard); this.lay(rig, 'LeftForeArm', 'LeftHand', -0.74, 0.56, 0.36, m.guard); }
+    if (m.clutch > 0.01) { this.lay(rig, 'LeftArm', 'LeftForeArm', 0.26, -0.95, -0.04, m.clutch); this.lay(rig, 'LeftForeArm', 'LeftHand', -0.74, -0.1, 0.56, m.clutch); }
+  }
+
+  /** match the light they are standing in */
+  private calibrate(torch: boolean, lamp: number): void {
+    const l = bodyLook(characterLookEnvironment(), torch, lamp), was = this.shade;
+    if (Math.abs(l.fill - was.fill) < 0.01 && Math.abs(l.rim - was.rim) < 0.003 && Math.abs(l.tint - was.tint) < 0.003) return;
+    this.shade = l;
+    for (const s of this.shaded) { s.material.color.copy(s.base).multiplyScalar(1 + (l.tint - 1) * s.pale); s.look.params.fill = l.fill; s.look.params.rim = l.rim; s.look.sync(); }
   }
 
   update(dt: number, s: FigureState): void {
+    if (this.calibrated) this.calibrate(s.torch, s.lamp ?? 0);
     this.root.visible = s.state !== 'inside';
     this.root.position.set(s.x, s.y, s.z); this.root.rotation.y = s.yaw; this.yaw = s.yaw;
+    this.armYaw = s.aim?.yaw ?? s.yaw; this.armPitch = s.aim?.pitch ?? -0.12; this.anim.backwards = !!s.backwards;
     this.crouch = ease(this.crouch, s.state === 'hide' && s.speed < 0.4 ? 1 : 0, 6, dt);
     this.fall = s.state === 'down' ? Math.min(1, this.fall + dt / 0.7) : 0;
+    const m = this.acting = s.state === 'down' ? null : s.acting ?? null;
+    if (m) {
+      const st = this.mood; st.breathHz = m.breathHz; st.breathDepth = m.breathDepth; st.tension = m.tension; st.tremble = m.tremble; st.slump = m.slump; st.elbow = m.elbow; st.sway = m.sway;
+      st.gait!.limp = m.limp; st.runGait!.limp = m.limp * 0.8;
+    }
     const f = this.fall * this.fall; this.tumble.rotation.x = -(Math.PI / 2) * f; this.tumble.position.y = 0.12 * f;      // over backwards
     this.root.updateMatrixWorld(true);
-    this.anim.speed = s.speed; this.anim.update(dt);
+    this.anim.speed = m && s.speed < 0.05 ? m.step : s.speed;
+    if (m) {
+      // the head goes where the player looks, and off on its own now and then
+      const rel = Math.max(-1.35, Math.min(1.35, Math.atan2(Math.sin(this.armYaw - s.yaw), Math.cos(this.armYaw - s.yaw)) + m.lookYaw)), up = this.armPitch + m.lookPitch;
+      this.anim.rig.worldPos('Head', this.eyes); this.eyes.x += Math.sin(s.yaw + rel) * Math.cos(up) * 4; this.eyes.y += Math.sin(up) * 4; this.eyes.z += Math.cos(s.yaw + rel) * Math.cos(up) * 4; this.anim.gaze = this.eyes;
+    }
+    this.anim.update(dt);
     // the torch sits in the hand and points the way they face, tipped a little down (dropped with them when they fall)
-    this.root.updateMatrixWorld(true); this.anim.rig.worldPos('RightHand', this.at); this.dir.set(Math.sin(s.yaw), -0.14, Math.cos(s.yaw)).normalize();
-    this.at.addScaledVector(this.dir, 0.08);
-    this.torch.position.copy(this.root.worldToLocal(this.a.copy(this.at))); this.torch.rotation.set(0.14, 0, 0); this.lens.visible = s.torch;
+    const lift = Math.max(-0.7, Math.min(0.75, this.armPitch));
+    this.root.updateMatrixWorld(true); this.anim.rig.worldPos('RightHand', this.at); this.dir.set(Math.sin(this.armYaw) * Math.cos(lift), Math.sin(lift), Math.cos(this.armYaw) * Math.cos(lift));
+    this.at.addScaledVector(this.dir, 0.08); this.torchHead.copy(this.at).addScaledVector(this.dir, 0.09);
+    this.torch.position.copy(this.root.worldToLocal(this.a.copy(this.at))); this.torch.rotation.set(-lift, this.armYaw - s.yaw, 0, 'YXZ'); this.lens.visible = s.torch;
+    if (!this.beam || !this.spill) return;
     this.beam.position.copy(this.at).addScaledVector(this.dir, 0.1); this.beam.direction.copy(this.dir); this.spill.position.copy(this.at).addScaledVector(this.dir, 0.3);
     this.beam.enabled = this.spill.enabled = s.torch && this.root.visible;
   }
 
-  dispose(): void { this.atmosphere.removeLight(this.beam); this.atmosphere.removeLight(this.spill); for (const o of this.own) o.dispose(); this.own.length = 0; this.root.removeFromParent(); }
+  dispose(): void { if (this.beam) this.atmosphere.removeLight(this.beam); if (this.spill) this.atmosphere.removeLight(this.spill); for (const o of this.own) o.dispose(); this.own.length = 0; this.root.removeFromParent(); }
 }

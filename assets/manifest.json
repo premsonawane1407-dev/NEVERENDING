@@ -1567,6 +1567,84 @@
         }
       ],
       "shippedBytes": 6091776
+    },
+    {
+      "id": "sketchfab/daren",
+      "name": "Daren - LOD Man character",
+      "source": "sketchfab",
+      "role": "playable protagonist",
+      "pageUrl": "https://sketchfab.com/3d-models/daren-lod-man-character-682af9b4e83b4bcbba145b2596ba2abe",
+      "authors": [
+        "Egunoff"
+      ],
+      "authorUrl": "https://sketchfab.com/egunoff",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "creditText": "\"Daren - LOD Man character\" (https://sketchfab.com/3d-models/daren-lod-man-character-682af9b4e83b4bcbba145b2596ba2abe) by Egunoff is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "creditNote": "Adapted for this game (new skeleton, smaller files, converted materials).",
+      "licenseNote": "CC BY 4.0 as stated by the owner and by the download's own metadata (author, licence and source in asset.extras).",
+      "providedBy": "project owner (manual download)",
+      "originalFormat": "glTF 2.0 (Sketchfab export), 4.3 MB, 6 meshes, 30.4k triangles",
+      "processing": [
+        {
+          "at": "2026-12-24T00:00:00.000Z",
+          "step": "tools/characters/protagonists.mjs daren: centimetres to metres, skeleton replaced by the game's bone names, mesh baked into the same bind pose, spec-gloss -> metal-rough, cut-out instead of blended materials, meshopt"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://sketchfab.com/3d-models/daren-lod-man-character-682af9b4e83b4bcbba145b2596ba2abe",
+          "note": "owner-downloaded; original kept untouched at assets from user/horror character/the Huntress/holding chainsaw/daren_-_lod_man_character.glb",
+          "bytes": 4312788,
+          "sha256": "f46144d79d084002cf4f25eabcb53f0fab306db17418d246f9d75a572be00422"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/daren.glb",
+          "bytes": 593732
+        }
+      ],
+      "shippedBytes": 593732
+    },
+    {
+      "id": "sketchfab/suit",
+      "name": "Male Character in Suit",
+      "source": "sketchfab",
+      "role": "playable protagonist",
+      "pageUrl": "https://skfb.ly/pzrBP",
+      "authors": [
+        "sthaarpit"
+      ],
+      "authorUrl": "https://sketchfab.com/sthaarpit",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "creditText": "\"Male Character in Suit\" (https://skfb.ly/pzrBP) by sthaarpit is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).",
+      "creditNote": "Adapted for this game (new skeleton, fewer triangles, smaller textures).",
+      "licenseNote": "CC BY 4.0 as stated by the owner and by the download's own metadata (author, licence and source in asset.extras).",
+      "providedBy": "project owner (manual download)",
+      "originalFormat": "glTF 2.0 (Sketchfab export), 12.4 MB, 9 meshes, 97.5k triangles",
+      "processing": [
+        {
+          "at": "2026-12-24T00:00:00.000Z",
+          "step": "tools/characters/protagonists.mjs suit: skeleton replaced by the game's bone names, mesh baked into the same bind pose, teeth removed, 90k -> 70k triangles, textures <= 1024, meshopt"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://skfb.ly/pzrBP",
+          "note": "owner-downloaded; original kept untouched at assets from user/horror character/the Huntress/holding chainsaw/male_character_in_suit.glb",
+          "bytes": 12375904,
+          "sha256": "d61e383b9d678232bd2409d8ef2290e9e002d6b74258254056c85583186e8186"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/suit.glb",
+          "bytes": 1462892
+        }
+      ],
+      "shippedBytes": 1462892
     }
   ],
   "updated": "2026-12-24T00:00:00.000Z"

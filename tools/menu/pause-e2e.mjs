@@ -7,6 +7,7 @@
  *   use     every control still does its job: time of day (a click on its choice AND the select the e2e tools drive), the cycle, camera look (Bodycam raises the strength and the mask), a switch, a slider
  *           (its fill follows), Reduce motion calms the card; the arrow keys move between Resume and Back to the lab; Resume asks for the mouse.
  *   sound   the same interface sounds as the main menu on the one sound engine: open, the hover tick (once per control, not while moving inside it), select, toggles, slider notches, confirm, back;
+ *           the street (ambience bus) dips to 0.3 (-10 dB) while the card is up and comes back on resume, the interface bus untouched (gains and the real loudness at the master);
  *           nothing breaks without a sound engine (the plain lab).
  *   sizes   1600x900, 1280x720 and a phone (390x844): no sideways scrolling, nothing cut off at the left, everything reachable by scrolling; stills for the eye.
  * Pictures go to captures/menu/pause (git-ignored), numbers to captures/menu/pause/report.json. Exit code 1 on any failed check. Input is simulated (the built-in browser cannot capture a real mouse).
@@ -33,7 +34,7 @@ async function toMenu(page) {
 async function toCard(page) {
   await toMenu(page);
   await E(page, () => { const { app, menu: d } = window.__lab; window.__M = { app, d, play: app.play, pm: app.play.menu }; });
-  await page.click('.nv-item[data-id="new"]');
+  await page.click('.nv-item[data-id="new"]'); await page.click('[data-diff="normal"]');
   await page.waitForFunction(() => !window.__M.play.intro.on && window.__M.d.ng > 7, null, { timeout: 90000, polling: 100 });
   // headless Edge grants the mouse: let it go, as Esc does, so the card shows (and the card is the very first one: the mouse has not been 'ever captured')
   await E(page, () => { window.__M.play['everLocked'] = false; document.exitPointerLock(); });
@@ -166,6 +167,27 @@ async function sound() {
     check('Resume plays the main menu\'s "confirm"', l.includes('confirm'), JSON.stringify(l));
     const eng = await E(page, () => ({ same: window.__M.play.pauseSounds?.engine === window.__M.d.audioEngine, running: !!window.__M.d.audioEngine?.running }));
     check('it is the menu\'s one sound engine (no second AudioContext)', eng.same && eng.running, JSON.stringify(eng));
+    // the street dips while the card is up, on its own bus (the card's own sounds are on the interface bus and stay as loud as they were). Measured two ways: the bus gains, and the real
+    // loudness at the master (an analyser tapped before the compressor), resumed / paused / resumed / paused so the slow gusts of the wind cancel out.
+    const duck = await E(page, async () => {
+      const { play, d } = window.__M, eng = d.audioEngine, an = eng.ctx.createAnalyser(); an.fftSize = 2048; eng.master.connect(an);
+      const buf = new Float32Array(an.fftSize), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const rms = async (ms) => { let s = 0, n = 0; const t0 = performance.now(); while (performance.now() - t0 < ms) { an.getFloatTimeDomainData(buf); for (let i = 0; i < buf.length; i++) { s += buf[i] * buf[i]; n++; } await sleep(40); } return Math.sqrt(s / n); };
+      const gains = () => ({ amb: eng.buses.ambience.dry.gain.value, ambWet: eng.buses.ambience.wet.gain.value, ui: eng.buses.ui.dry.gain.value });
+      const lv = eng.currentLevels, full = { amb: (lv.ambience / 100) ** 2, ui: (lv.ui / 100) ** 2 };
+      const step = async (paused) => { play.setPaused(paused); await sleep(1500); const g = gains(); return { rms: await rms(1000), g, card: window.__M.pm.visible, k: eng.busDuckOf('ambience') }; };
+      const r1 = await step(false), p1 = await step(true), r2 = await step(false), p2 = await step(true);
+      const uiPlaying = (() => { const l = play.pauseSounds?.sounds.log; const n = l?.length ?? 0; play.menu.sound?.('select'); return (l?.length ?? 0) > n; })();
+      eng.master.disconnect(an);
+      return { full, r1, p1, r2, p2, ratio: (p1.rms + p2.rms) / (r1.rms + r2.rms), uiPlaying };
+    });
+    const near = (a, b, tol) => Math.abs(a - b) <= tol * b;
+    const K = 0.3;                                                // PAUSE_STREET_DUCK.k in src/audio/AudioEngine.ts (about -10 dB)
+    check(`paused: the street bus is at ${K} of its level (dry and reverb send); the interface bus is untouched`, [duck.p1, duck.p2].every((p) => p.card && near(p.k, K, 1e-6) && near(p.g.amb, duck.full.amb * K, 0.03) && near(p.g.ambWet, duck.full.amb * K, 0.03) && near(p.g.ui, duck.full.ui, 0.01)), JSON.stringify({ full: duck.full, p1: duck.p1.g, p2: duck.p2.g }));
+    check('resumed: the street is back at its full level', [duck.r1, duck.r2].every((r) => !r.card && r.k === 1 && near(r.g.amb, duck.full.amb, 0.03) && near(r.g.ambWet, duck.full.amb, 0.03)), JSON.stringify({ r1: duck.r1.g, r2: duck.r2.g }));
+    check('the real loudness drops to about 0.3 (-10 dB) while paused (0.18 to 0.45 accepted: gusts move the resumed level by themselves), and the street is audible when resumed', duck.r1.rms > 1e-4 && duck.r2.rms > 1e-4 && duck.ratio > 0.18 && duck.ratio < 0.45, `rms resumed ${duck.r1.rms.toFixed(5)}, ${duck.r2.rms.toFixed(5)}; paused ${duck.p1.rms.toFixed(5)}, ${duck.p2.rms.toFixed(5)}; ratio ${duck.ratio.toFixed(2)}`);
+    check('the card\'s own sounds still play while the street is down', duck.uiPlaying);
+    report.scenarios.duck = duck;
   });
   // no sound engine at all: the plain lab (no ?menu)
   await withPage({ gpu: 'dgpu', width: 1280, height: 720, query: '?nogui&nohud&fresh', prepare: noRealMouse }, async (page, messages) => {

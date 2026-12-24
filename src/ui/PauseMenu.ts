@@ -1,4 +1,4 @@
-import type { CameraSettings, MotionSettings } from '../core/Settings';
+import type { AccessibilitySettings, CameraSettings, MotionSettings } from '../core/Settings';
 import type { SoundName } from '../audio/synth';
 
 /**
@@ -86,7 +86,7 @@ export class PauseMenu {
   private title: HTMLElement; private resumeBtn: HTMLButtonElement; private shown = false; private raf = 0;
   private readonly controls = new Map<string, HTMLInputElement>();
 
-  constructor(private readonly motion: MotionSettings, private readonly camera: CameraSettings) {
+  constructor(private readonly motion: MotionSettings, private readonly camera: CameraSettings, private readonly access: AccessibilitySettings) {
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     this.el = document.createElement('div'); this.el.id = 'pause'; this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-label', 'Pause menu');
     const seg = (id: string, label: string, items: Array<[string, string]>): string => `<div class="pm-seg" id="${id}-seg" role="group" aria-label="${label}">${items.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="false">${t}</button>`).join('')}</div>`;
@@ -106,11 +106,14 @@ export class PauseMenu {
         <div class="row wide"><label for="pm-tod">Light</label>${seg('pm-tod', 'Time of day', [['dusk', 'Dusk'], ['night', 'Night'], ['blackout', 'Blackout']])}<select id="pm-tod" class="pm-sr" tabindex="-1" aria-hidden="true"><option value="dusk">Overcast dusk</option><option value="night">Night, moonlight</option><option value="blackout">Blackout, no light</option></select></div>
         <div class="row wide"><label for="pm-cyc">Day / night cycle<small id="pm-cyc-v"></small></label>${seg('pm-cyc', 'Day / night cycle', [['off', 'Off'], ['fast', 'Fast'], ['normal', 'Normal'], ['slow', 'Slow']])}<select id="pm-cyc" class="pm-sr" tabindex="-1" aria-hidden="true"><option value="off">Off (stay in this time of day)</option><option value="fast">On, fast (2 min loop)</option><option value="normal">On, normal (8 min loop)</option><option value="slow">On, slow (20 min loop)</option></select></div>
         <p class="pm-note">With the cycle on, the evening darkens into moonlit night and back as you play (it pauses with the game): fast is a 2 minute loop, normal 8, slow 20. Picking a light above turns it off.</p>
+        <div class="pm-sec">View</div>
+        <div class="row wide"><label for="pm-view">You see<small>over the shoulder, or through their eyes</small></label>${seg('pm-view', 'View', [['first', 'First person'], ['third', 'Third person']])}<select id="pm-view" class="pm-sr" tabindex="-1" aria-hidden="true"><option value="first">First person</option><option value="third">Third person</option></select></div>
         <div class="pm-sec">Camera look</div>
         <p class="pm-note">Documentary is a clean film camera. Bodycam is a wide, shaky body-worn lens: fisheye, glow, soft corners.</p>
         <div class="row wide"><label for="pm-cam">Camera</label>${seg('pm-cam', 'Camera', [['documentary', 'Documentary'], ['bodycam', 'Bodycam']])}<select id="pm-cam" class="pm-sr" tabindex="-1" aria-hidden="true"><option value="documentary">Documentary</option><option value="bodycam">Bodycam</option></select></div>
         <div class="row"><label for="pm-int">Effect strength</label><input id="pm-int" type="range" min="0" max="100" step="1"><span class="val" id="pm-int-v"></span></div>
         ${sw('pm-mask', 'Lens mask', 'round lens edge (Bodycam)')}${sw('pm-lb', 'Letterbox', 'cinema bars (Bodycam)')}
+        ${sw('pm-captions', 'Captions', 'what is said, as text')}
         <div class="pm-sec">Camera comfort</div>
         <p class="pm-note">How much the camera moves with your body. Every source can be set to zero.</p>
         <div id="pm-sliders"></div>
@@ -129,14 +132,18 @@ export class PauseMenu {
     }
     const reduce = this.el.querySelector('#pm-reduce') as HTMLInputElement; reduce.checked = this.motion.reduceMotion;
     reduce.addEventListener('change', () => { this.motion.reduceMotion = reduce.checked; this.snd(reduce.checked ? 'toggleOn' : 'toggleOff'); this.calm(); this.onChange?.(); }); this.controls.set('reduceMotion', reduce);
+    const captions = this.el.querySelector('#pm-captions') as HTMLInputElement; captions.checked = this.access.captions;
+    captions.addEventListener('change', () => { this.access.captions = captions.checked; this.snd(captions.checked ? 'toggleOn' : 'toggleOff'); this.onChange?.(); }); this.controls.set('captions', captions);
     const sel = this.el.querySelector('#pm-cam') as HTMLSelectElement, inten = this.el.querySelector('#pm-int') as HTMLInputElement, iv = this.el.querySelector('#pm-int-v') as HTMLElement;
     const mask = this.el.querySelector('#pm-mask') as HTMLInputElement, lb = this.el.querySelector('#pm-lb') as HTMLInputElement;
+    const view = this.el.querySelector('#pm-view') as HTMLSelectElement;
+    view.addEventListener('change', () => { this.camera.view = view.value === 'third' ? 'third' : 'first'; this.sync(); this.onChange?.(); });
     const tod = this.el.querySelector('#pm-tod') as HTMLSelectElement, cyc = this.el.querySelector('#pm-cyc') as HTMLSelectElement;
     tod.addEventListener('change', () => { this.timeOfDay = tod.value; this.onTimeOfDay?.(tod.value); this.cycleMode = 'off'; this.cycleText = ''; this.sync(); });        // a fixed time of day ends the cycle
     cyc.addEventListener('change', () => { this.cycleMode = cyc.value; this.onCycle?.(cyc.value); this.sync(); });
     sel.addEventListener('change', () => { this.camera.preset = sel.value === 'bodycam' ? 'bodycam' : 'documentary'; if (this.camera.preset === 'bodycam' && this.camera.intensity < 60) this.camera.intensity = 100; if (this.camera.preset === 'bodycam') this.camera.circularMask = true; this.sync(); this.onChange?.(); });
     // the visible segmented choices drive the (hidden) selects above, so there is one path for a change whoever makes it (a click here, the select from a test)
-    for (const [sid, el] of [['pm-tod', tod], ['pm-cyc', cyc], ['pm-cam', sel]] as const) {
+    for (const [sid, el] of [['pm-tod', tod], ['pm-cyc', cyc], ['pm-cam', sel], ['pm-view', view]] as const) {
       this.el.querySelectorAll<HTMLButtonElement>(`#${sid}-seg button`).forEach((b) => b.addEventListener('click', () => { if (el.value === b.dataset['v']) return; this.snd('select'); el.value = b.dataset['v']!; el.dispatchEvent(new Event('change')); }));
     }
     inten.addEventListener('input', () => { this.camera.intensity = Number(inten.value); iv.textContent = inten.value + '%'; inten.style.setProperty('--p', inten.value + '%'); this.snd('detent', Number(inten.value) / 100); this.onChange?.(); });
@@ -175,7 +182,8 @@ export class PauseMenu {
     const q = (id: string): HTMLInputElement => this.el.querySelector('#' + id) as HTMLInputElement;
     (this.el.querySelector('#pm-tod') as HTMLSelectElement).value = this.timeOfDay; (this.el.querySelector('#pm-cyc') as HTMLSelectElement).value = this.cycleMode; (this.el.querySelector('#pm-cyc-v') as HTMLElement).textContent = this.cycleMode === 'off' ? '' : this.cycleText;
     (this.el.querySelector('#pm-cam') as HTMLSelectElement).value = this.camera.preset; q('pm-int').value = String(this.camera.intensity); (this.el.querySelector('#pm-int-v') as HTMLElement).textContent = this.camera.intensity + '%'; q('pm-int').style.setProperty('--p', this.camera.intensity + '%'); q('pm-mask').checked = this.camera.circularMask; q('pm-lb').checked = this.camera.letterbox;
-    for (const [sid, v] of [['pm-tod', this.timeOfDay], ['pm-cyc', this.cycleMode], ['pm-cam', this.camera.preset]] as const) this.el.querySelectorAll<HTMLButtonElement>(`#${sid}-seg button`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset['v'] === v)));
-    for (const [k] of SLIDERS) { const i = this.controls.get(k); if (i) { i.value = String(this.motion[k]); i.style.setProperty('--p', i.value + '%'); (i.nextElementSibling as HTMLElement).textContent = i.value + '%'; } } (this.controls.get('reduceMotion') as HTMLInputElement).checked = this.motion.reduceMotion; this.calm();
+    (this.el.querySelector('#pm-view') as HTMLSelectElement).value = this.camera.view;
+    for (const [sid, v] of [['pm-tod', this.timeOfDay], ['pm-cyc', this.cycleMode], ['pm-cam', this.camera.preset], ['pm-view', this.camera.view]] as const) this.el.querySelectorAll<HTMLButtonElement>(`#${sid}-seg button`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset['v'] === v)));
+    for (const [k] of SLIDERS) { const i = this.controls.get(k); if (i) { i.value = String(this.motion[k]); i.style.setProperty('--p', i.value + '%'); (i.nextElementSibling as HTMLElement).textContent = i.value + '%'; } } (this.controls.get('reduceMotion') as HTMLInputElement).checked = this.motion.reduceMotion; (this.controls.get('captions') as HTMLInputElement).checked = this.access.captions; this.calm();
   }
 }

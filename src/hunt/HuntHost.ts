@@ -10,6 +10,7 @@ import { CharacterModel } from '../characters/CharacterModel';
 import { SIGHT_RANGE, TALL, warm } from '../characters/encounter/SightingHost';
 import type { LabApp } from '../lab/LabApp';
 import { armWithSaw, PROP } from './armSaw';
+import { level } from './difficulty';
 import { menuRequested } from '../menu/entry';
 import { makeContact } from '../physics/Collision2D';
 import { patchMaterial } from '../world/materials';
@@ -226,7 +227,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
       const now = `${app.settings.audio.master}/${app.settings.audio.ambience}`; if (now !== levels) { levels = now; engine.setLevels(app.settings.audio); }
     }
     if (play.paused) { anim.speed = 0; return; }
-    if (!started) { started = true; home.x = play.player.x; home.z = play.player.z; home.yaw = play.player.yaw; newGoal(); }
+    if (!started) { started = true; hunt.tune(level(app.settings.play.difficulty).tune); home.x = play.player.x; home.z = play.player.z; home.yaw = play.player.yaw; newGoal(); }
     hunt.update(dt); time += dt; safe?.update(time);
     if (safe && winT < 0 && hunt.state !== 'capture' && hunt.state !== 'dead' && Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) < ARRIVE) win();
     if (winT >= 0) { if (winT < 2.8 && winT + dt >= 2.8) audio?.farRev(); winT += dt; }                  // and out there, she is still looking
