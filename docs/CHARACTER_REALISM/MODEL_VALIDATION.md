@@ -2,7 +2,7 @@
 
 Source: `assets from user/horror character/the Huntress/` (the owner's three GLBs, reference images and written brief `0.txt` - `3.txt`). The owner generated the models from
 their own reference images with a service they call **"Miora"** and downloaded the results; the service's terms for outputs are **not yet confirmed** (manifest status
-`blocked-pending-owner-decision`, outputs git-ignored). Originals are never modified. Tools: `tools/city/glbinfo.mjs` (inspect), `tools/characters/splat.mjs` (point render),
+`blocked-pending-owner-decision`, outputs git-ignored). **Since 2026-12-24** the owner has confirmed the terms allow publishing, and the built models are in the repository. Originals are never modified. Tools: `tools/city/glbinfo.mjs` (inspect), `tools/characters/splat.mjs` (point render),
 `tools/characters/retopo.mjs` (retopology + bake).
 
 ## What the three files are

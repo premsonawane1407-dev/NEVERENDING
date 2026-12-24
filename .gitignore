@@ -24,7 +24,12 @@ captures/*
 .env
 .env.*
 
-# owner-generated characters (AI image-to-3D, tool and terms to be confirmed by the owner): keep out of the public repo until then
+# owner-generated characters ("Miora"; the owner confirmed on 2026-12-24 that its terms allow publishing): only the models the game loads are in the repo
 public/assets/models/huntress_*.glb
-public/assets/characters/
+public/assets/characters/*
+!public/assets/characters/chainsaw_prop.glb
+!public/assets/characters/huntress_calm.glb
+!public/assets/characters/huntress_chainsaw.glb
+!public/assets/characters/huntress_crying.glb
+!public/assets/characters/huntress_hunter.glb
 captures/char/
