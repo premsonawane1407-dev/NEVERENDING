@@ -20,6 +20,8 @@
 * "Realistic Trees Collection" (https://sketchfab.com/3d-models/realistic-trees-collection-fe67c886eebf4bcb988d7c45e69995ad) by Jungle Jim is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 * "Vegetation Pack" (https://skfb.ly/pFnUE) by golukumar is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 * "First Person hands rigged" (https://skfb.ly/BRVC) by David Fischer is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+* "Realistic Female" (https://skfb.ly/owqND) by Biviyt is licensed under Creative Commons Attribution-ShareAlike (http://creativecommons.org/licenses/by-sa/4.0/).
+  Adapted for this game (new skeleton, fewer triangles, smaller textures, converted materials). The adapted model is itself CC BY-SA 4.0. skfb.ly/owqND - creativecommons.org/licenses/by-sa/4.0
 
 ## Courtesy credits (CC0 / public domain — credit not required)
 * beach_parking — Greg Zaal, Rico Cilliers — https://polyhaven.com/a/beach_parking — CC0-1.0

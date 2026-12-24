@@ -21,12 +21,12 @@ for (const a of m.assets) {
   const by = /^CC-BY/.test(a.license) || a.creditRequired === true;
   if (a.distribution && /^blocked/.test(a.distribution.status) && !a.distribution.approvedByOwner) blocked.push(`${a.id}: ${a.distribution.status}`);
   if (by && !a.creditText) bad.push(`${a.id}: credit-required asset without creditText`);
-  const entry = { id: a.id, title: a.name, authors: a.authors ?? [], license: a.license, licenseUrl: a.licenseUrl, url: a.pageUrl, text: a.creditText ?? `"${a.name}" by ${(a.authors ?? []).join(', ')} — ${a.pageUrl} — ${a.license}` };
+  const entry = { id: a.id, title: a.name, authors: a.authors ?? [], license: a.license, licenseUrl: a.licenseUrl, url: a.pageUrl, text: a.creditText ?? `"${a.name}" by ${(a.authors ?? []).join(', ')} — ${a.pageUrl} — ${a.license}`, ...(a.creditNote ? { note: a.creditNote } : {}) };
   (by ? required : courtesy).push(entry);
 }
 if (release && blocked.length) bad.push(...blocked.map((b) => `RELEASE BLOCKED — ${b} (licence forbids public distribution as-is; owner must approve or replace)`));
 if (bad.length) { console.error('CREDITS CHECK FAILED:\n  ' + bad.join('\n  ')); process.exit(1); }
-const md = `# Credits\n\n> Generated from \`assets/manifest.json\` by \`tools/assets/credits.mjs\`. Do not edit by hand.\n\n## Required attribution (Creative Commons Attribution, and other licences that require a credit)\n${required.length ? required.map((e) => `* ${e.text}`).join('\n') : '_none_'}\n\n## Courtesy credits (CC0 / public domain — credit not required)\n${courtesy.map((e) => `* ${e.title} — ${e.authors.join(', ')} — ${e.url} — ${e.license}`).join('\n')}\n`;
+const md = `# Credits\n\n> Generated from \`assets/manifest.json\` by \`tools/assets/credits.mjs\`. Do not edit by hand.\n\n## Required attribution (Creative Commons Attribution, and other licences that require a credit)\n${required.length ? required.map((e) => `* ${e.text}${e.note ? `\n  ${e.note}` : ''}`).join('\n') : '_none_'}\n\n## Courtesy credits (CC0 / public domain — credit not required)\n${courtesy.map((e) => `* ${e.title} — ${e.authors.join(', ')} — ${e.url} — ${e.license}`).join('\n')}\n`;
 writeFileSync(resolve(root, 'assets/CREDITS.md'), md);
 mkdirSync(resolve(root, 'public'), { recursive: true });
 writeFileSync(resolve(root, 'public/credits.json'), JSON.stringify({ required, courtesy }, null, 2));

@@ -1528,7 +1528,46 @@
         "approvedByOwner": false,
         "note": "Confirm the generating service's licence for outputs (commercial use, attribution, public redistribution) before any public release or push. Outputs are git-ignored until then."
       }
+    },
+    {
+      "id": "sketchfab/survivor",
+      "name": "Realistic Female",
+      "source": "sketchfab",
+      "role": "the young woman you hunt in Play as her",
+      "pageUrl": "https://skfb.ly/owqND",
+      "authors": [
+        "Biviyt"
+      ],
+      "authorUrl": "https://sketchfab.com/Biviyt",
+      "license": "CC-BY-SA-4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by-sa/4.0/",
+      "creditText": "\"Realistic Female\" (https://skfb.ly/owqND) by Biviyt is licensed under Creative Commons Attribution-ShareAlike (http://creativecommons.org/licenses/by-sa/4.0/).",
+      "creditNote": "Adapted for this game (new skeleton, fewer triangles, smaller textures, converted materials). The adapted model is itself CC BY-SA 4.0. skfb.ly/owqND - creativecommons.org/licenses/by-sa/4.0",
+      "licenseNote": "ShareAlike: chosen by the owner on 2026-12-24 as an exception to Q7 (DECISIONS.md section 16). The converted model stays CC BY-SA 4.0 (public/assets/models/survivor.LICENSE.txt). The rig's CC_Base names show it was built in Reallusion Character Creator; the CC grant is the uploader's.",
+      "providedBy": "project owner (manual download)",
+      "originalFormat": "glTF 2.0 (Sketchfab export), 132 MB, 28 meshes, 1.75 m with heels",
+      "processing": [
+        {
+          "at": "2026-12-24T00:00:00.000Z",
+          "step": "tools/characters/prey.mjs: skeleton replaced by the game's bone names with world-aligned joints facing +z, mesh baked into the same bind pose, mouth insides / tear and cornea shells / animation removed, spec-gloss -> metal-rough, 75.5k -> 54.5k triangles, textures <= 1024, meshopt"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://skfb.ly/owqND",
+          "note": "owner-downloaded; original kept untouched at assets from user/horror character/the Huntress/holding chainsaw/realistic_female.glb",
+          "bytes": 132067592,
+          "sha256": "a8179e2c23d579c718ef49e220a4be29ae3e9062f2328a1d1e79d2fc6358822b"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/survivor.glb",
+          "bytes": 6091776
+        }
+      ],
+      "shippedBytes": 6091776
     }
   ],
-  "updated": "2026-12-19T04:58:01.181Z"
+  "updated": "2026-12-24T00:00:00.000Z"
 }

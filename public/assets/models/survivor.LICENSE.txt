@@ -1,0 +1,12 @@
+survivor.glb
+
+"Realistic Female" (https://skfb.ly/owqND) by Biviyt is licensed under Creative Commons Attribution-ShareAlike (http://creativecommons.org/licenses/by-sa/4.0/).
+Author: Biviyt, https://sketchfab.com/Biviyt
+
+This file is an adaptation of that work, made for THE NEVERENDING with tools/characters/prey.mjs:
+the skeleton was replaced and the mesh baked into the same pose, parts that are never seen and the demo
+animation were removed, triangles and textures were reduced and the materials converted.
+
+The adaptation (survivor.glb) is licensed under Creative Commons Attribution-ShareAlike 4.0 International:
+http://creativecommons.org/licenses/by-sa/4.0/
+You may share and adapt it, with credit, under the same licence.
