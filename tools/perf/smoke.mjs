@@ -29,7 +29,7 @@ const server = await preview({
   logLevel: 'error',
   preview: { port: 4173, strictPort: true, host: '127.0.0.1' },
 });
-const url = 'http://127.0.0.1:4173/';
+const url = 'http://127.0.0.1:4173/?nomenu';
 
 const GPU_ARGS = ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--use-angle=d3d11'];
 // Dual-GPU laptops: browsers default to the iGPU unless told otherwise. We record which GPU each variant really gets.

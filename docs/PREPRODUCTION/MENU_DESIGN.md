@@ -15,14 +15,14 @@ The owner asked for a cinematic, environmental main menu over the real street, a
 
 | URL | What |
 |---|---|
-| `?menu` | gate ("CLICK TO BEGIN"), opening, menu |
+| (nothing), or `?menu` | gate ("CLICK TO BEGIN"), opening, menu |
 | `?menu&gate=0` | no gate (sound starts at the first click or key; the browser refuses it before) |
 | `?menu&intro=0` | straight to the menu |
 | `?menu&hero=dusk-glow` (or `picket-fence`, or an index) | another start place |
 | `?nomenu`, `?play` | never the menu |
 | `tools/menu/audiolab.html` (with `npm run dev`) | every sound, the street bed, the whole opening; offline measure with WAV download |
 
-**Making it the default:** set `MENU_IS_DEFAULT = true` in `src/menu/entry.ts`. Then `tools/perf/browser.mjs` must append `&nomenu` (and the tools that call `goto()` themselves: `tools/perf/e2e.mjs`, `tools/perf/smoke.mjs`, `tools/characters/rigview.mjs`, `tools/city/viewer.mjs`), or every measurement run would sit in the opening. Not done: it waits for the owner's word.
+**The default since 2026-12-24** (owner: the live site opened on the Camera Lab instead of the main menu): a plain address opens the menu. `?sighting`, `?world=`, `?hunt=` and `?nogui` still go straight past it, as do `?nomenu` (the Camera Lab) and `?play`; `?menu` asks for it over any of them. The measurement tools always send `?world=`, so they needed no change.
 
 ## 3. The start place
 

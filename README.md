@@ -4,7 +4,7 @@ First-person psychological-horror game that runs in the browser (Three.js 0.187,
 
 ```
 npm install
-npm run dev          # then open http://localhost:5173/?play   (Esc = pause menu with Camera look / comfort options)
+npm run dev          # then open http://localhost:5173/  (main menu). /?play = straight into the street, /?nomenu = the Camera Lab
 npm run build        # type-check + production build
 npm test             # unit tests (vitest)
 ```
