@@ -60,7 +60,7 @@ Owner brief: a curved, irregular American suburban network with selective elevat
 
 ## 7. Known limits and what is not done
 
-* **Frame time is unmeasured** (battery; needs AC power and an idle machine). Triangle / call counts are the proxy until then. Reductions available if needed: decimate `suburban_house_b` (50k tris), poles (6.4k each), fewer shadow casters at range.
+* Frame times are now measured (AC power): see `PHASE3_PERF.md` (dGPU 73 - 100 fps; JS and draw-call budgets of the plan are not met, frame budgets are; iGPU still hitches on a few percent of frames).
 * No enterable building ships (see section 3). The stilt shack's floor is 3 m up and is not enterable.
 * Houses have no per-window lit/unlit variation for the downloaded models (procedural ones do).
 * Street caches (`CityWorld` contexts, network, road geometry) grow slowly with exploration (a few MB per kilometre); an LRU is not needed at this size but would be the first thing to add for multi-hour sessions.
@@ -68,4 +68,4 @@ Owner brief: a curved, irregular American suburban network with selective elevat
 
 ## 8. Tools (all `PERF_PORT=<free port> node tools/city/<name>.mjs`)
 
-`citycam` (framed stills, triangle report) - `packfind` (where props and cars landed) - `nodes` (node tree of a GLB) - `multishot` (several first-person stills + contact sheet) - `walktest` (real player controller) - `city-e2e` (PASS/FAIL) - `soak` (streaming, ground audit, laps) - `groundhits`, `leakprobe*`, `heapdiff`, `heapretain`, `leakclasses` (memory forensics) - `beamprobe` (torch beam pose) - `landmarks` (where the downloaded buildings land) - `viewer` (model look-dev) - `colliders` (collision footprints from a GLB) - `glbmats` (model materials).
+`citybench` (real-time frame times, `--cpuprof`, `--hitches`) - `drawprof` (draw calls by category) - `stillset` + `stilldiff` (pixel before / after) - `vram` - `ctxcost` - `citycam` (framed stills, triangle report) - `packfind` (where props and cars landed) - `nodes` (node tree of a GLB) - `multishot` (several first-person stills + contact sheet) - `walktest` (real player controller) - `city-e2e` (PASS/FAIL) - `soak` (streaming, ground audit, laps) - `groundhits`, `leakprobe*`, `heapdiff`, `heapretain`, `leakclasses` (memory forensics) - `beamprobe` (torch beam pose) - `landmarks` (where the downloaded buildings land) - `viewer` (model look-dev) - `colliders` (collision footprints from a GLB) - `glbmats` (model materials).
