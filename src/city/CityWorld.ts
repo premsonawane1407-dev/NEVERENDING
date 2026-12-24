@@ -47,6 +47,8 @@ export class CityWorld {
     c = { e, eg, field, grade, lots }; this.ctxs.set(e.id, c); return c;
   }
   forget(e: NetEdge): void { this.ctxs.delete(e.id); }
+  /** The streets whose grade can matter within `r` metres of (x, z): the lawn and the ground sampler build a street's context on first use, so a builder that is going to sample a whole area asks for these first (one per slice). */
+  edgesNear(x: number, z: number, r: number): NetEdge[] { this.index.query(x, z, r + LAWN_R, this.cand); const seen = new Set<NetEdge>(); for (const c of this.cand) seen.add(c.e); return [...seen].filter((e) => !this.ctxs.has(e.id)); }
 
   // ------------------------------------------------------------------------------------------------ ground
   /** Road / curb / sidewalk / driveway surface under (x, z), or null on lawn. */

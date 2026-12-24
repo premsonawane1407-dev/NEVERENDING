@@ -1,0 +1,273 @@
+/**
+ * The chainsaw hunt in the running game (`?hunt`, or `?hunt=now` to meet her within seconds): answers Hunt's questions about the street, puts her there,
+ * holds the saw, makes the noise and takes the player when she catches them. The way out is one lit house a few streets away (SafeHouse.ts; `&goal=0` leaves it out).
+ * It runs with `?hunt`, and whenever the game is opened through its main menu (New Game is the hunt; `?hunt=0` leaves it out).
+ */
+import { Frustum, Matrix4, Sphere, Vector3, type Mesh, type MeshStandardMaterial } from 'three';
+import { AudioEngine } from '../audio/AudioEngine';
+import { applyCharacterLook } from '../characters/CharacterLook';
+import { CharacterModel } from '../characters/CharacterModel';
+import { SIGHT_RANGE, TALL, warm } from '../characters/encounter/SightingHost';
+import type { LabApp } from '../lab/LabApp';
+import { armWithSaw, PROP } from './armSaw';
+import { menuRequested } from '../menu/entry';
+import { makeContact } from '../physics/Collision2D';
+import { patchMaterial } from '../world/materials';
+import { Hunt, wrapAngle, type HuntConfig, type HuntEvent, type HuntWorld } from './Hunt';
+import { HuntAudio, type SawSound } from './HuntAudio';
+import { HuntOverlay } from './HuntOverlay';
+import { ARRIVE, findSafeHouse, SafeHouseView, type SafeHouse } from './SafeHouse';
+import { buildNav, distanceTo, findPath, type Point } from './NavGrid';
+import { SawFx } from './SawFx';
+import { applySawPose, easePose, restPose } from './sawPose';
+import type { SawBar } from './splitWelds';
+
+/** the first model, hands and saw in one piece (`?saw=old`), and the empty-handed one fitted with the owner's separate saw */
+const FUSED = 'huntress_chainsaw', ARMED = 'huntress_armed';
+const RADIUS = 0.3;
+const AIM = 'Get to the house with every light on';
+const HIDING = new Set(['tree', 'car', 'bush', 'house', 'garage', 'porch']);
+/** `?hunt=now`: close and quick, for trying it out. */
+const QUICK: Partial<HuntConfig> = { firstDelay: 1.5, spawnMin: 20, spawnMax: 32, meetMin: 20, meetMax: 32, afterDeath: 8, returnMin: 15, returnMax: 25 };
+
+export function huntRequested(): 'hunt' | 'now' | null {
+  if (typeof location === 'undefined') return null; const q = new URLSearchParams(location.search), v = q.get('hunt');
+  if (v === '0' || v === 'off') return null;
+  if (v !== null) return v === 'now' ? 'now' : 'hunt';
+  return menuRequested(location.search) ? 'hunt' : null;
+}
+
+export interface HuntController {
+  readonly hunt: Hunt;
+  readonly world: HuntWorld;
+  readonly overlay: HuntOverlay;
+  readonly audio: HuntAudio | null;
+  /** the lit house, once play has begun (null in a place with no streets to choose from) */
+  readonly goal: SafeHouse | null;
+  readonly won: boolean;
+  /** her as the hunt built her, for playing as her: the model's name on the stage and the saw's chain and smoke */
+  readonly her: { name: string; fx: SawFx | null };
+  /** Another run after getting inside; false unless the card is up. */
+  again(): boolean;
+  /** Start over from where the player stood when she appeared; false unless they are dead and the card is up. */
+  retry(): boolean;
+}
+
+/** Her with the owner's separate saw in her hands, as a model of its own (the hunt and the studio each make one). */
+export async function armedModel(app: LabApp): Promise<CharacterModel> {
+  const [body, saw] = await Promise.all([app.stage.scene('huntress_hunter'), app.stage.scene(PROP.model)]);
+  const bone = armWithSaw(body, saw);
+  const model = new CharacterModel(body, undefined, 'hunter'); model.setStyle('chainsaw');       // the hunter's soft joints (her arms move), the chainsaw's stance
+  // the saw is lit the way she is (the cool fill and rim that keep a dark thing readable beside the torch beam), taking more of the torch than skin does
+  bone.traverse((o) => { const m = o as Mesh; if (!m.isMesh) return; const mat = m.material as MeshStandardMaterial; patchMaterial(mat, { feature: 'none', fog: 'normal' }); mat.envMapIntensity = 1.2; applyCharacterLook(mat, { torch: 0.6, rim: 0.22, sweat: 0, hairShade: 1 }); });
+  return model;
+}
+/** Build her for the hunt; if either file is not there, the first model. */
+async function armed(app: LabApp): Promise<string> {
+  try { app.stage.add(ARMED, await armedModel(app)); return ARMED; }
+  catch (e) { console.warn('[hunt] could not fit the separate saw; using the first model', e); return FUSED; }
+}
+
+export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<HuntController | null> {
+  const lab = app.lab, col = lab.collision, cam = lab.camera, stage = app.stage, play = app.play;
+  const name = new URLSearchParams(location.search).get('saw') === 'old' ? FUSED : await armed(app);
+  const model = await stage.show(name); stage.hide();
+  const anim = model.animator; if (!anim || !anim.rig.has('Chainsaw')) { console.warn('[hunt] the chainsaw model has no saw bone: the hunt is off'); return null; }
+  const rig = anim.rig, saw = rig.get('Chainsaw'), bar = saw.userData['bar'] as SawBar | null | undefined;
+  const fx = bar ? new SawFx(saw, bar, lab.scene) : null; if (fx) for (const m of fx.solids) patchMaterial(m, { feature: 'none', fog: 'normal' });
+  if (!new URLSearchParams(location.search).has('nocharwarm')) warm(app, name);
+
+  // ---------------------------------------------------------------------------------------------------------- the street, as she knows it
+  const eye = new Vector3(), pm = new Matrix4(), frustum = new Frustum(), ball = new Sphere(new Vector3(), 1.15), vel = { x: 0, z: 0 }, contact = makeContact();
+  const blocked = (ax: number, az: number, bx: number, bz: number): boolean => { const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz); return d > 1 && col.raycast(ax, az, dx / d, dz / d, d, TALL) < d - 0.5; };
+  const free = (x: number, z: number): boolean => { for (const c of col.query(x, z, 0.4)) if (distanceTo(c, x, z) < 0.34) return false; return true; };
+  const route = (fx0: number, fz0: number, tx: number, tz: number): ReturnType<typeof findPath> => {
+    const from = { x: fx0, z: fz0 }, to = { x: tx, z: tz }, half = Math.min(32, Math.max(18, Math.hypot(tx - fx0, tz - fz0) / 2 + 12));
+    return findPath(buildNav(col, from, to, { cell: 0.4, half, radius: 0.32 }), from, to);
+  };
+  const world: HuntWorld = {
+    player(out) { const p = play.player; out.x = p.x; out.z = p.z; out.vx = p.vx; out.vz = p.vz; out.yaw = p.yaw; out.speed = p.speed; out.sprinting = p.sprinting; out.torch = lab.flashlight.on; },
+    lineOfSight: (ax, az, bx, bz) => !blocked(ax, az, bx, bz),
+    playerSees(x, z) {
+      cam.updateMatrixWorld(); eye.setFromMatrixPosition(cam.matrixWorld);
+      if ((x - eye.x) ** 2 + (z - eye.z) ** 2 > SIGHT_RANGE * SIGHT_RANGE) return false;
+      frustum.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); ball.center.set(x, lab.groundY(x, z) + 1.0, z);
+      return frustum.intersectsSphere(ball) && !blocked(eye.x, eye.z, x, z);
+    },
+    path: route,
+    free,
+    move(pos, dx, dz) { vel.x = dx; vel.z = dz; col.moveAndSlide(pos, vel, 1, RADIUS, contact); },
+    spawnPoint(min, max, ahead) {
+      const p = play.player; let best: Point | null = null, score = -1, tries = 0;
+      if (ahead) {
+        // where they are heading: the way they are moving, else toward the lit house, else the way they face
+        const head = p.speed > 0.4 ? Math.atan2(p.vx, p.vz) : safe ? Math.atan2(safe.spot.x - p.x, safe.spot.z - p.z) : Math.atan2(-Math.sin(p.yaw), -Math.cos(p.yaw));
+        // first choice: out of sight (round a corner, behind a house or a trunk) a short way on; failing that, just past where the fog lets them see
+        for (const [near, far, spread] of [[min, max, 0.75], [SIGHT_RANGE + 1, SIGHT_RANGE + 4, 0.35]] as const) {
+          for (let i = 0, routed = 0; i < 80 && routed < 8; i++) {
+            const a = head + (Math.random() * 2 - 1) * spread, r = near + Math.random() * (far - near), x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
+            if (!free(x, z) || this.playerSees(x, z)) continue;
+            routed++; if (route(x, z, p.x, p.z).reached) return { x, z };
+          }
+        }
+      }
+      for (let i = 0; i < 80 && tries < 8; i++) {
+        const a = Math.random() * Math.PI * 2, r = min + Math.random() * (max - min), x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
+        if (!free(x, z) || this.playerSees(x, z)) continue;
+        const open = !blocked(x, z, p.x, p.z), s = (open ? 2 : 0) + Math.random();          // best: in plain view of the player's back, so that turning round finds her
+        if (s <= score) continue;
+        tries++; if (!route(x, z, p.x, p.z).reached) continue;
+        best = { x, z }; score = s; if (open) break;
+      }
+      return best;
+    },
+    cover(x, z, radius, fromX, fromZ) {
+      const found: Array<Point & { d: number }> = [];
+      for (const c of col.query(x, z, radius).slice()) {                                     // (a copy: `free` below asks the same index again)
+        if (!HIDING.has(c.tag)) continue;
+        const cx = c.kind === 'circle' ? c.x : c.cx, cz = c.kind === 'circle' ? c.z : c.cz, size = c.kind === 'circle' ? c.r : Math.min(c.hx, c.hz);
+        const dx = cx - fromX, dz = cz - fromZ, d = Math.hypot(dx, dz) || 1, px = cx + (dx / d) * (size + 0.7), pz = cz + (dz / d) * (size + 0.7);
+        const away = Math.hypot(px - x, pz - z); if (away <= radius && free(px, pz)) found.push({ x: px, z: pz, d: away });
+      }
+      found.sort((a, b) => a.d - b.d);
+      return found.filter((f, i) => !found.slice(0, i).some((g) => Math.hypot(g.x - f.x, g.z - f.z) < 2.5)).slice(0, 5);
+    },
+    darkness: () => (lab.envName === 'blackout' ? 1 : lab.envName === 'night' ? 0.55 : 0),
+  };
+
+  // ---------------------------------------------------------------------------------------------------------- her, the noise, the screen
+  const hunt = new Hunt(world, mode === 'now' ? QUICK : {}, (Math.random() * 1e9) | 0);
+  const overlay = new HuntOverlay();
+  const live = restPose(), want = restPose();
+  let time = 0;
+  anim.overlay = (r) => { if (hunt.visible) applySawPose(r, live, time); };
+  let engine: AudioEngine | null = null, audio: HuntAudio | null = null, levels = '';
+  anim.onFootfall = (_foot, speed) => { if (hunt.visible && !play.paused) audio?.step(speed); };
+  const ownStep = play.player.onFootstep;
+  play.player.onFootstep = (foot, surface, speed, sprinting) => { ownStep?.(foot, surface, speed, sprinting); audio?.playerStep(sprinting); };
+  // one sound engine to a page: under the main menu that is the menu's (made at "Click to begin"), which the hunt must never suspend, only fall silent in
+  const borrowed = menuRequested(location.search);
+  const wake = (): void => {
+    if (engine) return;
+    const made = borrowed ? app.menu?.audioEngine ?? null : new AudioEngine(app.settings.audio);
+    if (!made) return;
+    engine = made; audio = new HuntAudio(made); void made.resume();
+  };
+  const hush = (on: boolean): void => { if (borrowed) audio?.mute(on); else void (on ? engine?.suspend() : engine?.resume()); };
+  window.addEventListener('pointerdown', wake); window.addEventListener('keydown', wake);                   // browsers only allow sound after a click or a key
+  if (navigator.userActivation?.hasBeenActive) wake();
+
+  // ---------------------------------------------------------------------------------------------------------- what happens to the player
+  const head = new Vector3(), at = new Vector3(), ahead = new Vector3();
+  const sound: SawSound = { rev: 0, x: 0, y: 0, z: 0, occluded: false };
+  let jolt = 0, hurt = 0, hurtSide = 1, held = 0, fall = 0, capture = 0, effort = 0, wasPaused = false;
+  const release = (): void => { const g = play.grab; g.lock = false; g.slow = 1; g.ox = g.oy = g.oz = g.yaw = g.pitch = g.roll = 0; jolt = hurt = held = fall = capture = 0; };
+  const sideOfHer = (): number => (wrapAngle(Math.atan2(-(hunt.x - play.player.x), -(hunt.z - play.player.z)) - play.player.yaw) > 0 ? -1 : 1);
+
+  const happen = (e: HuntEvent): void => {
+    switch (e) {
+      case 'spawn': void stage.show(name); stage.current?.setStyle('chainsaw'); Object.assign(live, restPose()); release(); overlay.clear(); break;
+      case 'seen': audio?.sting(); break;
+      case 'yank': audio?.yank(); break;
+      case 'catch': audio?.catches(); break;
+      case 'windup': audio?.swing(); break;
+      case 'wound': audio?.wound(); hurtSide = sideOfHer(); overlay.hit(hurtSide); jolt = 1.5; hurt = 1; break;
+      case 'kill': audio?.kill(); hurtSide = sideOfHer(); overlay.hit(hurtSide); jolt = 1.4; capture = 0; break;
+      case 'despawn': stage.hide(); audio?.farRev(); release(); overlay.clear(); break;             // gone, but you hear her rev somewhere off
+      default: break;
+    }
+  };
+
+  // ---------------------------------------------------------------------------------------------------------- the way out
+  const goalOn = new URLSearchParams(location.search).get('goal') !== '0', mv = new Vector3();
+  let safe: SafeHouseView | null = null, started = false, winT = -1;
+  const home = { x: 0, z: 0, yaw: 0 };                                            // where this game began
+  const newGoal = (): void => {
+    safe?.dispose(); safe = null; const city = lab.city; if (!goalOn || !city) return;
+    const from = play.player, spot = findSafeHouse(city.world, from, 150, 230) ?? findSafeHouse(city.world, from, 90, 330);
+    if (spot) { safe = new SafeHouseView(spot, city.world, lab.scene, lab.atmosphere); overlay.objective(AIM); }
+  };
+  /** where the mark for the house goes on the screen: over it, or at the edge on its side; gone once you are near and looking at it */
+  const markAt = (s: SafeHouse): { x: number; y: number; metres: number } | null => {
+    cam.updateMatrixWorld(); mv.set(s.x, s.house.y + 3.4, s.z).applyMatrix4(cam.matrixWorldInverse);
+    let nx = mv.x >= 0 ? 0.94 : -0.94, ny = -0.15;                                            // behind you
+    if (mv.z < -0.2) { mv.applyMatrix4(cam.projectionMatrix); nx = Math.max(-0.94, Math.min(0.94, mv.x)); ny = Math.max(-0.82, Math.min(0.84, mv.y)); }
+    const metres = Math.hypot(s.x - play.player.x, s.z - play.player.z);
+    return metres < 32 && mv.z > -1 && mv.z < 1 && Math.abs(mv.x) < 0.9 ? null : { x: (nx + 1) / 2, y: (1 - ny) / 2, metres };      // (projected: |z| < 1 is in front)
+  };
+  const win = (): void => { winT = 0; hunt.stop(); stage.hide(); release(); overlay.escape(); audio?.door(); };
+  const again = (): boolean => {
+    if (winT < 0 || !overlay.ready || play.paused) return false;
+    winT = -1; hunt.restart(); release(); overlay.clear(); play.player.teleport(home.x, home.z, home.yaw, 0); newGoal();
+    return true;
+  };
+
+  const retry = (): boolean => {
+    if (hunt.state !== 'dead' || !overlay.ready || play.paused) return false;
+    const c = hunt.checkpoint; hunt.retry(); release(); overlay.clear(); stage.hide();
+    play.player.teleport(c.x, c.z, c.yaw, 0.02); if (safe) overlay.objective(AIM, 5);
+    return true;
+  };
+  window.addEventListener('keydown', (e) => { if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !retry()) again(); });
+  window.addEventListener('mousedown', (e) => { if (e.button === 0 && !retry()) again(); });
+
+  app.onFrame.unshift((dt) => {                                                                    // before the stage animates her
+    if (app.asHer) {                                                                // you are her (PlayAsHer.ts): there is nothing hunting you
+      if (started) { started = false; winT = -1; safe?.dispose(); safe = null; hunt.restart(); release(); overlay.clear(); }
+      return;
+    }
+    if (!play.active || play.intro.on) {                                            // the menu has the camera, or the street has been left: nothing is out there
+      if (started) { started = false; winT = -1; safe?.dispose(); safe = null; hunt.restart(); release(); overlay.clear(); stage.hide(); fx?.update(0, 0, true); }
+      if (engine && !wasPaused) { wasPaused = true; hush(true); }
+      return;
+    }
+    if (engine) {
+      if (play.paused !== wasPaused) { wasPaused = play.paused; hush(play.paused); }
+      const now = `${app.settings.audio.master}/${app.settings.audio.ambience}`; if (now !== levels) { levels = now; engine.setLevels(app.settings.audio); }
+    }
+    if (play.paused) { anim.speed = 0; return; }
+    if (!started) { started = true; home.x = play.player.x; home.z = play.player.z; home.yaw = play.player.yaw; newGoal(); }
+    hunt.update(dt); time += dt; safe?.update(time);
+    if (safe && winT < 0 && hunt.state !== 'capture' && hunt.state !== 'dead' && Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) < ARRIVE) win();
+    if (winT >= 0) { if (winT < 2.8 && winT + dt >= 2.8) audio?.farRev(); winT += dt; }                  // and out there, she is still looking
+    for (const e of hunt.events) happen(e);
+    const p = play.player, rev = hunt.visible ? hunt.rev : 0;
+    if (hunt.visible) {
+      stage.setPose(hunt.x, lab.groundY(hunt.x, hunt.z), hunt.z, hunt.yaw); anim.speed = hunt.speed; stage.gaze = hunt.state !== 'search' && hunt.state !== 'leave';
+      want.lift = hunt.lift; want.shake = hunt.shake; want.yank = hunt.yank; want.twist = hunt.twist; want.lean = hunt.lean; want.headTilt = hunt.headTilt;
+      easePose(live, want, dt);
+    }
+    fx?.update(dt, rev, !hunt.visible);
+
+    // the camera: nothing until a blow lands; in her grip it turns to her face, takes the hits and goes down
+    const g = play.grab, taken = hunt.state === 'capture' || hunt.state === 'dead';
+    if (hunt.state === 'capture') {
+      for (const beat of [0.75, 1.35]) if (capture < beat && hunt.t >= beat) jolt = 1.2;
+      if (capture < 1.6 && hunt.t >= 1.6) overlay.death();
+      capture = hunt.t; const u = Math.min(1, Math.max(0, (hunt.t - 1.5) / 0.8)); fall = u * u * (3 - 2 * u);
+    } else if (hunt.state === 'dead') fall = 1;
+    held = taken ? Math.min(1, held + dt / 0.35) : 0;
+    jolt *= Math.exp(-6 * dt); hurt = Math.max(0, hurt - dt / 2.5);
+    g.lock = taken || winT >= 0;
+    g.slow = winT >= 0 ? 0 : hunt.visible && hunt.wounds > 0 ? 0.86 - 0.36 * hurt : 1;
+    g.ox = jolt * Math.sin(time * 53) * 0.035; g.oy = -0.95 * fall - 0.06 * jolt; g.roll = 0.5 * fall + jolt * Math.sin(time * 41) * 0.055 + hurt * 0.07 * hurtSide;
+    if (taken) {
+      if (rig.has('Head')) rig.get('Head').getWorldPosition(head); else head.set(hunt.x, lab.groundY(hunt.x, hunt.z) + 1.55, hunt.z);
+      const dx = head.x - cam.position.x, dz = head.z - cam.position.z, k = held * held * (3 - 2 * held);
+      g.yaw = wrapAngle(Math.atan2(-dx, -dz) - p.yaw) * k;
+      g.pitch = (Math.atan2(head.y - cam.position.y, Math.max(0.3, Math.hypot(dx, dz))) - p.pitch) * k;
+    } else g.yaw = g.pitch = 0;
+
+    effort += ((p.sprinting ? 1 : 0) - effort) * Math.min(1, dt * (p.sprinting ? 0.5 : 0.22));
+    if (audio && engine) {
+      cam.getWorldPosition(at); cam.getWorldDirection(ahead); engine.setListener(at.x, at.y, at.z, ahead.x, ahead.y, ahead.z);
+      saw.getWorldPosition(head); const there = hunt.visible;
+      sound.rev = rev; if (there) { sound.x = head.x; sound.y = head.y; sound.z = head.z; } sound.occluded = there && blocked(at.x, at.z, sound.x, sound.z);
+      audio.frame(dt, sound, hunt.fear, effort, hunt.state !== 'dead');
+    }
+    overlay.marker(safe && winT < 0 && !taken ? markAt(safe.spot) : null);
+    overlay.update(dt, hunt.fear, audio?.pulse ?? 0, hunt.visible && hunt.wounds > 0);
+  });
+
+  return { hunt, world, overlay, retry, again, her: { name, fx }, get audio() { return audio; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; } };
+}

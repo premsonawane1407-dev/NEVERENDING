@@ -83,9 +83,11 @@ if (fit.prop) {
   const limbs = body.filter((s) => /^(Left|Right)(Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase)$/.test(s.name)), fp = fit.prop.frontPlane;   // frontPlane: the skirt hangs behind this plane, the saw body (dress-coloured rust included) in front of it
   for (let w = 0; w < W; w++) { const p = [X[w * 3], X[w * 3 + 1], X[w * 3 + 2]]; let m = 1e9, ml = 1e9; for (const s of body) m = Math.min(m, segDist(p, s) / s.r); for (const s of limbs) ml = Math.min(ml, segDist(p, s) / (s.r * (/Leg|Foot|Toe/.test(s.name) ? 1 : 1.7)));   // arm and hand radii are tight (4 cm): give skin on them more room than a thigh
     const front = fp && p[2] > fp.z && p[1] > fp.y0 && p[1] < fp.y1 && (isDress(w) || ml > 1.3);
-    lab[w] = !isHair(w) && ((!isDress(w) && m > near) || m > far || front) ? 1 : 0; }
+    // boxes [x0,y0,z0,x1,y1,z1]: space where only the prop can be, for its parts that lie against the body (a rear handle and housing by the hip)
+    const boxed = (fit.prop.boxes ?? []).some((b) => p.every((c, i) => c >= b[i] && c <= b[i + 3]));
+    lab[w] = !isHair(w) && ((!isDress(w) && m > near) || m > far || front || boxed) ? 1 : 0; }
   for (let it = 0; it < 6; it++) { const nx = new Float32Array(W); for (let w = 0; w < W; w++) { let s = lab[w] * 2; for (const n of adj[w]) s += lab[n]; nx[w] = s / (2 + adj[w].length) > 0.5 ? 1 : 0; } lab = nx; }
-  for (let w = 0; w < W; w++) { prop[w] = lab[w] > 0.5 ? 1 : 0; nProp += prop[w]; } lap(`prop (${fit.prop.name}): ${nProp} vertices`);
+  for (let w = 0; w < W; w++) { prop[w] = lab[w] > 0.5 && !(X[w * 3 + 2] < (fit.prop.backPlane ?? -Infinity)) ? 1 : 0; nProp += prop[w]; }   // behind the back plane there is only her lap(`prop (${fit.prop.name}): ${nProp} vertices`);
 }
 
 const Wt = new Float32Array(W * NB);   // dense weights per welded vertex
@@ -96,7 +98,10 @@ const allowed = (s, w) => { const x = X[w * 3], y = X[w * 3 + 1];
 // face and skull are rigid with the head: the jaw and chin hang below the head pivot, so distance alone would hand them to the neck and stretch the mouth when she turns
 const pin = new Uint8Array(W); for (let w = 0; w < W; w++) { const y = X[w * 3 + 1], z = X[w * 3 + 2]; const fp = fit.facePlane;   // a head tilted far forward (the chainsaw state) needs the jaw line spelled out: pinned = above the line through the chin and the jaw crease
   if (!isHair(w) && (fp ? y > fp.y0 + fp.slope * (z - fp.z0) : ((y >= hd[1] - 0.02 && z > hd[2] + 0.015) || y >= hd[1] + 0.035))) pin[w] = 1; }
-for (let w = 0; w < W; w++) { if (prop[w]) { Wt[w * NB + bi.get(fit.prop.name)] = 1; pin[w] = 1; continue; } if (pin[w]) { Wt[w * NB + bi.get('Head')] = 1; continue; } const p = [X[w * 3], X[w * 3 + 1], X[w * 3 + 2]]; let best = null, bs = 1e9; for (const s of seg) { if (!allowed(s, w)) continue; const sc = segDist(p, s) / s.r; if (sc < bs) { bs = sc; best = s; } } Wt[w * NB + (best ? best.i : 0)] = 1; }
+// hands held against the face (the crying state): the face rule would hand them to the head. `handCapsules` = per side { a, b, r, zScale } (an ellipsoidal capsule, z thickened by zScale): skin inside it belongs to the hand bone
+const handOf = new Int16Array(W).fill(-1); if (fit.handCapsules) for (const [side, c] of Object.entries(fit.handCapsules)) { const hb = bi.get(side + 'Hand'); if (hb === undefined) continue; for (let w = 0; w < W; w++) { if (isHair(w) || isDress(w) || prop[w]) continue; const p = [X[w * 3], X[w * 3 + 1], X[w * 3 + 2] * (c.zScale ?? 1)], s = { a: [c.a[0], c.a[1], c.a[2] * (c.zScale ?? 1)], b: [c.b[0], c.b[1], c.b[2] * (c.zScale ?? 1)] }; if (segDist(p, s) < c.r) { handOf[w] = hb; pin[w] = 0; } } }
+let nHand = 0; for (let w = 0; w < W; w++) if (handOf[w] >= 0) nHand++; if (fit.handCapsules) lap(`hands on the face: ${nHand} vertices bound to the hand bones`);
+for (let w = 0; w < W; w++) { if (prop[w]) { Wt[w * NB + bi.get(fit.prop.name)] = 1; pin[w] = 1; continue; } if (handOf[w] >= 0) { Wt[w * NB + handOf[w]] = 1; continue; } if (pin[w]) { Wt[w * NB + bi.get('Head')] = 1; continue; } const p = [X[w * 3], X[w * 3 + 1], X[w * 3 + 2]]; let best = null, bs = 1e9; for (const s of seg) { if (!allowed(s, w)) continue; const sc = segDist(p, s) / s.r; if (sc < bs) { bs = sc; best = s; } } Wt[w * NB + (best ? best.i : 0)] = 1; }
 lap('first assignment done');
 
 // ---- skirt: dress vertices between the hem and the waist follow the pelvis and half-follow the thighs
@@ -151,6 +156,12 @@ for (let w = 0; w < W; w++) { let bestId = 0, bestS = 0; const o = w * NB;
   for (const r of regions) { const d = Math.hypot(X[w * 3] - r.centre[0], X[w * 3 + 1] - r.centre[1], X[w * 3 + 2] - r.centre[2]); if (d > r.r * 2) continue; let own = 0; for (const [b, k] of Object.entries(r.claim)) { const i = bi.get(b); if (i !== undefined) own += Wt[o + i] * k; }
     const s = Math.exp(-((d / r.r) ** 2) * 1.2) * Math.min(1, own); if (s > bestS) { bestS = s; bestId = r.id; } }
   if (prop[w] || isHair(w)) bestS = 0; JG[w * 2] = bestId; JG[w * 2 + 1] = bestS; }
+// the skirt (region 6): every dress vertex from the waist to the hem; the strength is 0 at the waist and grows smoothly to 1 at the hem, so the hem moves most (see SoftBody.ts)
+const skirtRegion = regions.find((r) => r.name === 'skirt');
+if (skirtRegion) { const ys = []; for (let w = 0; w < W; w++) if (isDress(w) && !prop[w] && !isHair(w) && X[w * 3 + 1] >= 0.60 && X[w * 3 + 1] <= 0.99) ys.push(X[w * 3 + 1]); ys.sort((p, q) => p - q);
+  const hem = ys.length ? ys[Math.floor(ys.length * 0.03)] : 0.62, waist = 0.99; let nSk = 0;
+  for (let w = 0; w < W; w++) { if (!isDress(w) || prop[w] || isHair(w)) continue; const y = X[w * 3 + 1]; if (y > waist || y < hem - 0.03) continue; const t = Math.max(0, Math.min(1, (waist - y) / (waist - hem))); JG[w * 2] = skirtRegion.id; JG[w * 2 + 1] = t * t * (3 - 2 * t); nSk++; }
+  lap(`skirt region: ${nSk} vertices, hem at y = ${hem.toFixed(3)} m`); }
 lap(`jiggle regions: ${regions.map((r) => r.name).join(', ')}; ${JG.reduce((c, v, i) => c + (i % 2 && v > 0.05 ? 1 : 0), 0)} vertices carry a weight`);
 
 // ---- write: skeleton nodes, skin, per-LOD JOINTS_0 / WEIGHTS_0

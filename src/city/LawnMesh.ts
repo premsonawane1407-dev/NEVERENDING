@@ -17,10 +17,12 @@ export function lawnLevel(w: CityWorld, ci: number, cj: number): 1 | 4 {
   return w.index.query(cx, cz, LAWN_CHUNK * 0.71 + 46, tmp).length > 0 ? 1 : 4;
 }
 
-export function buildLawnChunk(w: CityWorld, ci: number, cj: number, mat: Material): Unit {
+/** A generator (see buildEdgeLots): the height samples dominate, so it yields every few rows of them. */
+export function* buildLawnChunk(w: CityWorld, ci: number, cj: number, mat: Material): Generator<void, Unit, void> {
   const lvl = lawnLevel(w, ci, cj), step = lvl, N = LAWN_CHUNK / step, x0 = ci * LAWN_CHUNK, z0 = cj * LAWN_CHUNK, M = N + 3;
+  for (const e of w.edgesNear(x0 + LAWN_CHUNK / 2, z0 + LAWN_CHUNK / 2, LAWN_CHUNK * 0.75)) { w.ctx(e); yield; }   // a street's grade is computed on first use: do it here, one street per slice, not inside the height samples
   const H = new Float32Array(M * M);                                          // indices -1 .. N+1
-  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) H[j * M + i] = w.lawnMeshY(x0 + (i - 1) * step, z0 + (j - 1) * step);
+  for (let j = 0; j < M; j++) { for (let i = 0; i < M; i++) H[j * M + i] = w.lawnMeshY(x0 + (i - 1) * step, z0 + (j - 1) * step); if ((j & 7) === 7) yield; }
   const h = (i: number, j: number): number => H[(j + 1) * M + (i + 1)]!;
   // crack-free seams against coarser neighbours
   const nb = [lawnLevel(w, ci - 1, cj), lawnLevel(w, ci + 1, cj), lawnLevel(w, ci, cj - 1), lawnLevel(w, ci, cj + 1)];

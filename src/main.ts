@@ -3,6 +3,7 @@
  * the Playwright harness uses for deterministic stills, luma statistics and performance capture.
  */
 import { LabApp } from './lab/LabApp';
+import { menuFlags } from './menu/entry';
 import { buildUI } from './lab/LabUI';
 import { POSES } from './world/Lab';
 
@@ -12,15 +13,19 @@ const canvas = document.getElementById('view') as HTMLCanvasElement;
 const info = document.getElementById('info');
 const app = new LabApp();
 const q = new URLSearchParams(location.search);
+// ?menu: the cinematic opening and the main menu. The black "loading" gate goes up before the (long) load; the director is built once the street exists.
+const flags = menuFlags(location.search);
+const menuUiP = flags.menu ? import('./menu/MenuUI').then((m) => new m.MenuUI()) : null;
 
-app.init(canvas).then(() => {
+app.init(canvas).then(async () => {
   if (info) info.style.display = 'none';
-  if (!q.has('nogui') && !q.has('play')) buildUI(app);
-  if (q.has('hud') === false && q.has('nohud')) { const h = document.getElementById('hud'); if (h) h.style.display = 'none'; }
+  if (!q.has('nogui') && !q.has('play') && !flags.menu) buildUI(app);
+  if ((q.has('hud') === false && q.has('nohud')) || (flags.menu && !q.has('hud'))) { const h = document.getElementById('hud'); if (h) h.style.display = 'none'; }
+  if (menuUiP) { const [ui, { MenuDirector }] = await Promise.all([menuUiP, import('./menu/MenuDirector')]); app.menu = new MenuDirector(app, ui, flags); }
   if (q.has('twohands')) app.play.view.setTwoHands(true);
   if (q.has('play')) { app.play.enter(); const h = document.getElementById('hud'); if (h) h.style.display = 'none'; }
   window.__lab = {
-    app, poses: POSES.map((p) => p.name),
+    app, poses: POSES.map((p) => p.name), menu: app.menu,
     ready: true,
     gpu: (() => { const g = app.renderer.gl.getContext(); const d = g.getExtension('WEBGL_debug_renderer_info'); return d ? String(g.getParameter(d.UNMASKED_RENDERER_WEBGL)) : 'unknown'; })(),
     info: () => ({ buildMs: app.buildMs, ...app.lab.stats, render: { calls: app.renderer.gl.info.render.calls, triangles: app.renderer.gl.info.render.triangles }, memory: app.renderer.gl.info.memory, gpuTimer: app.renderer.perf.gpuTimerAvailable }),

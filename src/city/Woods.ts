@@ -18,7 +18,9 @@ import { TreeLod, type TreeLayer, type TreeTier } from './TreeLod';
 const GRID = 6.0;
 const info = { d: 0, lot: false, node: 0 };
 
-export function buildWoods(world: CityWorld, ci: number, cj: number, assets: CityAssets): Unit {
+/** A generator (see buildEdgeLots): the streets' grades it samples are computed first, one per slice. */
+export function* buildWoods(world: CityWorld, ci: number, cj: number, assets: CityAssets): Generator<void, Unit, void> {
+  for (const e of world.edgesNear(ci * LAWN_CHUNK + LAWN_CHUNK / 2, cj * LAWN_CHUNK + LAWN_CHUNK / 2, LAWN_CHUNK * 0.75)) { world.ctx(e); yield; }
   const x0 = ci * LAWN_CHUNK, z0 = cj * LAWN_CHUNK, rnd = mulberry32(hash32(world.seed, ci * 7919 + 13, cj * 104729 + 77));
   const root = new Group(); root.position.set(x0, 0, z0); const circles: CircleCol[] = [];
   const trees: Array<{ x: number; z: number; v: number; s: number; y: number }> = [], bushes: Array<{ x: number; z: number; v: number; s: number; y: number }> = [];

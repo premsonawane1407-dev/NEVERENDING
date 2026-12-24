@@ -8,11 +8,11 @@ await withPage({ gpu: 'dgpu', width: 1280, height: 720, query: '?nogui&nohud&fre
     play.enter(); play.setPaused(false); play.player.teleport(3.2, 16, 0, 0.02); app.paused = true;
     const seq = ['high', 'off', 'low', 'off', 'medium', 'high', 'off', 'high', 'low', 'medium', 'off'];
     for (let k = 0; k < 3; k++) for (const q of seq) {
-      for (const env of ['dusk', 'day', 'night']) {
+      for (const env of ['dusk', 'day', 'night', 'blackout']) {
         lab.applyEnvironment(env); lab.atmosphere.setQuality(q); lab.flashlight.setVolumetric(q !== 'off');
         for (let i = 0; i < 3; i++) { play.update(1 / 60); lab.update(1 / 60, 12 + i / 60); }
         const s = L.stats(); out.push(`${q}/${env}: luma ${s.meanLuma.toFixed(2)} active=${lab.atmosphere.volumetricsActive}`);
-        if (!(s.meanLuma > 0.02 && s.meanLuma < 0.95)) throw new Error(`implausible picture at ${q}/${env}: ${s.meanLuma}`);
+        if (!(s.meanLuma > (env === 'blackout' ? 0.0001 : env === 'night' ? 0.004 : 0.02) && s.meanLuma < 0.95)) throw new Error(`implausible picture at ${q}/${env}: ${s.meanLuma}`);
       }
     }
     // resize while on, with the depth-texture target

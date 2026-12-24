@@ -5,6 +5,18 @@ import { QUALITY, coneCos, makeLight, type AtmoLight, type AtmoLightInit, type A
 import { ZONE_DEFAULT, ZoneField, type ZoneParams, type ZoneRegion } from './Zones';
 import { ATMO_LIGHTS, ATMO_VOLS, atmoUniforms } from './uniforms';
 
+/**
+ * Softening radius (m) of the torch's haze near the lens. The camera sits 0.4 m behind the torch and looks along its beam, so with the haze brightest at the lens (core 0.4) what you see is the first
+ * few metres of the cone end-on: a flat pale disc in front of you. With the core at this size the haze is even over the near field instead, and the beam reads as air lit ahead of you.
+ */
+export const FLASH_CORE = 2.5;
+/**
+ * How strongly the torch's own haze scatters (it is multiplied by the environment's `flashScatter`). At 1.8 the haze in the first metres of the cone was bright enough to hit the lens pass's ceiling, so it came out as
+ * a flat pale disc with an edge (measured: the disc did not change when scatter went up to 4.5, and did not go away until scatter fell below ~1). At 1.0 the haze keeps its gradient: brightest where the beam is
+ * densest, fading to the sides and into the distance, and the lit road under it still reads as a pool of light.
+ */
+export const FLASH_SCATTER = 1.0;
+
 export interface AtmoEvent {
   id: string; x: number; z: number; radius: number;
   /** extinction multiplier at the core of the event */
@@ -25,7 +37,7 @@ export class AtmosphereSystem {
   quality: AtmoQuality = 'high';
   preset: EnvironmentPreset = ENV_PRESETS.dusk;
   /** The flashlight as an atmosphere light (slot 0). Pose and colour are copied from its SpotLight every frame. */
-  readonly flash: AtmoLight = makeLight({ kind: 'spot', position: new Vector3(), scatter: 1.8, phaseG: 0.5, backFill: 0.5, spill: 0.022, spillAngle: 0.72, dust: 1.0, tag: 'flashlight' });
+  readonly flash: AtmoLight = makeLight({ kind: 'spot', position: new Vector3(), scatter: FLASH_SCATTER, phaseG: 0.5, backFill: 0.5, spill: 0.022, spillAngle: 0.72, dust: 1.0, coreRadius: FLASH_CORE, tag: 'flashlight' });
   /** Scene-pass height in pixels (overscanned), set by the renderer; used to size the dust motes. */
   viewHeightPx = 1080;
   private spot: SpotLight | null = null;
@@ -38,7 +50,9 @@ export class AtmosphereSystem {
 
   get profile(): QualityProfile { return QUALITY[this.quality]; }
   setQuality(q: AtmoQuality): void { this.quality = q; }
-  setPreset(name: EnvPresetName): EnvironmentPreset { this.preset = ENV_PRESETS[name]; atmoUniforms.uTyndall.value = this.preset.tyndall; return this.preset; }
+  setPreset(name: EnvPresetName): EnvironmentPreset { return this.usePreset(ENV_PRESETS[name]); }
+  /** Use any preset object (a blend of two, for the day / night cycle). */
+  usePreset(p: EnvironmentPreset): EnvironmentPreset { this.preset = p; atmoUniforms.uTyndall.value = p.tyndall; return p; }
 
   bindFlashlight(spot: SpotLight): void { this.spot = spot; }
   bindKeyLight(sun: DirectionalLight): void { this.sun = sun; }
@@ -91,7 +105,7 @@ export class AtmosphereSystem {
       f.spillAngle = Math.min(sp.angle * 2.1, 1.1);
       f.weight = sp.visible ? 1 : 0;
     }
-    this.pack(0, f, f.weight, this.zone.scatter * pre.scatter);
+    this.pack(0, f, f.weight, this.zone.scatter * pre.scatter * pre.flashScatter);
     // ---- local lights
     this.slots.update(this.lights, cp, dt, prof.localLights, snap ? 0 : 0.4);
     let live = 0;

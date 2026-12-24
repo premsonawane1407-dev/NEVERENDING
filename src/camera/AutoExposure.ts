@@ -62,14 +62,14 @@ export class AutoExposure {
   }
 
   /** Run meter + adaptation. `jump` snaps to the target (used when a still is captured so results are deterministic). */
-  update(renderer: WebGLRenderer, scene: Texture, srcScale: number, dt: number, keyValue: number, camera: Camera, jump = false): void {
+  update(renderer: WebGLRenderer, scene: Texture, srcScale: number, dt: number, keyValue: number, camera: Camera, jump = false, maxEv: number = DEFAULT_EXPOSURE.maxEv): void {
     const prevTarget = renderer.getRenderTarget();
     (this.meterMat.uniforms['tScene'] as { value: Texture }).value = scene;
     (this.meterMat.uniforms['uSrcScale'] as { value: number }).value = srcScale;
     renderer.setRenderTarget(this.meterRT); renderer.render(this.meter, camera);
     const u = this.adaptMat.uniforms as Record<string, { value: unknown }>;
     if (!this.primed) { renderer.setRenderTarget(this.a); renderer.setClearColor(0xffffff, 1); renderer.clear(); this.primed = true; }
-    u['tPrev']!.value = this.a.texture; u['uDt']!.value = jump ? 1e3 : dt; u['uKey']!.value = keyValue;
+    u['tPrev']!.value = this.a.texture; u['uDt']!.value = jump ? 1e3 : dt; u['uKey']!.value = keyValue; u['uMaxEv']!.value = maxEv;
     renderer.setRenderTarget(this.b); renderer.render(this.adapt, camera);
     [this.a, this.b] = [this.b, this.a];
     renderer.setRenderTarget(prevTarget);

@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { HumanAnimator, CALM, DISTRESSED, HUNTER, CHAINSAW } from '/src/characters/animation/HumanAnimator.ts';
+import { HumanAnimator, CALM, DISTRESSED, HUNTER, CHAINSAW, CRYING } from '/src/characters/animation/HumanAnimator.ts';
 import { RigBones } from '/src/characters/animation/RigBones.ts';
 import { SoftTissue } from '/src/characters/realism/SoftTissue.ts';
 import { SCENARIOS, applyScenario, measureBody } from '/src/characters/animation/Scenarios.ts';
@@ -29,7 +29,7 @@ const heat = (name) => { for (const m of meshes) { if (!m.isSkinnedMesh) continu
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); if (!m.userData.heat) { m.userData.heat = true; m.material = new THREE.MeshBasicMaterial({ vertexColors: true }); } } };
 const heatNames = q.has('weights') ? q.get('weights').split(',') : [];
 let animator = null; const animTimes = q.has('times') ? q.get('times').split(',').map(Number) : [num('t', 0)];
-if (q.has('anim')) { animator = new HumanAnimator(root, num('seed', 1)); const st = { calm: CALM, distressed: DISTRESSED, hunter: HUNTER, chainsaw: CHAINSAW }[q.get('anim')] ?? CALM; animator.style = { ...st }; if (q.has('look')) { const l = q.get('look').split(',').map(Number); animator.gaze = new THREE.Vector3(l[0], l[1], l[2]); } if (q.has('style')) Object.assign(animator.style, JSON.parse(q.get('style'))); }
+if (q.has('anim')) { animator = new HumanAnimator(root, num('seed', 1)); const st = { calm: CALM, distressed: DISTRESSED, hunter: HUNTER, chainsaw: CHAINSAW, crying: CRYING }[q.get('anim')] ?? CALM; animator.style = { ...st }; if (q.has('look')) { const l = q.get('look').split(',').map(Number); animator.gaze = new THREE.Vector3(l[0], l[1], l[2]); } if (q.has('style')) Object.assign(animator.style, JSON.parse(q.get('style'))); }
 // ---- deformation scenarios (?scenario=a,b,c&soft=0|1|corr|jig): pose the rig with the shared scenario functions; soft = pose-space correctives + secondary motion
 const scenarioNames = q.has('scenario') ? q.get('scenario').split(',') : []; let soft = null, srig = null;
 if (scenarioNames.length || q.has('soft')) {

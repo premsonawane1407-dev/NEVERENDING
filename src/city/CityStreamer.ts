@@ -3,7 +3,7 @@
  * as the player approaches and released behind. Everything is a pure function of (seed, position), so what you left is rebuilt identically
  * when you return. Builds are time-sliced (a few ms per frame); `preload` builds synchronously for the spawn area.
  */
-import { Group } from 'three';
+import { Group, type BufferGeometry, type InstancedMesh, type Mesh, type Object3D, type Sprite } from 'three';
 import type { CollisionWorld, Collider } from '../physics/Collision2D';
 import type { GroundMaterials } from '../world/GroundMesh';
 import type { CityWorld } from './CityWorld';
@@ -12,16 +12,21 @@ import type { NetEdge, NetNode } from './Net';
 import { buildEdgeFurniture } from './Furniture';
 import { buildWoods } from './Woods';
 import { buildEdgeLots, type CityAssets } from './LotBuild';
+import { buildWarmGroup } from './WarmUp';
 import { buildEdgeUnit, buildJunctionUnit, type Unit } from './RoadMesh';
 
 interface Rec { unit: Unit; colliders: Collider[]; x: number; z: number }
 const edgeOf = (k: string): string => k.slice(2);
-interface Job { key: string; d: number; build: () => Unit; x: number; z: number }
+/** A build is either a plain function or a generator that yields between steps (so it can be spread over frames). */
+type BuildResult = Unit | Generator<void, Unit, void>;
+interface Job { key: string; d: number; build: () => BuildResult; x: number; z: number }
+const isGen = (r: BuildResult): r is Generator<void, Unit, void> => typeof (r as Generator).next === 'function';
+function runToEnd(r: BuildResult): Unit { if (!isGen(r)) return r; let s = r.next(); while (!s.done) s = r.next(); return s.value; }
 
 export class CityStreamer {
   readonly group = new Group();
   private readonly recs = new Map<string, Rec>(); private queue: Job[] = []; private lastX = Infinity; private lastZ = Infinity; private dirty = true;
-  readonly stats = { edges: 0, lots: 0, junctions: 0, chunks: 0, woods: 0, triangles: 0, colliders: 0, queued: 0, lastBuildMs: 0, worstBuildMs: 0 };
+  readonly stats = { edges: 0, lots: 0, junctions: 0, chunks: 0, woods: 0, triangles: 0, colliders: 0, queued: 0, lastBuildMs: 0, worstBuildMs: 0, /** the longest single slice of a build (what a frame actually waits for) */ worstSliceMs: 0, worstSliceKey: '' };
   /** Fired when a street's lots appear / go (the Lab hooks street lights and porch lights to it). */
   onLoad: ((key: string, unit: Unit) => void) | null = null; onUnload: ((key: string, unit: Unit) => void) | null = null;
   constructor(readonly world: CityWorld, private readonly mats: GroundMaterials, private readonly collision: CollisionWorld, private readonly assets: CityAssets | null = null, readonly radius = 170, private readonly margin = 45) { this.group.name = 'city'; }
@@ -56,9 +61,24 @@ export class CityStreamer {
     this.queue = [...want.values()].filter((j) => !this.recs.has(j.key)).sort((a, b) => a.d - b.d); this.stats.queued = this.queue.length;
   }
 
-  private build(j: Job): void {
-    const t0 = performance.now(); const unit = j.build(); const colliders: Collider[] = [];
+  /**
+   * A unit's own geometry (merged houses, fences, road and lawn meshes: megabytes) is uploaded to the GPU by the first draw that includes it; on the integrated GPU that is a
+   * 40-100 ms stall. So a finished unit's big meshes are switched on a few megabytes per frame instead of all at once (they sit 100-170 m away in the fog; the whole unit is
+   * complete within a few frames). `preload` (loading screen, stills) shows everything at once.
+   */
+  private reveals: Array<{ o: Object3D; bytes: number }> = [];
+  static readonly REVEAL_BYTES_PER_FRAME = 1_200_000;
+  private static bytesOf(root: Object3D): number { let b = 0; root.traverse((c) => { const g = (c as Mesh).geometry as BufferGeometry | undefined; if (!g || (c as InstancedMesh).isInstancedMesh || g.userData['shared']) return; for (const k in g.attributes) b += g.attributes[k]!.array.byteLength; if (g.index) b += g.index.array.byteLength; }); return b; }
+  private revealAll(): void { for (const r of this.reveals) r.o.visible = true; this.reveals.length = 0; }
+  /** The build that is being spread over frames (at most one at a time). */
+  private active: { job: Job; gen: Generator<void, Unit, void>; ms: number; n: number } | null = null;
+  private slice(key: string, ms: number): void { if (ms > this.stats.worstSliceMs) { this.stats.worstSliceMs = ms; this.stats.worstSliceKey = key; } }
+  private finish(j: Job, unit: Unit, spent: number): void {
+    const t0 = performance.now() - spent; const colliders: Collider[] = [];
     unit.group.name = j.key; this.group.add(unit.group);
+    // nothing in a unit ever moves: compute the world matrices once and stop three recomposing and multiplying thousands of them every frame
+    if (this.progressive) for (const c of unit.group.children) { if ((c as InstancedMesh).isInstancedMesh) continue; const bytes = CityStreamer.bytesOf(c); if (bytes < 150_000) continue; c.visible = false; this.reveals.push({ o: c, bytes }); }
+    unit.group.updateMatrixWorld(true); unit.group.traverse((o) => { if ((o as Sprite).isSprite) return; o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; });   // (an ancestor that does update forces every descendant to multiply, unless the descendant opts out as well; the lamp halos are sprites the Lab rescales every frame: they keep updating)
     for (const c of unit.colliders) colliders.push(this.collision.addBox(c.cx, c.cz, c.hx, c.hz, c.rot, c.tag));
     for (const c of unit.circles ?? []) colliders.push(this.collision.addCircle(c.x, c.z, c.r, c.tag));
     this.recs.set(j.key, { unit, colliders, x: j.x, z: j.z });
@@ -76,19 +96,31 @@ export class CityStreamer {
     this.stats.triangles -= rec.unit.triangles; this.stats.colliders -= rec.colliders.length;
   }
   private camX = 0; private camZ = 0; private tickX = 1e9; private tickZ = 1e9;
+  /** One of everything the streets can draw (see WarmUp.ts): render it once at load so no first-use compile or upload happens during a walk. Null without assets. */
+  warmGroup(): Group | null { return this.assets ? buildWarmGroup(this.assets, this.world.lib) : null; }
   has(key: string): boolean { return this.recs.has(key); }
   get unitCount(): number { return this.recs.size; }
 
   /** Per frame: re-plan when the player has moved, then build queued units for up to `budgetMs`. */
   update(x: number, z: number, budgetMs = 5): void {
     this.camX = x; this.camZ = z;
+    for (let budget = CityStreamer.REVEAL_BYTES_PER_FRAME; this.reveals.length && budget > 0;) { const r = this.reveals.shift()!; r.o.visible = true; budget -= r.bytes; }
     if (Math.hypot(x - this.tickX, z - this.tickZ) > 3) { this.tickX = x; this.tickZ = z; for (const r of this.recs.values()) r.unit.tick?.(x, z); }
     if (this.dirty || Math.hypot(x - this.lastX, z - this.lastZ) > 10) { this.lastX = x; this.lastZ = z; this.dirty = false; this.plan(x, z); }
     const t0 = performance.now();
-    while (this.queue.length && (performance.now() - t0 < budgetMs)) { const j = this.queue.shift()!; if (!this.recs.has(j.key)) this.build(j); }
-    this.stats.queued = this.queue.length;
+    while (performance.now() - t0 < budgetMs) {
+      if (!this.active) {
+        let j: Job | undefined; do { j = this.queue.shift(); } while (j && this.recs.has(j.key)); if (!j) break;
+        const b0 = performance.now(), r = j.build(); if (isGen(r)) { this.active = { job: j, gen: r, ms: 0, n: 0 }; this.slice(j.key + '#ctx', performance.now() - b0); } else { this.slice(j.key, performance.now() - b0); this.finish(j, r, performance.now() - b0); continue; }
+      }
+      const a = this.active!, s0 = performance.now(), step = a.gen.next(), ds = performance.now() - s0; a.ms += ds; this.slice(a.job.key + '#' + a.n++, ds);
+      if (step.done) { this.active = null; this.finish(a.job, step.value, a.ms); }
+    }
+    this.stats.queued = this.queue.length + (this.active ? 1 : 0);
   }
+  /** Spread the GPU upload of finished units over frames (see `reveals`). Off for tools that want everything at once. */
+  progressive = true;
   /** Build everything around (x, z) now (loading screen / tests / stills). */
-  preload(x: number, z: number): void { this.camX = this.tickX = x; this.camZ = this.tickZ = z; this.lastX = x; this.lastZ = z; this.dirty = false; this.plan(x, z); while (this.queue.length) { const j = this.queue.shift()!; if (!this.recs.has(j.key)) this.build(j); } }
+  preload(x: number, z: number): void { this.camX = this.tickX = x; this.camZ = this.tickZ = z; this.lastX = x; this.lastZ = z; this.dirty = false; this.plan(x, z); while (this.queue.length) { const j = this.queue.shift()!; if (!this.recs.has(j.key)) { const t = performance.now(), u = runToEnd(j.build()); this.finish(j, u, performance.now() - t); } } this.revealAll(); }
   dispose(): void { for (const k of [...this.recs.keys()]) this.release(k); }
 }

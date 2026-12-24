@@ -1,0 +1,222 @@
+/**
+ * The antagonist studio: who is in the game (and who is coming), each of their forms and animations, seen from any side. It has its own scene and camera and is drawn
+ * by the game's picture pipeline in place of the street (LabApp.frame asks `open`), so nothing in the street is touched. Opened from the main menu.
+ */
+import { Group, PerspectiveCamera, PMREMGenerator, Vector3, type Material, type Mesh, type Texture } from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import type { LookHandle } from '../characters/CharacterLook';
+import { CharacterModel } from '../characters/CharacterModel';
+import { PROP } from '../hunt/armSaw';
+import { armedModel } from '../hunt/HuntHost';
+import { SawFx } from '../hunt/SawFx';
+import { applySawPose, easePose, restPose, type SawPose } from '../hunt/sawPose';
+import type { SawBar } from '../hunt/splitWelds';
+import type { LabApp } from '../lab/LabApp';
+import { ROSTER, type Move, type SawAct } from './roster';
+import { buildStudio, type StudioSet } from './studioSet';
+
+interface Shown { model: CharacterModel; fx: SawFx | null }
+
+const clamp = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
+const bump = (u: number): number => (u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u) ** 2);
+
+/** The saw move `t` seconds after it began: writes how she holds it and returns how hard the engine turns. The beats are the hunt's own (hunt/Hunt.ts). */
+export function sawAct(kind: SawAct, t: number, p: SawPose): number {
+  Object.assign(p, restPose());
+  if (kind === 'start') {
+    const u = t % 5.5, on = u >= 2.25 && u < 4.7, revs = bump((u - 2.65) / 0.5) + bump((u - 3.2) / 0.5);
+    for (const at of [0.25, 1.05, 1.95]) p.yank = Math.max(p.yank, bump((u - at) / 0.42));
+    p.shake = on ? 0.35 + 0.6 * revs : p.yank * 0.4; p.lift = u > 2.5 && u < 4.7 ? 0.45 + 0.25 * revs : 0; return on ? 0.18 + 0.8 * revs : 0;
+  }
+  if (kind === 'stalk') { const b = bump((t % 4.5) / 0.8); p.lift = 0.3 + 0.2 * b; p.lean = 3; p.shake = 0.35 + 0.5 * b; return 0.16 + 0.7 * b; }
+  if (kind === 'charge') { p.lift = 1; p.lean = 11; p.shake = 0.8; return 1; }
+  if (kind === 'strike') {
+    const u = t % 3.6;
+    if (u < 0.75) { const k = clamp(u / 0.55, 0, 1); p.lift = 0.5 + 1.5 * k; p.twist = 28 * k; p.lean = -4 * k; p.shake = 1; return 1; }
+    if (u < 1.05) { p.lift = -0.35; p.twist = -34; p.lean = 22; p.shake = 0.9; return 1; }
+    const k = clamp((u - 1.05) / 1.3, 0, 1); p.lift = -0.2 + 0.5 * k; p.twist = -20 * (1 - k); p.lean = 18 * (1 - k); p.shake = 0.45; return 0.3;
+  }
+  return 0;
+}
+
+// nothing but words floating in the dark: no panels, no boxes
+const CSS = `
+.gl-root{position:fixed;inset:0;z-index:60;display:none;font:400 13px/1.4 "Bahnschrift","Segoe UI",system-ui,sans-serif;color:#cfcfc6;user-select:none;-webkit-font-smoothing:antialiased}
+.gl-root.on{display:block}
+.gl-drag{position:absolute;inset:0;cursor:grab;touch-action:none}.gl-drag:active{cursor:grabbing}
+.gl-root button{font:inherit;background:none;border:0;padding:.55em .2em;cursor:pointer;color:#6f6e66;letter-spacing:.34em;text-transform:uppercase;text-shadow:0 0 10px #000,0 0 3px #000;transition:color .3s,letter-spacing .4s}
+.gl-root button:hover,.gl-root button:focus-visible{color:#d8d5ca;outline:none}
+.gl-root button.sel{color:#f3f0e6;letter-spacing:.42em}
+.gl-root button.sel::after{content:"";display:block;width:22px;height:1px;margin-top:.55em;background:#8c241c}
+.gl-root button:disabled{cursor:default;color:#3f3f3a}
+.gl-words{position:absolute;top:50%;transform:translateY(-58%);display:flex;flex-direction:column;gap:.9vh;pointer-events:none}
+.gl-words button{pointer-events:auto;animation:gl-float 7s ease-in-out infinite}
+.gl-words.left{left:5vw;align-items:flex-start}.gl-words.right{right:5vw;align-items:flex-end;text-align:right}
+.gl-words.right button.sel::after{margin-left:auto}
+@keyframes gl-float{0%,100%{translate:0 -3px}50%{translate:0 3px}}
+@media (prefers-reduced-motion:reduce){.gl-words button{animation:none}}
+.gl-name{position:absolute;left:0;right:0;bottom:6.5vh;display:flex;justify-content:center;align-items:center;gap:2.2vw;pointer-events:none;text-shadow:0 0 14px #000,0 0 4px #000}
+.gl-name>div{min-width:min(52vw,520px);text-align:center}
+.gl-name b{display:block;font:400 clamp(22px,2.6vw,40px)/1 "Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:.2em;text-transform:uppercase;color:#ece8dc}
+.gl-name span{display:block;margin-top:.9em;font-size:11px;letter-spacing:.38em;text-transform:uppercase;color:#85857c}
+.gl-root .gl-name button{pointer-events:auto;font-size:30px;letter-spacing:0;line-height:1}
+.gl-root.near .gl-name,.gl-root.near .gl-hint{opacity:.16}.gl-name,.gl-hint{transition:opacity .4s}
+.gl-back{position:absolute;left:5vw;bottom:5vh}.gl-play{position:absolute;right:5vw;bottom:5vh}
+.gl-hint{position:absolute;left:0;right:0;bottom:1.8vh;text-align:center;font-size:9.5px;letter-spacing:.32em;text-transform:uppercase;color:#47473f;pointer-events:none}
+.gl-load{position:absolute;left:0;right:0;top:44%;text-align:center;letter-spacing:.46em;text-transform:uppercase;color:#6f6e66;pointer-events:none}
+`;
+
+export class Gallery {
+  open = false;
+  private readonly camera = new PerspectiveCamera(38, 1, 0.05, 60);
+  private readonly anchor = new Group();
+  private set: StudioSet | null = null;
+  private env: Texture | null = null;
+  private readonly models = new Map<string, Promise<Shown>>();
+  private shown: Shown | null = null;
+  private who = 0; private form = 0; private moveAt = 0; private move: Move | null = null;
+  private clock = 0; private t = 0; private angle = -Math.PI / 2; private token = 0;
+  private readonly live = restPose(); private readonly want = restPose(); private rev = 0;
+  // the free view: around her, up and down, near and far
+  private yaw = 0; private pitch = 0.05; private dist = 4.3; private lift = 0; private readonly target = new Vector3(0, 0.98, 0); private fresh = true;
+  private saved: { atmosphere: LabApp['renderer']['atmosphere']; maxEv: number } | null = null;
+  private onClose: (() => void) | null = null;
+  private onPlay: (() => void) | null = null;
+  private readonly root: HTMLDivElement;
+
+  constructor(private readonly app: LabApp) {
+    const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
+    const root = (this.root = document.createElement('div')); root.className = 'gl-root'; root.dataset['gallery'] = 'root';
+    root.innerHTML = `<div class="gl-drag"></div><div class="gl-words left" data-k="forms"></div><div class="gl-words right" data-k="moves"></div>
+      <div class="gl-name"><button type="button" class="gl-prev" aria-label="Previous antagonist">&#8249;</button><div aria-live="polite"><b></b><span></span></div><button type="button" class="gl-next" aria-label="Next antagonist">&#8250;</button></div>
+      <div class="gl-load"></div><button type="button" class="gl-back">Back</button><button type="button" class="gl-play">Play as her</button>
+      <div class="gl-hint">&#8592; &#8594; who &middot; &#8593; &#8595; pose &middot; space form &middot; drag to turn &middot; scroll to zoom &middot; esc back</div>`;
+    document.body.appendChild(root);
+    this.q('.gl-back').addEventListener('click', () => this.close());
+    this.q('.gl-play').addEventListener('click', () => { const play = this.onPlay; if (!play) return; this.onClose = null; this.close(); play(); });
+    this.q('.gl-prev').addEventListener('click', () => this.cycle(-1)); this.q('.gl-next').addEventListener('click', () => this.cycle(1));
+    const drag = this.q('.gl-drag'); let held = -1;
+    drag.addEventListener('pointerdown', (e) => { held = e.pointerId; drag.setPointerCapture(e.pointerId); });
+    drag.addEventListener('pointerup', () => { held = -1; }); drag.addEventListener('pointercancel', () => { held = -1; });
+    drag.addEventListener('pointermove', (e) => {
+      if (held !== e.pointerId) return;
+      if (e.buttons & 2) this.lift = clamp(this.lift + e.movementY * 0.0007 * this.dist, -0.8, 0.8);
+      else { this.yaw -= e.movementX * 0.007; this.pitch = clamp(this.pitch + e.movementY * 0.004, -0.14, 1.05); }
+    });
+    drag.addEventListener('wheel', (e) => { e.preventDefault(); this.dist = clamp(this.dist * Math.exp(e.deltaY * 0.0011), 0.75, 5.6); }, { passive: false });
+    drag.addEventListener('contextmenu', (e) => e.preventDefault());
+    this.anchor.name = 'gallery-anchor';
+  }
+
+  private q<T extends HTMLElement = HTMLElement>(s: string): T { return this.root.querySelector<T>(s)!; }
+  /** while the studio is up, keys are its own: the menu underneath must not act on them */
+  private readonly key = (e: KeyboardEvent): void => {
+    e.stopPropagation();
+    if (e.code === 'Escape' || e.code === 'Backspace') { e.preventDefault(); this.close(); } else if (e.code === 'ArrowLeft') this.cycle(-1); else if (e.code === 'ArrowRight') this.cycle(1);
+    else if (e.code === 'ArrowUp' || e.code === 'ArrowDown') { e.preventDefault(); const n = ROSTER[this.who]!.forms[this.form]?.moves.length ?? 0; if (n) this.pick(this.who, this.form, (this.moveAt + (e.code === 'ArrowUp' ? n - 1 : 1)) % n); }
+    else if (e.code === 'Space') { e.preventDefault(); const n = ROSTER[this.who]!.forms.length; if (n) this.pick(this.who, (this.form + 1) % n, 0); }
+  };
+
+  show(onClose?: () => void, onPlay?: () => void): void {
+    if (this.open) return;
+    const r = this.app.renderer; this.onClose = onClose ?? null; this.onPlay = onPlay ?? null;
+    if (!this.set) {
+      this.set = buildStudio(); this.set.scene.add(this.anchor);
+      const gen = new PMREMGenerator(r.gl); this.env = gen.fromScene(new RoomEnvironment(), 0.04).texture; gen.dispose(); this.set.scene.environment = this.env; this.set.scene.environmentIntensity = 0.015;      // (only so that the steel of the saw has something to catch)
+    }
+    this.saved = { atmosphere: r.atmosphere, maxEv: r.maxEv }; r.atmosphere = null; r.maxEv = 0;    // no street haze indoors, and the dark is left dark (the meter would otherwise lift it to grey)
+    this.open = true; this.fresh = true; this.yaw = 0; this.pitch = 0.05; this.dist = 4.3; this.lift = 0;
+    this.root.classList.add('on'); window.addEventListener('keydown', this.key, true);
+    this.pick(this.who, this.form, this.moveAt); this.q('.gl-back').focus({ preventScroll: true });
+  }
+
+  close(): void {
+    if (!this.open) return;
+    this.open = false; this.root.classList.remove('on'); window.removeEventListener('keydown', this.key, true);
+    const r = this.app.renderer; if (this.saved) { r.atmosphere = this.saved.atmosphere; r.maxEv = this.saved.maxEv; this.saved = null; }
+    const done = this.onClose; this.onClose = null; done?.();
+  }
+
+  private cycle(by: number): void { this.pick((this.who + by + ROSTER.length) % ROSTER.length, 0, 0); }
+
+  private load(model: string): Promise<Shown> {
+    let p = this.models.get(model);
+    if (!p) {
+      p = (async (): Promise<Shown> => {
+        const m = model === 'armed' ? await armedModel(this.app) : new CharacterModel(await this.app.stage.scene(model));
+        m.root.visible = false; this.anchor.add(m.root);
+        // her street shading is made to survive the torch; here the one lamp is allowed to light her, with next to nothing filling the shadows
+        m.root.traverse((o) => { const look = ((o as Mesh).material as Material | undefined)?.userData['charLook'] as LookHandle | undefined; if (look) { Object.assign(look.params, { torch: 0.56, knee: 0.34, room: 0.34, fill: 0.25, rim: 0.05 }); look.sync(); } });
+        let fx: SawFx | null = null;
+        const anim = m.animator;
+        if (model === 'armed' && anim?.rig.has('Chainsaw')) {
+          const saw = anim.rig.get('Chainsaw'), bar = saw.userData['bar'] as SawBar | null | undefined;
+          if (bar) fx = new SawFx(saw, bar, new Group());         // the chain runs; the exhaust is left out (indoors it hangs as a grey lump)
+          anim.overlay = (rig) => applySawPose(rig, this.live, this.clock);
+        }
+        return { model: m, fx };
+      })();
+      this.models.set(model, p); p.catch(() => this.models.delete(model));
+    }
+    return p;
+  }
+
+  /** Choose who, which form and which move; the lights cut while the change is made. */
+  private pick(who: number, form: number, move: number): void {
+    const a = ROSTER[who]!, f = a.forms[form], mv = f?.moves[move] ?? null, changedBody = who !== this.who || form !== this.form || !this.shown;
+    this.who = who; this.form = form; this.moveAt = move; this.lists();
+    this.q('.gl-name b').textContent = a.name; this.q('.gl-name span').textContent = f ? f.line : a.line;
+    this.q<HTMLButtonElement>('.gl-play').style.display = f && this.onPlay ? '' : 'none';
+    const token = ++this.token, load = this.q('.gl-load'); load.textContent = '';
+    if (!f || !mv) { this.set?.blink(0.3); this.set?.show(a.figure ?? 'none'); if (this.shown) this.shown.model.root.visible = false; this.shown = null; this.move = null; return; }
+    if (changedBody) load.textContent = 'Developing…';
+    void this.load(f.model === 'armed' ? 'armed' : f.model).then((s) => {
+      if (token !== this.token) return;                                                        // something else has been asked for since
+      load.textContent = ''; this.set!.blink(changedBody ? 0.3 : 0.18); this.set!.show(null);
+      if (this.shown && this.shown !== s) { this.shown.model.root.visible = false; this.shown.fx?.update(0, 0, true); }
+      this.shown = s; s.model.root.visible = true; this.move = mv; this.t = 0; s.model.setStyle(mv.style); s.model.animator?.resetHair();
+      if (mv.speed === 0) this.angle = -Math.PI / 2;
+      if (changedBody) this.app.renderer.precompile(this.set!.scene, this.camera, this.set!.scene);
+    }).catch((e: unknown) => { console.warn('[studio] could not load', f.model, e); if (token === this.token) load.textContent = f.model === 'armed' ? `Missing ${PROP.model} or the hunter model` : 'This one is missing'; });
+  }
+
+  private lists(): void {
+    const word = (label: string, i: number, on: boolean, act: () => void): HTMLButtonElement => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (on) b.className = 'sel'; b.setAttribute('aria-pressed', String(on));
+      b.style.animationDelay = `${-i * 1.3}s`; b.addEventListener('click', act); return b;
+    };
+    const a = ROSTER[this.who]!, f = a.forms[this.form];
+    this.q('[data-k=forms]').replaceChildren(...a.forms.map((x, i) => word(x.label, i, i === this.form, () => this.pick(this.who, i, 0))));
+    this.q('[data-k=moves]').replaceChildren(...(f?.moves ?? []).map((x, i) => word(x.label, i + 2, i === this.moveAt, () => this.pick(this.who, this.form, i))));
+  }
+
+  /** One frame, in place of the street's. */
+  frame(dt: number): void {
+    const set = this.set; if (!set) return;
+    const r = this.app.renderer, cam = this.camera, size = r.outputSize, aspect = size.x / Math.max(1, size.y);
+    if (cam.aspect !== aspect) { cam.aspect = aspect; cam.updateProjectionMatrix(); }
+    this.clock += dt; this.t += dt;
+    const s = this.shown, mv = this.move; let pace = 0;
+    if (s && mv) {
+      pace = mv.speed; const radius = pace > 2 ? 2.2 : 1.25;
+      if (pace > 0) { this.angle += (pace * dt) / radius; this.anchor.position.set(radius * Math.sin(this.angle), 0, radius * Math.cos(this.angle)); this.anchor.rotation.set(0, this.angle + Math.PI / 2, 0); }
+      else { this.anchor.position.set(0, 0, 0); this.anchor.rotation.set(0, 0, 0); }
+      this.anchor.updateMatrixWorld(true);
+      if (s.model.animator) s.model.animator.speed = pace;
+      this.rev = sawAct(mv.saw ?? 'rest', this.t, this.want); easePose(this.live, this.want, dt);
+    }
+    set.follow(this.anchor.position.x * (pace > 0 ? 1 : 0), this.anchor.position.z * (pace > 0 ? 1 : 0)); set.update(this.clock, dt);
+    this.root.classList.toggle('near', this.dist < 2);                          // close up, the words get out of her face
+    // the camera follows her, and looks higher the closer it comes
+    const near = clamp((2.6 - this.dist) / 1.6, 0, 1), eye = s ? 0.86 + 0.6 * near : 1.2;
+    const gx = s && pace > 0 ? this.anchor.position.x : 0, gz = s && pace > 0 ? this.anchor.position.z : 0, k = this.fresh ? 1 : 1 - Math.exp(-dt * 6);
+    this.target.x += (gx - this.target.x) * k; this.target.z += (gz - this.target.z) * k; this.target.y += (eye + this.lift - this.target.y) * k;
+    const c = Math.cos(this.pitch), d = s ? this.dist : this.dist * 1.2;      // (The Hollow is very tall)
+    cam.position.set(this.target.x + Math.sin(this.yaw) * c * d, Math.max(0.2, this.target.y + Math.sin(this.pitch) * d), this.target.z + Math.cos(this.yaw) * c * d);
+    cam.lookAt(this.target); cam.updateMatrixWorld(true);
+    if (s && mv) { s.model.update(cam, dt, mv.gaze !== false && pace === 0); s.fx?.update(dt, this.rev, false); }
+    r.maxEv = 0;                                                                              // (the time of day sets this for the street as it moves on)
+    r.render(set.scene, cam, dt, this.clock, this.fresh);
+    this.fresh = false;
+  }
+}

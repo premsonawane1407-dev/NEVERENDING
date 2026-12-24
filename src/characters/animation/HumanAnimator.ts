@@ -6,11 +6,11 @@
  * When `speed` > 0 the whole-body gait (Gait.ts) is laid over the idle pose: stepping legs, arm swing against them, pelvis and shoulder counter-rotation, lean, level head.
  * It only touches bones; it knows nothing about AI, rendering or the scene (the encounter logic sets `style`, `gaze`, and the planted feet).
  */
-import { Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import { clamp, damp, Noise, smoothstep } from './Noise';
 import { RigBones } from './RigBones';
-import { solveLeg } from './LegIK';
-import { advancePhase, poseGait, styleFor, type GaitStyle } from './Gait';
+import { solveLeg, solveTwoBone } from './LegIK';
+import { advancePhase, legTiming, poseGait, RUN, styleFor, WALK, type GaitStyle } from './Gait';
 import { SpringChain, type Collider } from './SecondaryMotion';
 
 export interface Style {
@@ -27,20 +27,33 @@ export interface Style {
   /** degrees of elbow bend */ elbow: number;
   /** feet apart offset in metres (+ wider) */ stance: number;
   /** both hands hold a prop that rides the spine (the chainsaw): arms, hands and fingers keep their bind pose and move with the torso, so the grip never slips */ grip?: boolean;
-  /** toe-out of the planted feet in degrees (default 7); 0 keeps the bind pose's feet exactly */ toeOut?: number;
+  /** both hands are pressed to the face (the crying state): the arms are solved by IK to points that ride the head, so the hands stay on her face however she sobs, bows or turns; the idle arm, hand and finger layers are off */ face?: boolean;
+  /** toe-out of the planted feet in degrees (default 0: the toes and knees point straight ahead) */ toeOut?: number;
   /** how far down the head already points in the bind pose, degrees: looking at a target is measured from there */ headBind?: number;
   /** this character's own walk: overrides of the gait style (lean, arm swing, ...) */ gait?: Partial<GaitStyle>;
+  /** and its own run (the walk's overrides do not carry into the run: a small, slow foot lift would cancel its heel kick) */ runGait?: Partial<GaitStyle>;
 }
 
 export const CALM: Style = { breathHz: 0.22, breathDepth: 1, sway: 1, tension: 0.1, slump: 0.1, headDown: 2, tremble: 0, sob: 0, fingerCurl: 0.28, armDrop: 80, elbow: 14, stance: 0 };
 /** Stage 2, the crying woman: shaky, rounded, arms drawn in, short fast breaths. */
 export const DISTRESSED: Style = { breathHz: 0.38, breathDepth: 1.3, sway: 0.6, tension: 0.55, slump: 0.75, headDown: 14, tremble: 0.7, sob: 0.8, fingerCurl: 0.45, armDrop: 72, elbow: 28, stance: -0.02 };
 /** Stage 3, hunter: tense, head low, hands ready, barely swaying, heavy slow breathing. */
-export const HUNTER: Style = { breathHz: 0.30, breathDepth: 1.6, sway: 0.35, tension: 0.85, slump: 0.2, headDown: 9, tremble: 0.12, sob: 0, fingerCurl: 0.7, armDrop: 64, elbow: 38, stance: 0.04, gait: { lean: 6, arm: 0.6, yaw: 3, roll: 2, clearance: 0.05, narrow: 0.1 } };
+export const HUNTER: Style = { breathHz: 0.30, breathDepth: 1.6, sway: 0.35, tension: 0.85, slump: 0.2, headDown: 9, tremble: 0.12, sob: 0, fingerCurl: 0.7, armDrop: 64, elbow: 38, stance: 0.04, gait: { lean: 6, arm: 0.6, yaw: 3, roll: 2, clearance: 0.05, narrow: 0.1, track: 0.125, cross: 0.008, hipIn: 1.3, sway: 0.018, limp: 0.75, limpSide: 1 },
+  runGait: { lean: 17, arm: 1.9, armAcross: 20, yaw: 11, headLevel: 0.9, limp: 0.75, limpSide: 1 } };   // she runs at you bent right over, arms pumping wide, still favouring the leg
 
 /** The chainsaw state: hunched over the saw in a wide stance, hands locked on the handles. Only the torso breathes, the pelvis rocks and the head follows the target. */
-export const CHAINSAW: Style = { breathHz: 0.34, breathDepth: 1.7, sway: 0.4, tension: 0.9, slump: 0, headDown: 0, tremble: 0, sob: 0, fingerCurl: 0, armDrop: 0, elbow: 0, stance: 0, grip: true, toeOut: 0, headBind: 20, gait: { lean: 4, yaw: 2.5, roll: 1.6, narrow: 0.04, clearance: 0.045 } };
+/** crying: hands over the face, head bowed, quick shuddering breaths and sob heaves; the bind pose is already bowed */
+export const CRYING: Style = { breathHz: 0.42, breathDepth: 1.5, sway: 0.25, tension: 0.35, slump: 0.25, headDown: 0, tremble: 0.45, sob: 1, fingerCurl: 0, armDrop: 0, elbow: 0, stance: 0, face: true, toeOut: 0 };
+/**
+ * The crying woman before she covers her face: the same shaky, rounded woman, standing or walking with her arms down. Only for a mesh whose bind pose has the hands on the face (the crying GLB):
+ * its head is already bowed ~24 degrees in the bind pose, so the head is lifted back by most of that, and the arms come down by IK to the sides (see `armIK`).
+ */
+export const WEEPER: Style = { breathHz: 0.36, breathDepth: 1.3, sway: 0.6, tension: 0.5, slump: 0.6, headDown: -12, tremble: 0.7, sob: 0.7, fingerCurl: 0, armDrop: 74, elbow: 22, stance: -0.02, toeOut: 0 };
+export const CHAINSAW: Style = { breathHz: 0.34, breathDepth: 1.7, sway: 0.4, tension: 0.9, slump: 0, headDown: 0, tremble: 0, sob: 0, fingerCurl: 0, armDrop: 0, elbow: 0, stance: 0, grip: true, toeOut: 0, headBind: 20, gait: { lean: 4, yaw: 2.5, roll: 1.6, narrow: 0.04, clearance: 0.045, track: 0.15, cross: 0.004, hipIn: 0.7, sway: 0.016, limp: 0.6, limpSide: -1 },
+  runGait: { lean: 13, clearance: 0.17, yaw: 6, roll: 2.4, headLevel: 0.9, limp: 0.6, limpSide: -1 } };   // a heavy, lumbering run behind the saw
 
+/** the numeric style values that ease in blendTo */
+const BLEND = ['breathHz', 'breathDepth', 'sway', 'tension', 'slump', 'headDown', 'tremble', 'sob', 'fingerCurl', 'armDrop', 'elbow', 'stance'] as const;
 const FINGERS = ['Index', 'Middle', 'Ring', 'Pinky'] as const;
 /** flexion (degrees at full fist) of the three joints of a finger, more for the outer fingers */
 const CURL: Record<(typeof FINGERS)[number], [number, number, number, number]> = { Index: [75, 85, 55, 1.0], Middle: [80, 90, 58, 1.1], Ring: [85, 92, 60, 1.2], Pinky: [90, 95, 62, 1.3] };
@@ -49,7 +62,23 @@ function mulberry(seed: number): () => number { let a = seed >>> 0; return () =>
 
 export class HumanAnimator {
   readonly rig: RigBones;
-  style: Style = { ...CALM };
+  private _style: Style = { ...CALM };
+  get style(): Style { return this._style; }
+  /** Set a style at once (no blend). */
+  set style(s: Style) { this._style = s; this.goal = null; this.faceW = this.armIK && s.face ? 1 : 0; this.faceGoal = this.faceW; }
+  /** The style the live one is easing toward (see blendTo), and how long that takes. */
+  private goal: Style | null = null; private blendSec = 1;
+  /** How far the hands have come up to the face (0 = down at her sides, 1 = on her face). Moves toward `faceGoal` at 1 / blend time. */
+  faceW = 0; private faceGoal = 0;
+  /** true for a mesh whose bind pose has the wrists at the head (the crying GLB): its arms are always solved by IK, to the sides or to the face, never from the idle arm layer (which turns bind-relative angles, folded elbows and all) */
+  armIK = false;
+  /** per arm: upper arm and forearm length, and the gait's arm swing this frame in degrees (+ forward) */
+  private readonly armLen = { Left: [0.3, 0.3] as [number, number], Right: [0.3, 0.3] as [number, number] }; private readonly swing = { Left: 0, Right: 0 };
+  private elbowSwing = 0.7; private gaitElbow = 0;
+  /** A last layer over the finished body, before the hair follows it (the hunt's chainsaw handling). Bones start from the bind pose every frame, so it only ever adds. */
+  overlay: ((rig: RigBones, dt: number) => void) | null = null;
+  /** Called as a foot strikes while she walks or runs (her footstep sounds are in time with her feet). */
+  onFootfall: ((foot: 'Left' | 'Right', speed: number) => void) | null = null;
   /** Where she is looking, in world space (null = straight ahead, drifting a little). */
   gaze: Vector3 | null = null; gazeWeight = 1;
   time = 0;
@@ -58,9 +87,8 @@ export class HumanAnimator {
   private gaitW = 0; private gaitV = 0; private gaitPhase = 0;
   /** Ankle targets, in the character's own frame (planted feet); the frame moves with the character root. */
   readonly footTarget = { Left: new Vector3(), Right: new Vector3() };
-  readonly toeOutDeg = 7;
+  readonly toeOutDeg = 0;
   /** per leg: the direction (character frame) the knee bends in the bind pose, when the bind leg is clearly bent; the planted-foot IK keeps that plane so the idle pose is the mesh's own */
-  private readonly kneeDir: Record<'Left' | 'Right', Vector3 | null> = { Left: null, Right: null };
   private readonly n: Record<string, Noise> = {};
   private readonly rnd: () => number;
   private shift = { cur: 0, vel: { v: 0 }, target: 0, next: 3 };
@@ -72,6 +100,8 @@ export class HumanAnimator {
   private hasHairChains = false;
   /** how far each upper arm already droops below horizontal in this model's bind pose (degrees) */
   private readonly armBind = { Left: 0, Right: 0 };
+  /** per hand, measured once in the bind pose: where the wrist sits in the head's frame, how the hand is turned against the head, and which way the elbow points (character frame) */
+  private readonly faceHand = { Left: { pos: new Vector3(), rel: new Quaternion(), pole: new Vector3() }, Right: { pos: new Vector3(), rel: new Quaternion(), pole: new Vector3() } };
 
   constructor(root: import('three').Object3D, seed = 1) {
     this.rig = new RigBones(root); this.rnd = mulberry(seed * 9973 + 17);
@@ -79,9 +109,56 @@ export class HumanAnimator {
     // plant the feet where the bind pose has them
     this.rig.update();
     for (const s of ['Left', 'Right'] as const) { const p = this.rig.worldPos(`${s}Foot`, new Vector3()); this.footTarget[s].copy(root.worldToLocal(p.clone())); }
-    for (const s of ['Left', 'Right'] as const) { const h = root.worldToLocal(this.rig.worldPos(`${s}UpLeg`, new Vector3())), k = root.worldToLocal(this.rig.worldPos(`${s}Leg`, new Vector3())), f = this.footTarget[s]; const u = f.clone().sub(h).normalize(), off = k.clone().sub(h); off.addScaledVector(u, -off.dot(u)); if (off.length() > 0.03) this.kneeDir[s] = off.normalize(); }
     for (const s of ['Left', 'Right'] as const) { const a = this.rig.bindPos.get(`${s}ForeArm`); if (a) this.armBind[s] = Math.atan2(-a.y, Math.abs(a.x)) * 180 / Math.PI; }   // ForeArm's offset from Arm in the bind pose
+    this.measureFaceHands(root);
     this.buildHair();
+  }
+
+  private measureFaceHands(root: import('three').Object3D): void {
+    const r = this.rig; if (!r.has('Head')) return; const head = r.get('Head'), hq = head.getWorldQuaternion(new Quaternion()).invert();
+    let near = 0;
+    for (const s of ['Left', 'Right'] as const) {
+      if (!r.has(`${s}Hand`)) continue; const hand = r.get(`${s}Hand`), f = this.faceHand[s];
+      f.pos.copy(head.worldToLocal(hand.getWorldPosition(new Vector3()))); if (f.pos.length() < 0.3 && r.has(`${s}Arm`) && r.has(`${s}ForeArm`)) near++; f.rel.copy(hq).multiply(hand.getWorldQuaternion(new Quaternion()));
+      const sh = root.worldToLocal(r.worldPos(`${s}Arm`, new Vector3())), el = root.worldToLocal(r.worldPos(`${s}ForeArm`, new Vector3())), wr = root.worldToLocal(r.worldPos(`${s}Hand`, new Vector3()));
+      this.armLen[s] = [sh.distanceTo(el), el.distanceTo(wr)];
+      const line = wr.clone().sub(sh), t = clamp(el.clone().sub(sh).dot(line) / Math.max(1e-9, line.lengthSq()), 0, 1); f.pole.copy(el).sub(sh.addScaledVector(line, t)).normalize();   // the elbow's offset from the shoulder-to-wrist line
+    }
+    this.armIK = near === 2;
+  }
+
+  /**
+   * The arms of a mesh whose bind pose has the hands on the face (`armIK`). Two IK solutions per arm: the hand glued to the face (the point of the head where the wrist sits in the bind pose,
+   * turned with the head, so it stays on her face however she sobs, bows or turns) and the hand down at her side (an arm hanging from the shoulder that swings with the gait).
+   * `faceW` blends the two bone by bone (a slerp of each local rotation), the right hand following the left by a moment, so standing -> hands on face is one continuous movement.
+   */
+  private poseArms(t: number, heave: number): void {
+    const r = this.rig, root = r.root, head = r.get('Head'), st = this._style; r.update();
+    const hq = head.getWorldQuaternion(new Quaternion()), pq = new Quaternion(), tgt = new Vector3(), pole = this._w, DEG = Math.PI / 180;
+    for (const [S, sg] of [['Left', 1], ['Right', -1]] as const) {
+      if (!r.has(`${S}Hand`)) continue; const f = this.faceHand[S], n = this.n, [l1, l2] = this.armLen[S];
+      const arm = r.get(`${S}Arm`), fore = r.get(`${S}ForeArm`), hand = r.get(`${S}Hand`);
+      const k = smoothstep(0, 1, clamp((this.faceW - (S === 'Right' ? 0.18 : 0)) / 0.82, 0, 1));
+      let qa: Quaternion | null = null, qf: Quaternion | null = null, qh: Quaternion | null = null;
+      if (k < 0.999) {                                                                                   // ---- down at her side
+        const sh = root.worldToLocal(r.worldPos(`${S}Arm`, new Vector3())), fwd = this.swing[S] * DEG;
+        const ab = clamp(90 - st.armDrop, 0, 40) * DEG + n.arm!.at(t + sg * 11) * 0.03, bend = (Math.max(st.elbow, this.gaitW * this.gaitElbow) + this.elbowSwing * Math.max(0, this.swing[S])) * DEG;   // a run bends the elbows far more than a walk
+        const d = Math.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * Math.cos(bend));                           // wrist distance for that elbow bend
+        tgt.set(sg * Math.sin(ab), -Math.cos(ab) * Math.cos(fwd), Math.cos(ab) * Math.sin(fwd)).multiplyScalar(d).add(sh);
+        const env = st.tremble * (0.55 + 0.45 * n.tr1!.at(t * 0.9)) * 0.0016; tgt.x += Math.sin(t * 47 + sg) * env; tgt.y += Math.sin(t * 61 + 1.3) * env; tgt.z += Math.sin(t * 39 + 2.1) * env;
+        root.localToWorld(tgt); pole.set(sg * 0.3, 0, -1).transformDirection(root.matrixWorld);              // the elbow bends back and a little out
+        solveTwoBone(r, `${S}Arm`, `${S}ForeArm`, `${S}Hand`, tgt, pole); hand.quaternion.copy(r.bindQuat.get(`${S}Hand`)!);
+        qa = arm.quaternion.clone(); qf = fore.quaternion.clone(); qh = hand.quaternion.clone();
+      }
+      if (k > 0.001) {                                                                                   // ---- on her face
+        tgt.copy(f.pos); tgt.x += sg * (n.fing!.at(t * 0.8 + sg * 3) * 0.0012 - 0.0016 * heave); tgt.y += n.arm!.at(t * 0.9 + sg) * 0.0014 + 0.0014 * heave; tgt.z += -0.0012 * heave;   // the hands press in a little at each heave
+        head.localToWorld(tgt); pole.copy(f.pole).transformDirection(root.matrixWorld);
+        solveTwoBone(r, `${S}Arm`, `${S}ForeArm`, `${S}Hand`, tgt, pole);
+        hand.parent!.getWorldQuaternion(pq).invert(); hand.quaternion.copy(pq.multiply(hq.clone().multiply(f.rel)));
+        if (qa && qf && qh) { arm.quaternion.copy(qa.clone().slerp(arm.quaternion.clone(), k)); fore.quaternion.copy(qf.clone().slerp(fore.quaternion.clone(), k)); hand.quaternion.copy(qh.clone().slerp(hand.quaternion.clone(), k)); }
+      }
+    }
+    r.update();
   }
 
   private buildHair(): void {
@@ -91,7 +168,7 @@ export class HumanAnimator {
     ];
     const chain = (prefix: string, count: number): string[] => { const l = ['Head']; for (let i = 1; i <= count; i++) l.push(`${prefix}${i}`); l.push(`${prefix}End`); return l.filter((n) => n === 'Head' || r.has(n)); };
     // Head is only the anchor; the chain proper starts at the first hair bone
-    for (const [prefix, count, params] of [['HairPony', 4, { stiffness: 14, damping: 4.0, gravity: 0.35, inertia: 1 }], ['HairLockL', 3, { stiffness: 60, damping: 9, gravity: 0.0, inertia: 0.8 }], ['HairLockR', 3, { stiffness: 60, damping: 9, gravity: 0.0, inertia: 0.8 }]] as const) {
+    for (const [prefix, count, params] of [['HairPony', 4, { stiffness: 55, damping: 12, gravity: 0.35, inertia: 0.82, tip: 0.82 }], ['HairLockL', 3, { stiffness: 60, damping: 9, gravity: 0.0, inertia: 0.8, tip: 0.6 }], ['HairLockR', 3, { stiffness: 60, damping: 9, gravity: 0.0, inertia: 0.8, tip: 0.6 }]] as const) {
       const names = chain(prefix, count).filter((n) => n !== 'Head'); if (names.length < 2) continue; this.hair.push(new SpringChain(r, names, params, col)); this.hasHairChains = true;
     }
   }
@@ -109,8 +186,24 @@ export class HumanAnimator {
     const f = this.breathPhase, raw = f < 0.4 ? smoothstep(0, 0.4, f) : 1 - smoothstep(0.4, 1, f); this.breathTarget = raw; this.breathNow += (this.breathTarget - this.breathNow) * (1 - Math.exp(-14 * dt));
   }
 
+  /**
+   * Ease the live style toward `to` over about `seconds` (breathing, slump, head, tremble, sobbing...), instead of switching at once. The hands' move to or from the face is its own blend, `faceW`,
+   * over the same time. Switches (`grip`, the gait overrides, `toeOut`, `headBind`) change immediately.
+   */
+  blendTo(to: Style, seconds = 1.2): void {
+    this.goal = to; this.blendSec = Math.max(0.05, seconds); this.faceGoal = this.armIK && to.face ? 1 : 0;
+    const st = this._style; st.grip = to.grip; st.gait = to.gait; st.runGait = to.runGait; st.headBind = to.headBind; st.toeOut = to.toeOut; st.face = to.face;
+  }
+  private blend(dt: number): void {
+    if (this.faceW !== this.faceGoal) this.faceW += clamp(this.faceGoal - this.faceW, -dt / this.blendSec, dt / this.blendSec);
+    const g = this.goal; if (!g) return;
+    const st = this._style as unknown as Record<string, number>, to = g as unknown as Record<string, number | undefined>, k = 1 - Math.exp((-3 * dt) / this.blendSec); let done = this.faceW === this.faceGoal;
+    for (const key of BLEND) { const a = st[key]!, b = to[key] ?? a; if (Math.abs(b - a) < 1e-3) { st[key] = b; continue; } st[key] = a + (b - a) * k; done = false; }
+    if (done) this.goal = null;
+  }
+
   update(dt: number): void {
-    dt = Math.min(dt, 0.1); this.tick(dt); const rig = this.rig, st = this.style, t = this.time, n = this.n as Record<string, Noise>;
+    dt = Math.min(dt, 0.1); this.blend(dt); this.tick(dt); const rig = this.rig, st = this.style, t = this.time, n = this.n as Record<string, Noise>;
     rig.reset();
     const sh = this.shift.cur, br = this.breathNow * st.breathDepth, slump = st.slump, ten = st.tension;
     // ---- sobbing: a quick double heave every ~2.6 s
@@ -128,6 +221,7 @@ export class HumanAnimator {
     for (const [S, sg] of [['Left', 1], ['Right', -1]] as const) {
       if (st.grip) continue;   // the arms ride the torso: no shoulder, arm, hand or finger motion of their own
       rig.add(`${S}Shoulder`, 0, -sg * 5 * slump, -sg * (4 - 7 * ten) + sg * n.sh!.at(t + sg * 5) * 0.8);
+      if (this.armIK) continue;   // the arms are solved after the head and spine have moved (poseArms)
       const drop = st.armDrop - this.armBind[S] + n.arm!.at(t + sg * 11) * 2.2 * st.sway;
       rig.add(`${S}Arm`, 0, 0, 0); rig.add(`${S}Arm`, 8 * (slump + 0.3 * ten) * 0, sg * (-4) - sg * 0, 0);   // (arm roll: palms turn slightly in)
       rig.add(`${S}Arm`, 0, 0, -sg * drop); rig.add(`${S}Arm`, 0, -sg * (6 + 10 * slump), 0);
@@ -138,18 +232,20 @@ export class HumanAnimator {
       for (let j = 1; j <= 3; j++) rig.add(`${S}HandThumb${j}`, [8, 14, 10][j - 1]! * (0.4 + st.fingerCurl), 0, 0);
     }
     // ---- trembling (hands first, then arms, shoulders, head), in bursts
-    if (st.tremble > 0.001 && !st.grip) {
+    if (st.tremble > 0.001 && !st.grip && !this.armIK) {
       const env = st.tremble * (0.55 + 0.45 * n.tr1!.at(t * 0.9)), w1 = Math.sin(t * 47) , w2 = Math.sin(t * 61 + 1.3), w3 = Math.sin(t * 39 + 2.1);
       for (const [S, sg] of [['Left', 1], ['Right', -1]] as const) { rig.add(`${S}Hand`, w1 * 1.6 * env, w2 * 1.0 * env, sg * w3 * 1.4 * env); rig.add(`${S}ForeArm`, 0, w2 * 0.9 * env, 0); rig.add(`${S}Arm`, w3 * 0.6 * env, 0, w1 * 0.5 * env); rig.add(`${S}Shoulder`, 0, 0, w2 * 0.35 * env); }
       rig.add('Head', w1 * 0.25 * env, w3 * 0.3 * env, w2 * 0.2 * env);
     }
+    if (this.armIK && st.tremble > 0.001) { const env = st.tremble * (0.55 + 0.45 * n.tr1!.at(t * 0.9)); rig.add('Head', Math.sin(t * 47) * 0.25 * env, Math.sin(t * 39 + 2.1) * 0.3 * env, Math.sin(t * 61 + 1.3) * 0.2 * env); }
     // ---- micro movement and head look
     const yawIdle = n.head!.at(t) * 3.2 + n.head!.at(t * 2.3 + 5) * 1.0, pitchIdle = n.headp!.at(t) * 1.6, roll = n.neck!.at(t + 3) * 1.1;
     let yaw = yawIdle, pitch = pitchIdle;
-    if (this.gaze) {
+    const gw = this.gazeWeight * (1 - smoothstep(0, 1, this.faceW));   // she looks away from you as her hands come up to her face
+    if (this.gaze && gw > 0.001) {
       const hp = rig.worldPos('Head', this._v), r = rig.root; const lp = r.worldToLocal(this.gaze.clone()), hl = r.worldToLocal(hp.clone());
       const dx = lp.x - hl.x, dy = lp.y - hl.y, dz = lp.z - hl.z; const ty = Math.atan2(dx, dz) * 180 / Math.PI, tp = -Math.atan2(dy, Math.hypot(dx, dz)) * 180 / Math.PI - (st.headBind ?? 0);
-      yaw = yaw * (1 - this.gazeWeight) + clamp(ty, -75, 75) * this.gazeWeight; pitch = pitch * (1 - this.gazeWeight) + clamp(tp, -35, 30) * this.gazeWeight;
+      yaw = yaw * (1 - gw) + clamp(ty, -75, 75) * gw; pitch = pitch * (1 - gw) + clamp(tp, -35, 30) * gw;
     }
     this.look.yaw = damp(this.look.yaw, this.look.vy, yaw, 5.5, dt); this.look.pitch = damp(this.look.pitch, this.look.vp, pitch, 6.5, dt);
     const ly = this.look.yaw, lp2 = this.look.pitch + st.headDown;
@@ -160,17 +256,22 @@ export class HumanAnimator {
     const root = rig.root; const pole = this._w;
     this.gaitV += (this.speed - this.gaitV) * (1 - Math.exp(-dt / 0.18)); this.gaitW += (smoothstep(0.03, 0.4, this.gaitV) - this.gaitW) * (1 - Math.exp(-dt / 0.12));
     if (this.gaitW > 0.002) {
-      this.gaitPhase = advancePhase(this.gaitPhase, dt, this.gaitV);
+      const before = this.gaitPhase; this.gaitPhase = advancePhase(this.gaitPhase, dt, this.gaitV); const gs = styleFor(this.gaitV, { ...WALK, ...st.gait }, { ...RUN, ...st.runGait }); this.elbowSwing = gs.elbowSwing; this.gaitElbow = gs.elbow;
       const foot = { Left: this.footTarget.Left.clone(), Right: this.footTarget.Right.clone() }; foot.Left.x += st.stance; foot.Right.x -= st.stance;
-      poseGait({ rig, root, foot, armBind: this.armBind, noArms: !!st.grip, kneeDir: this.kneeDir, toeOut: st.toeOut ?? this.toeOutDeg, layer: true }, this.gaitPhase, this.gaitV, { weight: this.gaitW, style: { ...styleFor(this.gaitV), ...st.gait } });
+      if (this.onFootfall && this.gaitW > 0.5) { const off = legTiming(gs, this.gaitW, this.gaitV).offset; if (this.gaitPhase < before) this.onFootfall('Left', this.gaitV); else if (before < off && this.gaitPhase >= off) this.onFootfall('Right', this.gaitV); }
+      poseGait({ rig, root, foot, armBind: this.armBind, noArms: !!(st.grip || this.armIK), swingOut: this.swing, toeOut: st.toeOut ?? this.toeOutDeg, layer: true, elbowBase: st.elbow }, this.gaitPhase, this.gaitV, { weight: this.gaitW, style: gs });
     } else {
+    this.swing.Left = this.swing.Right = 0; this.gaitElbow = 0;
     for (const [S, sg] of [['Left', 1], ['Right', -1]] as const) {
       const tgt = this.footTarget[S].clone(); tgt.x += sg * st.stance; root.localToWorld(tgt);
-      const kd = this.kneeDir[S]; if (kd) pole.copy(kd); else pole.set(sg * 0.18, 0, 1); root.localToWorld(pole); pole.sub(root.getWorldPosition(new Vector3())).normalize();
+      pole.set(0, 0, 1); root.localToWorld(pole); pole.sub(root.getWorldPosition(new Vector3())).normalize();   // knees straight ahead
       solveLeg(rig, S, tgt, pole, sg * (st.toeOut ?? this.toeOutDeg));
     }
     }
-    // ---- hair last: it follows the head and body as they ended up this frame
-    if (this.hasHairChains) for (const c of this.hair) c.update(dt);
+    // ---- hands on the face: after everything that moves the head
+    if (this.armIK) this.poseArms(t, heave);
+    if (this.overlay) { rig.update(); this.overlay(rig, dt); }
+    // ---- hair last: it follows the head and body as they ended up this frame. A faint stir when she stands, a little more on the move (the owner found it swinging too much)
+    if (this.hasHairChains) { const wind = 0.5 + 0.2 * this.gaitW + 1.0 * smoothstep(1.2, 3.5, this.gaitV); for (const c of this.hair) { c.wind = wind; c.update(dt); } }
   }
 }

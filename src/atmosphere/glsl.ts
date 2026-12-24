@@ -65,8 +65,22 @@ vec3 atmoSlot(int i, vec3 p, vec3 v, float sigma, bool shadow){
   float d = sqrt(d2); vec3 l = dv / max(d, 1e-4);
   vec4 ld = uLD[i]; vec4 k = uLK[i]; vec4 s = uLS[i];
   float cc = dot(ld.xyz, l);
-  float cone = clamp((cc - ld.w) * k.x, 0.0, 1.0); cone = cone*cone*(3.0 - 2.0*cone);
+  float cone = clamp((cc - ld.w) * k.x, 0.0, 1.0);
+#ifdef ATMO_TORCH_AIR
+  // The torch's haze as the ray-march draws it (slot 0). The eye is just behind the lens and barely off the axis, so the lit air is seen almost end-on. Drawn with the lit cone's own angle that was a pale
+  // disc with straight flanks: the cone's two silhouette lines. So the haze cone is wider than the lit one (the line from the lens back to the eye then lies inside it, and a cone seen from there has no
+  // side edges), and squared, so it fades from the middle all the way out.
+  if (i == 0) { float rim = 1.0 - (1.0 - ld.w) * 2.5; cone = clamp((cc - rim) / (1.0 / k.x + ld.w - rim), 0.0, 1.0); }
+  cone *= cone * (i == 0 ? 1.0 : 3.0 - 2.0*cone);
+#else
+  cone = cone*cone*(3.0 - 2.0*cone);
+#endif
   if (s.x > 0.0) cone = max(cone, s.x * clamp((cc - s.y) / max(ld.w - s.y, 1e-3), 0.0, 1.0));
+#ifdef ATMO_TORCH_AIR
+  // Three times the light, so what the torch is on brightens through the fog as it used to. And none of it right at the lens (in from 0.3 m, full from 2.5 m): there the cone is thinner than a march
+  // step, so it came out as a dithered point running back to the torch.
+  if (i == 0) cone *= 3.0 * clamp((d - 0.3) * 0.45, 0.0, 1.0);
+#endif
   if (cone <= 0.0) return vec3(0.0);
   float win = 1.0 - d2/(rng*rng); win *= win;
   float att = 1.0 / pow(d2 + k.w*k.w, 0.5*k.z);

@@ -1,12 +1,12 @@
 /**
- * What does a rigged, soft-tissue character cost in the streamed street?   node tools/characters/charperf.mjs [huntress_hunter|huntress_chainsaw|huntress_calm] [--frames 240]
+ * What does a rigged, soft-tissue character cost in the streamed street?   node tools/characters/charperf.mjs [huntress_hunter|huntress_chainsaw|huntress_calm|huntress_crying] [--frames 240]
  * CPU: milliseconds per `CharacterModel.update` (animator + gait + correctives + springs), standing and walking, with the soft-tissue layer on and off.
  * Render: wall-clock milliseconds per full frame (gl.finish after each) with the character visible and hidden, at 4 m (LOD0) and 40 m (LOD2).
  * Headless Chromium on this machine's dedicated GPU: the numbers are comparisons, not a promise for the player's laptop.
  */
 import { withPage } from '../perf/browser.mjs';
 const a = process.argv.slice(2), name = a.find((x) => x.startsWith('huntress_')) ?? 'huntress_hunter', N = a.includes('--frames') ? +a[a.indexOf('--frames') + 1] : 240;
-await withPage({ gpu: 'dgpu', width: 1600, height: 900, query: '?nogui&nohud&fresh&world=city' }, async (page, messages) => {
+await withPage({ gpu: 'dgpu', width: 1600, height: 900, query: '?nogui&nohud&fresh&world=city' + (a.includes('--nocharlook') ? '&nocharlook' : '') }, async (page, messages) => {
   await page.waitForFunction(() => window.__lab && window.__lab.ready, null, { timeout: 120000 });
   const r = await page.evaluate(async ({ name, N }) => {
     const L = window.__lab, app = L.app, play = app.play; app.paused = true; app.setFog('medium'); app.lab.flashlight.setOn(true);

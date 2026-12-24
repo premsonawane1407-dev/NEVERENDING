@@ -198,13 +198,16 @@ export class HandRig {
     return out;
   }
 
+  /** Strength of the warm silhouette backscatter below (1 = as authored). It is an emissive stand-in for light passing through the skin, so with no light on the hand it must fade (ViewModel.setEnvironmentLevel). */
+  static readonly rimLevel = { value: 1 };
   /** Warm backscatter on silhouettes: cheap stand-in for subsurface scattering (the model author recommends an SSS look). */
   static skinMaterial(mat: MeshStandardMaterial): MeshStandardMaterial {
     const m = mat.clone(); m.roughness = 1.0; m.metalness = 0; m.envMapIntensity = 0.7;
     m.onBeforeCompile = (sh) => {
+      sh.uniforms['uVmRimLevel'] = HandRig.rimLevel; sh.fragmentShader = 'uniform float uVmRimLevel;\n' + sh.fragmentShader;
       sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float vmRim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.5);
-        totalEmissiveRadiance += vec3(0.62, 0.17, 0.09) * vmRim * 0.42 * diffuseColor.rgb;`);
+        totalEmissiveRadiance += vec3(0.62, 0.17, 0.09) * vmRim * 0.42 * uVmRimLevel * diffuseColor.rgb;`);
     };
     return m;
   }

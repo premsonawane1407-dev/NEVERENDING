@@ -3,11 +3,30 @@ import { DEFAULT_GRADE, type GradeParams } from '../camera/LensPass';
 import { NO_LENS, lensParamsFor, type LensParams } from '../camera/Presets';
 import { LabRenderer, type LumaStats, type RenderMode } from '../core/Renderer';
 import { applyGraphicsPreset, defaultSettings, loadSettings, saveSettings, type GraphicsPreset, type Settings } from '../core/Settings';
+import { CYCLE_LOOPS, CYCLE_MODES, cycleBlend, cycleLabel, cyclePreset, cycleStart, type CycleMode } from '../atmosphere/DayCycle';
+import { ENV_PRESETS, ENV_PRESET_NAMES, type EnvPresetName } from '../atmosphere/Presets';
+import { setCharacterLookEnvironment } from '../characters/CharacterLook';
 import { CharacterStage } from '../characters/CharacterStage';
+import type { Sighting } from '../characters/encounter/Sighting';
+import { createSighting, sightingRequested } from '../characters/encounter/SightingHost';
+import { createHunt, huntRequested, type HuntController } from '../hunt/HuntHost';
+import { disposeGroup } from '../city/RoadMesh';
+import { menuFlags } from '../menu/entry';
+import { heroSpawnOverride } from '../menu/heroHook';
+import type { MenuDirector } from '../menu/MenuDirector';
+import type { Gallery } from '../gallery/Gallery';
+import type { AsHer } from '../hunt/PlayAsHer';
 import { Lab, POSES } from '../world/Lab';
 import type { FogPresetName } from '../world/materials';
 import { LabCamera } from './LabCamera';
 import { PlayMode } from './PlayMode';
+
+/** localStorage key of the chosen time of day (its own key: the settings schema belongs to the menu work). */
+export const TIME_KEY = 'neverending.timeOfDay';
+const CYCLE_KEY = 'neverending.timeCycle';
+const asCycle = (v: string | null): CycleMode | null => (v && (CYCLE_MODES as readonly string[]).includes(v) ? (v as CycleMode) : null);
+function readCycle(ls: Storage): CycleMode | null { try { return asCycle(ls.getItem(CYCLE_KEY)); } catch { return null; } }
+function readTimeOfDay(ls: Storage): EnvPresetName | null { try { const v = ls.getItem(TIME_KEY); return v && (ENV_PRESET_NAMES as readonly string[]).includes(v) ? (v as EnvPresetName) : null; } catch { return null; } }
 
 export interface FxToggles { distortion: boolean; chromaticAberration: boolean; vignette: boolean; grain: boolean; dust: boolean; autoExposure: boolean }
 
@@ -17,7 +36,13 @@ export class LabApp {
   fx: FxToggles = { distortion: true, chromaticAberration: true, vignette: true, grain: true, dust: true, autoExposure: true };
   grade: GradeParams = { ...DEFAULT_GRADE };
   mode: RenderMode = 'lab';
-  renderer!: LabRenderer; loader!: AssetLoader; lab!: Lab; cam!: LabCamera; play!: PlayMode; stage!: CharacterStage;
+  renderer!: LabRenderer; loader!: AssetLoader; lab!: Lab; cam!: LabCamera; play!: PlayMode; stage!: CharacterStage; sighting: Sighting | null = null; hunt: HuntController | null = null;
+  /** set while you are playing as her (src/hunt/PlayAsHer.ts); the hunt stands aside */
+  asHer: AsHer | null = null; private huntReady: Promise<void> = Promise.resolve(); private becoming = false;
+  /** The cinematic opening + main menu (src/menu), when the game was opened with ?menu. It borrows the player's camera through PlayMode's intro layer. */
+  menu: MenuDirector | null = null;
+  /** The antagonist studio (src/gallery), made the first time it is opened; while open it is drawn in place of the street. */
+  gallery: Gallery | null = null;
   paused = false; time = 0; private last = 0;
   /** 0..1 sprint-driven boost of the lens effects (play mode only; off with reduce-motion). Capped so Documentary never exceeds its 100 % values. */
   sprintBoost = 0;
@@ -39,14 +64,25 @@ export class LabApp {
     this.loader = new AssetLoader(this.renderer.gl);
     this.lab = new Lab(this.renderer, this.loader);
     this.cam = new LabCamera(this.lab.camera, canvas);
+    { const mf = menuFlags(location.search); if (mf.menu) this.lab.spawnOverride = heroSpawnOverride(mf.hero); }   // the city is built at the menu's start place, once
     await this.lab.build(this.settings);
     const flashlight = await this.loader.model('flashlight');
     // the hands ("First Person hands rigged", CC BY); without the file the torch is shown on its own
     const hand = await this.loader.model('hands_fp').catch(() => { console.info('[view-model] hands model not found - playing with the torch only.'); return null; });
     this.play = new PlayMode(this, canvas, { flashlight, hand });
+    // time of day: the saved choice (not with ?fresh / ?env=, which tools and look-dev use); the lens and the characters follow the preset
+    this.lab.onEnvironment = (p, tick) => {
+      setCharacterLookEnvironment(p.charAmbient); this.play.view.setEnvironmentLevel(p.charAmbient); this.renderer.maxEv = p.maxEv;
+      if (tick) { if (this.mode !== 'raw') this.renderer.lens = this.effectiveLens(); } else this.applyAll();             // the cycle's per-frame ticks only refresh the lens; a real change also saves the settings
+    };
+    { const saved = q.has('fresh') || q.has('env') ? null : readTimeOfDay(window.localStorage); if (saved && saved !== this.lab.envName) this.lab.applyEnvironment(saved); else this.lab.onEnvironment(ENV_PRESETS[this.lab.envName], false); }
+    { const cq = q.get('cycle'), saved = q.has('fresh') || q.has('env') ? null : readCycle(window.localStorage), m = cq !== null ? asCycle(cq) : saved; if (m && m !== 'off') this.setCycle(m); }
+    this.warmUp();
     this.stage = new CharacterStage(this.loader, this.lab.scene); this.onFrame.push((dt) => this.stage.update(this.lab.camera, dt));
     const want = new URLSearchParams(location.search).get('char'); if (want) void this.showCharacter(want);   // ?char=huntress_hunter : look-dev, 9 m ahead of the spawn
-    window.addEventListener('keydown', (e) => { const k = ({ Digit1: 'huntress_calm', Digit2: 'huntress_hunter', Digit3: 'huntress_chainsaw' } as Record<string, string>)[e.code]; if (k && this.stage.activeName) void this.showCharacter(k); });
+    const hm = huntRequested(); if (hm) this.huntReady = createHunt(this, hm).then((h) => { this.hunt = h; });                       // ?hunt[=now] : the chainsaw hunt (src/hunt); it takes the place of the sighting
+    const sm = hm ? null : sightingRequested(); if (sm) void createSighting(this, sm).then((s) => { this.sighting = s; });   // ?sighting[=hunter|chainsaw|crying] : the Stage 1 demo (src/characters/encounter)
+    window.addEventListener('keydown', (e) => { const k = ({ Digit1: 'huntress_calm', Digit2: 'huntress_hunter', Digit3: 'huntress_chainsaw', Digit4: 'huntress_crying' } as Record<string, string>)[e.code]; if (k && this.stage.activeName) void this.showCharacter(k); });
     this.cam.setPose(POSES[0]!);
     this.applyAll();
     window.addEventListener('resize', () => this.resize());
@@ -82,7 +118,7 @@ export class LabApp {
     if (!this.fx.vignette) l.vignette = 0;
     if (!this.fx.grain) l.grain = 0;
     if (!this.fx.dust) l.dust = 0;
-    l.autoExposure = this.fx.autoExposure ? 1 : 0;
+    l.autoExposure = this.fx.autoExposure ? 1 : 0; l.exposureEv += this.lab.envExposureEv; l.satMul *= this.lab.envSaturation; l.contrastMul *= this.lab.envContrast;
     if (cs.motion.reduceMotion) l.motionBlur = 0;
     return l;
   }
@@ -101,6 +137,28 @@ export class LabApp {
     saveSettings(window.localStorage, this.settings);
   }
 
+  /** Time of day (dusk, night, blackout...): the sky, fog, key light, lamps, windows and the exposure; remembered for the next visit. */
+  setTimeOfDay(name: EnvPresetName): void { this.cycle.mode = 'off'; this.lab.applyEnvironment(name); try { window.localStorage.setItem(TIME_KEY, name); window.localStorage.setItem(CYCLE_KEY, 'off'); } catch { /* private mode: not remembered */ } }
+
+  /** The day / night cycle (dusk <-> night as play time passes; atmosphere/DayCycle): `off` freezes the nearer of the two. It starts from the time of day the player is in. Remembered. */
+  cycle: { mode: CycleMode; t: number; k: number } = { mode: 'off', t: 0, k: -1 };
+  setCycle(mode: CycleMode): void {
+    const was = this.cycle.mode, k = this.cycle.k >= 0 ? this.cycle.k : this.lab.envName === 'dusk' || this.lab.envName === 'day' ? 0 : 1;
+    if (mode === 'off') { if (was !== 'off') this.lab.applyEnvironment(k < 0.5 ? 'dusk' : 'night'); this.cycle.mode = 'off'; this.cycle.k = -1; }
+    else {
+      const loop = CYCLE_LOOPS[mode]; this.cycle.mode = mode; this.cycle.t = k >= 0.5 ? cycleStart('night', loop) : cycleStart('dusk', loop); this.cycle.k = -1; this.tickCycle(0, true);
+    }
+    try { window.localStorage.setItem(CYCLE_KEY, mode); } catch { /* private mode */ }
+  }
+  /** Menu text: what the cycle is doing now. */
+  cycleLabel(): string { return this.cycle.mode === 'off' ? '' : cycleLabel(this.cycle.t, CYCLE_LOOPS[this.cycle.mode]); }
+  private tickCycle(dt: number, force = false): void {
+    const c = this.cycle; if (c.mode === 'off') return;
+    c.t += dt; const k = cycleBlend(c.t, CYCLE_LOOPS[c.mode]);
+    if (!force && Math.abs(k - c.k) < 0.002) return;                              // an unchanged hold: nothing to do
+    c.k = k; this.lab.envName = k < 0.5 ? 'dusk' : 'night'; this.lab.applyPreset(cyclePreset(k), !force);
+  }
+
   setGraphicsPreset(p: Exclude<GraphicsPreset, 'custom'>): void { this.settings.graphics = applyGraphicsPreset(this.settings.graphics, p); this.applyAll(); }
   touchCustom(): void { this.settings.graphics.preset = 'custom'; }
 
@@ -117,10 +175,13 @@ export class LabApp {
     if (!this.paused) {
       this.time += dt;
       this.renderer.perf.beginFrame(now);
-      if (this.play.active) this.play.update(dt); else { this.cam.scripted = this.path.on; this.updatePath(dt); this.cam.update(dt); }
+      this.menu?.update(dt);
+      if (this.play.active) { this.play.update(dt); if (!this.play.paused) this.tickCycle(dt); } else { this.cam.scripted = this.path.on; this.updatePath(dt); this.cam.update(dt); }
       this.lab.update(dt, this.time);
+      this.asHer?.update(dt);
       for (const f of this.onFrame) f(dt);
-      this.renderer.render(this.lab.scene, this.lab.camera, dt, this.lab.frozenTime ?? this.time, false, this.play.active ? this.play.view : undefined);
+      if (this.gallery?.open) this.gallery.frame(dt);
+      else this.renderer.render(this.lab.scene, this.lab.camera, dt, this.lab.frozenTime ?? this.time, false, this.play.overlay);
       this.renderer.perf.endFrame();
       this.updateHud(now);
     }
@@ -134,10 +195,36 @@ export class LabApp {
     if (this.recEl && this.recEl.style.display !== 'none') { const t = Math.floor(this.time); const f = Math.floor((this.time % 1) * 24); const tc = (n: number): string => String(n).padStart(2, '0'); const el = this.recEl.querySelector('.tc'); if (el) el.textContent = `${tc(Math.floor(t / 3600))}:${tc(Math.floor(t / 60) % 60)}:${tc(t % 60)}:${tc(f)}`; }
   }
 
+  /** You take her, and a survivor runs for the lit house. Needs the street in play; false if she is not to be had (no hunt, or no city). */
+  async playAsHer(): Promise<boolean> {
+    if (this.asHer || this.becoming) return false; this.becoming = true;
+    try { await this.huntReady; const { playAsHer } = await import('../hunt/PlayAsHer'); this.asHer = await playAsHer(this); return !!this.asHer; }
+    finally { this.becoming = false; }
+  }
+
+  /** Open the antagonist studio; `onClose` runs when the visitor leaves it, `onPlay` if they choose to play as her. */
+  async openGallery(onClose?: () => void, onPlay?: () => void): Promise<void> {
+    const { Gallery } = await import('../gallery/Gallery');
+    (this.gallery ??= new Gallery(this)).show(onClose, onPlay);
+  }
+
   /** Look-dev: show a baked character (assets/characters/<name>.glb) `ahead` metres in front of the spawn point, facing it. */
   async showCharacter(name: string, ahead = 9): Promise<void> {
     const sp = this.lab.spawn; const m = await this.stage.show(name); void m; if (!sp) return; const fx = -Math.sin(sp.yaw), fz = -Math.cos(sp.yaw), x = sp.x + fx * ahead, z = sp.z + fz * ahead;
     this.stage.place(x, this.lab.groundY(x, z), z, this.lab.camera.position.clone().set(sp.x, 0, sp.z));
+  }
+
+  /**
+   * Draw one of everything the city can show (and the hand + torch overlay) with the flashlight on and off, before the first frame the player sees: shaders compile and
+   * textures / geometry upload now instead of as a 50-700 ms stall when a walk first meets a material (see city/WarmUp.ts). Leaves the camera and the torch as they were.
+   */
+  private warmUp(): void {
+    if (new URLSearchParams(location.search).has('nowarm')) return;   // for A/B measurements
+    const city = this.lab.city, g = city?.warmGroup(); if (!city || !g) return; const t0 = performance.now(), cam = this.lab.camera, p = cam.position.clone(), q = cam.quaternion.clone(), torch = this.lab.flashlight.on;
+    const sp = this.lab.spawn; if (!sp) return; const y = this.lab.groundY(sp.x, sp.z); g.position.set(sp.x, y, sp.z); cam.position.set(sp.x, y + 1.6, sp.z); cam.rotation.set(0, 0, 0); cam.updateMatrixWorld(true); this.lab.scene.add(g);
+    try { for (const on of [true, false]) { this.lab.flashlight.setOn(on); this.renderer.render(this.lab.scene, cam, 0.016, 12, true, this.play.view); this.renderer.render(this.lab.scene, cam, 0.016, 12, true, this.play.view); } }
+    finally { this.lab.scene.remove(g); disposeGroup(g); this.lab.flashlight.setOn(torch); cam.position.copy(p); cam.quaternion.copy(q); cam.updateMatrixWorld(true); }
+    console.info(`[warm-up] shaders, textures and geometry primed in ${(performance.now() - t0).toFixed(0)} ms`);
   }
 
   // ---------------- deterministic stills + stats (used by the harness)
@@ -146,7 +233,7 @@ export class LabApp {
     this.paused = true; this.lab.frozenTime = t; this.time = t;
     this.cam.scripted = true; this.path.on = false;
     this.lab.update(0.016, t); this.stage.advanceTo(this.lab.camera, Math.min(t, 4)); if (this.play.active) this.play.update(0); else this.cam.apply();
-    this.renderer.render(this.lab.scene, this.lab.camera, 0.016, t, true, this.play.active ? this.play.view : undefined);
+    this.renderer.render(this.lab.scene, this.lab.camera, 0.016, t, true, this.play.overlay);
   }
   resume(): void { this.paused = false; this.lab.frozenTime = null; this.cam.scripted = false; this.last = performance.now(); }
   stats(): LumaStats { this.still(this.lab.frozenTime ?? 12); return this.renderer.readStats(); }

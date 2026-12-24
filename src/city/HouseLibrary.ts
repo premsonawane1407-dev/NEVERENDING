@@ -31,6 +31,10 @@ export class HouseLibrary {
   readonly variants: HouseVariant[] = []; private readonly procCount: number;
   private sidingMat!: MeshStandardMaterial; private roofMat!: MeshStandardMaterial; private trimMat!: MeshStandardMaterial; private lightMat!: MeshBasicMaterial;
   private readonly winMats = new Map<WindowVariant, MeshBasicMaterial>(); private matsReady = false;
+  private winGlow = 1; private lanternGlow = 1;
+  /** Brightness of the lit windows and of the porch lanterns (1 = as built, 0 = the power is out). Safe before the materials exist: applied when they are made. */
+  setGlow(windows: number, lanterns: number): void { this.winGlow = windows; this.lanternGlow = lanterns; this.applyGlow(); }
+  private applyGlow(): void { this.winMats.get('lit')?.color.setRGB(2.6 * this.winGlow, 2.1 * this.winGlow, 1.5 * this.winGlow); this.lightMat?.color.setRGB(6.0 * this.lanternGlow, 3.9 * this.lanternGlow, 1.8 * this.lanternGlow); }
   /** Geometry is built immediately (pure, testable); materials and window cards need a DOM and are created on the first build(). */
   constructor(private readonly env: Texture | null = null, count = 30) {
     this.procCount = count;
@@ -50,6 +54,7 @@ export class HouseLibrary {
     this.trimMat = patchMaterial(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, vertexColors: true }), { feature: 'grime' });
     this.lightMat = patchMaterial(new MeshBasicMaterial({ color: new Color(6.0, 3.9, 1.8), toneMapped: false }), { fog: 'normal' });
     for (const k of Object.keys(cards) as WindowVariant[]) this.winMats.set(k, patchMaterial(new MeshBasicMaterial({ map: cards[k], color: k === 'lit' ? new Color(2.6, 2.1, 1.5) : new Color(1, 1, 1), envMap: env, combine: AddOperation, reflectivity: 0.12 }), { fog: 'normal' }));
+    this.applyGlow();
   }
 
   /** Variant indices: variants 24+ have lit windows and are used sparingly, never in neglected districts. */

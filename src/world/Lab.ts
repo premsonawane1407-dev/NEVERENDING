@@ -9,7 +9,7 @@ import type { GraphicsSettings, Settings } from '../core/Settings';
 import { Flashlight } from '../fx/Flashlight';
 import { AtmosphereSystem } from '../atmosphere/AtmosphereSystem';
 import { DustMotes } from '../atmosphere/Dust';
-import { ENV_PRESETS, type EnvPresetName } from '../atmosphere/Presets';
+import { ENV_PRESETS, type EnvironmentPreset, type EnvPresetName } from '../atmosphere/Presets';
 import type { AtmoLight } from '../atmosphere/types';
 import { labStreetZones } from './LabAtmosphere';
 import { StandIn } from '../lab/StandIn';
@@ -71,10 +71,12 @@ export class Lab {
   private lampAtmo: AtmoLight[] = [];
   private readonly lensOnMats: Array<{ color: Color }> = [];
   private readonly keyDir = new Vector3(-30, 48, 26).normalize();
-  private lampMul = 1;
+  private lampMul = 1; private porchLevel = 1;
   /** Opacity of the lamp halo sprite while the air scatters light itself (calibrated so the total glare matches the approved look: tools/perf/atmo-guard.mjs). */
   haloWithAir = 0.55;
   envName: EnvPresetName = 'dusk';
+  /** Exposure the current time of day asks of the camera (EV bias and the cap on the auto exposure's brightening): read by the app's lens sync. */
+  envExposureEv = 0; envMaxEv = 3; envSaturation = 1; envContrast = 1; onEnvironment: ((p: EnvironmentPreset, tick: boolean) => void) | null = null;
   readonly standIn = new StandIn();
   lamps: Lamp[] = [];
   readonly sun = new DirectionalLight(new Color(0.80, 0.87, 1.0), 1.0);
@@ -94,6 +96,10 @@ export class Lab {
   readonly grade = new StreetGrade(this.terrain);
   /** City mode (?world=city): the streamed, curved, hilly street network replaces the straight Lab street. */
   city: CityStreamer | null = null; spawn: Spawn | null = null;
+  /** Set before `build`: choose where the city starts instead of `findSpawn` (the cinematic menu starts at its hero place, src/menu). Return null to fall back. */
+  spawnOverride: ((world: CityWorld) => Spawn | null) | null = null;
+  /** Called with the street lamps of a streamed unit just before they join `lamps` (the opening holds late arrivals dark until its own lamps have lit). */
+  onLampsLoaded: ((lamps: Lamp[]) => void) | null = null;
   private readonly gs: GroundSample = { y: 0, surface: 'grass' };
   groundY(x: number, z: number): number { if (this.city) { this.city.world.surfaceAt(x, z, this.gs); return this.gs.y; } return this.grade.groundY(x, z); }
   private groundGroup: Group | null = null; private readonly downRay = new Raycaster();
@@ -194,9 +200,10 @@ export class Lab {
 
   /** Street lights and porch lights of a streamed unit join (or leave) the Lab's lamp list and the atmosphere. */
   private cityUnitLoaded(u: Unit): void {
+    if (u.lamps?.length) this.onLampsLoaded?.(u.lamps);
     for (const l of u.lamps ?? []) { this.lamps.push(l); this.lampAtmo.push(this.atmosphere.addLight({ kind: 'luminaire', position: l.head, tag: 'street' })); }
     const porch = u.group.userData['porch'] as Array<{ x: number; y: number; z: number }> | undefined;
-    if (porch?.length) u.group.userData['porchHandles'] = porch.map((p) => this.atmosphere.addLight({ kind: 'point', position: new Vector3(p.x, p.y, p.z), color: new Color(1.0, 0.68, 0.36), intensity: 9, range: 12, scatter: 5, tag: 'porch' }));
+    if (porch?.length) u.group.userData['porchHandles'] = porch.map((p) => this.atmosphere.addLight({ kind: 'point', position: new Vector3(p.x, p.y, p.z), color: new Color(1.0, 0.68, 0.36), intensity: 9, range: 12, scatter: 5, tag: 'porch', weight: this.porchLevel }));
     this.stats.lamps = this.lamps.length;
   }
   private cityUnitUnloaded(u: Unit): void {
@@ -210,7 +217,7 @@ export class Lab {
     // houses from the owner's downloaded models join the library before any street is planned
     const lib = new HouseLibrary(env);
     for (const spec of GLB_HOUSES) { const m = await this.loader.model(spec.name).catch(() => null); if (!m) continue; patchModel(m, 'grime', null); lib.addGlb(prepareGlbHouse(m, spec)); /* colour grade: city/GlbGrade, applied in prepareGlbHouse */ }
-    const world = new CityWorld(citySeed(), lib); this.spawn = findSpawn(world);
+    const world = new CityWorld(citySeed(), lib); this.spawn = this.spawnOverride?.(world) ?? findSpawn(world);
     const [treeModel, car, plain, withTx, propModel, hoopModel, wreckModel, classicModel] = await Promise.all(['small_trees', 'covered_car', 'pole_plain', 'pole_transformer', 'street_props', 'basketball_hoop', 'abandoned_sedan', 'sedan_1936'].map((n) => this.loader.model(n).catch(() => null)));
     for (const m of [car, plain, withTx]) if (m) patchModel(m, 'grime');
     for (const m of [propModel, hoopModel, wreckModel, classicModel]) if (m) patchModel(m, 'grime', null);      // fog + grime; the street grade is applied when they are flattened (city/StreetPack)
@@ -291,12 +298,19 @@ export class Lab {
   }
 
   /** Time of day / weather: sky, fog colour, key light, lamps, shaft strength (atmosphere/Presets). The default is the owner's overcast dusk. */
-  applyEnvironment(name: EnvPresetName): void {
-    const p = this.atmosphere.setPreset(name); this.envName = name;
+  applyEnvironment(name: EnvPresetName): void { this.envName = name; this.applyPreset(ENV_PRESETS[name], false); }
+  /** Apply any preset object: a named one, or a blend of two (the day / night cycle passes `tick` = true every few frames so the app can skip the work it only needs on a real change). */
+  applyPreset(p: EnvironmentPreset, tick: boolean): void {
+    this.atmosphere.usePreset(p);
     labUniforms.uFogColor.value.setRGB(...p.fogColor); this.sky.zenith.setRGB(...p.zenith); this.sky.glowCol.setRGB(...p.glowColor); this.sky.glowDir.set(...p.glowDir); this.sky.sunDisc.value = p.sunDisc;
     this.sun.color.setRGB(...p.keyColor); this.sun.intensity = p.keyIntensity; this.keyDir.set(...p.keyDir).normalize();
-    this.scene.environmentIntensity = p.envIntensity; this.lampMul = p.lampsOn ? 1 : 0;
+    this.scene.environmentIntensity = p.envIntensity; this.lampMul = p.lampsOn ? p.lampLevel : 0;
     for (const m of this.lensOnMats) m.color.setRGB(9 * this.lampMul, 5.2 * this.lampMul, 2.4 * this.lampMul);
+    this.porchLevel = p.lampLevel; for (const l of this.atmosphere.lights) if (l.tag === 'porch') l.weight = p.lampLevel;   // the porch lanterns' glow in the air
+    this.city?.world.lib.setGlow(p.windowGlow, p.lampLevel);                                  // lit windows and porch lanterns: dimmer at night, out in the blackout
+    this.envExposureEv = p.exposureEv; this.envMaxEv = p.maxEv; this.envSaturation = p.saturation; this.envContrast = p.contrast;
+    this.flashlight.light.angle = p.torchAngle; this.flashlight.power = p.torchPower; this.flashlight.light.intensity = this.flashlight.power * this.flashlight.gain; // the torch's cone (wider, and so softer, in the blackout); the strength now, not a frame later (a frozen app, a pause, a test reads it at once)
+    this.onEnvironment?.(p, tick);
   }
 
   setPose(p: Pose): void {

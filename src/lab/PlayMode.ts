@@ -3,8 +3,10 @@ import { FixedLoop } from '../core/GameLoop';
 import { Input } from '../input/Input';
 import { PlayerController } from '../player/PlayerController';
 import { ViewModel } from '../player/ViewModel';
-import type { Object3D } from 'three';
+import type { Object3D, PerspectiveCamera } from 'three';
 import { PauseMenu } from '../ui/PauseMenu';
+import { UiSounds } from '../audio/UiSounds';
+import type { AudioEngine } from '../audio/AudioEngine';
 import type { LabApp } from './LabApp';
 
 /**
@@ -25,6 +27,8 @@ export class PlayMode {
   readonly loop = new FixedLoop(1 / 120, 10);
   readonly view: ViewModel;
   readonly menu: PauseMenu;
+  /** The pause card's sounds: the main menu's interface sounds on the menu's one sound engine (made when first needed; nothing without ?menu). */
+  private pauseSounds: { engine: AudioEngine; sounds: UiSounds } | null = null;
   /** Called when the player leaves play mode from the menu. */
   onExit: (() => void) | null = null;
   private everLocked = false;
@@ -34,6 +38,24 @@ export class PlayMode {
   /** Timings of the last footstep, for audio hooks (Phase 6) and tests. */
   footsteps = 0;
   onPauseChange: ((paused: boolean) => void) | null = null;
+  /**
+   * The cinematic opening and the menu (src/menu) borrow the player's camera through this layer instead of owning a second one. While `on`: the keyboard and mouse are
+   * ignored, nobody can pause, the camera = the player's own eye + these offsets (world metres, radians), the body's breathing is scaled by `breath` and the hand + torch
+   * are drawn only when `viewK` > 0 (`viewK` is how far the hand has come up into view, 0..1: see player/HandReveal). The director writes it each frame; this class is still the ONLY writer of the camera. `moveGain` (0..1) scales walking after the
+   * hand-over so it eases in. When `on` is false and moveGain is 1 the layer changes nothing.
+   */
+  readonly intro = { on: false, ox: 0, oy: 0, oz: 0, yaw: 0, pitch: 0, roll: 0, breath: 1, viewK: 0, moveGain: 1 };
+  /** What the renderer should draw as the first-person overlay (the hand + torch): hidden while the menu owns the view. */
+  get overlay(): ViewModel | undefined { return this.active && !this.thirdPerson && (!this.intro.on || this.intro.viewK > 0) ? this.view : undefined; }
+
+  /**
+   * The hunt's hold on the player (src/hunt): a blow jolts the camera by these offsets (world metres, radians) and slows the legs (`slow`); in her grip (`lock`) the mouse
+   * and keys do nothing. All zero/1/false when she is not touching them.
+   */
+  readonly grab = { lock: false, slow: 1, ox: 0, oy: 0, oz: 0, yaw: 0, pitch: 0, roll: 0 };
+
+  /** Set while you play as her (src/hunt/PlayAsHer.ts): it moves the camera from your own eye to behind her, and the hand and torch are not drawn. */
+  thirdPerson: ((camera: PerspectiveCamera, eye: { x: number; y: number; z: number }) => void) | null = null;
 
   private readonly mouse = { x: 0, y: 0 };
   private readonly axes = { fwd: 0, right: 0 };
@@ -46,14 +68,17 @@ export class PlayMode {
     this.input = new Input(canvas);
     this.view = new ViewModel(parts, app.lab.scene.environment);
     this.menu = new PauseMenu(app.settings.camera.motion, app.settings.camera);
+    this.menu.sound = (name, value) => { const engine = app.menu?.audioEngine; if (!engine) return; if (this.pauseSounds?.engine !== engine) this.pauseSounds = { engine, sounds: new UiSounds(engine) }; this.pauseSounds.sounds.play(name, value === undefined ? {} : { value }); };
     this.menu.onResume = () => this.input.requestLock();
     this.menu.onChange = () => { this.refreshComfort(); app.applyAll(); };
+    this.menu.onTimeOfDay = (n) => app.setTimeOfDay(n as 'dusk' | 'night' | 'blackout');
+    this.menu.onCycle = (m) => app.setCycle(m as 'off' | 'fast' | 'normal' | 'slow');
     this.menu.onExit = () => { this.exit(); this.onExit?.(); };
     this.player = new PlayerController(app.lab.collision, app.lab.ground);
     this.spawnPlayer();
     this.player.onFootstep = (foot, _surface, speed, _sprint) => { this.footsteps++; this.motion.footstep(foot, speed, this.player.sprintFactor, this.mult); };
-    canvas.addEventListener('click', () => { if (this.active && !this.input.locked) this.input.requestLock(); });
-    this.input.onLockChange = (locked) => { if (!this.active) return; if (locked) { this.everLocked = true; this.menu.setNotice(null); } this.setPaused(!locked); };
+    canvas.addEventListener('click', () => { if (this.active && !this.input.locked && !this.intro.on) this.input.requestLock(); });
+    this.input.onLockChange = (locked) => { if (!this.active || this.intro.on) return; if (locked) { this.everLocked = true; this.menu.setNotice(null); } this.setPaused(!locked); };
     this.input.onLockDenied = (r) => { if (r.permanent) { this.menu.setNotice('This window does not allow mouse capture, so mouse-look cannot work here. Open this page in Microsoft Edge or Google Chrome to play.'); if (this.active && !this.menu.visible) this.syncMenu(); } };
     this.refreshComfort();
   }
@@ -64,12 +89,24 @@ export class PlayMode {
   refreshComfort(): void { multipliersFrom(this.app.settings.camera.motion, this.mult); }
 
   setPaused(p: boolean): void { if (this.paused === p) return; this.paused = p; if (p) this.input.releaseAll(); this.syncMenu(); this.onPauseChange?.(p); }
-  private syncMenu(): void { if (this.active && this.paused) { this.menu.sync(); this.menu.show(!this.everLocked); } else this.menu.hide(); }
+  private syncMenu(): void { if (this.active && this.paused) { this.menu.timeOfDay = this.app.lab.envName === 'night' || this.app.lab.envName === 'blackout' ? this.app.lab.envName : 'dusk'; this.menu.cycleMode = this.app.cycle.mode; this.menu.cycleText = this.app.cycleLabel(); this.menu.sync(); this.menu.show(!this.everLocked); } else this.menu.hide(); }
 
   enter(): void {
     this.app.cam.suspended = true;
     this.active = true; this.paused = !this.input.locked; this.spawnPlayer();
     this.motion.reset(); this.loop.reset(); this.lastYaw = this.player.yaw; this.lastPitch = this.player.pitch; this.pitchRate = 0; this.yawRate = 0; this.refreshComfort(); this.syncMenu(); this.onPauseChange?.(this.paused);
+  }
+  /** Start in the street as the menu's camera: active, NOT paused (no pause card), nobody in control, the torch away and off. */
+  enterIntro(): void {
+    this.app.cam.suspended = true; const I = this.intro; I.on = true; I.ox = I.oy = I.oz = I.yaw = I.pitch = I.roll = 0; I.breath = 0; I.viewK = 0; I.moveGain = 1;
+    this.active = true; this.paused = false; this.spawnPlayer(); this.app.lab.flashlight.setOn(false); this.view.setLightOn(false);
+    this.motion.reset(); this.loop.reset(); this.lastYaw = this.player.yaw; this.lastPitch = this.player.pitch; this.pitchRate = 0; this.yawRate = 0; this.refreshComfort(); this.input.drainPressed(this.pressed); this.syncMenu(); this.onPauseChange?.(false);
+  }
+  /** The hand-over is finished: the player has the camera. Paused only if the mouse is not captured (then the usual "click to resume" card shows). */
+  leaveIntro(): void {
+    const I = this.intro; I.on = false; I.ox = I.oy = I.oz = I.yaw = I.pitch = I.roll = 0; I.breath = 1; I.viewK = 1;
+    if (this.input.locked) this.everLocked = true;
+    this.lastYaw = this.player.yaw; this.lastPitch = this.player.pitch; this.yawRate = 0; this.pitchRate = 0; this.input.drainPressed(this.pressed); this.setPaused(!this.input.locked);
   }
   exit(): void { this.app.cam.suspended = false; this.active = false; this.app.setSprintBoost(0); this.input.exitLock(); this.input.releaseAll(); this.menu.hide(); }
 
@@ -79,16 +116,16 @@ export class PlayMode {
     const p = this.player;
     // discrete keys (edge): F = flashlight; Esc is handled by pointer-lock loss
     const n = this.input.drainPressed(this.pressed);
-    for (let i = 0; i < n; i++) if (this.pressed[i] === 'KeyF' && !this.paused) { this.app.lab.flashlight.setOn(!this.app.lab.flashlight.on); this.view.setLightOn(this.app.lab.flashlight.on); }
+    for (let i = 0; i < n; i++) if (this.pressed[i] === 'KeyF' && !this.thirdPerson && !this.paused && !this.intro.on && !this.grab.lock) { this.app.lab.flashlight.setOn(!this.app.lab.flashlight.on); this.view.setLightOn(this.app.lab.flashlight.on); }
     if (this.paused) { this.applyCamera(this.loop.alpha); this.updateView(0); return; }
     // 1. aim: raw delta, immediately
-    this.input.consumeMouse(this.mouse); if (this.mouse.x !== 0 || this.mouse.y !== 0) p.look(this.mouse.x, this.mouse.y);
+    this.input.consumeMouse(this.mouse); if (!this.intro.on && !this.grab.lock && (this.mouse.x !== 0 || this.mouse.y !== 0)) p.look(this.mouse.x, this.mouse.y);
     const yr = frameDt > 0 ? (p.yaw - this.lastYaw) / frameDt : 0; this.lastYaw = p.yaw; this.yawRate += (yr - this.yawRate) * Math.min(1, frameDt * 18);
     const pr = frameDt > 0 ? (p.pitch - this.lastPitch) / frameDt : 0; this.lastPitch = p.pitch; this.pitchRate += (pr - this.pitchRate) * Math.min(1, frameDt * 18);
     // 2. fixed steps
-    this.input.axes(this.axes); const sprint = this.input.sprintHeld; const t0 = performance.now();
+    this.input.axes(this.axes); const lead = this.intro.on ? 0 : this.intro.moveGain, sprint = this.input.sprintHeld && lead >= 1 && !this.grab.lock, gain = lead * (this.grab.lock ? 0 : this.grab.slow); const t0 = performance.now();
     this.loop.advance(frameDt, (dt) => {
-      p.step(dt, { fwd: this.axes.fwd, right: this.axes.right, sprint });
+      p.step(dt, { fwd: this.axes.fwd * gain, right: this.axes.right * gain, sprint });
       const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw); const mi = this.mi;
       mi.dt = dt; mi.speed = p.speed; mi.walkSpeed = p.cfg.walkSpeed; mi.sprintFactor = p.sprintFactor; mi.stepPhase = p.stepPhase; mi.moving = p.moving;
       mi.fwdSpeed = -p.vx * sin - p.vz * cos; mi.lateralSpeed = p.vx * cos - p.vz * sin; mi.yawRate = this.yawRate; mi.stepDelta = p.stepDelta; mi.bumpImpact = p.bumpImpact;
@@ -104,15 +141,16 @@ export class PlayMode {
   private readonly vs = { dt: 0, stepPhase: 0, speed: 0, walkSpeed: 1.55, sprintFactor: 0, yawRate: 0, pitchRate: 0, time: 0 };
   private updateView(frameDt: number): void {
     const p = this.player, s = this.vs; s.dt = frameDt; s.stepPhase = p.stepPhase; s.speed = p.speed; s.walkSpeed = p.cfg.walkSpeed; s.sprintFactor = p.sprintFactor; s.yawRate = this.yawRate; s.pitchRate = this.pitchRate; s.time = this.app.time;
-    this.view.setAspect(this.app.lab.camera.aspect); this.view.update(s, this.mult);
+    this.view.setAspect(this.app.lab.camera.aspect); this.view.setReveal(this.intro.on ? this.intro.viewK : 1); this.view.update(s, this.mult);
     const g = this.app.lab.flashlight.group; g.position.copy(this.view.headPos); g.quaternion.copy(this.view.aim);
   }
 
   private applyCamera(alpha: number): void {
     const p = this.player, m = this.motion, cam = this.app.lab.camera;
     p.eye(alpha, this.eyeP);
-    const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
-    cam.position.set(this.eyeP.x + cy * m.offX + sy * m.offZ, this.eyeP.y + m.offY, this.eyeP.z - sy * m.offX + cy * m.offZ);
-    cam.rotation.order = 'YXZ'; cam.rotation.set(p.pitch + m.pitch, p.yaw, m.roll);
+    const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw), I = this.intro, H = this.grab, b = I.on ? I.breath : 1;                      // the body's own motion, scaled while the menu has the camera
+    cam.position.set(this.eyeP.x + (cy * m.offX + sy * m.offZ) * b + I.ox + H.ox, this.eyeP.y + m.offY * b + I.oy + H.oy, this.eyeP.z + (-sy * m.offX + cy * m.offZ) * b + I.oz + H.oz);
+    cam.rotation.order = 'YXZ'; cam.rotation.set(p.pitch + m.pitch * b + I.pitch + H.pitch, p.yaw + I.yaw + H.yaw, m.roll * b + I.roll + H.roll);
+    this.thirdPerson?.(cam, this.eyeP);
   }
 }

@@ -19,7 +19,7 @@ import { SoftTissue } from '/src/characters/realism/SoftTissue.ts';
 import { SCENARIOS, applyScenario, measureBody } from '/src/characters/animation/Scenarios.ts';
 
 const q = new URLSearchParams(location.search);
-const models = ['huntress_hunter', 'huntress_chainsaw', 'huntress_calm'];
+const models = ['huntress_hunter', 'huntress_chainsaw', 'huntress_calm', 'huntress_crying'];
 const st = { model: q.get('model') ?? 'huntress_hunter', scenario: q.get('scenario') ?? 'arms-forward', compare: q.get('compare') !== '0', soft: q.get('soft') !== '0', corr: 1, jig: 1, speed: 1, play: true, wire: false };
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight); document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8a93a4);

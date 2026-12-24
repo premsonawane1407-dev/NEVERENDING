@@ -12,6 +12,12 @@ export class Flashlight {
   readonly motes: Points;           // add to the scene (world-space)
   readonly light: SpotLight;
   on = true;
+  /**
+   * The torch's strength and how far it reaches, set by the environment (Lab.applyPreset: `power`, candela) and by the NEW GAME reveal (`gain` 0..1 scales the strength for the flicker and the warm-up,
+   * `range` m is the light's cut-off distance, short at first so the near road is lit before the rest). The light follows them every frame, so the real light, the shadow map and the volumetric
+   * haze (which reads the same light) always agree. gain = 1 and range = 70 are the ordinary torch.
+   */
+  power = 150; gain = 1; range = 70;
   /** True while the atmosphere's ray-march draws the beam and the lit dust: the legacy fake cone and motes then stay hidden. */
   private volumetric = false;
   private readonly cone: Mesh;
@@ -105,6 +111,7 @@ export class Flashlight {
    * Call after the torch's pose for this frame has been set.
    */
   update(camera: Camera, fogDensity: number, collision?: { raycast(ox: number, oz: number, dx: number, dz: number, maxT: number): number }): void {
+    this.light.intensity = this.power * this.gain; this.light.distance = this.range;
     camera.getWorldDirection(this.forward);
     (this.moteMat.uniforms['uAxis'] as { value: Vector3 }).value.copy(this.forward);
     (this.moteMat.uniforms['uOrigin'] as { value: Vector3 }).value.copy(camera.position);

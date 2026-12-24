@@ -9,6 +9,35 @@
         "dev"
       ],
       "port": 5173
+    },
+    {
+      "name": "play",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "preview",
+        "--outDir",
+        "captures/playbuild",
+        "--port",
+        "4175",
+        "--strictPort"
+      ],
+      "port": 4175
+    },
+    {
+      "name": "hunt",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "preview",
+        "--outDir",
+        "captures/huntbuild",
+        "--port",
+        "4177",
+        "--strictPort",
+        "--bypass-lock"
+      ],
+      "port": 4177
     }
   ]
 }

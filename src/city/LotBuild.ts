@@ -5,7 +5,7 @@
 import { Box3, BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type Material, type Object3D } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../core/Rng';
-import { buildFences } from '../world/Fences';
+import { buildFencesSliced } from '../world/Fences';
 import { buildMailboxes, placeCars } from '../world/Props';
 import { prepareScannedTrees, type ScannedTree } from '../world/ScannedTrees';
 import { buildBush, buildTree, createFoliageMaterials, type FoliageMaterials, type TreeOpts, type TreeParts } from '../world/TreeGen';
@@ -55,8 +55,9 @@ function memoGround(w: CityWorld, ox: number, oz: number): (x: number, z: number
   return (x, z) => { const ix = Math.round(x * 10), iz = Math.round(z * 10), k = ix * 262144 + iz; let y = m.get(k); if (y === undefined) { y = w.groundY(ox + ix / 10, oz + iz / 10); m.set(k, y); } return y; };
 }
 
-export function buildEdgeLots(world: CityWorld, ctx: EdgeCtx, assets: CityAssets): Unit {
-  const dress: EdgeDress = dressEdge(world, ctx, assets.scanned.length);
+/** One street's lots. A generator: it yields between sections so the streamer can spread the build over several frames (the whole street takes 40-70 ms in one piece); the result is identical. */
+export function* buildEdgeLots(world: CityWorld, ctx: EdgeCtx, assets: CityAssets): Generator<void, Unit, void> {
+  const dress: EdgeDress = dressEdge(world, ctx, assets.scanned.length); yield;
   const e = ctx.e; const P = { x: 0, z: 0, tx: 0, tz: 0 }; frameToWorld(e, (ctx.eg.sA + ctx.eg.sB) / 2, 0, P); const [ox, oz] = originOf(P.x, P.z);
   const fm = new FrameMap(ctx, ox, oz), gy = memoGround(world, ox, oz);
   const root = new Group(); root.position.set(ox, 0, oz); const colliders: BoxCol[] = [], circles: CircleCol[] = []; let triangles = 0;
@@ -74,6 +75,7 @@ export function buildEdgeLots(world: CityWorld, ctx: EdgeCtx, assets: CityAssets
     for (const l of v.glb.layers) { const im = new InstancedMesh(l.geo, l.mat, ms.length); ms.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, tint.setScalar(shade[i]!)); }); im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); root.add(im); triangles += (l.geo.getAttribute('position').count / 3) * ms.length; }
   }
 
+  yield;
   // ---- foundation skirts (concrete boxes down to the lowest ground under each house)
   if (dress.skirts.length) {
     const parts = dress.skirts.map((s) => {
@@ -85,13 +87,15 @@ export function buildEdgeLots(world: CityWorld, ctx: EdgeCtx, assets: CityAssets
     const mesh = new Mesh(mergeGeometries(parts) as BufferGeometry, assets.concrete); mesh.receiveShadow = true; root.add(mesh); countTris(mesh.geometry); for (const g of parts) g.dispose();
   }
 
+  yield;
   // ---- fences (world runs; colliders are oriented boxes along each run)
   if (dress.fences.length) {
     const runs = dress.fences.map((r) => { const a = fm.at(r.x0, r.z0), x0 = a.rx, z0 = a.rz; const b = fm.at(r.x1, r.z1); return { style: r.style, x0, z0, x1: b.rx, z1: b.rz }; });
-    const fb = buildFences(runs, 4242 + (e.id.length << 3), gy); root.add(fb.group); fb.group.traverse((o) => { const g = (o as Mesh).geometry as BufferGeometry | undefined; if (g) countTris(g); });
+    const fb = yield* buildFencesSliced(runs, 4242 + (e.id.length << 3), gy); root.add(fb.group); fb.group.traverse((o) => { const g = (o as Mesh).geometry as BufferGeometry | undefined; if (g) countTris(g); });
     for (const r of runs) { const dx = r.x1 - r.x0, dz = r.z1 - r.z0, len = Math.hypot(dx, dz); if (len < 0.4) continue; const t = r.style === 'privacy' ? 0.08 : 0.06; colliders.push({ cx: ox + (r.x0 + r.x1) / 2, cz: oz + (r.z0 + r.z1) / 2, hx: len / 2, hz: t, rot: Math.atan2(dz, dx), tag: 'fence' }); }
   }
 
+  yield;
   // ---- props + mailboxes
   const props = dress.props.map((p) => { fm.at(p.x, p.z); return { ...p, x: fm.rx, z: fm.rz, ry: p.ry + fm.yaw(p.z), y: gy(fm.rx, fm.rz) + (p.y ?? 0) }; });
   // pieces of the downloaded models replace the procedural bins, hydrants and hoops (and add litter, dumpsters, cones ...); without the models the procedural ones stay
@@ -110,6 +114,7 @@ export function buildEdgeLots(world: CityWorld, ctx: EdgeCtx, assets: CityAssets
   }
   if (dress.mailboxes.length) { const mm = buildMailboxes(dress.mailboxes.map((m) => { fm.at(m.x, m.z); return { x: fm.rx, z: fm.rz, face: m.face, y: gy(fm.rx, fm.rz) }; })); root.add(mm); countTris(mm.geometry); for (const m of dress.mailboxes) { fm.at(m.x, m.z); circles.push({ x: ox + fm.rx, z: oz + fm.rz, r: 0.14, tag: 'mailbox' }); } }
 
+  yield;
   // ---- trees + shrubs: one InstancedMesh pair per variant present on this street
   const q = new Quaternion(), up = new Vector3(0, 1, 0);
   const place = (list: Spot[], yOff: number, scaleY: boolean): Matrix4[] => list.map((p) => { fm.at(p.x, p.z); q.setFromAxisAngle(up, prng() * 6.283); return new Matrix4().compose(new Vector3(fm.rx, gy(fm.rx, fm.rz) + yOff, fm.rz), q, new Vector3(p.s, p.s * (scaleY ? 0.92 + prng() * 0.16 : 1), p.s)); });
@@ -127,13 +132,15 @@ export function buildEdgeLots(world: CityWorld, ctx: EdgeCtx, assets: CityAssets
     lods.push(new TreeLod(root, ox, oz, pos, ms, tiers)); triangles += list.length * 2000;
   };
   const procLayers = (p: TreeParts, cast: boolean): TreeLayer[] => [{ geo: p.bark, mat: f.bark, cast }, { geo: p.leaves, mat: f.leaf, depth: f.leafDepth, cast }];
-  TREES.forEach((o, v) => { const list = dress.trees.filter((t) => t.v === v); lodTrees(list, procLayers(assets.trees[v]!, true), procLayers(assets.treesFar[v]!, false), procLayers(assets.treesFar2[v]!, false), 1, 60); for (const t of list) { fm.at(t.x, t.z); circles.push({ x: ox + fm.rx, z: oz + fm.rz, r: Math.max(0.3, o.trunkR * t.s * 1.25), tag: 'tree' }); } });
-  assets.scanned.forEach((st, v) => {
-    const list = dress.scanned.filter((t) => t.v === v); if (!list.length) return;
+  for (let v = 0; v < TREES.length; v++) { const o = TREES[v]!; const list = dress.trees.filter((t) => t.v === v); lodTrees(list, procLayers(assets.trees[v]!, true), procLayers(assets.treesFar[v]!, false), procLayers(assets.treesFar2[v]!, false), 1, 60); for (const t of list) { fm.at(t.x, t.z); circles.push({ x: ox + fm.rx, z: oz + fm.rz, r: Math.max(0.3, o.trunkR * t.s * 1.25), tag: 'tree' }); } if (dress.trees.some((t) => t.v === v)) yield; }
+  for (let v = 0; v < assets.scanned.length; v++) {
+    const st = assets.scanned[v]!; const list = dress.scanned.filter((t) => t.v === v); if (!list.length) continue;
     const fv = [1, 4, 0][v % 3]!, farParts = assets.treesFar[fv]!, k = st.height / Math.max(1, farParts.height);
     lodTrees(list, [{ geo: st.bark, mat: st.barkMat, local: st.barkLocal, cast: true }, { geo: st.leaves, mat: st.leafMat, local: st.leafLocal, depth: st.leafDepth, cast: true }], procLayers(farParts, false), procLayers(assets.treesFar2[fv]!, false), k, 38);
     for (const t of list) { fm.at(t.x, t.z); circles.push({ x: ox + fm.rx, z: oz + fm.rz, r: Math.max(0.3, st.trunkR * t.s * 1.6), tag: 'tree' }); }
-  });
+    yield;
+  }
+  yield;
   // ---- pines (four detail levels) and ground cover (drawn only near the player)
   const fl = assets.flora;
   if (fl?.pine && dress.pines.length) {
@@ -150,6 +157,7 @@ export function buildEdgeLots(world: CityWorld, ctx: EdgeCtx, assets: CityAssets
   }
   for (let v = 0; v < 3; v++) { const list = dress.bushes.filter((b) => b.v === v); instance(assets.bushes[v]!, list, false); for (const b of list) if (b.s > 0.8) { fm.at(b.x, b.z); circles.push({ x: ox + fm.rx, z: oz + fm.rz, r: b.s * 0.5, tag: 'bush' }); } }
 
+  yield;
   // ---- parked cars (tarped / abandoned), pitched with the ground
   const plainCars: CarSpot[] = [], otherCars = new Map<CarKind, CarSpot[]>();
   for (const c of dress.cars) { if (c.kind !== 'plain' && assets.cars[c.kind]) { let a = otherCars.get(c.kind); if (!a) { a = []; otherCars.set(c.kind, a); } a.push(c); } else plainCars.push(c); }
@@ -170,6 +178,7 @@ export function buildEdgeLots(world: CityWorld, ctx: EdgeCtx, assets: CityAssets
     for (const c of plainCars) { fm.at(c.x, c.z); const ry = c.ry + fm.yaw(c.z); colliders.push({ cx: ox + fm.rx, cz: oz + fm.rz, hx: assets.carHalf.x, hz: assets.carHalf.z, rot: -ry, tag: 'car' }); }
   }
 
+  yield;
   // ---- house, garage, porch, prop footprints (frame -> world)
   for (const c of dress.colliders) {
     if (c.kind === 'circle') { fm.at(c.x, c.z); circles.push({ x: ox + fm.rx, z: oz + fm.rz, r: c.r, tag: c.tag }); }

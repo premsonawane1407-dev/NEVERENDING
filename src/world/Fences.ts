@@ -44,7 +44,8 @@ function fenceMats(): FenceMats {
   return FENCE_MATS;
 }
 
-export function buildFences(runs: FenceRun[], seed: number, groundY?: (x: number, z: number) => number): FenceBuild {
+/** Same result as buildFences, built in slices: a generator that yields every ~100 boards so a long fence never holds a frame for 50 ms (the city streams with it). */
+export function* buildFencesSliced(runs: FenceRun[], seed: number, groundY?: (x: number, z: number) => number): Generator<void, FenceBuild, void> {
   /** Raise every vertex by the ground height under it: panels and rails rake with the slope, posts stand on the ground. */
   const lift = (g: BufferGeometry): BufferGeometry => { if (!groundY) return g; const p = g.getAttribute('position'); for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + groundY(p.getX(i), p.getZ(i))); return g; };
   const rnd = mulberry32(seed);
@@ -64,6 +65,7 @@ export function buildFences(runs: FenceRun[], seed: number, groundY?: (x: number
       const H = 1.82;
       for (let i = 0; i <= n; i++) privacy.push(box(i * sp, H / 2 + 0.02, 0, 0.13, H + 0.06, 0.13, 0.8 + rnd() * 0.3));
       for (let i = 0; i < n; i++) {
+        if ((i & 15) === 15) yield;
         const h = H - 0.08 - (rnd() < 0.15 ? rnd() * 0.12 : 0); const lean = rnd() < 0.14 ? (rnd() - 0.5) * 0.10 : 0;
         privacy.push(box((i + 0.5) * sp, h / 2 + 0.07 + (rnd() < 0.1 ? 0.04 : 0), 0.06, sp - 0.12, h, 0.045, 0.85 + rnd() * 0.25, lean));
         privacy.push(box((i + 0.5) * sp, H - 0.03, 0.0, sp - 0.1, 0.07, 0.10, 0.9));          // cap rail
@@ -72,7 +74,8 @@ export function buildFences(runs: FenceRun[], seed: number, groundY?: (x: number
       const H = 0.95;
       for (let i = 0; i <= n; i++) { const sh = 0.85 + rnd() * 0.2; picket.push(box(i * sp, 0.58, 0, 0.10, 1.16, 0.10, sh), box(i * sp, 1.18, 0, 0.14, 0.04, 0.14, sh)); }
       for (let i = 0; i < n; i++) { picket.push(box((i + 0.5) * sp, 0.30, 0.04, sp, 0.07, 0.035, 0.8), box((i + 0.5) * sp, 0.78, 0.04, sp, 0.07, 0.035, 0.8)); }
-      for (let s = 0.12; s < len - 0.08; s += 0.165) {
+      for (let s = 0.12, k = 0; s < len - 0.08; s += 0.165) {
+        if ((++k & 63) === 0) yield;
         if (rnd() < 0.045) continue;                                                       // missing picket
         const h = H - rnd() * 0.07 - (rnd() < 0.06 ? 0.25 : 0); const lean = rnd() < 0.07 ? (rnd() - 0.5) * 0.22 : 0;
         picket.push(box(s, 0.08 + h / 2, 0.07, 0.085, h, 0.022, 0.72 + rnd() * 0.35, lean));
@@ -80,7 +83,8 @@ export function buildFences(runs: FenceRun[], seed: number, groundY?: (x: number
     } else {
       const H = 1.22;
       for (let i = 0; i <= n; i++) chainPosts.push(box(i * sp, H / 2 + 0.02, 0, 0.055, H + 0.04, 0.055, 0.8 + rnd() * 0.2));
-      for (let i = 0; i < n; i++) {                                                        // top rail + mesh per post-to-post section so they follow the ground
+      for (let i = 0; i < n; i++) {
+        if ((i & 15) === 15) yield;                                                        // top rail + mesh per post-to-post section so they follow the ground
         chainPosts.push(box((i + 0.5) * sp, H, 0, sp, 0.045, 0.045, 0.9));
         const p = new PlaneGeometry(sp, H - 0.1); const uvs = p.getAttribute('uv'); for (let k = 0; k < uvs.count; k++) uvs.setXY(k, uvs.getX(k) * (sp / 0.40), uvs.getY(k) * ((H - 0.1) / 0.40));
         p.translate((i + 0.5) * sp, (H - 0.1) / 2 + 0.06, 0.0); p.applyMatrix4(new Matrix4().makeRotationY(th)); p.translate(run.x0, 0, run.z0); chain.push(lift(p));
@@ -99,3 +103,5 @@ export function buildFences(runs: FenceRun[], seed: number, groundY?: (x: number
   if (chain.length) add(chain.map((g) => (g.index ? g.toNonIndexed() : g)), fm.chain, false);
   return { group, colliders, stats: { runs: runs.length, metres, triangles } };
 }
+
+export function buildFences(runs: FenceRun[], seed: number, groundY?: (x: number, z: number) => number): FenceBuild { const g = buildFencesSliced(runs, seed, groundY); let s = g.next(); while (!s.done) s = g.next(); return s.value; }

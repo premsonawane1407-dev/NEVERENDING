@@ -26,6 +26,8 @@ export class LabRenderer {
   mode: RenderMode = 'lab';
   lens: LensParams = { ...NO_LENS };
   grade: GradeParams = { ...DEFAULT_GRADE };
+  /** The most the auto exposure may brighten the picture (EV). The night presets lower it so a dark street stays dark (atmosphere/Presets). */
+  maxEv = 3;
   fixedExposure = 1;
   /** 0..1 fraction of native pixel ratio actually rendered. */
   renderScale = 1;
@@ -83,6 +85,16 @@ export class LabRenderer {
     return this.sceneRT;
   }
 
+  /**
+   * Build the shaders of `scene`'s materials the way the scene pass will ask for them (same render target and tone mapping, the lights of `lightsFrom`), without drawing anything. For things that
+   * appear after the warm-up (src/details): a few ms against about a second for a full dry-run render. Nothing happens before the first frame has made the target.
+   */
+  precompile(scene: Scene, camera: PerspectiveCamera, lightsFrom: Scene): void {
+    const t = this.sceneRT; if (!t) return;
+    this.gl.toneMapping = NoToneMapping; this.gl.setRenderTarget(t);
+    try { this.gl.compile(scene, camera, lightsFrom); } finally { this.gl.setRenderTarget(null); }
+  }
+
   /** Render one frame. `jump` snaps auto-exposure (deterministic stills). */
   render(scene: Scene, camera: PerspectiveCamera, dt: number, time: number, jump = false, overlay?: { scene: Scene; camera: PerspectiveCamera }): void {
     const gl = this.gl;
@@ -109,7 +121,7 @@ export class LabRenderer {
     target.resolveDepthBuffer = true;
     if (os !== 1) { camera.fov = baseFov; camera.updateProjectionMatrix(); }
     this.lastScene = { calls: gl.info.render.calls, triangles: gl.info.render.triangles };
-    if (this.lens.autoExposure > 0) this.autoExposure.update(gl, target.texture, os, dt, this.grade.keyValue, camera, jump);
+    if (this.lens.autoExposure > 0) this.autoExposure.update(gl, target.texture, os, dt, this.grade.keyValue, camera, jump, this.maxEv);
     const useChain = LensPass.needsChain(this.lens);
     if (useChain) this.chain.run(gl, target.texture, this.autoExposure.texture, rtW, rtH, { threshold: this.lens.bloomThreshold, knee: 0.35 }, camera);
     this.updateMotion(camera, dt, jump);

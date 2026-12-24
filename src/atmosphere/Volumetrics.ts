@@ -13,6 +13,7 @@ uniform mat4 uInvProj; uniform mat4 uCamWorld; uniform vec3 uCamPos; uniform vec
 uniform float uMaxDist; uniform int uSteps; uniform int uLightCount;
 uniform float uFogDensity, uFogHeightFalloff, uGain, uDustDensity, uDustAmount;
 ${ATMO_FIELD}
+#define ATMO_TORCH_AIR   // the soft, lens-faded torch haze (glsl.ts, atmoSlot); the dust motes keep the plain cone
 ${ATMO_LIGHTS_GLSL}
 layout(location = 0) out vec4 outColor;
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }

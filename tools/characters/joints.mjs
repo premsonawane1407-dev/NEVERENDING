@@ -27,7 +27,10 @@ export const CALM_FIT = {
  * @returns {{id:number,name:string,bone:string,centre:number[],r:number,claim:Record<string,number>}[]}
  */
 export function jiggleRegions(fit, J) {
-  const g = fit.jiggle; if (!g) return []; const R = [];
+  const g = fit.jiggle, R = [];
+  // the skirt (id 6): the pelvis is its driver; the point it springs from hangs 20 cm below the hips (the hem's own acceleration is the pelvis's plus its turning)
+  if (J.Hips && fit.skirt !== false) R.push({ id: 6, name: 'skirt', bone: 'Hips', centre: [J.Hips[0], J.Hips[1] - 0.2, J.Hips[2]], r: 0.001, claim: {} });
+  if (!g) return R;
   for (const [S, s] of [['Left', 1], ['Right', -1]]) R.push({ id: s > 0 ? 0 : 1, name: 'bust' + S, bone: 'Spine2', centre: [g.cx + s * g.bust.dx, g.bust.y, g.bust.z], r: g.bust.r, claim: { Spine: 1, Spine1: 1, Spine2: 1 } });
   for (const [S, s] of [['Left', 1], ['Right', -1]]) { const a = J[S + 'Arm'], b = J[S + 'ForeArm']; if (a && b) R.push({ id: s > 0 ? 2 : 3, name: 'arm' + S, bone: S + 'Arm', centre: a.map((v, k) => v + (b[k] - v) * g.arm.t), r: g.arm.r, claim: { [S + 'Arm']: 1, [S + 'Shoulder']: 0.3 } }); }
   for (const [S, s] of [['Left', 1], ['Right', -1]]) { const a = J[S + 'UpLeg'], b = J[S + 'Leg']; if (a && b) R.push({ id: s > 0 ? 4 : 5, name: 'thigh' + S, bone: S + 'UpLeg', centre: a.map((v, k) => v + (b[k] - v) * g.thigh.t), r: g.thigh.r, claim: { [S + 'UpLeg']: 1, [S + 'Leg']: 0.35 } }); }

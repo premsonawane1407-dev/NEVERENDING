@@ -4,10 +4,12 @@
  */
 import { Group, Mesh, MeshStandardMaterial, Vector3, type Camera, type Object3D, type SkinnedMesh } from 'three';
 import { patchMaterial } from '../world/materials';
-import { CALM, CHAINSAW, DISTRESSED, HUNTER, HumanAnimator, type Style } from './animation/HumanAnimator';
+import { applyCharacterLook, type LookHandle } from './CharacterLook';
+import { CALM, CHAINSAW, CRYING, DISTRESSED, HUNTER, HumanAnimator, WEEPER, type Style } from './animation/HumanAnimator';
 import { SoftTissue } from './realism/SoftTissue';
+import { prepareSaw } from '../hunt/splitWelds';
 
-export const STYLES: Record<string, Style> = { calm: CALM, distressed: DISTRESSED, hunter: HUNTER, chainsaw: CHAINSAW };
+export const STYLES: Record<string, Style> = { calm: CALM, distressed: DISTRESSED, hunter: HUNTER, chainsaw: CHAINSAW, crying: CRYING, weeper: WEEPER };
 
 export interface CharacterLodRule { /** metres from the camera up to which this level is used */ upTo: number[] }
 /** LOD0 close (the face has to hold up), LOD1 medium, LOD2 distant silhouette. */
@@ -22,6 +24,8 @@ export class CharacterModel {
   readonly animator: HumanAnimator | null;
   /** Volume at bent joints (pose-space correctives on LOD0) and bust / arm / thigh secondary motion; null when the model is not rigged or `soft` is off. */
   readonly soft: SoftTissue | null = null;
+  /** The torch / fill / skin / blood shading (CharacterLook.ts); null when switched off with `?nocharlook` (A/B stills). */
+  readonly look: LookHandle | null;
   constructor(scene: Object3D, readonly rule: CharacterLodRule = DEFAULT_LOD, style = 'calm', seed = 1, soft = true) {
     this.root.add(scene);
     const found: Array<{ i: number; m: Mesh }> = [];
@@ -30,16 +34,21 @@ export class CharacterModel {
     if (!this.lods[0]) throw new Error('character has no LOD0 mesh');
     this.material = this.lods[0].material as MeshStandardMaterial;
     patchMaterial(this.material, { feature: 'none', fog: 'normal' }); this.material.envMapIntensity = 0.8;
+    this.look = typeof location !== 'undefined' && /[?&]nocharlook\b/.test(location.search) ? null : applyCharacterLook(this.material);
     for (const m of this.lods) if (m) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; }   // (skinned later: the bind-pose bounds would be wrong)
     this.select(0);
     let rigged = false; scene.traverse((o) => { if ((o as Mesh & { isSkinnedMesh?: boolean }).isSkinnedMesh) rigged = true; });
     this.animator = rigged ? new HumanAnimator(this.root, seed) : null; if (this.animator) this.animator.style = { ...(STYLES[style] ?? CALM) };
+    // the chainsaw is one surface with her hands, dress and leg: cut it free before anything is baked from the geometry
+    if (this.animator?.rig.has('Chainsaw')) for (const m of this.lods) if (m && (m as SkinnedMesh).isSkinnedMesh) prepareSaw(m as SkinnedMesh);
     if (this.animator && soft) {   // built now, while the bones are still in the bind pose
       const skinned = this.lods.filter((m): m is SkinnedMesh => !!m && (m as SkinnedMesh).isSkinnedMesh);
       if (skinned[0]) this.soft = new SoftTissue(this.root, this.animator.rig, { lod0: skinned[0], all: skinned, material: this.material, grip: !!STYLES[style]?.grip });
     }
   }
   setStyle(name: string): void { if (this.animator) this.animator.style = { ...(STYLES[name] ?? CALM) }; }
+  /** Ease into another style over about `seconds` (the hands rise to the face, the breathing quickens...) instead of switching at once. */
+  blendStyle(name: string, seconds = 1.2): void { this.animator?.blendTo({ ...(STYLES[name] ?? CALM) }, seconds); }
   /** Show one level of detail. */
   select(i: number): void { if (i === this.current) return; this.current = i; this.lods.forEach((m, k) => { if (m) m.visible = k === i; }); }
   /** Pick the level from the distance to the camera (with a little hysteresis so a character on a boundary does not flicker). */

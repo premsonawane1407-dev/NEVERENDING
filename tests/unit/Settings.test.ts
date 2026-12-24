@@ -36,6 +36,13 @@ describe('Settings', () => {
     expect(validateSettings({ graphics: { renderScale: NaN } }).graphics.renderScale).toBe(defaultSettings().graphics.renderScale);
   });
 
+  it('audio levels: sensible defaults, clamped to 0-100, junk falls back field by field, and settings saved before audio existed still load', () => {
+    const d = defaultSettings().audio; expect(d.master).toBeGreaterThan(0); expect(d.ui).toBeGreaterThan(0); expect(d.ambience).toBeGreaterThan(0);
+    const s = validateSettings({ audio: { master: 400, ui: -5, ambience: 'loud' } }); expect(s.audio).toEqual({ master: 100, ui: 0, ambience: d.ambience });
+    for (const junk of [null, 5, 'x', [], { audio: 7 }, { audio: null }]) { const a = validateSettings(junk).audio; expect(Number.isFinite(a.master + a.ui + a.ambience)).toBe(true); }
+    const old = { version: 1, graphics: { renderScale: 0.8 }, camera: {}, accessibility: { reducedFlashing: true } }; const v = validateSettings(old); expect(v.audio).toEqual(d); expect(v.accessibility.reducedFlashing).toBe(true); expect(v.graphics.renderScale).toBe(0.8);
+  });
+
   it('round-trips through storage and survives corrupt JSON', () => {
     const st = memStorage();
     const s = applyGraphicsPreset(defaultSettings().graphics, 'low');
