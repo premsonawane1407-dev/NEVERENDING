@@ -101,7 +101,7 @@ export function windowHost(o: { world: CityWorld; scene: Object3D; camera: Camer
       let leftAt = -1;
       return {
         set(k, offset, sway) {
-          u.uWinMode.value.x = k; light.weight = k;
+          u.uWinMode.value.x = k * 1.5; light.weight = k;                                                                   // a little brighter than an ordinary lit room: the one window on the street that is on
           u.uSil.value.set(k > 0 ? 1 : 0, 1 / 3 - offset / 3 + sway / (w.w * 3), 0, look === 'frost' ? 1 : 0);                                  // the picture is three panes wide; offset 1 slides her out of the middle one
           if (look === 'frost') {
             const now = labUniforms.uTime.value as number;

@@ -17,17 +17,18 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { patchMaterial } from './materials';
 
 /** Shared by every window: 0..1 brightness of lit rooms (0 = the power is out) and 1 = no television flicker (reduced flashing). */
-export const windowUniforms = { uWinGlow: { value: 1 }, uWinCalm: { value: 0 } };
+export const windowUniforms = { uWinGlow: { value: 1 }, uWinCalm: { value: 0 }, uWinDbg: { value: 0 } };
 
 /** Cover in the window: 0 = chosen per window from its seed, 1 sheer curtain, 2 heavy curtain, 3 blind, 4 nothing (bare glass). */
 export type WindowCover = 0 | 1 | 2 | 3 | 4;
 
 const COMMON = /* glsl */ `
-uniform float uWinGlow, uWinCalm;
-float wH(float n){ return fract(sin(n*91.345 + 3.17)*47453.5453); }
+uniform float uWinGlow, uWinCalm, uWinDbg;
+// hashes without sin(), which loses precision on large arguments on some GPUs and in software renderers (Dave Hoskins, "Hash without Sine")
+float wH(float n){ n = fract(n*0.1031); n *= n + 33.33; n *= n + n; return fract(n); }
+float wH2(vec2 p){ vec3 p3 = fract(vec3(p.xyx)*0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y)*p3.z); }
 float wN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f);
-  float a = wH(dot(i, vec2(1.0, 57.0))), b = wH(dot(i + vec2(1.0, 0.0), vec2(1.0, 57.0))), c = wH(dot(i + vec2(0.0, 1.0), vec2(1.0, 57.0))), d = wH(dot(i + vec2(1.0, 1.0), vec2(1.0, 57.0)));
-  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }
+  return mix(mix(wH2(i), wH2(i + vec2(1.0, 0.0)), f.x), mix(wH2(i + vec2(0.0, 1.0)), wH2(i + vec2(1.0, 1.0)), f.x), f.y); }
 // a television seen from outside: a slow wander and a cut every 2 to 4 s, each eased over a quarter second (one change a second at most)
 float wTv(float s){ float t = uTime + s*40.0, per = 2.2 + 1.8*wH(s*3.3), k = floor(t/per), f = fract(t/per);
   float cut = mix(wH(k + s*17.0), wH(k + 1.0 + s*17.0), smoothstep(0.88, 1.0, f));
@@ -40,15 +41,16 @@ WinRoom winRoom(float s, float w, float h, float coverIn, float lit, float light
   float c = coverIn; if (c < 0.5) { float q = wH(s*5.71); c = q < 0.45 ? 1.0 : q < 0.62 ? 3.0 : q < 0.77 ? 2.0 : 4.0; } r.cover = c;
   float side = wH(s*6.7) < 0.5 ? -1.0 : 1.0;
   r.lamp = r.cold ? vec3(side*(r.rw*0.5 - 0.35), r.fl + 0.75, -r.rd*0.45) : vec3(side*r.rw*0.3, r.fl + 1.15, -r.rd*0.75);   // room coordinates
-  r.lc = (r.cold ? vec3(0.50, 0.68, 1.0)*2.6*wTv(s) : vec3(1.0, 0.60, 0.30)*3.0) * lit;                                          // ~6000 K screen, ~2700 K bulb
+  r.lc = (r.cold ? vec3(0.45, 0.65, 1.0)*2.0*wTv(s) : vec3(1.0, 0.55, 0.22)*2.2) * lit;                                          // ~6000 K screen, ~2700 K bulb
   r.trans = c > 3.5 ? 1.0 : c > 2.5 ? 0.35 : c > 1.5 ? 0.05 : 0.6;                                                                  // how much of the lamp gets out through the cover
   return r; }
 // glazing bars: 0 glass, 1 bar
 float winBars(vec2 uv, float s, float w, float h){
   float cols = 2.0 + floor(wH(s*15.1)*2.0), rows = h > 1.3 ? 4.0 : 2.0, plain = step(wH(s*15.9), 0.35);
   float dx = abs(fract(uv.x*cols + 0.5) - 0.5)/cols*w, dy = abs(fract(uv.y*rows + 0.5) - 0.5)/rows*h, rail = abs(uv.y - 0.5)*h;
-  float b = 1.0 - smoothstep(0.018, 0.024, rail);
-  b = max(b, (1.0 - plain)*(1.0 - smoothstep(0.011, 0.016, min(dx, dy))));
+  float m = min(dx, dy), am = max(fwidth(m), 0.004), ar = max(fwidth(rail), 0.004);                                    // widened by a pixel at a distance, so the bars do not shimmer
+  float b = 1.0 - smoothstep(0.018, 0.018 + ar, rail);
+  b = max(b, (1.0 - plain)*(1.0 - smoothstep(0.012, 0.012 + am, m)));
   return b; }
 `;
 
@@ -78,7 +80,8 @@ vec3 windowShade(out float fres){
   else { alb = vec3(0.70, 0.68, 0.64); N = vec3(0.0, -1.0, 0.0); }
   if (tm != ty && p.y < r.fl + 0.1) alb *= 0.55;                                                                          // skirting
   vec3 L = r.lamp - p; float dl = length(L); float E = (0.25 + 0.75*max(dot(N, L/dl), 0.0))/(1.0 + dl*dl*0.3) + 0.16;                                 // the lamp, and light bounced off the other walls
-  vec3 amb = vec3(0.010, 0.012, 0.016)*(1.0 + 2.5*exp(p.z*1.2));                                                           // the street's light, only near the window
+  vec3 street = vec3(0.006, 0.007, 0.010);                                                                                // moon and street light falling on the pane from outside
+  vec3 amb = street*0.35*(1.0 + 3.0*exp(p.z*1.5));                                                                        // what of it gets into an unlit room: next to nothing beyond the sill
   vec3 room = alb*(r.lc*E + amb);
   // one piece of furniture between the window and the back wall: a sofa or an armchair, backlit
   float zf = -r.rd*(0.45 + 0.2*wH(s*9.1)), tf = (zf - o.z)/d.z;
@@ -98,33 +101,34 @@ vec3 windowShade(out float fres){
   vec3 fabric = mix(vec3(0.92, 0.88, 0.80), vec3(0.80, 0.84, 0.86), wH(s*11.1));
   if (r.cover < 1.5) {                                                                                                     // sheer curtain
     float parted = step(wH(s*12.7), 0.45)*(1.0 - uWinMode.w), gap = 0.13*w*parted, ax = abs(o.x - r.ox);
-    float fold = 0.62 + 0.38*sin(o.x*26.0 + wN(vec2(o.x*5.0, s*30.0))*3.5), bunch = parted*smoothstep(gap + 0.35, gap, ax);
+    float fold = 0.62 + 0.38*sin(o.x*26.0 + wN(vec2(o.x*5.0, s*30.0))*3.5)*(1.0 - clamp(fwidth(o.x*26.0) - 0.5, 0.0, 1.0)), bunch = parted*smoothstep(gap + 0.35, gap, ax);
     float op = clamp(0.62 + 0.3*bunch, 0.0, 0.95)*step(gap, ax)*step(-h*0.5 + 0.05, o.y);
-    vec3 lightThrough = glow*fabric*fold*(1.0 - 0.88*herSoft)*0.85 + fabric*amb*1.6;
+    vec3 lightThrough = glow*fabric*fold*(1.0 - 0.88*herSoft)*0.85 + fabric*street*1.4;
     col = mix(room, mix(room*0.5 + glow*0.35*(1.0 - 0.9*herSoft), lightThrough, 0.75), op);
   } else if (r.cover < 2.5) {                                                                                              // heavy curtain: light only at its edges
     float ax = abs(o.x - r.ox), leak = (1.0 - smoothstep(0.0, 0.012, ax)) + (1.0 - smoothstep(0.0, 0.03, abs(o.y - h*0.5)))*0.6;
-    col = vec3(0.12, 0.09, 0.08)*(amb*2.0 + glow*0.03) + glow*leak*0.7*(1.0 - herSoft);
+    col = vec3(0.12, 0.09, 0.08)*(street*0.8 + glow*0.03) + glow*leak*0.7*(1.0 - herSoft);
   } else if (r.cover < 3.5) {                                                                                              // vinyl blind: slats glow, light between them
     float k = floor(o.y/0.05), f = fract(o.y/0.05), missing = step(wH(k + s*50.0), 0.05);
     float open = max(step(f, 0.16), missing);
-    vec3 slat = fabric*0.8*(glow*0.32*(1.0 - 0.9*herSoft) + amb*1.4)*(0.8 + 0.2*f);
-    col = mix(slat, room, open);
+    vec3 slat = fabric*0.8*(glow*0.32*(1.0 - 0.9*herSoft) + street*1.2)*(0.8 + 0.2*f);
+    col = mix(mix(slat, room, open), mix(slat, room, 0.18), clamp(fwidth(o.y/0.05)*2.0 - 0.5, 0.0, 1.0));             // far away: the slats' average
   }
   // condensation: along the bottom of the pane, more on cold glass with a warm, damp room behind it
   float cond = (r.cold ? 0.85 : 0.0) + step(wH(s*13.3), 0.3)*0.7;
   float F = clamp(smoothstep(0.3, 0.0, uv.y + (wN(o.xy*9.0) - 0.5)*0.18)*cond + uSil.w*(0.78 + 0.22*wN(o.xy*14.0)), 0.0, 1.0);
   float hands = uSil.z > 0.0 ? texture2D(uHandTex, uv).a*uSil.z : 0.0, warm = texture2D(uHandTex, uv, 3.0).a*max(uSil.z, uPrint);
   F *= 1.0 - 0.85*clamp(warm*1.6 + texture2D(uHandTex, uv).a*uPrint, 0.0, 1.0);                                            // a warm hand clears the fog it touches, and the print stays
-  vec3 frost = (glow*r.trans*0.55 + amb*3.0 + vec3(0.006))*(1.0 - 0.85*herSoft*step(0.5, uSil.w) - 0.6*texture2D(uSilTex, vec2(uv.x/3.0 + uSil.y, uv.y), 4.5).a*uSil.x*uSil.w);
-  frost *= 0.85 + 0.3*step(0.94, wN(o.xy*140.0));                                                                       // droplets
+  vec3 frost = (glow*r.trans*(0.55 + 0.6*uSil.w) + street*1.2)*(1.0 - 0.8*texture2D(uSilTex, vec2(uv.x/3.0 + uSil.y, uv.y), 2.0).a*uSil.x*uSil.w);   // a fogged pane glows with the room's light; she, close behind it, a soft dark shape
+  frost *= 0.85 + 0.3*step(0.94, wN(o.xy*140.0))*(1.0 - clamp(fwidth(o.x*140.0) - 0.5, 0.0, 1.0)) + 0.018*clamp(fwidth(o.x*140.0) - 0.5, 0.0, 1.0);                                                                       // droplets
   col = mix(col, frost, F);
   float rim = 4.0*hands*(1.0 - hands);                                                                                  // light through the edges of the fingers
   col = mix(col, vec3(0.012, 0.009, 0.008) + glow*vec3(0.30, 0.10, 0.07)*0.5, hands) + glow*vec3(0.6, 0.2, 0.12)*rim*0.35;
   // the reveal (the wall's thickness) shades the edges, glazing bars in front of it all, a little dirt on the glass
   float e = min(min(uv.x, 1.0 - uv.x)*w, min(uv.y, 1.0 - uv.y)*h);
   col *= mix(0.55, 1.0, smoothstep(0.0, 0.07, e)) * (0.92 + 0.08*wN(o.xy*3.0 + s*40.0));
-  col = mix(col, vec3(0.03, 0.03, 0.028)*(1.0 + 30.0*amb.b) + glow*0.012, winBars(uv, s, w, h));
+  col = mix(col, vec3(0.012, 0.012, 0.011) + street*0.6 + glow*0.012, winBars(uv, s, w, h));
+  if (uWinDbg > 0.5) { fres = 0.0; return uWinDbg < 1.5 ? vec3(pow(1.0 - clamp(abs(dot(V, n)), 0.0, 1.0), 5.0)) : uWinDbg < 2.5 ? abs(n) : uWinDbg < 3.5 ? vec3(r.cover/4.0, lit, F) : col*8.0; }
   return col; }
 `;
 
@@ -136,7 +140,7 @@ vec3 spillShade(){
   vec3 c = r.lc*r.trans;
   if (vWin.w < 1.5) {                                                                                                     // haze: the fog lit around the window
     vec2 q = (vWinUv - 0.5)*vec2(vSpill.z, vSpill.w) - vec2(0.0, 0.1*h); vec2 e = max(abs(q) - vec2(w, h)*0.5, 0.0); float dist = length(e);
-    float k = 0.22*exp(-dist/0.32) + 0.08*exp(-dist/1.1); k *= smoothstep(0.5, 0.42, max(abs(vWinUv.x - 0.5), abs(vWinUv.y - 0.5)));
+    float k = 0.07*exp(-dist/0.3) + 0.025*exp(-dist/1.0); k *= smoothstep(0.5, 0.3, length(vWinUv - 0.5));
     return c*k*clamp(uFogDensity*45.0, 0.35, 1.6); }
   // the pool on the ground: is the lamp seen through the opening from this point on the ground?
   float gx = (vWinUv.x - 0.5)*vSpill.z, gz = vWinUv.y*vSpill.w, wy = vSpill.y;
@@ -161,13 +165,13 @@ function vertex(s: ShaderLike): void { s.vertexShader = s.vertexShader.replace('
 
 /** The per-material controls of a pane (the sighting's copy changes them every frame). */
 export interface PaneUniforms { uWinMode: { value: Vector4 }; uSil: { value: Vector4 }; uPrint: { value: number }; uSilTex: { value: Texture | null }; uHandTex: { value: Texture | null } }
-export interface PaneOptions { lit: number; cover: WindowCover; env: Texture | null; /** a sighting's copy, drawn just in front of a real pane: the picture of her and of her hands */ sil?: Texture; hands?: Texture }
+export interface PaneOptions { lit: number; cover: WindowCover; env: Texture | null; /** drawn over a pane that is already there */ over?: boolean; /** 1 a lamp, 2 a television, 0 chosen by the seed */ light?: 0 | 1 | 2; /** a sighting's copy, drawn just in front of a real pane: the picture of her and of her hands */ sil?: Texture; hands?: Texture }
 
 /** The glass of a window: one material per cover and lit state, shared by every house that uses it. */
 export function windowPaneMaterial(o: PaneOptions): MeshBasicMaterial & { userData: { win: PaneUniforms } } {
-  const over = !!o.sil;
+  const over = !!o.sil || !!o.over;
   const m = patchMaterial(new MeshBasicMaterial({ color: 0xffffff, envMap: o.env, combine: AddOperation, reflectivity: 0.3, polygonOffset: over, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), { feature: 'none', fog: 'normal' });
-  const u: PaneUniforms = { uWinMode: { value: new Vector4(o.lit, o.cover, 0, over ? 1 : 0) }, uSil: { value: new Vector4(0, 1 / 3, 0, 0) }, uPrint: { value: 0 }, uSilTex: { value: o.sil ?? null }, uHandTex: { value: o.hands ?? null } };
+  const u: PaneUniforms = { uWinMode: { value: new Vector4(o.lit, o.cover, o.light ?? 0, o.sil ? 1 : 0) }, uSil: { value: new Vector4(0, 1 / 3, 0, 0) }, uPrint: { value: 0 }, uSilTex: { value: o.sil ?? null }, uHandTex: { value: o.hands ?? null } };
   m.userData['win'] = u;
   return wrap(m, 'winpane', (s) => {
     Object.assign(s.uniforms, windowUniforms, u); vertex(s);
