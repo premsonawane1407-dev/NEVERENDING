@@ -25,7 +25,9 @@ const FOLLOW = 13;
 
 export class PlayerBody {
   private figure: SurvivorFigure | null = null;
-  private readonly performer = new Performer(); private acting: Acting | null = null; private lastHeading = 0; private turn = 0;
+  private readonly performer = new Performer(); private acting: Acting | null = null;
+  /** the same reading of the moment for your own hand in first person (its own instance, so the two views do not tug at one state) */
+  private readonly fpPerformer = new Performer(11); private lastHeading = 0; private turn = 0;
   private who = ''; private loading = ''; private taller = 0;
   /** 0 your own eyes .. 1 over the shoulder */
   private k = 0;
@@ -84,6 +86,13 @@ export class PlayerBody {
       this.figure.root.name = 'protagonist'; this.figure.root.visible = false; this.who = id; this.fresh = true;
       this.app.renderer.precompile(this.app.lab.scene, this.app.lab.camera, this.app.lab.scene);
     } catch (e) { console.warn('[third person] could not load the protagonist', e); }
+  }
+
+  /** First person: how frightened you are, 0..1, for the hand (ViewModel). */
+  feel(dt: number): number {
+    const app = this.app, play = app.play, p = play.player, hunt = app.hunt?.hunt, on = !!hunt && hunt.state !== 'dormant' && hunt.state !== 'dead';
+    this.fpPerformer.update(dt, { speed: p.speed, sprinting: p.sprinting, turn: 0, wounded: !!hunt && hunt.wounds > 0, threat: on ? { distance: hunt.distance, bearing: wrap(Math.atan2(hunt.x - p.x, hunt.z - p.z) - wrap(p.yaw + Math.PI)) } : null, pitch: p.pitch });
+    return this.fpPerformer.fear;
   }
 
   hide(): void { this.k = 0; this.lens(0); if (this.figure) this.figure.root.visible = false; }
