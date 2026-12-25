@@ -12,6 +12,7 @@ import { armYaw, CHASE, wrap, type Shot } from './chase';
 import { attention, OrbitCamera } from '../camera/OrbitCamera';
 import { Locomotion, wishFromKeys, type Drive, type Wish } from './locomotion/Locomotion';
 import { FootPlanter } from '../characters/animation/FootPlanter';
+import { LocoDebug, locoDebugRequested } from './locomotion/LocoDebug';
 import { protagonist } from './protagonists';
 import { makeSpring, springStep } from '../camera/Spring';
 
@@ -22,6 +23,8 @@ const HEAD = 1.55;
 const CONVERGE = 9;
 /** how quickly the torch arm follows the view (rad/s of a critically damped spring): the hand trails the eyes by about a fifth of a second (Smeets et al. 1996: 170-240 ms) */
 const FOLLOW = 13;
+/** crouched, the camera comes down by this share of how far her head has (a little less, so the view stays over her shoulder rather than behind her ear) */
+const CROUCH_CAMERA = 0.85;
 
 export class PlayerBody {
   private figure: SurvivorFigure | null = null;
@@ -41,14 +44,23 @@ export class PlayerBody {
    * are going, once the camera has been swung round in front of them). Updated each frame before the figure is posed.
    */
   readonly lookTarget = { yaw: 0, pitch: 0, weight: 1 };
+  /** Q / E held, against the view: -1 lean out left, +1 right (PlayMode) */
+  leanKeys = 0;
   private readonly wish: Wish = { x: 0, z: 0, sprint: false, focus: false, viewYaw: 0 };
   private readonly moved = { vx: 0, vz: 0, speed: 0, sprinting: false };
   private readonly shot: Shot = { back: 0, side: 0, height: 0 };
   private readonly at = new Vector3(); private readonly dir = new Vector3(); private readonly q = new Quaternion();
   /** where the torch arm is pointing, as a view yaw / pitch, trailing the view; and how fast the view itself is being swung about */
+  /** how far her head is down from standing (m), crouched */
+  private crouchK = 0;
   private readonly ay = makeSpring(); private readonly ap = makeSpring(); private lastYaw = 0; private lastPitch = 0; private lookRate = 0; private readonly look = new Vector3();
 
+  /** the collider and crouch state drawn over her (`?locodebug`, F8) */
+  private debug: LocoDebug | null = null; private debugAsked = locoDebugRequested();
+
   constructor(private readonly app: LabApp) {}
+
+  toggleDebug(): void { (this.debug ??= new LocoDebug(this.app.lab.scene, false)).toggle(); }
 
   /** the camera is out of your head: the first-person hand and torch are not drawn */
   get shown(): boolean { return this.k > 0.5 && !!this.figure; }
@@ -63,11 +75,12 @@ export class PlayerBody {
    */
   drive(dt: number, wanted: boolean, fwd: number, right: number, sprint: boolean, focus: boolean): Drive | null {
     const p = this.app.play.player, hunt = this.app.hunt?.hunt;
-    if (!wanted || !this.driving || (!!hunt && (hunt.state === 'dead' || hunt.state === 'capture'))) { if (!wanted) this.loco.ready = false; return null; }
+    if (!wanted || !this.driving || (!!hunt && (hunt.state === 'dead' || hunt.state === 'capture'))) { if (!wanted) this.loco.ready = false; p.height = Infinity; return null; }
     if (!this.loco.ready) this.loco.reset(wrap(p.yaw + Math.PI));
     const w = this.wish; wishFromKeys(fwd, right, p.yaw, w); w.sprint = sprint; w.focus = focus; w.viewYaw = p.yaw;
     const m = this.moved; m.vx = p.vx; m.vz = p.vz; m.speed = p.speed; m.sprinting = p.sprinting;
-    return this.loco.step(dt, w, m);
+    this.loco.headroom = this.app.lab.collision.headroomAt(p.x, p.z, p.cfg.radius);   // an overhang over her: she cannot stand up under it
+    const d = this.loco.step(dt, w, m); p.height = this.loco.crouch.height; return d;
   }
   /** after the body has moved, in the focus mode: face the view and back away from it */
   after(dt: number): void {
@@ -128,6 +141,13 @@ export class PlayerBody {
     const ground = lab.groundY(p.x, p.z);
     for (const key of ['back', 'side', 'height'] as const) { const moving = CHASE.walk[key] + (CHASE.run[key] - CHASE.walk[key]) * this.run; this.shot[key] = moving + (CHASE.taken[key] - moving) * this.took; }
     this.shot.height += this.taller;
+    // crouched, the camera comes down with her; leaning out, it goes to that shoulder and out with her
+    // (the camera follows her head down: how far it has come down from standing, as last posed, eased; Crouch.ts says how low she goes)
+    const an = fig.animator, still = 1 - Math.min(1, Math.max(0, (p.speed - 0.4) / 0.8));
+    if (down) this.loco.crouch.wanted = false;
+    this.shot.height -= CROUCH_CAMERA * this.crouchK; this.orbit.lean = this.leanKeys * still;
+    const left = Math.cos(this.loco.heading) * Math.cos(yaw) + Math.sin(this.loco.heading) * Math.sin(yaw);   // the view's right against her left
+    an.posture = this.loco.crouch.posture; an.lean = this.leanKeys * still * left;
     const o = this.orbit.update(dt, p.x, p.z, ground, yaw, pitch, this.shot, (x, z, dx, dz, max) => lab.collision.raycast(x, z, dx, dz, max, TALL), (x, z) => lab.groundY(x, z)), d = o.d;
     this.at.set(o.x, o.y, o.z);
     const m = play.motion, e = this.k * this.k * (3 - 2 * this.k);
@@ -156,9 +176,13 @@ export class PlayerBody {
       this.acting = this.performer.update(this.fresh ? 1 / 60 : dt, { speed: p.speed, sprinting: running, turn: this.turn, wounded: !!hunt && hunt.wounds > 0, threat: on ? { distance: hunt.distance, bearing: wrap(Math.atan2(hunt.x - p.x, hunt.z - p.z) - heading) } : null, look: this.lookRate, pitch });
       this.acting.step = 0;                                                            // turning on the spot is stepped by the planted feet (FootPlanter), not by a walk in place
       fig.update(this.fresh ? 1 / 60 : dt, { x: p.x, y: ground, z: p.z, yaw: heading, speed: down ? 0 : p.speed, state: down ? 'down' : running ? 'run' : 'walk', t: 0, torch: lab.flashlight.on, lamp, aim: { yaw: aimYaw, pitch: aimPitch }, backwards: this.loco.backwards, acting: this.acting });
+      const k = this.loco.crouch.posture.k, low = k > 0.001 ? Math.max(0, HEAD + this.taller - (fig.animator.rig.worldPos('Head', this.dir).y - ground)) * Math.min(1, k * 4) : 0;
+      this.crouchK += (low - this.crouchK) * (this.fresh ? 1 : Math.min(1, dt * 8));
       this.fresh = false;
     }
     fig.root.visible = this.k > 0.25 && d > 0.35;                                    // with a wall at your back the camera would be inside them
+    if (this.debugAsked && !this.debug) this.debug = new LocoDebug(lab.scene);
+    this.debug?.update(this.loco.crouch, p.x, ground, p.z, p.cfg.radius, p.speed, lab.collision, (x, z) => lab.groundY(x, z));
   }
 
   /** Put the flashlight in their hand, aimed at what the middle of the picture shows. False while the view is still first person. */

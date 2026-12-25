@@ -64,8 +64,8 @@ spine only; the arms and the torch are laid over afterwards by the torch system.
 ### The camera (`camera/OrbitCamera.ts`)
 - Full 360 degrees round her, pitch +-52 degrees; her face from the front, her back from behind, either side.
 - Pivot at shoulder height, beside her by the shoulder offset along the camera's right, so she sits off the middle of the picture.
-- **Q** swaps the shoulder (eased about a third of a second), **mouse wheel** zooms (0.75x to 2.6x), **C** swings the camera back behind her (cancelled by
-  moving the mouse).
+- **V** swaps the shoulder (eased about a third of a second), **mouse wheel** zooms (0.75x to 2.6x), a **middle click** swings the camera back behind her
+  (cancelled by moving the mouse). (Stage 1 had Q and C for these; C is now crouch and Q / E lean out.)
 - The mouse turns the camera at once and exactly; only the pivot follows the body, on a critically damped spring (11 rad/s across, 16 rad/s up and down), so a
   start, a stop or a sharp turn shows as a short lag, never as shake (John Nesky, "50 Game Camera Mistakes", GDC 2014; Mark Haigh-Hutchinson, "Real-Time
   Cameras", 2009).
@@ -98,12 +98,89 @@ pavement; after, both ankles sit exactly at their standing height above the grou
 Not yet: stairs were not checked (the Lab street has none to test on), and the drop is not limited by how far a knee
 can comfortably bend on a very high step.
 
+## 2c. Stage 2, second part: crouching and leaning out (Dec 25)
+
+- **C** toggles a crouch. The first version (a fixed pose eased in) has been replaced by the crouch system in 2d.
+- **Q / E** held lean out left or right to look round a corner, against the view (standing or barely moving): the trunk bends up to 24 degrees sideways, the pelvis
+  shifts 5 cm the other way over the stance foot, the head tilts back toward level (Kapandji: ~35 degrees of lateral flexion in the spine; the head righting
+  reflex keeps the eyes level), and the camera goes to that shoulder and 0.3 m further out with her. The trunk takes the torch arm with it.
+
+## 2d. Stage 2, third part: the crouch system (Dec 25, from Ram's crouch notes and his 8 reference pictures)
+
+Code: `player/locomotion/Crouch.ts` (states, posture, speeds, height; plain numbers, tested), `HumanAnimator.crouchAndLean` and `plantedLegs` (the posture on
+the body), `Collision2D.addCeiling` / `headroomAt` (overhangs), `player/locomotion/LocoDebug.ts` (the debug view). Every number is in `CROUCH_CFG`.
+
+**Keys:** C crouch / stand. Shift held while crouched: a fast crouch; held on for 1.1 s, she comes up into a run. Q / E lean out as before. F8, or `?locodebug`
+in the address, shows the debug view: her collider as a wire cylinder as tall as she is now (red while an overhang keeps her down), the overhangs near her
+in orange, and a line of text with the state, speed, height, headroom and posture.
+
+```mermaid
+stateDiagram-v2
+  [*] --> STANDING_IDLE
+  STANDING_IDLE --> STANDING_WALK: moves
+  STANDING_WALK --> STANDING_RUN: over 2.4 m/s
+  STANDING_RUN --> STANDING_WALK
+  STANDING_WALK --> STANDING_IDLE: stops
+  STANDING_IDLE --> CROUCH_ENTER: C
+  STANDING_WALK --> CROUCH_ENTER: C
+  STANDING_RUN --> CROUCH_ENTER: C
+  CROUCH_ENTER --> CROUCH_IDLE: down, still
+  CROUCH_ENTER --> CROUCH_WALK: down, moving
+  CROUCH_IDLE --> CROUCH_WALK: moves
+  CROUCH_WALK --> CROUCH_IDLE: stops
+  CROUCH_WALK --> CROUCH_FAST: shift (or over 1.25 m/s)
+  CROUCH_FAST --> CROUCH_WALK: shift let go
+  CROUCH_IDLE --> CROUCH_EXIT: C, headroom
+  CROUCH_WALK --> CROUCH_EXIT: C, headroom
+  CROUCH_FAST --> CROUCH_EXIT: shift held 1.1 s, or C, headroom
+  CROUCH_ENTER --> CROUCH_EXIT: C again on the way down
+  CROUCH_EXIT --> CROUCH_ENTER: C again on the way up
+  CROUCH_EXIT --> STANDING_IDLE: up, still
+  CROUCH_EXIT --> STANDING_WALK: up, moving
+```
+
+The states are read from the body, not the other way round. Each part (the knees and pelvis, the trunk, the head) chases its own target on its own damped
+spring, so pressing C twice quickly, a sprint or a blow simply turns the movement round where it is: no pop, whatever the timing (tested: the pelvis never
+moves faster than a person's). The same is what an inertialized blend between authored clips gives in the RE remakes and TLOU2.
+
+| | Crouched still | Crouched walk | Fast crouch |
+| --- | --- | --- | --- |
+| Pelvis down / back | 0.47 m / 0.10 m | 0.40 m / 0.06 m | 0.33 m / 0.05 m |
+| Pelvis + trunk forward bend | 18 + 26 degrees | 15 + 22 | 20 + 34 |
+| Speed, accel, braking | | 0.85 m/s, 3.2 m/s2, 5 m/s2 | 1.7 m/s |
+| Feet | split: the right one 11 cm back and 34 degrees up on its toes, the left 6 cm forward, 5 cm wider each side, toes out 10 degrees | wider track, low swing (3.5 cm), toes down first | the same, longer strides |
+
+- **Going down:** the knees and pelvis start at once, the trunk 0.07 s later, the head comes back up to look ahead (it gives back 80 % of the bend). That is the
+  order measured in people (Burdett 1982, Schenkman et al. 1990: hips and knees together, the trunk flexing over the feet to keep the centre of mass over them).
+  The pelvis goes back as well as down so the weight stays over the middle of the feet, as in every reference picture.
+- **Crouched still:** a slow breath shows in the back and pelvis, the planted feet shift her weight as standing, and the head looks round in small glances
+  that come back (on top of where the camera points). The rear foot steps back onto its toes, so one knee is lower (Ram's pictures 1, 3, 5).
+- **Crouched walk:** a toes-first, low, careful step on a wider track with more pelvis turn and drop, the shoulders against it; foot locking keeps the planted
+  foot still (mean slide 0.06 m/s over 4 s of crouched walking, against 0.02 for a normal walk).
+- **Getting up:** from still, the trunk tips about 7 degrees further over the feet first, the legs extend, the trunk comes up last and the body rises a few
+  millimetres past standing and settles (the pelvis spring is slightly underdamped). On the move it does not tip: the weight is already over the feet, and
+  the fast crouch rises gradually into a run (picture 06).
+- **Overhangs:** `addCeiling(x, z, hx, hz, rot, height)` makes a box that stops only someone taller than its underside. Her height is 1.75 m standing and
+  1.2 m crouched, eased between. She cannot stand up under an overhang lower than 1.8 m (C does nothing but turn the debug ring red) and stands as soon as she is
+  out from under it if she asked to. The overhang never pulls her down by itself. No overhangs are placed in the street yet; the tool puts a 1.45 m one in for
+  the pictures.
+- **Directions:** in the free mode she turns to where she goes (hips first, the shoulders and head after, as standing). Holding the right mouse button
+  (focus) she crouch-walks forwards, backwards, sideways and on the diagonals against the view, slower backwards (70 %) and sideways (85 %).
+- **Upper body:** the head and torch arm keep following the view within their limits whatever the legs do.
+- **Camera:** comes down with her head (85 % of how far the head bone has come down from standing, eased), not by a fixed amount.
+
+**What it does not do yet, and where clips would raise it:** the hands stay with the torch system (the other thread owns the arms), so she does not yet put a
+hand on the floor or a wall as in pictures 2, 4 and 7, or rest the free hand on a thigh. Those want either the arm IK from the torch thread with a contact
+point, or Mixamo clips: "Crouch Idle", "Crouched Walking", "Crouch Walk Left / Right / Back", "Crouch To Stand", "Stand To Crouch", "Crouch Turn Left 90 /
+Right 90", "Sneaking Forward". With the stage 3 clip layer they would carry the authored weight shifts and hand contacts; the procedural posture here would then
+stay as the layer that adapts them to the ground and overhangs. Tools: `tools/perf/crouch-system-shots.mjs` (pictures and the foot-slide figure).
+
 ## 3. The plan from here (each stage run and checked in the browser before the next)
 
 | Stage | What | Needs from Ram |
 | --- | --- | --- |
 | 1 (done) | Locomotion, planted feet, foot locking, inertialization, orbit camera | Play it; say what feels wrong |
-| 2 (in progress) | Foot IK on uneven ground (curbs, slopes, steps: pelvis lowered to the lower foot), stairs; crouch and crouch walk on the same planted-feet system; peeking round corners; camera polish from his notes (default distance, sensitivity, collision fade instead of hiding her) | Nothing |
+| 2 (in progress) | Done: feet on the ground (2b), lean out (2c), the crouch system (2d). Left: stairs (none to test on yet), camera polish from Ram's notes (default distance, sensitivity, collision fade instead of hiding her) | His notes from playing |
 | 3 | Clip layer: an AnimationMixer layer for authored clips under the procedural body, a Mixamo-to-rig converter in `tools/characters/`; jump, fall, land, stumble, step over, vault, climb, drop; doors (approach, reach, push, pull, close); pick up and inspect | The clips in section 4 |
 | 4 | Horror reactions: flinch, startled, recoil, stumble back, fall and get up, injured walk, hesitate, nervous idle; secondary motion polish; cinematic camera for scares | The clips in section 4 |
 

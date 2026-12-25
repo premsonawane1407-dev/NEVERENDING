@@ -49,7 +49,7 @@ export class Input {
     target.addEventListener('blur', () => { this.down.clear(); });             // never leave a key "stuck" after alt-tab
     target.addEventListener('mousemove', (e) => { if (this.locked) { this.dx += e.movementX; this.dy += e.movementY; } });
     // the mouse buttons and wheel while the mouse is captured (third person: right button holds the facing on the view, the wheel draws the camera in and out)
-    target.addEventListener('mousedown', (e) => { if (this.locked) this.down.add(`Mouse${e.button}`); });
+    target.addEventListener('mousedown', (e) => { if (this.locked) { if (!this.down.has(`Mouse${e.button}`)) this.pressedQ.push(`Mouse${e.button}`); this.down.add(`Mouse${e.button}`); } });
     target.addEventListener('mouseup', (e) => { this.down.delete(`Mouse${e.button}`); });
     target.addEventListener('wheel', (e) => { if (this.locked) this.wheelY += e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; }, { passive: true });
     target.addEventListener('contextmenu', (e) => { if (this.locked) e.preventDefault(); });

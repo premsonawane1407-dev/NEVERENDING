@@ -57,6 +57,25 @@ export const CHAINSAW: Style = { breathHz: 0.34, breathDepth: 1.7, sway: 0.4, te
 /** the numeric style values that ease in blendTo */
 const BLEND = ['breathHz', 'breathDepth', 'sway', 'tension', 'slump', 'headDown', 'tremble', 'sob', 'fingerCurl', 'armDrop', 'elbow', 'stance'] as const;
 const FINGERS = ['Index', 'Middle', 'Ring', 'Pinky'] as const;
+/** crouching and leaning (see crouchAndLean): pelvis drop (m), pelvis and trunk forward bend (degrees), wider stance per foot (m) and toe-out (degrees); trunk side bend (degrees) and pelvis shift (m) at a full lean */
+export const CROUCH = { drop: 0.36, hips: 14, trunk: 22, stance: 0.04, toeOut: 8, lean: 24, leanShift: 0.05 };
+/**
+ * A crouch as numbers (player/locomotion/Crouch.ts makes it; its springs already ease it): pelvis drop and how far back (m), pelvis and trunk forward bend
+ * (degrees), how much of that the neck and head give back (degrees), the rear foot back (m) and up on its toes (degrees), wider stance (m), toe-out (degrees), and
+ * 0..1 how crouched.
+ */
+export interface CrouchPose { drop: number; back: number; hips: number; trunk: number; head: number; stagger: number; rearHeel: number; stance: number; toeOut: number; k: number }
+/**
+ * A crouched walk (the "duck walk" of TLOU2 and the RE remakes, and of people creeping, filmed): the swinging foot kept low, longer on each foot, the toes put
+ * down first and softly, the feet on a wider track, and more of the stepping taken in the hips (more pelvis turn and drop, and the shoulders against them).
+ */
+const CROUCH_GAIT: Partial<GaitStyle> = { clearance: 0.035, stance: 0.68, heel: 4, toeOff: 16, roll: 3.6, sway: 0.038, narrow: 0, track: 0.12, headLevel: 0.95, back: 0.04 };
+function crouchGait(gs: GaitStyle, k: number): GaitStyle {
+  if (k <= 0.001) return gs;
+  for (const key of Object.keys(CROUCH_GAIT) as Array<keyof GaitStyle>) gs[key] += (CROUCH_GAIT[key]! - gs[key]) * k;
+  gs.yaw *= 1 + 0.35 * k; gs.pitch *= 1 + 0.5 * k; gs.lean *= 1 - 0.6 * k; gs.bob *= 1 - k;   // (the trunk's bend is the posture's, not the gait's)
+  return gs;
+}
 /** flexion (degrees at full fist) of the three joints of a finger, more for the outer fingers */
 const CURL: Record<(typeof FINGERS)[number], [number, number, number, number]> = { Index: [75, 85, 55, 1.0], Middle: [80, 90, 58, 1.1], Ring: [85, 92, 60, 1.2], Pinky: [90, 95, 62, 1.3] };
 
@@ -100,6 +119,13 @@ export class HumanAnimator {
    * let the lower foot reach (a curb, a slope, a step). Null: the feet stay on the plane of the root, as for everyone else.
    */
   ground: ((x: number, z: number) => number) | null = null;
+  /** 0 standing .. 1 crouched (the one you play; eased here): the pelvis down, the trunk bent over the knees, the head kept level, a wider stance */
+  crouch = 0;
+  /** the one you play: the crouch's posture (player/locomotion/Crouch.ts), in place of `crouch` */
+  posture: CrouchPose | null = null;
+  /** -1 leaning out to her right .. +1 to her left, to look round a corner (eased here): the trunk bends sideways over a pelvis that shifts the other way */
+  lean = 0;
+  private crouchK = 0; private leanK = 0;
   private readonly pelvis = { x: 0, v: 0, rootY: NaN }; private readonly onGround = { Left: 0, Right: 0 };
   private readonly _fq = new Quaternion(); private readonly _q2 = new Quaternion(); private readonly _kp = new Vector3(); private readonly _hp = new Vector3();
   /** blends out of a sudden change of pose source in the legs, pelvis and spine (call `inertialize`) */
@@ -186,6 +212,28 @@ export class HumanAnimator {
   }
 
   /**
+   * Crouching and leaning out (Ram's stage 2, docs/CHARACTER_REALISM/LOCOMOTION.md). Crouched: the pelvis comes down about 0.36 m with the knees forward over the
+   * toes (a squat-walk hip height of ~0.55-0.6 m for a woman of her height), the trunk bends forward over the knees to keep her balance over the feet, and the
+   * neck and head take most of that back so the gaze stays level (TLOU2's crouch; Kapandji, The Physiology of the Joints, on hip, knee and spine flexion in a
+   * squat). Leaning out round a corner: the trunk bends sideways (lateral flexion, up to ~25 degrees of the ~35 a spine has), the pelvis shifts the other way
+   * over the stance foot so the centre of mass stays over the feet, and the head tilts back toward upright (the righting reflex keeps the eyes level).
+   */
+  private crouchAndLean(dt: number): void {
+    const rig = this.rig, kc = 1 - Math.exp(-dt / 0.22), kl = 1 - Math.exp(-dt / 0.16), P = this.posture;
+    this.crouchK = P ? P.k : this.crouchK + (clamp(this.crouch, 0, 1) - this.crouchK) * kc; this.leanK += (clamp(this.lean, -1, 1) - this.leanK) * kl;
+    const c = this.crouchK, l = this.leanK; if (Math.abs(c) < 1e-3 && Math.abs(l) < 1e-3 && !(P && Math.abs(P.drop) > 1e-3)) return;
+    const drop = P ? P.drop : CROUCH.drop * c, bend = P ? P.hips : CROUCH.hips * c, trunk = P ? P.trunk : CROUCH.trunk * c, head = P ? P.head : (CROUCH.hips + CROUCH.trunk) * c * 0.75;
+    const hips = rig.get('Hips'), sy = rig.root.matrixWorld.elements[5] || 1;
+    // (crouched still: a slow breath shows in the back and the pelvis, and the eyes go round the room, small glances that come back; Crouch.ts's stagger says still)
+    const still = P ? clamp(P.stagger / 0.17, 0, 1) : 0, t = this.time, br = this.breathNow * c;
+    hips.position.y -= (drop - br * 0.006) / sy; hips.position.x -= (CROUCH.leanShift * l) / sy; if (P) hips.position.z -= P.back / sy;
+    rig.add('Hips', bend, 0, 0);
+    rig.add('Spine', trunk * 0.4 - br * 1.2, 0, -CROUCH.lean * 0.35 * l); rig.add('Spine1', trunk * 0.3 - br * 1.0, 0, -CROUCH.lean * 0.35 * l); rig.add('Spine2', trunk * 0.3 - br * 1.4, 0, -CROUCH.lean * 0.3 * l);
+    const scanY = still * (16 * this.n.yaw!.at(t * 0.16) + 5 * Math.sin(t * 0.9)), scanP = still * 4 * this.n.headp!.at(t * 0.2);
+    rig.add('Neck', -head * 0.45 + scanP * 0.4, scanY * 0.4, CROUCH.lean * 0.25 * l); rig.add('Head', -head * 0.55 + scanP * 0.6, scanY * 0.6, CROUCH.lean * 0.3 * l);   // the head comes back up to look ahead, not at the ground
+  }
+
+  /**
    * Foot locking on the move (the one you play): while a foot carries her weight it stays where it came down in the world, however the speed, the stride or the
    * way she faces changes under it (a stop, a start, a turn). The stride is a function of the speed, so without this a foot on the ground drifts whenever the
    * speed changes. The lock is weighted by how much of her weight the foot carries (the gait's own stance window), so it takes hold after the heel strike and
@@ -244,19 +292,22 @@ export class HumanAnimator {
   }
 
   /** the standing legs on world-planted feet (FootPlanter): the stance says where they should be, the planter where they are */
-  private plantedLegs(dt: number, stance: number, toeOut: number): void {
+  private plantedLegs(dt: number, stance: number, toeOut: number, stagger = 0, rearHeel = 0): void {
     const rig = this.rig, root = rig.root, pl = this.planter!, e = root.matrixWorld.elements, yaw = Math.atan2(e[8]!, e[10]!), DEG = Math.PI / 180, w = this.want;
     for (const [S, sg] of [['Left', 1], ['Right', -1]] as const) {
-      this._v.copy(this.footTarget[S]); this._v.x += sg * stance; root.localToWorld(this._v);
+      // crouched still, the feet split front and back (the right one back, on its toes): one knee lower, the weight between them, ready to go either way
+      this._v.copy(this.footTarget[S]); this._v.x += sg * stance; this._v.z += (S === 'Left' ? 0.35 : -0.65) * stagger; root.localToWorld(this._v);
       w[S].x = this._v.x; w[S].y = this._v.y; w[S].z = this._v.z; w[S].yaw = yaw + sg * toeOut * DEG;
     }
     root.getWorldPosition(this._w); pl.update(dt, w, this._w.x, this._w.z, yaw);
     if (pl.shift !== 0) { rig.get('Hips').position.x += pl.shift; rig.update(); }
     for (const S of ['Left', 'Right'] as const) {
       const f = pl.feet[S], rel = Math.atan2(Math.sin(f.yaw - yaw), Math.cos(f.yaw - yaw)) / DEG;
-      this._v.set(f.x, f.y + f.lift, f.z);
+      // the rear foot up on its toes: the heel comes up about the ball of the foot, so the ankle rises and comes forward a little
+      const heel = S === 'Right' && f.lift < 0.005 ? rearHeel * DEG : 0, ball = 0.12;
+      this._v.set(f.x + Math.sin(f.yaw) * ball * (1 - Math.cos(heel)), f.y + f.lift + ball * Math.sin(heel), f.z + Math.cos(f.yaw) * ball * (1 - Math.cos(heel)));
       const pole = this._w.set(Math.sin(f.yaw), 0, Math.cos(f.yaw));                                                // the knee over the foot, wherever it has been left
-      solveLeg(rig, S, this._v, pole, rel, f.lift > 0.005 ? -8 * (f.lift / 0.055) : 0);                       // a stepping foot leads with the toes a little up
+      solveLeg(rig, S, this._v, pole, rel, f.lift > 0.005 ? -8 * (f.lift / 0.055) : heel / DEG);               // a stepping foot leads with the toes a little up
     }
   }
 
@@ -350,6 +401,7 @@ export class HumanAnimator {
     const ly = this.look.yaw, lp2 = this.look.pitch + st.headDown;
     // a big turn is shared by the whole spine (people turn the shoulders and back too), so the head never twists far past the chest
     rig.add('Spine', 0, ly * 0.07, 0); rig.add('Spine1', 0, ly * 0.10, 0); rig.add('Spine2', 0, ly * 0.14, 0); rig.add('Neck', lp2 * 0.35, ly * 0.26, roll * 0.5); rig.add('Head', lp2 * 0.65, ly * 0.43, roll * 0.5);
+    this.crouchAndLean(dt);
     // ---- legs: feet stay planted, the pelvis moves over them (or, once she moves, the gait takes the whole body)
     rig.update();
     const root = rig.root; const pole = this._w;
@@ -362,15 +414,16 @@ export class HumanAnimator {
     this.gaitW += (gaitTo - this.gaitW) * (1 - Math.exp(-dt / (this.spinGate > 0.5 && gaitTo < this.gaitW ? 0.05 : this.planter ? 0.07 : 0.12)));   // (handed to the feet quickly once it spins)
     if (this.gaitW > (this.planter ? 0.06 : 0.002)) {                                     // (the planted feet take over a little earlier: their own steps carry the end of a stop)
       // (the one you play: a stride fading in is shorter, so it is stepped quicker and the foot on the ground still keeps pace with the ground)
-      const before = this.gaitPhase; this.gaitPhase = advancePhase(this.gaitPhase, (this.backwards ? -dt : dt) / (this.planter ? Math.max(this.gaitW, 0.35) : 1), this.gaitV); if (this.gaitPhase < 0) this.gaitPhase += 1; const gs = styleFor(this.gaitV, { ...WALK, ...st.gait }, { ...RUN, ...st.runGait }); this.elbowSwing = gs.elbowSwing; this.gaitElbow = gs.elbow;
-      const foot = { Left: this.footTarget.Left.clone(), Right: this.footTarget.Right.clone() }; foot.Left.x += st.stance; foot.Right.x -= st.stance;
+      const before = this.gaitPhase; this.gaitPhase = advancePhase(this.gaitPhase, (this.backwards ? -dt : dt) / (this.planter ? Math.max(this.gaitW, 0.35) : 1), this.gaitV); if (this.gaitPhase < 0) this.gaitPhase += 1; const gs = crouchGait(styleFor(this.gaitV, { ...WALK, ...st.gait }, { ...RUN, ...st.runGait }), this.posture ? this.crouchK : 0); this.elbowSwing = gs.elbowSwing; this.gaitElbow = gs.elbow;
+      const foot = { Left: this.footTarget.Left.clone(), Right: this.footTarget.Right.clone() }, wide = st.stance + CROUCH.stance * this.crouchK; foot.Left.x += wide; foot.Right.x -= wide;
       if (this.onFootfall && !this.backwards && this.gaitW > 0.5) { const off = legTiming(gs, this.gaitW, this.gaitV).offset; if (this.gaitPhase < before) this.onFootfall('Left', this.gaitV); else if (before < off && this.gaitPhase >= off) this.onFootfall('Right', this.gaitV); }
       poseGait({ rig, root, foot, armBind: this.armBind, noArms: !!(st.grip || this.armIK), swingOut: this.swing, toeOut: st.toeOut ?? this.toeOutDeg, layer: true, elbowBase: st.elbow }, this.gaitPhase, this.gaitV, { weight: this.gaitW, style: gs });
       if (this.planter) this.lockFeet(gs, st.toeOut ?? this.toeOutDeg);
       if (this.planted) { this.planted = false; this.planter!.active = false; this.inertialize(0.28); }   // planted feet handed to the walk: no pop where they were left
     } else if (this.planter) {
       this.swing.Left = this.swing.Right = 0; this.gaitElbow = 0; if (!this.planted) { this.planter!.reset(this.lastFoot, Math.atan2(root.matrixWorld.elements[8]!, root.matrixWorld.elements[10]!)); this.lock.Left.on = this.lock.Right.on = false; } this.planted = true;   // the feet stay where the walk left them
-      this.plantedLegs(dt, st.stance, st.toeOut ?? this.toeOutDeg);
+      const P = this.posture;
+      this.plantedLegs(dt, st.stance + (P ? P.stance : CROUCH.stance * this.crouchK), (st.toeOut ?? this.toeOutDeg) + (P ? P.toeOut : CROUCH.toeOut * this.crouchK), P?.stagger ?? 0, P?.rearHeel ?? 0);
     } else {
     this.swing.Left = this.swing.Right = 0; this.gaitElbow = 0;
     for (const [S, sg] of [['Left', 1], ['Right', -1]] as const) {
