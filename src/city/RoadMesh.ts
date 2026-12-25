@@ -12,7 +12,7 @@ import { frameToWorld, frameYaw } from './EdgeField';
 import type { NodeGeom } from './Roads';
 import { CURB_W_CITY } from './Roads';
 
-export interface BoxCol { cx: number; cz: number; hx: number; hz: number; rot: number; tag: string }
+export interface BoxCol { cx: number; cz: number; hx: number; hz: number; rot: number; tag: string; /** a low obstacle's top (m above the ground): it can be vaulted (Collision2D `top`) */ top?: number }
 export interface CircleCol { x: number; z: number; r: number; tag: string }
 export interface Unit { group: Group; colliders: BoxCol[]; circles?: CircleCol[]; /** street lights this unit adds (the Lab drives their flicker / pools / halos) */ lamps?: import('../world/Props').Lamp[]; triangles: number; /** called with the camera position when it has moved (tree LOD) */ tick?(x: number, z: number): void; dispose(): void }
 const P = { x: 0, z: 0, tx: 0, tz: 0 };

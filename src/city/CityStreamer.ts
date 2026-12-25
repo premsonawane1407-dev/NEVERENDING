@@ -79,7 +79,7 @@ export class CityStreamer {
     // nothing in a unit ever moves: compute the world matrices once and stop three recomposing and multiplying thousands of them every frame
     if (this.progressive) for (const c of unit.group.children) { if ((c as InstancedMesh).isInstancedMesh) continue; const bytes = CityStreamer.bytesOf(c); if (bytes < 150_000) continue; c.visible = false; this.reveals.push({ o: c, bytes }); }
     unit.group.updateMatrixWorld(true); unit.group.traverse((o) => { if ((o as Sprite).isSprite) return; o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; });   // (an ancestor that does update forces every descendant to multiply, unless the descendant opts out as well; the lamp halos are sprites the Lab rescales every frame: they keep updating)
-    for (const c of unit.colliders) colliders.push(this.collision.addBox(c.cx, c.cz, c.hx, c.hz, c.rot, c.tag));
+    for (const c of unit.colliders) { const b: Collider = this.collision.addBox(c.cx, c.cz, c.hx, c.hz, c.rot, c.tag); if (c.top !== undefined) b.top = c.top; colliders.push(b); }
     for (const c of unit.circles ?? []) colliders.push(this.collision.addCircle(c.x, c.z, c.r, c.tag));
     this.recs.set(j.key, { unit, colliders, x: j.x, z: j.z });
     const k = j.key[0]; if (k === 'e') this.stats.edges++; else if (k === 'l' || k === 'f') this.stats.lots++; else if (k === 'n') this.stats.junctions++; else if (k === 'w') this.stats.woods++; else this.stats.chunks++;

@@ -222,6 +222,24 @@ a flashlight (CMU subject 77, "careful actions").
 - **Doors:** CMU has no door clips. Opening a door is better done with the arm IK from the torch work reaching for the real handle, or with Mixamo clips
   downloaded by Ram and baked the same way, never committed raw.
 
+## 2g. Stage 3, second part: the clips in play (Dec 25)
+
+`src/player/locomotion/Moves.ts` picks a move from what she is doing and what is just ahead of her, the way The Last of Us Part II gives one button a jump,
+a vault or a climb by what is in front of you, and the Resident Evil remakes do with their context actions:
+
+| What happens | The clip (CMU) | Rule |
+|---|---|---|
+| Space, still or walking | jump-forward (13_11) | a standing two-footed jump forward, about 1.2 m |
+| Space, running (over 2.2 m/s) | run-jump-over (127_25) | a running leap, about 5 m |
+| Space with a picket or chain-link fence within 1.2 m | run-jump-over, started so the top of the leap comes over the fence | the fence's collider does not stop her while she is higher than its top plus 0.1 m |
+| Running (over 2 m/s) at a beam 0.95 to 1.75 m up | duck-under (127_29), by itself | her collider is 1.1 m tall while it plays; walking, she crouches with C instead |
+
+- Fences carry their height on the collider (`top`, Collision2D): picket 1.2 m, chain-link 1.24 m, privacy 1.88 m. Only up to 1.3 m is vaulted, so a privacy
+  fence, a wall or a house is not: right in front of one, Space does nothing (she would need a climb, which has no clip yet).
+- No jump from a crouch. The clips are loaded when she first appears, so a move starts on the same frame as the key.
+- Checked in the browser (`tools/perf/moves-shots.mjs`): standing jump moved her 1.2 m; the running leap, the vault over a real picket fence at z 13 and the duck
+  under a 1.45 m beam all carried her through at running speed. Tests in `tests/unit/Moves.test.ts`.
+
 ## 3. The plan from here (each stage run and checked in the browser before the next)
 
 | Stage | What | Needs from Ram |

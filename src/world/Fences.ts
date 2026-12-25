@@ -10,7 +10,7 @@ import { patchMaterial } from './materials';
  */
 export type FenceStyle = 'picket' | 'privacy' | 'chainlink';
 export interface FenceRun { style: FenceStyle; x0: number; z0: number; x1: number; z1: number }
-export interface FenceCollider { cx: number; cz: number; hx: number; hz: number }
+export interface FenceCollider { cx: number; cz: number; hx: number; hz: number; /** its top (m above the ground): picket and chain-link can be vaulted, a privacy fence cannot */ top: number }
 export interface FenceBuild { group: Group; colliders: FenceCollider[]; stats: { runs: number; metres: number; triangles: number } }
 
 function colored(g: BufferGeometry, shade: number, tint: [number, number, number] = [1, 1, 1]): BufferGeometry {
@@ -91,7 +91,8 @@ export function* buildFencesSliced(runs: FenceRun[], seed: number, groundY?: (x:
       }
     }
     const t = run.style === 'privacy' ? 0.08 : 0.06; const cx = (run.x0 + run.x1) / 2, cz = (run.z0 + run.z1) / 2;
-    colliders.push(Math.abs(dz) < 1e-6 ? { cx, cz, hx: len / 2, hz: t } : { cx, cz, hx: t, hz: len / 2 });
+    const top = run.style === 'privacy' ? 1.88 : run.style === 'picket' ? 1.2 : 1.24;   // (picket posts stand 1.2 m, the pickets 1.03; chain-link 1.24)
+    colliders.push(Math.abs(dz) < 1e-6 ? { cx, cz, hx: len / 2, hz: t, top } : { cx, cz, hx: t, hz: len / 2, top });
   }
 
   const group = new Group(); let triangles = 0;
