@@ -252,7 +252,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     const story = app.story;
     hunt.holdReturn = (scares?.director.holdHunt ?? false) || (story?.holdHunt ?? false);   // a street scare is playing, or the quiet at the start of a run, or the first meeting: she waits
     hunt.update(dt); time += dt; safe?.update(time);
-    scares?.frame(dt, { idle: hunt.enabled && hunt.state === 'dormant' && winT < 0 && !(story?.meeting ?? false), met: hunt.met, returnIn: Math.max(hunt.returnIn, story?.quietLeft ?? 0), paused: false, goalDistance: safe ? Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) : Infinity });
+    scares?.frame(dt, { idle: hunt.enabled && hunt.state === 'dormant' && winT < 0 && !(story?.meeting ?? false), met: hunt.met, returnIn: Math.max(hunt.returnIn, story?.quietLeft ?? 0), paused: false, goalDistance: safe ? Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) : Infinity, quiet: !hunt.met && (story?.quietLeft ?? 0) > 0 });
     if (safe && winT < 0 && hunt.state !== 'capture' && hunt.state !== 'dead' && Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) < ARRIVE) win();
     if (winT >= 0) { if (winT < 2.8 && winT + dt >= 2.8) audio?.farRev(); winT += dt; }                  // and out there, she is still looking
     for (const e of hunt.events) happen(e);

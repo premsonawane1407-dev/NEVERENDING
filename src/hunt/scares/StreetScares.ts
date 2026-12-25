@@ -1,7 +1,8 @@
 /**
- * The street scares in the running game (New game, `?hunt`): builds the nine scares on the real street and her stage, and the director that paces them.
+ * The street scares in the running game (New game, `?hunt`): builds the ten scares on the real street and her stage, and the director that paces them.
  * The hunt host (HuntHost.ts) calls `frame` once a frame after the hunt has moved, holds her return while `director.holdHunt`, and draws her saw while `herShown`.
- * URL: `?scares=0` turns them off; `?scares=now` makes them come quickly (seconds apart: for trying them); `?scares=peek,lamp,window` (any of the nine) only those, quickly.
+ * URL: `?scares=0` turns them off; `?scares=now` makes them come quickly (seconds apart: for trying them); `?scares=peek,lamp,window` (any of the ten) only those, quickly.
+ * During the quiet at the start of a run (before she has hunted) the director plays only the subtle ones, far apart (ScareDirector QUIET_KINDS).
  */
 import type { AudioHost } from '../../audio/AudioEngine';
 import { encounterHost, siteHostOf } from '../../characters/encounter/SightingHost';
@@ -14,6 +15,7 @@ import { Silhouette } from './Silhouette';
 import { BehindEvent, DoorEvent, FogEvent, LampEvent, ScareSound, type EventWorld } from './StreetEvents';
 import { windowHost } from './WindowHost';
 import { WindowSighting } from './WindowSighting';
+import { PhoneEvent } from './PhoneEvent';
 
 /** For trying them out: seconds apart, no quiet stretches (the safety rules still hold). */
 const QUICK: ScarePacing = { ...PACING.normal, breather: 3, gap: [6, 9], appearanceEvery: 12, kindCooldown: 0, quietAfter: 99, quietFor: 0 };
@@ -77,9 +79,10 @@ export function createStreetScares(app: LabApp, model: string, style: string, so
   const scares: Partial<Record<ScareKind, Scare>> = {
     peek: new SiteScare(site, 'peek', gone), hide: new SiteScare(site, 'hide', gone), doorway: new SiteScare(site, 'doorway', gone),
     silhouette: new Silhouette(her), window: new WindowSighting(windowHost({ world: lab.city!.world, scene: lab.scene, camera: lab.camera, collision: col, atmosphere: lab.atmosphere, player: (out) => world.player(out) })), lamp, door: new DoorEvent(world), behind: new BehindEvent(world), fog: new FogEvent(world),
+    phone: new PhoneEvent({ player: (o) => world.player(o), ground: world.ground, solids: world.solids, audio: sound }),
   };
   if (want.only) for (const k of ALL_KINDS) if (!want.only.includes(k)) delete scares[k];
-  const director = new ScareDirector(scares, want.quick ? QUICK : PACING.normal);
+  const director = new ScareDirector(scares, want.quick ? QUICK : PACING.normal); if (want.quick) director.quietPacing = QUICK;
   let count = 0;
   return {
     director, scares, get herShown() { return shown; },

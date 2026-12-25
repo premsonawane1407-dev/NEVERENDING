@@ -15,7 +15,7 @@ class FakeScare implements Scare {
   update(dt: number): void { this.left -= dt; if (this.left <= 0) this.busy = false; }
   stop(): void { this.busy = false; }
 }
-const LENGTH: Record<ScareKind, number> = { peek: 10, hide: 8, doorway: 12, silhouette: 15, window: 9, lamp: 5, door: 3, behind: 3, fog: 18 };
+const LENGTH: Record<ScareKind, number> = { peek: 10, hide: 8, doorway: 12, silhouette: 15, window: 9, lamp: 5, door: 3, behind: 3, fog: 18, phone: 24 };
 const scaresFor = (rnd: () => number): Record<ScareKind, FakeScare> =>
   Object.fromEntries(ALL_KINDS.map((k) => [k, new FakeScare(LENGTH[k], 0.8, rnd)])) as Record<ScareKind, FakeScare>;
 
@@ -140,5 +140,25 @@ describe('street scares: with the real hunt', () => {
       expect(r.longestHold, `${l.id} ${seed}`).toBeLessThan(25);                                     // she waits at most the length of one scare and a breath
       for (let i = 1; i < r.kinds.length; i++) expect(r.kinds[i]).not.toBe(r.kinds[i - 1]);
     }
+  });
+});
+
+describe('the quiet at the start of a run', () => {
+  it('only the subtle kinds, far apart, with long silences, before she has ever been met; none of her close in the street', async () => {
+    const { ScareDirector: D, QUIET_KINDS, QUIET_PACING } = await import('../../src/hunt/scares/ScareDirector');
+    let seed = 7; const rnd = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const scares = scaresFor(rnd), d = new D(scares, QUIET_PACING, rnd); const starts: Array<{ t: number; k: string }> = [];
+    let t = 0; for (; t < 720; t += 0.1) { const before = d.count; d.update(0.1, { idle: true, met: false, returnIn: 1e9, paused: false, goalDistance: Infinity, quiet: true }); if (d.count !== before) starts.push({ t, k: d.active! }); }
+    expect(starts.length).toBeGreaterThanOrEqual(3); expect(starts.length).toBeLessThanOrEqual(9);                 // a handful in 12 minutes, not a stream
+    for (const s of starts) expect(QUIET_KINDS).toContain(s.k);
+    expect(starts[0]!.t).toBeGreaterThanOrEqual(QUIET_PACING.breather);
+    for (let i = 1; i < starts.length; i++) expect(starts[i]!.t - starts[i - 1]!.t).toBeGreaterThanOrEqual(QUIET_PACING.gap[0]);
+    expect(d.log.some((l) => l.note.startsWith('quiet for'))).toBe(true);                                         // a long silence came
+  });
+  it('without the quiet, nothing happens before she has been met (as before)', async () => {
+    const { ScareDirector: D } = await import('../../src/hunt/scares/ScareDirector');
+    const rnd = (): number => 0.5, d = new D(scaresFor(rnd), undefined, rnd);
+    for (let t = 0; t < 300; t += 0.1) d.update(0.1, { idle: true, met: false, returnIn: 1e9, paused: false, goalDistance: Infinity });
+    expect(d.count).toBe(0);
   });
 });
