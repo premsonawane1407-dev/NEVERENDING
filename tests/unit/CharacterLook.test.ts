@@ -30,6 +30,12 @@ describe('character look (torch, shoulder, skin, blood, hair)', () => {
     expect(s.uniforms.uCharSweat!.value).toBe(DEFAULT_LOOK.sweat); h.params.sweat = 0; h.sync(); expect(s.uniforms.uCharSweat!.value).toBe(0);
     expect(s.fragmentShader).toContain('mix(1.0, uCharHairShade, labHair * head)'); expect(s.uniforms.uCharHairShade!.value).toBeLessThan(1);
   });
+  it('keeps the face much drier than the body: a thin sheen, beads and runs only on the forehead', () => {
+    const m = new MeshStandardMaterial(); const h = applyCharacterLook(m); const s = compile(m);
+    expect(DEFAULT_LOOK.faceSweat).toBeGreaterThan(0); expect(DEFAULT_LOOK.faceSweat).toBeLessThan(0.5);
+    expect(s.fragmentShader).toContain('labSweat *= mix(1.0, uCharFaceSweat, face)'); expect(s.fragmentShader).toContain('labBead *= fBead');
+    expect(s.uniforms.uCharFaceSweat!.value).toBe(DEFAULT_LOOK.faceSweat); h.params.faceSweat = 1; h.sync(); expect(s.uniforms.uCharFaceSweat!.value).toBe(1);
+  });
   it('chains after an earlier patch instead of replacing it', () => {
     const m = new MeshStandardMaterial(); let first = 0; m.onBeforeCompile = (s) => { first++; s.fragmentShader += '\n// street'; };
     applyCharacterLook(m); const f = compile(m).fragmentShader; expect(first).toBe(1); expect(f).toContain('// street');

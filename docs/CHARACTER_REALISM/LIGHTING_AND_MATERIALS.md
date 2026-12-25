@@ -41,6 +41,10 @@ Rows 1 and 3: neutral material (torch gain 1, no shoulder, no fill, flat roughne
 - Torch off: she is still dark (the target is near-black falloff) but the silhouette, the hair line and the legs separate from the fog.
 - Cost: full frame, hunter in the street, 1600x900 headless on the dedicated GPU: 10.5 ms with the look, 10.3 ms with `?nocharlook` (character visible minus hidden: +0.25 ms vs +0.59 ms, i.e. noise). The look adds about 40 lines of GLSL to a fragment shader that covers a few thousand pixels.
 
+## Less sweat on the face (2026-12-25, owner's note: "reduce the sweat on her face")
+
+Stress and fear sweat gathers where sweat glands are densest and most sensitive to emotion: the forehead, palms, soles and underarms (Harvard Health, https://www.health.harvard.edu/skin-and-hair-health/why-does-nervousness-make-me-sweat-so-much). On a face that reads as a thin sheen with a few beads at the forehead and temples; beads all over the cheeks and runs down to the chin read as a wet, overdone make-up effect. `faceSweat` (default 0.3) scales the sweat from the chin up (bind pose y 1.36 to 1.42): the damp film to 30 %, beads to 4 % on the cheeks and 21 % on the forehead (above the brows, y > 1.565), runs only on the forehead. The neck and chest keep the full effect. Tune live with `look.params.faceSweat`.
+
 ## Left alone, and the knobs
 
 - **The torch haze** is shared atmosphere code (`src/atmosphere/AtmosphereSystem.ts` flashlight AtmoLight: `scatter 1.8, phaseG 0.5, backFill 0.5, spill 0.022`; `Volumetrics.ts` near-field fade). At 1.6 to 2.5 m the hair still reads lighter than it is because of it. Easing the in-scatter in the first 3 m would help further, but it also changes every other object in the beam and another session owns the flashlight work, so it is a separate decision.

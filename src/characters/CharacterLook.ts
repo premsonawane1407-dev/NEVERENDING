@@ -11,8 +11,9 @@
  *  3. skin: diffuse wrap with a red bleed at the terminator (light scattering through flesh), a lower roughness than the flat 0.78 of the bake;
  *  4. wet blood: the bake has one roughness for everything; saturated red on skin is found in the colour and made glossy, so the torch glints on it;
  *  5. hair: a lower roughness (a sheen under the torch) instead of the dull flat bake, and darkened (`hairShade`) above the shoulders;
- *  6. sweat: a damp film on the skin in uneven patches, beads, and thin runs down the face, neck and chest. All of it is computed from the bind-pose position, so it
- *     stays on the skin as she moves and needs no texture; beads fade out once they are smaller than a pixel.
+ *  6. sweat: a damp film on the skin in uneven patches, beads, and thin runs down the neck and chest. All of it is computed from the bind-pose position, so it
+ *     stays on the skin as she moves and needs no texture; beads fade out once they are smaller than a pixel. The face takes much less (`faceSweat`): fear sweat on a
+ *     face shows as a thin sheen with a few beads at the forehead and temples, not beads all over the cheeks (see docs/CHARACTER_REALISM/LIGHTING_AND_MATERIALS.md).
  * Skin / blood / hair are classified per pixel from the baked base colour (same thresholds idea as tools/characters/retopo.mjs), so every state works with no extra texture.
  */
 import { Color, ShaderChunk, Vector3, type Material, type MeshStandardMaterial } from 'three';
@@ -26,12 +27,13 @@ export interface LookParams {
   /** diffuse wrap on skin (0 = Lambert, 0.5 = soft) and the colour of the wrapped-around light */ wrap: number; bleed: [number, number, number];
   /** roughness of skin, wet blood and hair (the bake gives 0.78 to everything) */ skinRough: number; bloodRough: number; hairRough: number;
   /** how sweaty the skin is (0 dry .. 1 running with it) */ sweat: number;
+  /** how much of that the face keeps (1 = as much as the body): a light sheen, beads only at the forehead and temples */ faceSweat: number;
   /** the hair's colour as baked is 1; lower is darker */ hairShade: number;
   /** debug: 1 skin, 2 blood, 3 hair shown as colour */ debug: number;
 }
 export const DEFAULT_LOOK: LookParams = {
   torch: 0.2, fill: 1.3, sky: [0.050, 0.068, 0.100], ground: [0.016, 0.018, 0.022], rim: 0.14, rimColor: [0.36, 0.48, 0.74], knee: 0.20, room: 0.30,
-  wrap: 0.4, bleed: [1.0, 0.42, 0.30], skinRough: 0.52, bloodRough: 0.2, hairRough: 0.5, sweat: 1, hairShade: 0.26, debug: 0,
+  wrap: 0.4, bleed: [1.0, 0.42, 0.30], skinRough: 0.52, bloodRough: 0.2, hairRough: 0.5, sweat: 1, faceSweat: 0.3, hairShade: 0.26, debug: 0,
 };
 
 const KEY = 'charLook';
@@ -47,11 +49,11 @@ export function applyCharacterLook(material: MeshStandardMaterial, params: Parti
   const p: LookParams = { ...DEFAULT_LOOK, ...params };
   const u = {
     uCharTorch: { value: 1 }, uCharFill: { value: 0 }, uCharSky: { value: new Color() }, uCharGround: { value: new Color() }, uCharRim: { value: new Color() }, uCharKnee: { value: 0 }, uCharRoom: { value: 0 },
-    uCharEnv: ENV_AMBIENT, uCharWrap: { value: 0 }, uCharBleed: { value: new Color() }, uCharRough: { value: new Vector3() }, uCharSweat: { value: 0 }, uCharHairShade: { value: 1 }, uCharDebug: { value: 0 },
+    uCharEnv: ENV_AMBIENT, uCharWrap: { value: 0 }, uCharBleed: { value: new Color() }, uCharRough: { value: new Vector3() }, uCharSweat: { value: 0 }, uCharFaceSweat: { value: 1 }, uCharHairShade: { value: 1 }, uCharDebug: { value: 0 },
   };
   const sync = (): void => {
     u.uCharTorch.value = p.torch; u.uCharFill.value = p.fill; u.uCharSky.value.setRGB(...p.sky); u.uCharGround.value.setRGB(...p.ground); u.uCharRim.value.setRGB(...p.rimColor).multiplyScalar(p.rim);
-    u.uCharKnee.value = p.knee; u.uCharRoom.value = p.room; u.uCharWrap.value = p.wrap; u.uCharBleed.value.setRGB(...p.bleed); u.uCharRough.value.set(p.skinRough, p.bloodRough, p.hairRough); u.uCharSweat.value = p.sweat; u.uCharHairShade.value = p.hairShade; u.uCharDebug.value = p.debug;
+    u.uCharKnee.value = p.knee; u.uCharRoom.value = p.room; u.uCharWrap.value = p.wrap; u.uCharBleed.value.setRGB(...p.bleed); u.uCharRough.value.set(p.skinRough, p.bloodRough, p.hairRough); u.uCharSweat.value = p.sweat; u.uCharFaceSweat.value = p.faceSweat; u.uCharHairShade.value = p.hairShade; u.uCharDebug.value = p.debug;
   };
   sync();
   const prev = material.onBeforeCompile, key = material.customProgramCacheKey.bind(material);
@@ -82,7 +84,7 @@ export function applyCharacterLook(material: MeshStandardMaterial, params: Parti
 
 const PARS = /* glsl */ `
 uniform float uCharTorch, uCharEnv, uCharFill, uCharKnee, uCharRoom, uCharWrap, uCharDebug; uniform vec3 uCharSky, uCharGround, uCharRim, uCharBleed, uCharRough;
-uniform float uCharSweat, uCharHairShade; varying vec3 vSweatPos;
+uniform float uCharSweat, uCharFaceSweat, uCharHairShade; varying vec3 vSweatPos;
 #ifndef USE_NORMALMAP_OBJECTSPACE
 uniform mat3 normalMatrix;
 #endif
@@ -138,6 +140,10 @@ const SWEAT = /* glsl */ `
     vec3 ta, tb; float a = labDrop(vSweatPos, 0.009, ta), b = labDrop(vSweatPos + 0.031, 0.0052, tb);
     labBead = wet * near * (0.45 + 0.55 * upper) * max(a, b);
     labTilt = (a > b ? ta : tb) * wet * near * (0.45 + 0.55 * upper);
+    // the face (from the chin up, in the bind pose) keeps a thin sheen; runs and beads stay on the forehead and temples, above the brows
+    float face = smoothstep(1.36, 1.42, vSweatPos.y), brow = smoothstep(1.565, 1.6, vSweatPos.y);
+    float fBead = mix(1.0, uCharFaceSweat * mix(0.12, 0.7, brow), face);
+    labSweat *= mix(1.0, uCharFaceSweat, face); labRun *= mix(1.0, uCharFaceSweat * 0.35 * brow, face); labBead *= fBead; labTilt *= fBead;
     diffuseColor.rgb *= 1.0 - 0.1 * labSweat - 0.07 * labRun;                        // wet skin is a shade deeper
   }
 }`;
