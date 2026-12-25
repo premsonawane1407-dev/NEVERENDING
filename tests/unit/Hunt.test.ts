@@ -101,16 +101,19 @@ describe('the hunt', () => {
     const last = { ...r.hunt.lastSeen }; r.step(0.5); expect(r.hunt.seeing).toBe(false); expect(r.hunt.lastSeen.x).toBe(last.x); expect(r.hunt.lastSeen.z).toBe(last.z);
     expect(r.until('search', 10)).toBe(true); expect(r.count('lost')).toBe(1);
     r.p.z = 80;                                                        // long gone
-    expect(r.until('leave', 40)).toBe(true); r.setCameraSees(false); expect(r.until('dormant', 40)).toBe(true); expect(r.count('despawn')).toBe(1);
+    expect(r.until('patrol', 40)).toBe(true); expect(r.hunt.mind).toBe('patrol');   // the trail went cold: she walks the area a while
+    expect(r.until('leave', 60)).toBe(true); expect(r.hunt.mind).toBe('cooldown'); r.setCameraSees(false); expect(r.until('dormant', 40)).toBe(true); expect(r.count('despawn')).toBe(1);
     expect(r.through).toBe(0); expect(r.biggest).toBeLessThan(0.085);
   });
   it('hears you run behind a wall and heads for the noise; standing still gives nothing away', () => {
     const r = rig(); expect(r.until('stalk', 30)).toBe(true); r.hunt.met = true;
     r.col.addBox(0, r.hunt.z + 4, 30, 0.4, 0, 'house'); r.p.x = 0; r.p.z = r.hunt.z + 10; r.step(0.2); expect(r.hunt.seeing).toBe(false); expect(r.hunt.hearing).toBe(false);
-    r.p.sprinting = true; r.p.speed = 3.5; r.step(0.2); expect(r.hunt.hearing).toBe(true); expect(Math.hypot(r.hunt.lastSeen.x - r.p.x, r.hunt.lastSeen.z - r.p.z)).toBeLessThan(1.2);
+    r.p.sprinting = true; r.p.speed = 3.5; r.step(0.2); expect(r.hunt.hearing).toBe(true);
+    // she places the noise, not the player: near them, not on them (a sound 10 m off is placed to within a few metres)
+    const off = Math.hypot(r.hunt.lastSeen.x - r.p.x, r.hunt.lastSeen.z - r.p.z); expect(off).toBeLessThan(4.5); expect(r.hunt.lastSeen.z).toBeGreaterThan(r.hunt.z + 4);
   });
   it('in the dark a lit torch gives you away from far off, and switching it off hides you', () => {
-    const r = rig({}, { x: 0, z: -25 }); r.setDark(1); r.step(1.2); expect(r.hunt.state).toBe('observe'); expect(r.hunt.seeing).toBe(true);
+    const r = rig({}, { x: 0, z: -25 }); r.setDark(1); r.step(3.2); expect(['observe', 'startSaw']).toContain(r.hunt.state); expect(r.hunt.seeing).toBe(true);
     r.p.torch = false; r.step(0.1); expect(r.hunt.seeing).toBe(false);
     r.setDark(0); r.step(0.1); expect(r.hunt.seeing).toBe(true);
   });

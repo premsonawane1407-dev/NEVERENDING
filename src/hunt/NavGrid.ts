@@ -7,7 +7,7 @@ import type { CollisionWorld, Collider } from '../physics/Collision2D';
 
 export interface Point { x: number; z: number }
 export interface Path { points: Point[]; /** false: the goal could not be reached; the points lead as near to it as possible */ reached: boolean }
-export interface NavOptions { /** grid spacing, m */ cell?: number; /** half the window's side, m */ half?: number; /** the mover's radius, m */ radius?: number }
+export interface NavOptions { /** grid spacing, m */ cell?: number; /** half the window's side, m */ half?: number; /** the mover's radius, m */ radius?: number; /** colliders the mover can get through (a door she can open) */ pass?: (c: Collider) => boolean }
 
 export class NavGrid {
   readonly n: number; readonly blocked: Uint8Array;
@@ -65,7 +65,7 @@ export function buildNav(world: CollisionWorld, from: Point, to: Point, o: NavOp
   const dx = to.x - from.x, dz = to.z - from.z, d = Math.hypot(dx, dz), k = d < 1e-6 ? 0 : Math.min(d / 2, half * 0.8) / d;
   const cx = from.x + dx * k, cz = from.z + dz * k;
   const g = new NavGrid(cx - half, cz - half, cell, half);
-  for (const c of world.query(cx, cz, half * 1.42)) g.stamp(c, radius);
+  for (const c of world.query(cx, cz, half * 1.42)) if (!o.pass?.(c)) g.stamp(c, radius);
   return g;
 }
 

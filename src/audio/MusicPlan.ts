@@ -13,7 +13,7 @@
 import type { MusicRole } from './music.data';
 
 /** Her state, as Hunt names it, or 'none' when there is no hunt. */
-export type HerState = 'none' | 'dormant' | 'observe' | 'startSaw' | 'stalk' | 'charge' | 'attack' | 'stagger' | 'search' | 'leave' | 'capture' | 'dead';
+export type HerState = 'none' | 'dormant' | 'wander' | 'patrol' | 'suspicious' | 'investigate' | 'observe' | 'startSaw' | 'stalk' | 'charge' | 'attack' | 'stagger' | 'search' | 'leave' | 'capture' | 'dead';
 export interface MusicInput { /** 0 calm .. 1 she is on you (Hunt.fear) */ fear: number; state: HerState; /** inside or at the door of the lit house, and nothing near */ safe: boolean; /** a story moment that wants silence (the first meeting: footsteps, the door, her): every layer goes quiet */ hush?: boolean }
 export type LoopRole = Exclude<MusicRole, 'story' | 'prologue'>;
 export interface MusicMix { explore: number; safe: number; tension: number; hunt: number; /** which explore track is playing (index into the explore list) */ exploreTrack: number }
@@ -39,7 +39,7 @@ export class MusicPlan {
   targets(i: MusicInput, dt: number): Omit<MusicMix, 'exploreTrack'> {
     const about = i.state !== 'none' && i.state !== 'dormant' && i.state !== 'dead';
     const lost = i.state === 'leave';
-    const searching = i.state === 'search';
+    const searching = i.state === 'search' || i.state === 'investigate' || i.state === 'suspicious';
     const rushing = i.state === 'charge' || i.state === 'attack' || i.state === 'capture';
     // exploring: count calm time; after a long quiet a drone comes in for a while
     if (!about && !i.safe) {

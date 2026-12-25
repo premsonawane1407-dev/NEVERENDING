@@ -43,6 +43,8 @@ export class Furnisher {
   constructor(private readonly loader: AssetLoader, private readonly lib: HouseLibrary, private readonly collision: CollisionWorld) { this.group.name = 'furniture'; }
 
   /** A walk-in house streamed in now, by its lot key (where it stands, which way it faces, its variant): null when it is not loaded. */
+  /** The walk-in house whose inside holds (x, z), if any. */
+  houseAt(x: number, z: number): House | null { for (const h of this.houses.values()) if (Math.hypot(h.x - x, h.z - z) < h.r) return h; return null; }
   house(key: number): House | null { for (const h of this.houses.values()) if (h.key === key) return h; return null; }
   /** Is that house furnished now (its furniture and its colliders are in)? */
   furnished(key: number): boolean { const h = this.house(key); return !!h && this.live.has(h.id); }
