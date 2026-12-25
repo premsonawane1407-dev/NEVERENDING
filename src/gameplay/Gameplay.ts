@@ -30,6 +30,8 @@ export class Gameplay {
   onDoorSound: ((sound: DoorSound, loud: number, outer: boolean, x: number, y: number, z: number) => void) | null = null;
   /** a short caption for the player ("Locked") */ onNote: ((text: string) => void) | null = null;
   private readonly box = { cx: 0, cz: 0, hx: 0, hz: 0, rot: 0 }; private readonly c = { x: 0, z: 0 };
+  /** something is held up to examine (src/gameplay/Examine): the player stands still while it is */
+  examining = false;
   /** the player (and later her) as circles, for doors that must not swing through anyone */
   readonly bodies: Body[] = [];
 

@@ -41,7 +41,9 @@ export class LabApp {
   mode: RenderMode = 'lab';
   renderer!: LabRenderer; loader!: AssetLoader; lab!: Lab; cam!: LabCamera; play!: PlayMode; stage!: CharacterStage; sighting: Sighting | null = null; hunt: HuntController | null = null;
   /** set while you are playing as her (src/hunt/PlayAsHer.ts); the hunt stands aside */
-  asHer: AsHer | null = null; private huntReady: Promise<void> = Promise.resolve(); private becoming = false;
+  asHer: AsHer | null = null;
+  /** the story (src/story/StoryHost): her house, the evidence, the journal; null outside the city */
+  story: import('../story/StoryHost').StoryController | null = null; private huntReady: Promise<void> = Promise.resolve(); private becoming = false;
   /** CONTINUE hands the hunt the saved run's start and lit house through this (src/hunt/HuntHost takes it, once, when play begins); null for a new game. */
   resumeRun: { home: { x: number; z: number; yaw: number }; goal: SafeHouse | null } | null = null;
   /** The cinematic opening + main menu (src/menu), when the game was opened with ?menu. It borrows the player's camera through PlayMode's intro layer. */

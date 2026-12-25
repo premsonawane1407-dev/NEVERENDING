@@ -4743,7 +4743,372 @@
       ],
       "totalBytes": 2359354,
       "shippedBytes": 1204062
+    },
+    {
+      "id": "ambientcg/Paper003",
+      "name": "Paper003",
+      "source": "ambientcg",
+      "role": "evidence paper: letters, the card, diary pages (creased white)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-25T18:59:22.518Z",
+      "pageUrl": "https://ambientcg.com/view?id=Paper003",
+      "licenseNote": "All ambientCG assets are CC0 1.0 (docs.ambientcg.com/license). Credit optional: \"Created using <asset> from ambientCG.com, licensed under CC0 1.0\".",
+      "origin": [
+        {
+          "url": "https://ambientcg.com/get?file=Paper003_1K-JPG.zip"
+        }
+      ],
+      "files": [
+        {
+          "path": "Paper003.png",
+          "bytes": 143915,
+          "sha256": "b2a8cd537e13c2a6754242cdd60a5816e650be1f3f3adae3ada1d94e83bea436"
+        },
+        {
+          "path": "Paper003_1K-JPG.blend",
+          "bytes": 1098788,
+          "sha256": "8c5a942f248acaed110e2361817346967f187cc1ea9d337faf47371d36564994"
+        },
+        {
+          "path": "Paper003_1K-JPG.mtlx",
+          "bytes": 2257,
+          "sha256": "8a77157dfe168261c4498d8acfd1db6a2c9c542ca758ca6577319f0968f7ecd1"
+        },
+        {
+          "path": "Paper003_1K-JPG.tres",
+          "bytes": 804,
+          "sha256": "44e57382947e6399d22e8672374d0f7ee66aa6a87f12158fab75e1adf4cb6874"
+        },
+        {
+          "path": "Paper003_1K-JPG.usdc",
+          "bytes": 2871,
+          "sha256": "01d240ccc32dedcd0fe982e0ba3897a8c6b7e4f01a20fc64a6aa00592876a12a"
+        },
+        {
+          "path": "Paper003_1K-JPG_Color.jpg",
+          "bytes": 116443,
+          "sha256": "78a89e7a1f0da87ec00bfcd846d9cb9cb84af2180518186d25e9988015b77f9a"
+        },
+        {
+          "path": "Paper003_1K-JPG_Displacement.jpg",
+          "bytes": 189683,
+          "sha256": "1d2e0292ce11abfc1c66a95cd848f0e4ebe9f871da9323a253e8b5e95f11d769"
+        },
+        {
+          "path": "Paper003_1K-JPG_NormalDX.jpg",
+          "bytes": 434560,
+          "sha256": "13df252ac37d2f2888dae4fb59e71567307abad7ac7f9a425da675a90cc3132e"
+        },
+        {
+          "path": "Paper003_1K-JPG_NormalGL.jpg",
+          "bytes": 431599,
+          "sha256": "e792435f01bed1f0551baa4ea35ad3bd3e69d7dd8540cb93030739c7f24d54c8"
+        },
+        {
+          "path": "Paper003_1K-JPG_Roughness.jpg",
+          "bytes": 122559,
+          "sha256": "7ca2dbbcf06bea1fafe19d632f7bd5e97f068beb020a4028f2726c35ae6b3cd9"
+        }
+      ],
+      "totalBytes": 2543479,
+      "processing": [
+        {
+          "at": "2026-12-25T18:59:22.519Z",
+          "step": "colour and normal resized to 1024 px JPEG (tools/story/story-assets.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/textures/story/paper003_color.jpg",
+          "bytes": 23739
+        },
+        {
+          "path": "public/assets/textures/story/paper003_normal.jpg",
+          "bytes": 57280
+        }
+      ],
+      "shippedBytes": 81019
+    },
+    {
+      "id": "ambientcg/Paper006",
+      "name": "Paper006",
+      "source": "ambientcg",
+      "role": "evidence paper: newspaper clipping, calendar (aged beige)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-25T18:59:22.577Z",
+      "pageUrl": "https://ambientcg.com/view?id=Paper006",
+      "licenseNote": "All ambientCG assets are CC0 1.0 (docs.ambientcg.com/license). Credit optional: \"Created using <asset> from ambientCG.com, licensed under CC0 1.0\".",
+      "origin": [
+        {
+          "url": "https://ambientcg.com/get?file=Paper006_1K-JPG.zip"
+        }
+      ],
+      "files": [
+        {
+          "path": "Paper006.png",
+          "bytes": 284650,
+          "sha256": "627e8d6a077a1918bc9b2c80ec451fe11455fa9a79ffea413db9012bd801d459"
+        },
+        {
+          "path": "Paper006_1K-JPG.blend",
+          "bytes": 1098788,
+          "sha256": "c32ab68699aa00a26943e3009426f68a6a7db3c2736bd76f11a63445991b9791"
+        },
+        {
+          "path": "Paper006_1K-JPG.mtlx",
+          "bytes": 2257,
+          "sha256": "2623cafd42258b445d0ef4fa344d767f16cd1527d6bdfc7aaff59c8e5139c5e8"
+        },
+        {
+          "path": "Paper006_1K-JPG.tres",
+          "bytes": 804,
+          "sha256": "2068bfdd25860529ab58231e5d9a477d00cc96a896d4eeed5f0b9b88761c6058"
+        },
+        {
+          "path": "Paper006_1K-JPG.usdc",
+          "bytes": 2870,
+          "sha256": "4f0c9db895a39e5ed718d6e333e5e75b2a3d1b2ae233e7f6a90fc9e207ee6474"
+        },
+        {
+          "path": "Paper006_1K-JPG_Color.jpg",
+          "bytes": 1244037,
+          "sha256": "7e8c8940b7d6bd4896c29f5cdbccd08eb6014099860ac1d863ec09b289bac51e"
+        },
+        {
+          "path": "Paper006_1K-JPG_Displacement.jpg",
+          "bytes": 658629,
+          "sha256": "f55ffefc3d49a108343a0a1c6b398978867165c2b2566c1c16daf591ca0d6132"
+        },
+        {
+          "path": "Paper006_1K-JPG_NormalDX.jpg",
+          "bytes": 423796,
+          "sha256": "91982faad9c74d31943f7fc888c47ba70ff02ad03bfdaf4f88b29a573e08c61b"
+        },
+        {
+          "path": "Paper006_1K-JPG_NormalGL.jpg",
+          "bytes": 424627,
+          "sha256": "acc0633ad85f618f0627699de0775d8e5d1d6859aacf579246b1369157eda096"
+        },
+        {
+          "path": "Paper006_1K-JPG_Roughness.jpg",
+          "bytes": 612300,
+          "sha256": "2450e75b684ce342c334453e781f8a3909e2ac9f34a21de0c74d6ec6c2879b1a"
+        }
+      ],
+      "totalBytes": 4752758,
+      "processing": [
+        {
+          "at": "2026-12-25T18:59:22.577Z",
+          "step": "colour and normal resized to 1024 px JPEG (tools/story/story-assets.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/textures/story/paper006_color.jpg",
+          "bytes": 152211
+        },
+        {
+          "path": "public/assets/textures/story/paper006_normal.jpg",
+          "bytes": 8403
+        }
+      ],
+      "shippedBytes": 160614
+    },
+    {
+      "id": "fontsource/caveat",
+      "name": "Caveat",
+      "source": "fontsource (npm)",
+      "role": "evidence: her handwriting",
+      "license": "OFL-1.1",
+      "licenseUrl": "https://openfontlicense.org",
+      "downloadedAt": "2026-12-25T18:59:22.970Z",
+      "pageUrl": "https://fontsource.org/fonts/caveat",
+      "authors": [
+        "Impallari Type"
+      ],
+      "licenseNote": "OFL-1.1 (package @fontsource/caveat@6.0.0, license field \"OFL-1.1\"). Font files may be bundled and served with the game.",
+      "files": [
+        {
+          "path": "@fontsource/caveat@6.0.0.tgz",
+          "bytes": 587062,
+          "sha256": "dbc4cf8040083f3a75821bccc5a56f42470c0ad447528bd75ac541bbc8721623"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-25T18:59:22.983Z",
+          "step": "latin woff2 copied unchanged (tools/story/story-assets.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/fonts/caveat-latin-400-normal.woff2",
+          "bytes": 48008
+        },
+        {
+          "path": "public/assets/fonts/caveat.LICENSE.txt",
+          "bytes": 4385
+        }
+      ],
+      "shippedBytes": 52393
+    },
+    {
+      "id": "fontsource/great-vibes",
+      "name": "Great Vibes",
+      "source": "fontsource (npm)",
+      "role": "evidence: his card",
+      "license": "OFL-1.1",
+      "licenseUrl": "https://openfontlicense.org",
+      "downloadedAt": "2026-12-25T18:59:23.391Z",
+      "pageUrl": "https://fontsource.org/fonts/great-vibes",
+      "authors": [
+        "TypeSETit"
+      ],
+      "licenseNote": "OFL-1.1 (package @fontsource/great-vibes@6.0.0, license field \"OFL-1.1\"). Font files may be bundled and served with the game.",
+      "files": [
+        {
+          "path": "@fontsource/great-vibes@6.0.0.tgz",
+          "bytes": 188541,
+          "sha256": "fa4badc4e7c3e3791988a2857e4bac50e636b91b260818d137db5ceffdfee131"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-25T18:59:23.392Z",
+          "step": "latin woff2 copied unchanged (tools/story/story-assets.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/fonts/great-vibes-latin-400-normal.woff2",
+          "bytes": 42396
+        },
+        {
+          "path": "public/assets/fonts/great-vibes.LICENSE.txt",
+          "bytes": 4400
+        }
+      ],
+      "shippedBytes": 46796
+    },
+    {
+      "id": "fontsource/old-standard-tt",
+      "name": "Old Standard TT",
+      "source": "fontsource (npm)",
+      "role": "evidence: newspaper type",
+      "license": "OFL-1.1",
+      "licenseUrl": "https://openfontlicense.org",
+      "downloadedAt": "2026-12-25T18:59:23.801Z",
+      "pageUrl": "https://fontsource.org/fonts/old-standard-tt",
+      "authors": [
+        "Alexey Kryukov"
+      ],
+      "licenseNote": "OFL-1.1 (package @fontsource/old-standard-tt@6.0.0, license field \"OFL-1.1\"). Font files may be bundled and served with the game.",
+      "files": [
+        {
+          "path": "@fontsource/old-standard-tt@6.0.0.tgz",
+          "bytes": 307301,
+          "sha256": "58ba9b7e3a8863c94457473ed59b7bd04ac63591dc825936a05cbe79b8c04834"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-25T18:59:23.803Z",
+          "step": "latin woff2 copied unchanged (tools/story/story-assets.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/fonts/old-standard-tt-latin-400-normal.woff2",
+          "bytes": 22872
+        },
+        {
+          "path": "public/assets/fonts/old-standard-tt-latin-700-normal.woff2",
+          "bytes": 23232
+        },
+        {
+          "path": "public/assets/fonts/old-standard-tt.LICENSE.txt",
+          "bytes": 4373
+        }
+      ],
+      "shippedBytes": 50477
+    },
+    {
+      "id": "fontsource/special-elite",
+      "name": "Special Elite",
+      "source": "fontsource (npm)",
+      "role": "evidence: typed labels",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "downloadedAt": "2026-12-25T18:59:24.205Z",
+      "pageUrl": "https://fontsource.org/fonts/special-elite",
+      "authors": [
+        "Astigmatic"
+      ],
+      "licenseNote": "Apache-2.0 (package @fontsource/special-elite@6.0.0, license field \"Apache-2.0\"). Font files may be bundled and served with the game.",
+      "files": [
+        {
+          "path": "@fontsource/special-elite@6.0.0.tgz",
+          "bytes": 88045,
+          "sha256": "3e25347181e1996a847f978162d512130bafb97582074b718fa1d342a15d0828"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-25T18:59:24.206Z",
+          "step": "latin woff2 copied unchanged (tools/story/story-assets.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/fonts/special-elite-latin-400-normal.woff2",
+          "bytes": 53016
+        },
+        {
+          "path": "public/assets/fonts/special-elite.LICENSE.txt",
+          "bytes": 11358
+        }
+      ],
+      "shippedBytes": 64374
+    },
+    {
+      "id": "derived/story-photos",
+      "name": "Evidence photographs (portrait, couple)",
+      "source": "rendered in this project",
+      "role": "evidence: the framed portrait and the torn couple photograph (src/story)",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "downloadedAt": "2026-12-25T18:59:36.794Z",
+      "licenseNote": "Rendered by tools/story/bake-photos.mjs from huntress_calm (owner-generated, owner confirmed publishing on 2026-12-24) and suit.glb (CC BY 4.0, see sketchfab/suit): the suit model's credit applies to couple.jpg.",
+      "derivedFrom": [
+        "owner/huntress_calm",
+        "sketchfab/suit"
+      ],
+      "files": [],
+      "processing": [
+        {
+          "at": "2026-12-25T18:59:36.794Z",
+          "step": "studio and lakeside renders, aged as 1990s prints (tools/story/age.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/textures/story/portrait.jpg",
+          "bytes": 129018
+        },
+        {
+          "path": "public/assets/textures/story/couple.jpg",
+          "bytes": 126712
+        }
+      ],
+      "shippedBytes": 255730,
+      "creditText": "Evidence photograph (couple.jpg) rendered from \"Male Character in Suit\" (https://skfb.ly/pzrBP) by sthaarpit, licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/); changes: posed, lit and rendered, aged as a print.",
+      "authors": [
+        "sthaarpit (suit model)",
+        "the project owner (her model)"
+      ]
     }
   ],
-  "updated": "2026-12-25T18:30:21.256Z"
+  "updated": "2026-12-25T18:59:36.794Z"
 }

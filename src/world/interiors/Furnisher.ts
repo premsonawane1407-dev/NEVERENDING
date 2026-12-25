@@ -17,9 +17,9 @@ import type { Unit } from '../../city/RoadMesh';
 import { patchModel } from '../Props';
 import { gradeMaterial, type GradeOpts } from '../../city/GlbGrade';
 import { daylightAt } from './daylight';
-import { furnish, type Placed } from './furnish';
+import { furnish, type Placed, type StoryItem } from './furnish';
 import { FURNITURE_SIZE } from './furniture.data';
-import { interiorWalls } from './plans';
+import { FLOOR_Y, interiorWalls } from './plans';
 
 export const FURNISH = 32, RELEASE = 44;
 /** A little more colour than the street props (PACK_GRADE sat 0.62) because indoor light is warmer and dimmer; almost no splash-zone darkening. */
@@ -28,6 +28,8 @@ export const FURNITURE_GRADE: GradeOpts = { sat: 0.7, gain: 0.78, knee: 0.6, met
 export function cloneMaterial<T extends Material>(m: T): T { const c = m.clone() as T; c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; return c; }
 type House = NonNullable<Unit['indoors']>[number];
 interface Live { group: Group; colliders: Collider[]; mats: Material[] }
+/** The story's say in a house (src/story/Story.ts): what it leaves there, and its objects placed and taken away with the house. */
+export interface FurnishStory { itemsFor(key: number): StoryItem[]; isHers(key: number): boolean; placed(houseId: string, group: Group, items: readonly Placed[]): void | Promise<void>; dropped(houseId: string): void }
 
 export class Furnisher {
   private readonly houses = new Map<string, House>();
@@ -37,6 +39,7 @@ export class Furnisher {
   private wait = 0;
   readonly group = new Group();
   stats = { houses: 0, pieces: 0 };
+  story: FurnishStory | null = null;
   constructor(private readonly loader: AssetLoader, private readonly lib: HouseLibrary, private readonly collision: CollisionWorld) { this.group.name = 'furniture'; }
 
   unitLoaded(u: Unit): void { for (const h of u.indoors ?? []) this.houses.set(h.id, h); }
@@ -67,7 +70,9 @@ export class Furnisher {
 
   private fill(h: House): void {
     const ov = this.lib.open(h.variant); if (!ov) return;
-    const items = furnish(ov.shell.plan, ov.shell.glass, h.key, h.neglect), names = [...new Set(items.map((i) => i.model))];
+    // her house (the story's place A) is furnished as lived in until recently: little neglect, nothing knocked over
+    const hers = this.story?.isHers(h.key) ?? false, all = furnish(ov.shell.plan, ov.shell.glass, h.key, hers ? Math.min(h.neglect, 0.12) : h.neglect, this.story?.itemsFor(h.key) ?? []);
+    const items = all.filter((i) => !i.model.startsWith('evidence:')), story = all.filter((i) => i.model.startsWith('evidence:')), names = [...new Set(items.map((i) => i.model))];
     const missing = names.filter((n) => !this.ready.has(n)); if (missing.length) { for (const n of missing) void this.model(n); return; }   // try again once they have loaded
     const g = new Group(), c = Math.cos(h.yaw), s = Math.sin(h.yaw), walls = interiorWalls(ov.shell.plan), colliders: Collider[] = [], mats: Material[] = [];
     g.position.set(h.x, h.y, h.z); g.rotation.y = h.yaw;
@@ -80,17 +85,18 @@ export class Furnisher {
       if (it.box) { const b = it.box, wx = h.x + b.cx * c + b.cz * s, wz = h.z - b.cx * s + b.cz * c; colliders.push(this.collision.addBox(wx, wz, b.hx, b.hz, b.rot - h.yaw, b.tall ? 'furniture-tall' : 'furniture')); }
     }
     g.updateMatrixWorld(true); this.group.add(g); this.live.set(h.id, { group: g, colliders, mats }); this.stats.pieces += items.length;
+    if (story.length) void this.story?.placed(h.id, g, story);
   }
   /** Place, turn and (for a knocked-over piece) tip one model, resting on the floor. */
   private pose(o: Object3D, it: Placed): void {
-    o.position.set(it.x, it.y + 0.06, it.z); o.rotation.set(0, it.ry, 0);
+    o.position.set(it.x, it.y + FLOOR_Y, it.z); o.rotation.set(0, it.ry, 0);
     if (it.tip) {
       o.quaternion.setFromEuler(new Euler(0, it.ry, 0)).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), it.tip));
-      o.position.y = 0; o.updateMatrixWorld(true); const b = new Box3().setFromObject(o); o.position.y = 0.06 - b.min.y;
+      o.position.y = 0; o.updateMatrixWorld(true); const b = new Box3().setFromObject(o); o.position.y = FLOOR_Y - b.min.y;
     }
   }
   private drop(id: string): void {
-    const l = this.live.get(id); if (!l) return; this.live.delete(id); this.group.remove(l.group);
+    const l = this.live.get(id); if (!l) return; this.live.delete(id); this.group.remove(l.group); this.story?.dropped(id);
     for (const c of l.colliders) this.collision.remove(c); for (const m of l.mats) m.dispose(); this.stats.pieces = Math.max(0, this.stats.pieces - l.group.children.length);
   }
 }

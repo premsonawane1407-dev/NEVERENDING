@@ -275,7 +275,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     } else if (hunt.state === 'dead') fall = 1;
     held = taken ? Math.min(1, held + dt / 0.35) : 0;
     jolt *= Math.exp(-6 * dt); hurt = Math.max(0, hurt - dt / 2.5);
-    g.lock = taken || winT >= 0;
+    g.lock = taken || winT >= 0 || lab.gameplay.examining;                              // (examining something: gameplay/Examine)
     g.slow = winT >= 0 ? 0 : hunt.visible && hunt.wounds > 0 ? 0.86 - 0.36 * hurt : 1;
     g.ox = jolt * Math.sin(time * 53) * 0.035; g.oy = -0.95 * fall - 0.06 * jolt; g.roll = 0.5 * fall + jolt * Math.sin(time * 41) * 0.055 + hurt * 0.07 * hurtSide;
     if (taken) {

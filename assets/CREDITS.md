@@ -26,6 +26,7 @@
   Adapted for this game (new skeleton, smaller files, converted materials).
 * "Male Character in Suit" (https://skfb.ly/pzrBP) by sthaarpit is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
   Adapted for this game (new skeleton, fewer triangles, smaller textures).
+* Evidence photograph (couple.jpg) rendered from "Male Character in Suit" (https://skfb.ly/pzrBP) by sthaarpit, licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/); changes: posed, lit and rendered, aged as a print.
 
 ## Courtesy credits (CC0 / public domain — credit not required)
 * beach_parking — Greg Zaal, Rico Cilliers — https://polyhaven.com/a/beach_parking — CC0-1.0
@@ -92,3 +93,9 @@
 * Horror Atmosphere — Juhani Junkala (SubspaceAudio) — https://opengameart.org/content/horror-atmosphere — CC0-1.0
 * Haunting piano — Emma_MA — https://opengameart.org/content/haunting-piano — CC0-1.0
 * PS2 horror / mystery ambient theme — Tarush Singhal — https://opengameart.org/content/ps2-horror-mystery-ambient-theme — CC0-1.0
+* Paper003 —  — https://ambientcg.com/view?id=Paper003 — CC0-1.0
+* Paper006 —  — https://ambientcg.com/view?id=Paper006 — CC0-1.0
+* Caveat — Impallari Type — https://fontsource.org/fonts/caveat — OFL-1.1
+* Great Vibes — TypeSETit — https://fontsource.org/fonts/great-vibes — OFL-1.1
+* Old Standard TT — Alexey Kryukov — https://fontsource.org/fonts/old-standard-tt — OFL-1.1
+* Special Elite — Astigmatic — https://fontsource.org/fonts/special-elite — Apache-2.0

@@ -25,7 +25,13 @@ export interface Placed {
 interface Rect { x0: number; z0: number; x1: number; z1: number }
 interface Edge { room: Room; /** fixed coordinate of the wall face */ at: number; axis: 'x' | 'z'; a: number; b: number; /** unit vector into the room */ ix: number; iz: number; len: number }
 
-const size = (m: string): { w: number; h: number; d: number; y0: number } => FURNITURE_SIZE[m] ?? { w: 0.5, h: 0.5, d: 0.5, y0: 0 };
+/** Story objects (src/story) placed with the furniture: their sizes, by model name ('evidence:<id>'). */
+const STORY_SIZE = new Map<string, { w: number; h: number; d: number; y0: number }>();
+const size = (m: string): { w: number; h: number; d: number; y0: number } => STORY_SIZE.get(m) ?? FURNITURE_SIZE[m] ?? { w: 0.5, h: 0.5, d: 0.5, y0: 0 };
+/** Something the story leaves in a house (src/story/evidence.ts): its size, the rooms it belongs in (first is likeliest), on a surface or a wall. */
+export interface StoryItem { model: string; w: number; h: number; d: number; rooms: string[]; on: 'surface' | 'wall' }
+/** Pieces whose tops things are left on (tables, chests, desks, counters). */
+export const SURFACES = new Set(['CoffeeTable_01', 'coffee_table_round_01', 'side_table_01', 'dining_table', 'WoodenTable_01', 'ClassicConsole_01', 'ClassicNightstand_01', 'painted_wooden_nightstand', 'metal_office_desk', 'painted_wooden_cabinet', 'painted_wooden_bench']);
 const overlap = (p: Rect, q: Rect, m = 0): boolean => p.x0 < q.x1 + m && p.x1 > q.x0 - m && p.z0 < q.z1 + m && p.z1 > q.z0 - m;
 
 /** The footprint of a model placed at (x, z) turned by ry (only quarter turns are used for wall pieces; others use the bounding square). */
@@ -34,7 +40,7 @@ function foot(m: string, x: number, z: number, ry: number): Rect {
   return off ? { x0: x - off, x1: x + off, z0: z - off, z1: z + off } : { x0: x - hw, x1: x + hw, z0: z - hd, z1: z + hd };
 }
 
-export function furnish(p: Plan, windows: WindowRect[], key: number, neglect: number): Placed[] {
+export function furnish(p: Plan, windows: WindowRect[], key: number, neglect: number, story: readonly StoryItem[] = []): Placed[] {
   const rnd = mulberry32((key ^ 0x5bd1e995) >>> 0), out: Placed[] = [], taken: Rect[] = [], half = PART / 2 + 0.01;
   const pick = <T,>(a: T[]): T => a[Math.floor(rnd() * a.length)]!;
   // keep-out: in front of and behind every doorway (a metre deep, a door's width plus a hand each side), so no piece blocks a way through or a swing
@@ -157,6 +163,31 @@ export function furnish(p: Plan, windows: WindowRect[], key: number, neglect: nu
     const junk = Math.round(neglect * 4 * (0.5 + rnd()));
     for (let i = 0; i < junk; i++) { const m = pick(['cardboard_box_01', 'trashbag', 'can_rusted', 'can_rusted']), x = r.x0 + 0.3 + rnd() * (r.x1 - r.x0 - 0.6), z = r.z0 + 0.3 + rnd() * (r.z1 - r.z0 - 0.6), ry = rnd() * 6.28;
       if (fits(foot(m, x, z, ry), room)) put(m, x, z, ry, room, { collide: m !== 'can_rusted', ...(m === 'can_rusted' && rnd() < 0.6 ? { tip: Math.PI / 2 } : {}) }); }
+  }
+  // the story's objects: left on a table, a chest or a desk in the room they belong to (not on top of what is already there), or hung on a wall
+  const tops: Rect[] = [];
+  const topOf = (it: Placed): number => it.y + size(it.model).y0 + size(it.model).h;
+  for (const it of out) if (!SURFACES.has(it.model) && out.some((sf) => SURFACES.has(sf.model) && Math.abs(it.y + size(it.model).y0 - topOf(sf)) < 0.03)) tops.push(foot(it.model, it.x, it.z, it.ry));
+  const roomKind = (id: string): string => p.rooms.find((q) => q.id === id)?.kind ?? '';
+  for (const s of story) {
+    STORY_SIZE.set(s.model, { w: s.w, h: s.h, d: s.d, y0: 0 });
+    const rooms = [...s.rooms, ...p.rooms.map((q) => q.kind)];
+    if (s.on === 'wall') { for (const k of rooms) { const room = p.rooms.find((q) => q.kind === k); if (room && onWall(s.model, room, 1.45)) break; } continue; }
+    let done = false;
+    for (const k of rooms) {
+      if (done) break;
+      for (const sf of out.filter((it) => SURFACES.has(it.model) && !it.tip && roomKind(it.room) === k)) {
+        const so = size(sf.model), rx = Math.cos(sf.ry), rz = -Math.sin(sf.ry), fx = Math.sin(sf.ry), fz = Math.cos(sf.ry);
+        for (const [a, b] of [[0, 0.05], [-0.28, 0.05], [0.28, 0.05], [-0.15, -0.1], [0.15, -0.1]] as const) {
+          const x = sf.x + rx * a * so.w + fx * b * so.d, z = sf.z + rz * a * so.w + fz * b * so.d, ry = sf.ry + (rnd() - 0.5) * 0.9, r = foot(s.model, x, z, ry);
+          const inside = Math.abs((x - sf.x) * rx + (z - sf.z) * rz) + Math.max(s.w, s.d) / 2 < so.w / 2 && Math.abs((x - sf.x) * fx + (z - sf.z) * fz) + Math.max(s.w, s.d) / 2 < so.d / 2 + 0.02;
+          if (!inside || tops.some((t) => overlap(r, t, 0.02))) continue;
+          tops.push(r); out.push({ model: s.model, x, y: topOf(sf), z, ry, room: sf.room }); done = true; break;
+        }
+        if (done) break;
+      }
+    }
+    if (!done) for (const k of rooms) { const room = p.rooms.find((q) => q.kind === k); if (room && againstWall(s.model, room, { gap: 0.2 })) break; }   // no free surface: on the floor by a wall, as if dropped
   }
   return out;
 }
