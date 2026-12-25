@@ -6,7 +6,7 @@
  *   fog     a bank of fog drifts over the street around you, thickens, holds and thins
  * Each is a `Scare` for the director (ScareDirector.ts). The light never changes more than three times in a second (WCAG 2.3.1), and with reduced flashing the lamp simply fades.
  */
-import { Mesh, PlaneGeometry, type Material } from 'three';
+import { Color, DoubleSide, Mesh, MeshStandardMaterial, PlaneGeometry, type Material } from 'three';
 import type { AtmosphereSystem } from '../../atmosphere/AtmosphereSystem';
 import type { AudioHost } from '../../audio/AudioEngine';
 import { noiseBuffer, SOUNDS } from '../../audio/synth';
@@ -89,7 +89,7 @@ export function worstFlashes(keys: ReadonlyArray<readonly [number, number]>): nu
   let worst = 0; for (let i = 0; i < ext.length; i++) { let n = 0; for (let j = i; j < ext.length && ext[j]! - ext[i]! < 1; j++) n++; worst = Math.max(worst, Math.floor(n / 2)); }
   return worst;
 }
-interface Failing { lamp: Lamp; t: number; cool: number; cover: Mesh | null; out: boolean }
+interface Failing { lamp: Lamp; t: number; cool: number; cover: Mesh | null; out: boolean; /** the lens's own lit material, and a dark one for while it is out (an unlit black lens still takes the fog's glow) */ lit: Material | null; dark: Material }
 
 export class LampEvent implements Scare {
   busy = false; readonly log: string[] = [];
@@ -105,7 +105,8 @@ export class LampEvent implements Scare {
       const s = Math.abs(d - 34) + 6 * this.rnd(); if (s < score) { score = s; best = l; }
     }
     if (!best) return false;
-    this.cur = { lamp: best, t: 0, cool: LAMP.coolMin + (LAMP.coolMax - LAMP.coolMin) * this.rnd(), cover: this.cover(best), out: false }; best.override = 1; this.busy = true;
+    const cover = this.cover(best), dark = patchMaterial(new MeshStandardMaterial({ color: new Color(0.03, 0.03, 0.03), roughness: 0.4, side: DoubleSide }), { feature: 'none', fog: 'normal' });
+    this.cur = { lamp: best, t: 0, cool: LAMP.coolMin + (LAMP.coolMax - LAMP.coolMin) * this.rnd(), cover, out: false, lit: (best.lens?.material as Material | undefined) ?? null, dark }; best.override = 1; this.busy = true;
     const dur = LAMP_SPUTTER[LAMP_SPUTTER.length - 1]![0]; this.w.sound()?.lampOut(best.head.x, best.head.y, best.head.z, dur);
     this.log.push(`lamp ${Math.hypot(best.head.x - P.x, best.head.z - P.z).toFixed(0)} m ahead`); return true;
   }
@@ -113,10 +114,12 @@ export class LampEvent implements Scare {
     this.after -= dt; const c = this.cur; if (!c) { if (this.after <= 0) this.busy = false; return; }
     c.t += dt; const dur = LAMP_SPUTTER[LAMP_SPUTTER.length - 1]![0];
     c.lamp.override = this.w.reducedFlashing() ? Math.max(0, 1 - c.t / dur) : lerpKeys(LAMP_SPUTTER, c.t);
-    if (c.t >= dur) { this.out(c); this.after = 1.5; }                                                   // dark; a moment for it to sink in, then the director may go on
+    this.shade(c); if (c.t >= dur) { this.out(c); this.after = 1.5; }                                                   // dark; a moment for it to sink in, then the director may go on
   }
   private after = 0;
-  private out(c: Failing): void { c.lamp.override = 0; c.out = true; c.t = 0; this.recovering.push(c); this.cur = null; }
+  private out(c: Failing): void { c.lamp.override = 0; c.out = true; c.t = 0; this.recovering.push(c); this.cur = null; this.shade(c); }
+  /** dark glass while it gives no light, its own lit glass otherwise */
+  private shade(c: Failing): void { const lens = c.lamp.lens; if (!lens || !c.lit) return; lens.material = (c.lamp.override ?? 1) < 0.02 ? c.dark : c.lit; }
   stop(): void { if (this.cur) this.out(this.cur); this.busy = false; }
   /** Every frame, scare or not: the lamps that went out cool for about a minute, strike again faint and warm up over minutes (a sodium lamp's restrike and warm-up). */
   tick(dt: number): void {
@@ -124,8 +127,8 @@ export class LampEvent implements Scare {
     for (let i = this.recovering.length - 1; i >= 0; i--) {
       const r = this.recovering[i]!; if (!live.includes(r.lamp)) { this.recovering.splice(i, 1); continue; }        // streamed out (its unit and our cover went with it)
       r.t += dt; const warm = r.t - r.cool;
-      r.lamp.override = warm < 0 ? 0 : LAMP.restrikeLevel + (1 - LAMP.restrikeLevel) * Math.min(1, (warm / LAMP.warmUp) ** 1.6);
-      if (warm >= LAMP.warmUp) { delete r.lamp.override; if (r.cover) { r.cover.removeFromParent(); r.cover.geometry.dispose(); (r.cover.material as Material).dispose(); r.lamp.lens = null; } this.recovering.splice(i, 1); }
+      r.lamp.override = warm < 0 ? 0 : LAMP.restrikeLevel + (1 - LAMP.restrikeLevel) * Math.min(1, (warm / LAMP.warmUp) ** 1.6); this.shade(r);
+      if (warm >= LAMP.warmUp) { if (r.lamp.lens && r.lit) r.lamp.lens.material = r.lit; r.dark.dispose(); delete r.lamp.override; if (r.cover) { r.cover.removeFromParent(); r.cover.geometry.dispose(); (r.cover.material as Material).dispose(); r.lamp.lens = null; } this.recovering.splice(i, 1); }
     }
   }
   /** A lamp that is simply on shares one lit lens with its street; give it its own, laid just under the shared one, so it alone can go dark. */
