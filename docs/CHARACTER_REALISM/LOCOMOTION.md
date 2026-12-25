@@ -50,8 +50,10 @@ physics of a real body. Section 4 lists the clips that would take it further, fo
 - **Quicker steps while a stride fades in:** the phase runs faster while the gait weight is low, so the shorter first steps still keep pace with the ground.
 - **Spinning on the spot is done by the planted feet,** not by a stride turning with the body.
 
-Measured in a real browser (`tools/perf/locomotion-shots.mjs`, ankle speed while within 6 mm of its lowest): standing 0, sprint and sprint circle 0, sprint
-reversal stance feet 0 - 0.05 m/s through the brake and the pivot (was up to 4 m/s before the locking).
+Measured in a real browser (`tools/perf/locomotion-shots.mjs`; a foot counts as on the ground while its ankle is within 6 mm of its standing height above the
+ground under it and not rising or falling), mean ankle speed on the ground: standing 0, walking 0.016 m/s, walk to stop 0.05, turn on the spot 0.03, sprint 0.10,
+sprint reversed 0.10, sprint circle 0.03 (a planted foot sliding at walking pace would read 1.5). Before the locking, the stance foot slid at up to 4 m/s in the
+middle of a sprint reversal.
 
 ### Inertialized transitions (`characters/animation/Inertializer.ts`)
 When the pose source switches at once (planted feet to the walk, the walk to planted feet, the free mode to the focus mode, the plant of a reversal), the
@@ -81,14 +83,27 @@ spine only; the arms and the torch are laid over afterwards by the torch system.
 - Inertialization stops at the spine, so the torch's arm IK always solves on the final trunk.
 
 ### Cost
-CPU per frame of play (headless, the whole of `PlayMode.update` with the person posed): 0.4 - 0.9 ms. The rendering is unchanged.
+CPU per frame of play (headless, the whole of `PlayMode.update` with the person posed): 0.5 - 0.9 ms with the ground pass. The rendering is unchanged.
+
+## 2b. Stage 2, first part: feet on the real ground (Dec 25)
+
+`HumanAnimator.groundFeet` (the one you play; `ground` is the street's own height function): after the legs are posed on the plane she stands on, each ankle is
+moved by the height of the ground under it and the pelvis drops by what the lower foot needs, eased over about a fifth of a second and carried through the
+body's own instant curb steps; each leg is then solved again with its knee bending the way it was, and the foot keeps its turn and is tipped to the slope along it
+(up to 25 degrees). This is the pelvis-to-the-lower-foot, two-bone-leg scheme of the RE remakes and TLOU2 (and of Unreal Engine 5's Foot Placement animation node), on the
+game's own 2D ground; it runs for planted, locked and swinging feet alike.
+
+Measured in the browser across the Lab street's curb (18 cm): before, standing across it one foot floated 18 cm above the gutter or sank 3 cm into the
+pavement; after, both ankles sit exactly at their standing height above the ground under them, and the pelvis drops 18 cm (`tools/perf/ground-shots.mjs`).
+Not yet: stairs were not checked (the Lab street has none to test on), and the drop is not limited by how far a knee
+can comfortably bend on a very high step.
 
 ## 3. The plan from here (each stage run and checked in the browser before the next)
 
 | Stage | What | Needs from Ram |
 | --- | --- | --- |
 | 1 (done) | Locomotion, planted feet, foot locking, inertialization, orbit camera | Play it; say what feels wrong |
-| 2 | Foot IK on uneven ground (curbs, slopes, steps: pelvis lowered to the lower foot), stairs; crouch and crouch walk on the same planted-feet system; peeking round corners; camera polish from his notes (default distance, sensitivity, collision fade instead of hiding her) | Nothing |
+| 2 (in progress) | Foot IK on uneven ground (curbs, slopes, steps: pelvis lowered to the lower foot), stairs; crouch and crouch walk on the same planted-feet system; peeking round corners; camera polish from his notes (default distance, sensitivity, collision fade instead of hiding her) | Nothing |
 | 3 | Clip layer: an AnimationMixer layer for authored clips under the procedural body, a Mixamo-to-rig converter in `tools/characters/`; jump, fall, land, stumble, step over, vault, climb, drop; doors (approach, reach, push, pull, close); pick up and inspect | The clips in section 4 |
 | 4 | Horror reactions: flinch, startled, recoil, stumble back, fall and get up, injured walk, hesitate, nervous idle; secondary motion polish; cinematic camera for scares | The clips in section 4 |
 

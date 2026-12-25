@@ -106,9 +106,11 @@ await withPage({ width: W, height: H, query: '?world=lab&play&nogui&nohud&preset
       const samples = [];
       for (let i = 0; i < frames; i++) { S.step(1); const f = S.feet(); samples.push(f); }
       const ms = (performance.now() - t0) / frames;
-      for (const f of samples) { lo[0] = Math.min(lo[0], f[1]); lo[1] = Math.min(lo[1], f[4]); }
+      // a foot counts as on the ground while its ankle is at its standing height above the ground under it (within 6 mm) and not rising or falling
+      if (name === 'standing') { S.ankle = [samples.at(-1)[1], samples.at(-1)[4]]; }
+      const on = (a, b, k) => Math.abs(a[k * 3 + 1] - S.ankle[k]) < 0.006 && Math.abs(b[k * 3 + 1] - S.ankle[k]) < 0.006 && Math.abs(b[k * 3 + 1] - a[k * 3 + 1]) < 0.002;
       for (let i = 1; i < samples.length; i++) for (const k of [0, 1]) {
-        const a = samples[i - 1], b = samples[i]; if (a[k * 3 + 1] > lo[k] + 0.006 || b[k * 3 + 1] > lo[k] + 0.006) continue;
+        const a = samples[i - 1], b = samples[i]; if (!on(a, b, k)) continue;
         const v = Math.hypot(b[k * 3] - a[k * 3], b[k * 3 + 2] - a[k * 3 + 2]) / S.dt; sum += v; n++; worst = Math.max(worst, v);
       }
       res[name] = { meanSlide: +(sum / Math.max(1, n)).toFixed(3), worstSlide: +worst.toFixed(3), grounded: n, msPerFrame: +ms.toFixed(2) };

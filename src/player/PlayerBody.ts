@@ -119,7 +119,7 @@ export class PlayerBody {
     this.took += ((taken ? 1 : 0) - this.took) * Math.min(1, dt * 3);
     // taken, the camera holds a level, slightly downward view (the first-person "look at her face" would send it climbing overhead from out here)
     const yaw = p.yaw + grab.yaw, pitch = p.pitch + (-0.45 - p.pitch) * this.took, cam = lab.camera;
-    if (this.fresh) { if (!this.loco.ready) this.loco.reset(wrap(p.yaw + Math.PI)); this.orbit.reset(); fig.animator.planter ??= new FootPlanter(); fig.animator.planter.active = false; }
+    if (this.fresh) { if (!this.loco.ready) this.loco.reset(wrap(p.yaw + Math.PI)); this.orbit.reset(); fig.animator.planter ??= new FootPlanter(); fig.animator.planter.active = false; fig.animator.ground ??= (x, z) => lab.groundY(x, z); }
     if (this.fresh) { this.lastHeading = this.loco.heading; this.turn = 0; }
     if (dt > 0) this.turn = wrap(this.loco.heading - this.lastHeading) / dt; this.lastHeading = this.loco.heading;
     const event = this.loco.take(); if (event === 'mode' || event === 'pivot' || event === 'pivotOut') fig.animator.inertialize(event === 'mode' ? 0.3 : 0.22);
