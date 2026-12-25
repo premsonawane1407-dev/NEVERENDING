@@ -92,7 +92,7 @@ export function* buildEdgeLots(world: CityWorld, ctx: EdgeCtx, assets: CityAsset
   if (dress.fences.length) {
     const runs = dress.fences.map((r) => { const a = fm.at(r.x0, r.z0), x0 = a.rx, z0 = a.rz; const b = fm.at(r.x1, r.z1); return { style: r.style, x0, z0, x1: b.rx, z1: b.rz }; });
     const fb = yield* buildFencesSliced(runs, 4242 + (e.id.length << 3), gy); root.add(fb.group); fb.group.traverse((o) => { const g = (o as Mesh).geometry as BufferGeometry | undefined; if (g) countTris(g); });
-    for (const r of runs) { const dx = r.x1 - r.x0, dz = r.z1 - r.z0, len = Math.hypot(dx, dz); if (len < 0.4) continue; const t = r.style === 'privacy' ? 0.08 : 0.06; colliders.push({ cx: ox + (r.x0 + r.x1) / 2, cz: oz + (r.z0 + r.z1) / 2, hx: len / 2, hz: t, rot: Math.atan2(dz, dx), tag: 'fence' }); }
+    for (const r of runs) { const dx = r.x1 - r.x0, dz = r.z1 - r.z0, len = Math.hypot(dx, dz); if (len < 0.4) continue; const t = r.style === 'privacy' ? 0.08 : 0.06; colliders.push({ cx: ox + (r.x0 + r.x1) / 2, cz: oz + (r.z0 + r.z1) / 2, hx: len / 2, hz: t, rot: Math.atan2(dz, dx), tag: 'fence', top: r.style === 'privacy' ? 1.88 : r.style === 'picket' ? 1.2 : 1.24 }); }
   }
 
   yield;

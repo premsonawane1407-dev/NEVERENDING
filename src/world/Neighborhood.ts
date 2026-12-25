@@ -1,6 +1,6 @@
 import { Group, InstancedMesh, Matrix4, Quaternion, Vector3, type Scene, type Texture } from 'three';
 import { mulberry32 } from '../core/Rng';
-import type { CollisionWorld } from '../physics/Collision2D';
+import type { Collider, CollisionWorld } from '../physics/Collision2D';
 import { buildFences, type FenceRun, type FenceStyle } from './Fences';
 import type { LotSpec, StreetGrade } from './Grading';
 import { buildHouse, makeHouseMesh, makeWindowCards, type HouseKind, type HouseParts, type HouseSpec } from './House';
@@ -183,7 +183,7 @@ export function buildNeighborhood(scene: Scene, collision: CollisionWorld, env: 
 
   // ------------------------------------------------------------------ build meshes: fences, props, trees, shrubs
   const fb = buildFences(fences, 4242, (x, z) => grade.groundY(x, z)); scene.add(fb.group); stats.fenceMetres = fb.stats.metres; stats.fenceTriangles = fb.stats.triangles;
-  for (const c of fb.colliders) collision.addBox(c.cx, c.cz, c.hx, c.hz, 0, 'fence');
+  for (const c of fb.colliders) { const b = collision.addBox(c.cx, c.cz, c.hx, c.hz, 0, 'fence'); (b as Collider).top = c.top; }
   for (const p of props) p.y = grade.groundY(p.x, p.z);
   const pm = buildProps(props); if (pm) scene.add(pm); stats.props = props.length;
   for (const p of props) { const c = PROP_COLLIDER[p.kind]; if (!c) continue; if ('r' in c) collision.addCircle(p.x, p.z, c.r * (p.s ?? 1), 'prop'); else { const q = Math.abs(Math.sin(p.ry)) > 0.7; collision.addBox(p.x, p.z, q ? c.hz : c.hx, q ? c.hx : c.hz, 0, 'prop'); } }

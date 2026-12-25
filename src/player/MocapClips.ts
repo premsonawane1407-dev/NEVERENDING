@@ -30,6 +30,16 @@ export class MocapClips {
     return p;
   }
 
+  /** load and fit them all now, so a move can start at once */
+  preload(): void { for (const m of MOCAP) void this.get(m.name).then((c) => { this.ready.set(m.name, c); }); }
+  private readonly ready = new Map<string, FittedClip>();
+  /** play a clip that is already loaded, at once (`at`: line the leap's top up on something this far ahead, m); false if it is not loaded yet */
+  playNow(name: string, opts: PlayOptions = {}, at?: number): boolean {
+    const m = MOCAP.find((c) => c.name === name), c = this.ready.get(name); if (!m || !c) return false;
+    if (at !== undefined) { const top = c.apex(); opts = { from: c.timeAt(top.z - at), ...opts }; }   // (a vault: start where the leap's top comes over the fence)
+    this.layer.play(c, { fadeIn: m.fadeIn, fadeOut: m.fadeOut, drives: m.drives, mask: MASKS.keepTorch, ...opts }); return true;
+  }
+
   /** play one of MOCAP by name (the torch arm stays hers) */
   async play(name: string, opts: PlayOptions = {}): Promise<void> {
     const m = MOCAP.find((c) => c.name === name); if (!m) throw new Error(`no clip ${name}`);

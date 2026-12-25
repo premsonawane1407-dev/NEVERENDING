@@ -15,6 +15,7 @@ import { Locomotion, wishFromKeys, type Drive, type Wish } from './locomotion/Lo
 import { FootPlanter } from '../characters/animation/FootPlanter';
 import { ClipLayer } from '../characters/animation/ClipLayer';
 import { MocapClips } from './MocapClips';
+import { chooseMove, type Move } from './locomotion/Moves';
 import { LocoDebug, locoDebugRequested } from './locomotion/LocoDebug';
 import { protagonist } from './protagonists';
 import { makeSpring, springStep } from '../camera/Spring';
@@ -91,10 +92,19 @@ export class PlayerBody {
     const w = this.wish; wishFromKeys(fwd, right, p.yaw, w); w.sprint = sprint; w.focus = focus; w.viewYaw = p.yaw;
     const m = this.moved; m.vx = p.vx; m.vz = p.vz; m.speed = p.speed; m.sprinting = p.sprinting;
     this.loco.headroom = this.app.lab.collision.headroomAt(p.x, p.z, p.cfg.radius);   // an overhang over her: she cannot stand up under it
-    if (this.clipDriving) { this.pushed.x = this.rootVel.x * dt; this.pushed.z = this.rootVel.z * dt; this.pushing = true; p.height = this.loco.crouch.height; return this.still; }   // a clip has the body
+    // a move that plays a clip (locomotion/Moves.ts): Space jumps or vaults a low fence, running at a low beam ducks under it
+    const clips = this.clips; if (this.move && !clips?.active) this.move = null;
+    const jump = this.jumpQueued; this.jumpQueued = false;
+    if (clips && !clips.active) { const mv = chooseMove(this.app.lab.collision, p.x, p.z, this.loco.heading, p.speed, jump, this.loco.crouching); if (mv && this.mocap?.playNow(mv.clip, {}, mv.at)) this.move = mv; }
+    p.over = this.move?.over ?? 0;
+    if (this.clipDriving) { this.pushed.x = this.rootVel.x * dt; this.pushed.z = this.rootVel.z * dt; this.pushing = true; p.height = Math.min(this.loco.crouch.height, this.move?.height ?? Infinity); return this.still; }   // a clip has the body
     this.pushing = false;
     const d = this.loco.step(dt, w, m); p.height = this.loco.crouch.height; return d;
   }
+  /** Space was pressed (PlayMode): jump, or vault what is ahead, at the next fixed step */
+  jumpQueued = false;
+  /** the move playing now (a jump, a vault, a duck), until its clip has faded out */
+  private move: Move | null = null; private preloaded: MocapClips | null = null;
   /** this fixed step, a clip's own travel to move the body by (world metres), while a clip that moves her has it (PlayMode passes it to the controller) */
   pushFor(): { x: number; z: number } | null { return this.pushing ? this.pushed : null; }
   /** after the body has moved, in the focus mode: face the view and back away from it */
@@ -147,7 +157,7 @@ export class PlayerBody {
     this.took += ((taken ? 1 : 0) - this.took) * Math.min(1, dt * 3);
     // taken, the camera holds a level, slightly downward view (the first-person "look at her face" would send it climbing overhead from out here)
     const yaw = p.yaw + grab.yaw, pitch = p.pitch + (-0.45 - p.pitch) * this.took, cam = lab.camera;
-    if (this.fresh) { if (!this.loco.ready) this.loco.reset(wrap(p.yaw + Math.PI)); this.orbit.reset(); fig.animator.planter ??= new FootPlanter(); fig.animator.planter.active = false; fig.animator.ground ??= (x, z) => lab.groundY(x, z); fig.animator.clips ??= new ClipLayer(fig.animator.rig); }
+    if (this.fresh) { if (!this.loco.ready) this.loco.reset(wrap(p.yaw + Math.PI)); this.orbit.reset(); fig.animator.planter ??= new FootPlanter(); fig.animator.planter.active = false; fig.animator.ground ??= (x, z) => lab.groundY(x, z); fig.animator.clips ??= new ClipLayer(fig.animator.rig); const mc = this.mocap; if (mc && this.preloaded !== mc) { this.preloaded = mc; mc.preload(); } }
     if (this.fresh) { this.lastHeading = this.loco.heading; this.turn = 0; }
     if (dt > 0) this.turn = wrap(this.loco.heading - this.lastHeading) / dt; this.lastHeading = this.loco.heading;
     const event = this.loco.take(); if (event === 'mode' || event === 'pivot' || event === 'pivotOut') fig.animator.inertialize(event === 'mode' ? 0.3 : 0.22);

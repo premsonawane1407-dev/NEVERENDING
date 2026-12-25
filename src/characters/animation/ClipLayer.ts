@@ -126,6 +126,18 @@ export class FittedClip {
     if (wrapped) out.copy(this.end).sub(a).add(b).sub(this.start); else out.copy(b).sub(a);
     out.y = 0; return out;
   }
+  /** when the hips are highest (the top of a jump), and how far they have travelled forward by then (m, model +z), from the start */
+  apex(): { t: number; z: number } {
+    if (this.hipsSrc < 0) return { t: 0, z: 0 };
+    let best = -Infinity, bt = 0; const v = new Vector3(); for (let i = 0; i <= 60; i++) { const t = (i / 60) * this.duration; this.hipsAt(t, v); if (v.y > best) { best = v.y; bt = t; } }
+    return { t: bt, z: this.travel(0, bt, false, v).z };
+  }
+  /** the time at which the hips have travelled `z` forward (m, model +z) from the start, or 0 */
+  timeAt(z: number): number {
+    if (z <= 0 || this.hipsSrc < 0) return 0; const v = new Vector3();
+    for (let i = 1; i <= 120; i++) { const t = (i / 120) * this.duration; if (this.travel(0, t, false, v).z >= z) return t; }
+    return this.duration;
+  }
   /** her hips bone's parent frame, from model space (to set the hips' local position) */
   get hipsParentFromModel(): Matrix4 { return this.topParentInv; }
 }
@@ -152,6 +164,7 @@ export interface PlayOptions {
   /** the most it takes over (0..1) */ weight?: number;
   /** keep the hips' travel in the pose instead of handing it out as root motion */ keepTravel?: boolean;
   /** a clip that moves her (a vault, a stumble, a step back): while it is mostly in, it has the body (the keys do not move her; its travel does) */ drives?: boolean;
+  /** start this far into the clip (s), e.g. so a jump's top lands over the fence */ from?: number;
   /** called once it has finished and faded out */ onEnd?: () => void;
 }
 
@@ -169,7 +182,7 @@ export class ClipLayer {
   /** start a clip; any clip already playing fades out over this one's fade-in (a crossfade) */
   play(clip: FittedClip, opts: PlayOptions = {}): void {
     for (const p of this.playing) if (p.stopping < 0) p.stopping = opts.fadeIn ?? 0.25;
-    this.playing.push({ clip, o: { fadeIn: 0.25, fadeOut: 0.3, loop: false, speed: 1, mask: MASKS.keepTorch, weight: 1, keepTravel: false, drives: false, ...opts }, t: 0, w: 0, stopping: -1, ended: false });
+    this.playing.push({ clip, o: { fadeIn: 0.25, fadeOut: 0.3, loop: false, speed: 1, mask: MASKS.keepTorch, weight: 1, keepTravel: false, drives: false, from: 0, ...opts }, t: opts.from ?? 0, w: 0, stopping: -1, ended: false });
   }
   /** fade everything out */
   stop(fade = 0.3): void { for (const p of this.playing) if (p.stopping < 0) p.stopping = fade; }
@@ -189,7 +202,7 @@ export class ClipLayer {
       p.t += dt * o.speed; let wrapped = false;
       if (o.loop) { if (p.t >= c.duration) { p.t %= c.duration; wrapped = true; } } else if (p.t >= c.duration) { p.t = c.duration; if (p.stopping < 0) p.stopping = 0; }
       // the weight: in over fadeIn, out over fadeOut before the end (or over the stop's fade), smoothly
-      let w = o.fadeIn > 0 ? Math.min(1, (prev + dt * o.speed) / o.fadeIn) : 1;
+      let w = o.fadeIn > 0 ? Math.min(1, (prev + dt * o.speed - o.from) / o.fadeIn) : 1;
       if (!o.loop && o.fadeOut > 0) w = Math.min(w, Math.max(0, (c.duration - p.t) / o.fadeOut));
       if (p.stopping >= 0) { p.w = p.stopping <= 0 ? 0 : Math.max(0, p.w - dt / p.stopping); w = Math.min(w, p.w); if (p.w <= 0) p.ended = true; }
       p.w = w; const k = w * w * (3 - 2 * w) * o.weight;
