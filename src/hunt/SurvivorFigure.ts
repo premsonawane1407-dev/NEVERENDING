@@ -13,7 +13,7 @@ import { applyCharacterLook, characterLookEnvironment, type LookHandle, type Loo
 import { patchMaterial } from '../world/materials';
 import type { Acting } from '../player/acting';
 import { bodyLook, paleness, type BodyLook } from '../player/look';
-import { beamPitch, GRIP, gripPoint, handOnForearm, solveArm, wristFor } from '../player/torchGrip';
+import { barrelRadius, beamPitch, GRIP, gripPoint, handOnForearm, layThumb, seatBarrel, solveArm, wrapFinger, wristFor, type V3 } from '../player/torchGrip';
 import type { PreyState } from './Prey';
 
 export interface FigureState { x: number; y: number; z: number; yaw: number; speed: number; state: PreyState; t: number; torch: boolean; /** 0..1 how far under a lit streetlamp */ lamp?: number; /** where the torch arm points (default: straight ahead, a little down) */ aim?: { yaw: number; pitch: number }; backwards?: boolean; /** how they are carrying themselves (player/acting.ts): the one you play; without it they simply walk */ acting?: Acting }
@@ -89,7 +89,7 @@ export class SurvivorFigure {
       [...rig.bones.values()].forEach((b, i) => b.quaternion.copy(keep[i]!)); rig.update(); }
     const metal = new MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.4, metalness: 0.6 }), glow = new MeshBasicMaterial({ color: new Color(6, 5.4, 4.2) });
     patchMaterial(metal, { feature: 'none', fog: 'normal' }); patchMaterial(glow, { feature: 'none', fog: 'normal' });
-    const barrel = new CylinderGeometry(0.026, 0.019, 0.17, 12), disc = new CircleGeometry(0.02, 14);                  // (flat, so that it only glows seen from the front)
+    const barrel = new CylinderGeometry(0.026, 0.019, 0.17, 24), disc = new CircleGeometry(0.02, 24);                  // (flat, so that it only glows seen from the front)
     const body = new Mesh(barrel, metal); body.rotation.x = Math.PI / 2; this.lens = new Mesh(disc, glow); this.lens.position.z = 0.0855;
     this.torch.add(body, this.lens); this.root.add(this.torch); this.own.push(barrel, disc, metal, glow);
     this.root.name = 'survivor'; parent.add(this.root);
@@ -142,12 +142,25 @@ export class SurvivorFigure {
     this.m4.makeBasis(this.a.set(-hf.fingers.x, -hf.fingers.y, -hf.fingers.z), this.at.set(hf.back.x, hf.back.y, hf.back.z), this.eyes.set(hf.thumb.x, hf.thumb.y, hf.thumb.z));
     this.q.setFromRotationMatrix(this.m4).multiply(this.handBind); hand.parent!.getWorldQuaternion(this.q2); hand.quaternion.copy(this.q2.invert().multiply(this.q));
     if (this.fingered) {
-      const C = GRIP.curl, T = GRIP.thumb;
-      for (const [n, c] of [['Index', C.index], ['Middle', C.middle], ['Ring', C.ring], ['Pinky', C.pinky]] as const) { const A = GRIP.fingerAxis; for (let i = 0; i < 3; i++) rig.set(`RightHand${n}${i + 1}`, A[0] * c[i]!, A[1] * c[i]!, A[2] * c[i]!); }
-      rig.set('RightHandThumb1', T.base[0], T.base[1], T.base[2]); const B = T.bendAxis; rig.set('RightHandThumb2', B[0] * T.bend[0], B[1] * T.bend[0], B[2] * T.bend[0]); rig.set('RightHandThumb3', B[0] * T.bend[1], B[1] * T.bend[1], B[2] * T.bend[1]);
-    }
-    rig.update(); hand.getWorldPosition(this.at);
-    const g = gripPoint(this.at, hf, this.knuckle); this.gripAt.set(g.x, g.y, g.z).addScaledVector(aim, GRIP.ahead); this.gripDir.copy(aim); this.gripped = true;
+      // fingers: the barrel seated in the palm under the real knuckles, then each finger wrapped onto its surface and the thumb laid along the top (torchGrip.ts)
+      for (const n of ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb']) for (let i = 1; i <= 3; i++) rig.set(`RightHand${n}${i}`, 0, 0, 0);
+      rig.update();
+      const P = (n: string): Vector3 => rig.worldPos(n, new Vector3());
+      const r = barrelRadius(-GRIP.ahead), axisAt = seatBarrel(['Index', 'Middle', 'Ring', 'Pinky'].map((n) => P(`RightHand${n}1`)), hf, r);
+      const V = (p: V3): Vector3 => new Vector3(p.x, p.y, p.z);
+      for (const n of ['Index', 'Middle', 'Ring', 'Pinky']) {
+        const b = `RightHand${n}`, k1 = P(`${b}1`), k2 = P(`${b}2`), k3 = P(`${b}3`), l1 = k3.distanceTo(k2);
+        const [p1, p2, p3] = wrapFinger(k1, axisAt, aim, hf.fingers, [k2.distanceTo(k1), l1, l1 * GRIP.seat.tip], r);
+        rig.aim(`${b}1`, `${b}2`, V(p1).sub(k1)); rig.aim(`${b}2`, `${b}3`, V(p2).sub(P(`${b}2`)));
+        const j2 = P(`${b}2`), j3 = P(`${b}3`); rig.swing(`${b}3`, j3.clone().sub(j2), V(p3).sub(j3));
+      }
+      const t1 = P('RightHandThumb1'), t2 = P('RightHandThumb2'), t3 = P('RightHandThumb3'), tl = t3.distanceTo(t2);
+      const [q1, q2, q3] = layThumb(t1, axisAt, aim, hf.back, this.up, r, [t2.distanceTo(t1), tl, tl * GRIP.seat.tip]);
+      rig.aim('RightHandThumb1', 'RightHandThumb2', V(q1).sub(t1)); rig.aim('RightHandThumb2', 'RightHandThumb3', V(q2).sub(P('RightHandThumb2')));
+      const h2 = P('RightHandThumb2'), h3 = P('RightHandThumb3'); rig.swing('RightHandThumb3', h3.clone().sub(h2), V(q3).sub(h3));
+      this.gripAt.set(axisAt.x, axisAt.y, axisAt.z).addScaledVector(aim, GRIP.ahead);
+    } else { rig.update(); hand.getWorldPosition(this.at); const g = gripPoint(this.at, hf, this.knuckle); this.gripAt.set(g.x, g.y, g.z).addScaledVector(aim, GRIP.ahead); }
+    this.gripDir.copy(aim); this.gripped = true;
     if (!m) return;
     if (m.guard > 0.01) { this.lay(rig, 'LeftArm', 'LeftForeArm', 0.2, -0.86, 0.32, m.guard); this.lay(rig, 'LeftForeArm', 'LeftHand', -0.74, 0.56, 0.36, m.guard); }
     if (m.clutch > 0.01) { this.lay(rig, 'LeftArm', 'LeftForeArm', 0.26, -0.95, -0.04, m.clutch); this.lay(rig, 'LeftForeArm', 'LeftHand', -0.74, -0.1, 0.56, m.clutch); }
