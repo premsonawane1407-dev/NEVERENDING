@@ -95,3 +95,32 @@ describe('the clip layer', () => {
     expect(moved.z).toBeCloseTo(0.5, 2); expect(Math.abs(moved.y)).toBe(0);
   });
 });
+
+describe('clips that move her', () => {
+  it('a clip that drives has the body only while it is mostly in', () => {
+    const dst = skeleton(), rig = new RigBones(dst.root), src = skeleton('mixamorig:'), layer = new ClipLayer(rig), c = layer.fit('raise', raiseArm(src, 'mixamorig:', 2), readSkeleton(src.root));
+    layer.play(c, { fadeIn: 0.4, fadeOut: 0.4, drives: true }); const seen: boolean[] = [];
+    for (let i = 0; i < 260; i++) { layer.apply(1 / 120); seen.push(layer.driving); }
+    expect(seen[5]).toBe(false); expect(seen[120]).toBe(true); expect(seen[259]).toBe(false);
+  });
+
+  it('the body moves by exactly the clip\'s travel, and a wall still stops it', async () => {
+    const { PlayerController } = await import('../../src/player/PlayerController'), { CollisionWorld } = await import('../../src/physics/Collision2D');
+    const flat = { sample: (_x: number, _z: number, o: { y: number; surface: string }) => { o.y = 0; o.surface = 'asphalt'; } };
+    const open = new PlayerController(new CollisionWorld(), flat as never); open.teleport(0, 0);
+    for (let i = 0; i < 60; i++) open.step(1 / 120, { fwd: 0, right: 0, sprint: false, push: { x: 0, z: 0.01 } });
+    expect(open.z).toBeCloseTo(0.6, 5); expect(open.speed).toBeCloseTo(1.2, 3);
+    const w = new CollisionWorld(); w.addBox(0, 0.6, 2, 0.1, 0, 'wall'); const walled = new PlayerController(w, flat as never); walled.teleport(0, 0);
+    for (let i = 0; i < 60; i++) walled.step(1 / 120, { fwd: 0, right: 0, sprint: false, push: { x: 0, z: 0.01 } });
+    expect(walled.z).toBeLessThan(0.5 - walled.cfg.radius + 0.02);
+  });
+
+  it('a clip\'s feet land on the ground under them: a clip made on flat ground, played on a step up under one foot', async () => {
+    const { HumanAnimator } = await import('../../src/characters/animation/HumanAnimator');
+    const dst = skeleton(), a = new HumanAnimator(dst.root, 3), src = skeleton('mixamorig:');
+    a.ground = (x: number) => (x > 0 ? 0.1 : 0);                                                         // her left foot (+x) on a 10 cm step
+    a.clips = new ClipLayer(a.rig); a.clips.play(a.clips.fit('raise', raiseArm(src, 'mixamorig:', 3), readSkeleton(src.root)), { fadeIn: 0, mask: MASKS.full, loop: true });
+    for (let i = 0; i < 240; i++) { a.update(1 / 120); dst.root.updateMatrixWorld(true); }
+    const l = wp(a.rig, 'LeftFoot').y, r = wp(a.rig, 'RightFoot').y; expect(l - r).toBeGreaterThan(0.08); expect(l - r).toBeLessThan(0.12);
+  });
+});

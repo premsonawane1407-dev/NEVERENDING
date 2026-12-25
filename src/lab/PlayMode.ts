@@ -147,7 +147,7 @@ export class PlayMode {
       // third person: the body's own turning says where it goes (player/locomotion); otherwise the keys move it against the view
       const world = this.body.drive(dt, third, this.axes.fwd * gain, this.axes.right * gain, sprint, focus);
       const low = third && !world && this.body.loco.mode === 'focus' ? this.body.loco.crouchDrive(sprint) : null;   // (crouched, the focus mode's keys move her at a crouched walk, or fast with shift)
-      p.step(dt, { fwd: this.axes.fwd * gain, right: this.axes.right * gain, sprint: sprint && !low, world, speed: low?.speed, accel: low?.accel, decel: low?.decel });
+      p.step(dt, { fwd: this.axes.fwd * gain, right: this.axes.right * gain, sprint: sprint && !low, world, speed: low?.speed, accel: low?.accel, decel: low?.decel, push: this.body.pushFor() });
       this.body.after(dt);
       const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw); const mi = this.mi;
       mi.dt = dt; mi.speed = p.speed; mi.walkSpeed = p.cfg.walkSpeed; mi.sprintFactor = p.sprintFactor; mi.stepPhase = p.stepPhase; mi.moving = p.moving;

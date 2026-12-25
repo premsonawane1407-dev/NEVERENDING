@@ -435,12 +435,13 @@ export class HumanAnimator {
       solveLeg(rig, S, tgt, pole, sg * (st.toeOut ?? this.toeOutDeg));
     }
     }
+    // ---- authored clips over all that (a vault, a door, a startle), each fading in and out over the bones its mask gives it; before the feet are put on the
+    // real ground, so a clip's feet land on a curb or a slope too (a clip is made on flat ground)
+    if (this.clips) this.clips.apply(dt);
     // ---- a change of source in the legs and trunk is blended out before the arms (and the torch) are laid over them
     if (this.ground) this.groundFeet(dt);
     if (this.planter && !this.inertia) this.inertia = new Inertializer(this.rig);   // the one you play: it keeps the last frames from the start, so the first trigger has them
     if (this.inertia) { this.inertia.apply(dt); rig.update(); }
-    // ---- authored clips over all that (a vault, a door, a startle), each fading in and out over the bones its mask gives it
-    if (this.clips) this.clips.apply(dt);
     // ---- hands on the face: after everything that moves the head
     if (this.armIK) this.poseArms(t, heave);
     if (this.overlay) { rig.update(); this.overlay(rig, dt); }

@@ -49,6 +49,9 @@ export class PlayerBody {
   /** Q / E held, against the view: -1 lean out left, +1 right (PlayMode) */
   leanKeys = 0;
   private readonly wish: Wish = { x: 0, z: 0, sprint: false, focus: false, viewYaw: 0 };
+  /** a clip that moves her: its travel as a velocity (world m/s, from the last frame's pose) and whether it has the body */
+  private readonly rootVel = { x: 0, z: 0 }; private clipDriving = false; private pushing = false; private readonly pushed = { x: 0, z: 0 };
+  private readonly still: Drive = { x: 0, z: 0, sprint: false, decel: 20 }; private readonly rm = new Vector3();
   private readonly moved = { vx: 0, vz: 0, speed: 0, sprinting: false };
   private readonly shot: Shot = { back: 0, side: 0, height: 0 };
   private readonly at = new Vector3(); private readonly dir = new Vector3(); private readonly q = new Quaternion();
@@ -84,8 +87,12 @@ export class PlayerBody {
     const w = this.wish; wishFromKeys(fwd, right, p.yaw, w); w.sprint = sprint; w.focus = focus; w.viewYaw = p.yaw;
     const m = this.moved; m.vx = p.vx; m.vz = p.vz; m.speed = p.speed; m.sprinting = p.sprinting;
     this.loco.headroom = this.app.lab.collision.headroomAt(p.x, p.z, p.cfg.radius);   // an overhang over her: she cannot stand up under it
+    if (this.clipDriving) { this.pushed.x = this.rootVel.x * dt; this.pushed.z = this.rootVel.z * dt; this.pushing = true; p.height = this.loco.crouch.height; return this.still; }   // a clip has the body
+    this.pushing = false;
     const d = this.loco.step(dt, w, m); p.height = this.loco.crouch.height; return d;
   }
+  /** this fixed step, a clip's own travel to move the body by (world metres), while a clip that moves her has it (PlayMode passes it to the controller) */
+  pushFor(): { x: number; z: number } | null { return this.pushing ? this.pushed : null; }
   /** after the body has moved, in the focus mode: face the view and back away from it */
   after(dt: number): void {
     if (!this.driving || !this.loco.ready || this.loco.mode !== 'focus') return;
@@ -180,6 +187,10 @@ export class PlayerBody {
       this.acting = this.performer.update(this.fresh ? 1 / 60 : dt, { speed: p.speed, sprinting: running, turn: this.turn, wounded: !!hunt && hunt.wounds > 0, threat: on ? { distance: hunt.distance, bearing: wrap(Math.atan2(hunt.x - p.x, hunt.z - p.z) - heading) } : null, look: this.lookRate, pitch });
       this.acting.step = 0;                                                            // turning on the spot is stepped by the planted feet (FootPlanter), not by a walk in place
       fig.update(this.fresh ? 1 / 60 : dt, { x: p.x, y: ground, z: p.z, yaw: heading, speed: down ? 0 : p.speed, state: down ? 'down' : running ? 'run' : 'walk', t: 0, torch: lab.flashlight.on, lamp, aim: { yaw: aimYaw, pitch: aimPitch }, backwards: this.loco.backwards, acting: this.acting });
+      // a clip's travel this frame (her model space), turned to the world by the way she faces, as a velocity for the next fixed steps
+      const clips = fig.animator.clips;
+      if (clips) { clips.takeRootMotion(this.rm); this.clipDriving = clips.driving; const c = Math.cos(heading), sn = Math.sin(heading), f = dt > 0 && !this.fresh ? 1 / dt : 0;
+        this.rootVel.x = this.clipDriving ? (this.rm.x * c + this.rm.z * sn) * f : 0; this.rootVel.z = this.clipDriving ? (-this.rm.x * sn + this.rm.z * c) * f : 0; }
       const k = this.loco.crouch.posture.k, low = k > 0.001 ? Math.max(0, HEAD + this.taller - (fig.animator.rig.worldPos('Head', this.dir).y - ground)) * Math.min(1, k * 4) : 0;
       this.crouchK += (low - this.crouchK) * (this.fresh ? 1 : Math.min(1, dt * 8));
       this.fresh = false;
