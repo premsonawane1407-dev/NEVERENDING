@@ -1,4 +1,5 @@
 import { AssetLoader } from '../assets/Loader';
+import { windowUniforms } from '../world/WindowGlass';
 import { DEFAULT_GRADE, type GradeParams } from '../camera/LensPass';
 import { NO_LENS, lensParamsFor, type LensParams } from '../camera/Presets';
 import { LabRenderer, type LumaStats, type RenderMode } from '../core/Renderer';
@@ -136,7 +137,7 @@ export class LabApp {
     r.lens = this.mode === 'raw' ? { ...NO_LENS } : this.effectiveLens();
     r.grade = this.grade; this.syncFov();
     this.lab.applyGraphics(this.settings.graphics);
-    this.lab.reducedFlashing = this.settings.accessibility.reducedFlashing;
+    this.lab.reducedFlashing = this.settings.accessibility.reducedFlashing; windowUniforms.uWinCalm.value = this.lab.reducedFlashing ? 1 : 0;   // lit windows: a television's light holds steady
     if (this.recEl) this.recEl.style.display = this.settings.camera.timestampOverlay && this.mode === 'lab' ? 'flex' : 'none';
     this.lab.camera.aspect = window.innerWidth / window.innerHeight; this.lab.camera.updateProjectionMatrix();
     saveSettings(window.localStorage, this.settings);
