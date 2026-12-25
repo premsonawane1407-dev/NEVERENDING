@@ -138,6 +138,8 @@ export class SiteEncounter {
   /** Start the cooldown again (the other encounter just ended: they must not come one after the other). */
   rest(): void { this.waitT = 0; this.travel = 0; this.needTravel = this.cfg.cooldownTravel; this.needTime = this.cfg.cooldown; }
   get busy(): boolean { return this.state !== 'waiting'; }
+  /** End it now (the hunt is starting regardless: a safety net for the street scares, which hold her return while one runs). */
+  abort(): void { if (this.busy) this.remove('stopped'); this.force = false; }
 
   update(dt: number): void {
     if (!this.enabled || dt <= 0) return;

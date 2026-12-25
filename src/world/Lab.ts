@@ -274,7 +274,8 @@ export class Lab {
     const live: Array<{ l: Lamp; k: number; d: number }> = []; let li = 0;
     for (const l of this.lamps) {
       let k = l.state === 'dead' ? 0 : 1;
-      if (l.state === 'flicker') { k = this.reducedFlashing ? 0.8 : this.flickerFactor(t, l.flickerSeed); if (l.lens) (l.lens.material as MeshBasicMaterial).color.setRGB(9 * k, 5.2 * k, 2.4 * k); }
+      if (l.override !== undefined) { k = l.override; if (l.lens) (l.lens.material as MeshBasicMaterial).color.setRGB(9 * k * this.lampMul, 5.2 * k * this.lampMul, 2.4 * k * this.lampMul); }
+      else if (l.state === 'flicker') { k = this.reducedFlashing ? 0.8 : this.flickerFactor(t, l.flickerSeed); if (l.lens) (l.lens.material as MeshBasicMaterial).color.setRGB(9 * k, 5.2 * k, 2.4 * k); }
       k *= this.lampMul; { const a = this.lampAtmo[li++]; if (a) a.weight = k; }
       if (l.halo) l.halo.material.opacity = (this.atmosphere.quality === 'off' ? 0.9 : this.haloWithAir) * k;   // with the volumetric air the sprite is only the lens glare; `off` is the approved legacy look
       if (l.pool) (l.pool.material as MeshBasicMaterial).color.setRGB(0.30 * k, 0.15 * k, 0.058 * k);

@@ -20,6 +20,7 @@ import { HuntOverlay } from './HuntOverlay';
 import { ARRIVE, findSafeHouse, SafeHouseView, type SafeHouse } from './SafeHouse';
 import { buildNav, distanceTo, findPath, type Point } from './NavGrid';
 import { SawFx } from './SawFx';
+import { createStreetScares, type StreetScares } from './scares/StreetScares';
 import { applySawPose, easePose, restPose } from './sawPose';
 import type { SawBar } from './splitWelds';
 
@@ -48,6 +49,8 @@ export interface HuntController {
   readonly won: boolean;
   /** her as the hunt built her, for playing as her: the model's name on the stage and the saw's chain and smoke */
   readonly her: { name: string; fx: SawFx | null };
+  /** the street scares between her hunts (null with `?scares=0`) */
+  readonly scares: StreetScares | null;
   /** Another run after getting inside; false unless the card is up. */
   again(): boolean;
   /** Start over from where the player stood when she appeared; false unless they are dead and the card is up. */
@@ -140,10 +143,10 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   const hunt = new Hunt(world, mode === 'now' ? QUICK : {}, (Math.random() * 1e9) | 0);
   const overlay = new HuntOverlay();
   const live = restPose(), want = restPose();
-  let time = 0;
-  anim.overlay = (r) => { if (hunt.visible) applySawPose(r, live, time); };
+  let time = 0, scares: StreetScares | null = null, herWas = false;
+  anim.overlay = (r) => { if (hunt.visible || scares?.herShown) applySawPose(r, live, time); };
   let engine: AudioEngine | null = null, audio: HuntAudio | null = null, levels = '';
-  anim.onFootfall = (_foot, speed) => { if (hunt.visible && !play.paused) audio?.step(speed); };
+  anim.onFootfall = (_foot, speed) => { if ((hunt.visible || scares?.herShown) && !play.paused) audio?.step(speed); };       // her steps are only ever heard where she really is (a scare shows her too)
   const ownStep = play.player.onFootstep;
   play.player.onFootstep = (foot, surface, speed, sprinting) => { ownStep?.(foot, surface, speed, sprinting); audio?.playerStep(sprinting); };
   // one sound engine to a page: under the main menu that is the menu's (made at "Click to begin"), which the hunt must never suspend, only fall silent in
@@ -157,6 +160,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   const hush = (on: boolean): void => { if (borrowed) audio?.mute(on); else void (on ? engine?.suspend() : engine?.resume()); };
   window.addEventListener('pointerdown', wake); window.addEventListener('keydown', wake);                   // browsers only allow sound after a click or a key
   if (navigator.userActivation?.hasBeenActive) wake();
+  scares = createStreetScares(app, name, 'chainsaw', () => engine);                                       // between her hunts (scares/; plan of 2026-12-25)
 
   // ---------------------------------------------------------------------------------------------------------- what happens to the player
   const head = new Vector3(), at = new Vector3(), ahead = new Vector3();
@@ -196,16 +200,16 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     const metres = Math.hypot(s.x - play.player.x, s.z - play.player.z);
     return metres < 32 && mv.z > -1 && mv.z < 1 && Math.abs(mv.x) < 0.9 ? null : { x: (nx + 1) / 2, y: (1 - ny) / 2, metres };      // (projected: |z| < 1 is in front)
   };
-  const win = (): void => { winT = 0; hunt.stop(); stage.hide(); release(); overlay.escape(); audio?.door(); };
+  const win = (): void => { winT = 0; hunt.stop(); scares?.reset(); stage.hide(); release(); overlay.escape(); audio?.door(); };
   const again = (): boolean => {
     if (winT < 0 || !overlay.ready || play.paused) return false;
-    winT = -1; hunt.restart(); release(); overlay.clear(); play.player.teleport(home.x, home.z, home.yaw, 0); newGoal();
+    winT = -1; hunt.restart(); scares?.reset(); release(); overlay.clear(); play.player.teleport(home.x, home.z, home.yaw, 0); newGoal();
     return true;
   };
 
   const retry = (): boolean => {
     if (hunt.state !== 'dead' || !overlay.ready || play.paused) return false;
-    const c = hunt.checkpoint; hunt.retry(); release(); overlay.clear(); stage.hide();
+    const c = hunt.checkpoint; hunt.retry(); scares?.reset(); release(); overlay.clear(); stage.hide();
     play.player.teleport(c.x, c.z, c.yaw, 0.02); if (safe) overlay.objective(AIM, 5);
     return true;
   };
@@ -214,11 +218,11 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
 
   app.onFrame.unshift((dt) => {                                                                    // before the stage animates her
     if (app.asHer) {                                                                // you are her (PlayAsHer.ts): there is nothing hunting you
-      if (started) { started = false; winT = -1; safe?.dispose(); safe = null; hunt.restart(); release(); overlay.clear(); }
+      if (started) { started = false; winT = -1; safe?.dispose(); safe = null; hunt.restart(); scares?.reset(); release(); overlay.clear(); }
       return;
     }
     if (!play.active || play.intro.on) {                                            // the menu has the camera, or the street has been left: nothing is out there
-      if (started) { started = false; winT = -1; safe?.dispose(); safe = null; hunt.restart(); release(); overlay.clear(); stage.hide(); fx?.update(0, 0, true); }
+      if (started) { started = false; winT = -1; safe?.dispose(); safe = null; hunt.restart(); scares?.reset(); release(); overlay.clear(); stage.hide(); fx?.update(0, 0, true); }
       if (engine && !wasPaused) { wasPaused = true; hush(true); }
       return;
     }
@@ -227,8 +231,10 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
       const now = `${app.settings.audio.master}/${app.settings.audio.ambience}`; if (now !== levels) { levels = now; engine.setLevels(app.settings.audio); }
     }
     if (play.paused) { anim.speed = 0; return; }
-    if (!started) { started = true; hunt.tune(level(app.settings.play.difficulty).tune); home.x = play.player.x; home.z = play.player.z; home.yaw = play.player.yaw; newGoal(); }
+    if (!started) { started = true; hunt.tune(level(app.settings.play.difficulty).tune); home.x = play.player.x; home.z = play.player.z; home.yaw = play.player.yaw; scares?.tune(app.settings.play.difficulty); newGoal(); }
+    hunt.holdReturn = scares?.director.holdHunt ?? false;                              // a street scare is playing: she waits until it is over
     hunt.update(dt); time += dt; safe?.update(time);
+    scares?.frame(dt, { idle: hunt.enabled && hunt.state === 'dormant' && winT < 0, met: hunt.met, returnIn: hunt.returnIn, paused: false, goalDistance: safe ? Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) : Infinity });
     if (safe && winT < 0 && hunt.state !== 'capture' && hunt.state !== 'dead' && Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) < ARRIVE) win();
     if (winT >= 0) { if (winT < 2.8 && winT + dt >= 2.8) audio?.farRev(); winT += dt; }                  // and out there, she is still looking
     for (const e of hunt.events) happen(e);
@@ -237,8 +243,12 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
       stage.setPose(hunt.x, lab.groundY(hunt.x, hunt.z), hunt.z, hunt.yaw); anim.speed = hunt.speed; stage.gaze = hunt.state !== 'search' && hunt.state !== 'leave';
       want.lift = hunt.lift; want.shake = hunt.shake; want.yank = hunt.yank; want.twist = hunt.twist; want.lean = hunt.lean; want.headTilt = hunt.headTilt;
       easePose(live, want, dt);
+    } else if (scares?.herShown) {                                                   // a scare shows her: the saw hangs from her hands, the engine off
+      if (!herWas) { Object.assign(live, restPose()); Object.assign(want, restPose()); }
+      easePose(live, want, dt);
     }
-    fx?.update(dt, rev, !hunt.visible);
+    const shownByScare = !hunt.visible && !!scares?.herShown; herWas = shownByScare;
+    fx?.update(dt, rev, !hunt.visible && !shownByScare);
 
     // the camera: nothing until a blow lands; in her grip it turns to her face, takes the hits and goes down
     const g = play.grab, taken = hunt.state === 'capture' || hunt.state === 'dead';
@@ -262,7 +272,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     effort += ((p.sprinting ? 1 : 0) - effort) * Math.min(1, dt * (p.sprinting ? 0.5 : 0.22));
     if (audio && engine) {
       cam.getWorldPosition(at); cam.getWorldDirection(ahead); engine.setListener(at.x, at.y, at.z, ahead.x, ahead.y, ahead.z);
-      saw.getWorldPosition(head); const there = hunt.visible;
+      saw.getWorldPosition(head); const there = hunt.visible || shownByScare;
       sound.rev = rev; if (there) { sound.x = head.x; sound.y = head.y; sound.z = head.z; } sound.occluded = there && blocked(at.x, at.z, sound.x, sound.z);
       audio.frame(dt, sound, hunt.fear, effort, hunt.state !== 'dead');
     }
@@ -270,5 +280,5 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     overlay.update(dt, hunt.fear, audio?.pulse ?? 0, hunt.visible && hunt.wounds > 0);
   });
 
-  return { hunt, world, overlay, retry, again, her: { name, fx }, get audio() { return audio; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; } };
+  return { hunt, world, overlay, retry, again, her: { name, fx }, get scares() { return scares; }, get audio() { return audio; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; } };
 }

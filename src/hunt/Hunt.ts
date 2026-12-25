@@ -60,6 +60,8 @@ export class Hunt {
   // how she holds the saw and carries herself (targets: the view eases toward them)
   lift = 0; rev = 0; shake = 0; yank = 0; twist = 0; lean = 0; headTilt = 0;
   wounds = 0; enabled = true;
+  /** while true she does not come back, though her wait still runs down (a street scare is playing: scares/ScareDirector.ts, rule 4) */
+  holdReturn = false;
   /** true once the player has had a real look at her in this game */
   met = false; private metFor = 0; private lagFor = 0; private grace = 0;
   events: HuntEvent[] = [];
@@ -105,6 +107,8 @@ export class Hunt {
   stop(): void { this.retry(); this.enabled = false; this.events.length = 0; }
   /** A new run. */
   restart(): void { this.retry(); this.enabled = true; this.wait = this.cfg.firstDelay; this.met = false; }
+  /** Seconds until she comes back by herself: 0 when she is due (or held), Infinity while she is out there or the hunt is off. */
+  get returnIn(): number { return this.enabled && this.state === 'dormant' ? Math.max(0, this.wait) : Infinity; }
   /** Bring her in sooner (tests, `?hunt=now`). */
   summon(delay = 0): void { if (this.state === 'dormant') this.wait = delay; }
 
@@ -133,7 +137,7 @@ export class Hunt {
   }
 
   private appear(dt: number): void {
-    this.speed = 0; this.wait -= dt; if (this.wait > 0) return;
+    this.speed = 0; this.wait -= dt; if (this.wait > 0 || this.holdReturn) return;
     const c = this.cfg, at = this.met ? this.world.spawnPoint(c.spawnMin, c.spawnMax) : this.world.spawnPoint(c.meetMin, c.meetMax, true); if (!at) { this.wait = 1; return; }
     this.metFor = this.lagFor = 0;
     this.x = at.x; this.z = at.z; this.yaw = Math.atan2(this.p.x - at.x, this.p.z - at.z);
