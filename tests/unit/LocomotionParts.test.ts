@@ -86,4 +86,12 @@ describe('orbit camera', () => {
   it('the torch follows the camera from behind and her own way from in front', () => {
     expect(attention(0, Math.PI)).toBe(1); expect(attention(0, 0)).toBe(0); expect(attention(0, Math.PI - 1.2)).toBe(1);
   });
+
+  it('leaning out takes the camera to that shoulder and further out', () => {
+    const c = new OrbitCamera(), shot = { back: 1.2, side: 0.4, height: 1.55 }; c.update(DT, 0, 0, 0, 0, 0, shot, open, floor);
+    c.lean = -1; for (let i = 0; i < 60; i++) c.update(DT, 0, 0, 0, 0, 0, shot, open, floor);
+    expect(c.place.px).toBeLessThan(-0.6);                                             // the left shoulder, and out by the lean
+    c.lean = 0; for (let i = 0; i < 60; i++) c.update(DT, 0, 0, 0, 0, 0, shot, open, floor);
+    expect(c.place.px).toBeCloseTo(0.4, 2);                                            // back to the shoulder you chose
+  });
 });

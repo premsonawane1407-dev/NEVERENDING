@@ -29,7 +29,9 @@ export interface GroundSampler { sample(x: number, z: number, out: GroundSample)
 export interface MoveInput {
   fwd: number; right: number; sprint: boolean;
   /** third person (player/locomotion): the world direction and share of full speed to move at, chosen by the body's own turning; replaces fwd/right */
-  world?: { x: number; z: number; decel?: number } | null;
+  world?: { x: number; z: number; decel?: number; speed?: number; accel?: number } | null;
+  /** crouched (either mode): full speed (m/s, replaces the walk and the sprint), acceleration and braking */
+  speed?: number; accel?: number; decel?: number;
 }
 
 export class PlayerController {
@@ -42,6 +44,8 @@ export class PlayerController {
   /** 0..1 smoothed measure of how fast we are moving relative to walk→sprint (drives camera + lens modulation). */
   sprintFactor = 0;
   speed = 0; sprinting = false; moving = false;
+  /** how tall she stands now (m): an overhang lower than this stops her, one higher she goes under (Collision2D ceilings) */
+  height = Infinity;
   /** Continuous count of steps taken (fraction = progress through the current step). */
   stepPhase = 0;
   totalDistance = 0;
@@ -85,16 +89,16 @@ export class PlayerController {
     const wantsSprint = w ? inp.sprint && Math.hypot(w.x, w.z) > 0.5 : inp.sprint && fwd > 0.5;   // sprint only while moving mostly forward (third person: the way she faces)
     const fFac = fwd >= 0 ? 1 : c.backwardFactor;
     const dirX = w ? w.x : -sinY * fwd * fFac + cosY * right * c.strafeFactor, dirZ = w ? w.z : -cosY * fwd * fFac - sinY * right * c.strafeFactor;
-    const base = c.walkSpeed * (wantsSprint ? c.sprintMultiplier : 1);
+    const own = w?.speed ?? inp.speed, base = own ?? c.walkSpeed * (wantsSprint ? c.sprintMultiplier : 1);
     const tvx = dirX * base, tvz = dirZ * base;
     const targetMag = Math.hypot(tvx, tvz), curMag = Math.hypot(this.vx, this.vz);
     // (third person: holding speed through a turn swings the velocity round at the acceleration the legs have, not at the braking rate)
-    const rate = (w ? targetMag >= curMag - 0.05 : targetMag > curMag) ? (wantsSprint ? c.sprintAccel : c.accel) : w?.decel ?? c.decel;
+    const rate = (w ? targetMag >= curMag - 0.05 : targetMag > curMag) ? (w?.accel ?? inp.accel ?? (wantsSprint ? c.sprintAccel : c.accel)) : w?.decel ?? inp.decel ?? c.decel;
     let ddx = tvx - this.vx, ddz = tvz - this.vz; const dl = Math.hypot(ddx, ddz), maxd = rate * dt;
     if (dl <= maxd) { this.vx = tvx; this.vz = tvz; } else { this.vx += (ddx / dl) * maxd; this.vz += (ddz / dl) * maxd; }
     // collide + slide
     this.pos.x = this.x; this.pos.z = this.z; this.vel.x = this.vx; this.vel.z = this.vz;
-    this.world.moveAndSlide(this.pos, this.vel, dt, c.radius, this.contact);
+    this.world.moveAndSlide(this.pos, this.vel, dt, c.radius, this.contact, this.height);
     const moved = Math.hypot(this.pos.x - this.x, this.pos.z - this.z);
     this.x = this.pos.x; this.z = this.pos.z; this.vx = this.vel.x; this.vz = this.vel.z;
     this.bumpImpact = this.contact.impact > 0.6 ? this.contact.impact : 0;
