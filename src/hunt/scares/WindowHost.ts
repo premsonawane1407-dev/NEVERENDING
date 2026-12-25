@@ -69,6 +69,14 @@ export function windowHost(o: { world: CityWorld; scene: Object3D; camera: Camer
     player: o.player,
     windows() { const P = { x: 0, z: 0, yaw: 0 }; o.player(P); return windowsNear(o.world, P.x, P.z, 36, list); },
     sees,
+    clear(w) {
+      const P = { x: 0, z: 0, yaw: 0 }; o.player(P); const tx = -w.nz, tz = w.nx;                                             // across the pane
+      for (const k of [-0.6, 0, 0.6]) {
+        const qx = w.x + w.nx * 0.5 + tx * k * w.w, qz = w.z + w.nz * 0.5 + tz * k * w.w, dx = qx - P.x, dz = qz - P.z, d = Math.hypot(dx, dz);
+        if (d > 1 && o.collision.raycast(P.x, P.z, dx / d, dz / d, d) < d - 0.3) return false;                               // anything solid at all: a trunk, a pole, a fence post, a car
+      }
+      return true;
+    },
     show(w, side): WindowOverlay {
       ROOM ??= emptyRoom();
       const grp = new Group(), yaw = Math.atan2(w.nx, w.nz); grp.position.set(w.x + w.nx * 0.024, w.y, w.z + w.nz * 0.024); grp.rotation.y = yaw;

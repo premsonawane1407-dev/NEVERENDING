@@ -18,6 +18,8 @@ export interface WindowHost {
   windows(): readonly WindowSite[];
   /** would the player see this window now (in view, in the fog's reach, nothing tall in between)? */
   sees(w: WindowSite): boolean;
+  /** is the whole pane in the open from where the player stands (no trunk, pole or wall across it), whichever way they look? Optional. */
+  clear?(w: WindowSite): boolean;
   show(w: WindowSite, side: 1 | -1): WindowOverlay;
 }
 
@@ -46,6 +48,7 @@ export class WindowSighting implements Scare {
       const dx = P.x - w.x, dz = P.z - w.z, d = Math.hypot(dx, dz); if (d < WINDOW.near || d > WINDOW.far) continue;
       if ((dx * w.nx + dz * w.nz) / d < WINDOW.facing) continue;                                  // the window looks out toward the player
       if (this.host.sees(w)) continue;                                                            // lit only while nobody is looking at it
+      if (this.host.clear && !this.host.clear(w)) continue;                                       // and only a window you would see her in, not one behind a trunk
       const s = Math.abs(d - 17) + 3 * (w.y - w.floor > 2.4 ? 1 : 0) + 2 * Math.max(0, w.y - 2) + 6 * this.rnd(); if (s < score) { score = s; best = w; }   // near enough to make her out, ground floor first
     }
     if (!best) return false;
