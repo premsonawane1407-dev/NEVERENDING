@@ -1,8 +1,12 @@
-import { BoxGeometry, BufferGeometry, Color, Euler, ExtrudeGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Shape, type Texture, Group, Quaternion, Vector3, AddOperation } from 'three';
+import { BoxGeometry, BufferGeometry, Color, Euler, ExtrudeGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Shape, type Texture, Group, Quaternion, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTexture } from '../assets/Loader';
 import { patchMaterial } from './materials';
 import { mulberry32 } from '../core/Rng';
+import { tagPane, windowPaneMaterial, windowSeed, windowSpillGeometry, windowSpillMaterial, type WindowCover } from './WindowGlass';
+
+/** What hangs in each kind of window, for the glass (WindowGlass.ts). */
+export const WINDOW_COVER: Record<WindowVariant, WindowCover> = { dark: 0, curtain: 1, curtainDark: 2, blind: 3, lit: 0 };
 
 /**
  * Procedural US suburban houses (stand-ins until the CC-BY Sketchfab houses are downloaded). Two archetypes, three
@@ -46,7 +50,9 @@ function gableRoof(w: number, d: number, rise: number, over: number, x: number, 
 
 interface WinDef { x: number; y: number; z: number; w: number; h: number; ry: number; shutters?: boolean }
 
-export interface HouseParts { /** local positions of the wall lanterns (porch / garage) so the atmosphere can scatter their light */ lightPoints: Array<[number, number, number]>; siding: BufferGeometry; roof: BufferGeometry; trim: BufferGeometry; doors: BufferGeometry; lights: BufferGeometry | null; windows: Record<WindowVariant, BufferGeometry | null>; height: number; footprint: { w: number; d: number }; /** local-x extent of house + garage */ extent: { min: number; max: number } }
+/** One window as built: its centre in the house's own frame (feet of the house at 0), size, the wall it is on (`ry`: 0 = the front, +z) and what is drawn behind its glass. For the window sighting (src/hunt/scares/WindowSighting.ts). */
+export interface WindowRect { x: number; y: number; z: number; w: number; h: number; ry: number; variant: WindowVariant; /** the pane's seed (its room, curtain, bars; WindowGlass.ts) */ seed: number }
+export interface HouseParts { /** local positions of the wall lanterns (porch / garage) so the atmosphere can scatter their light */ lightPoints: Array<[number, number, number]>; /** every window, where it is (none for the downloaded houses, whose windows are painted on) */ windowList: WindowRect[]; siding: BufferGeometry; roof: BufferGeometry; trim: BufferGeometry; doors: BufferGeometry; lights: BufferGeometry | null; windows: Record<WindowVariant, BufferGeometry | null>; height: number; footprint: { w: number; d: number }; /** local-x extent of house + garage */ extent: { min: number; max: number } }
 
 export function buildHouse(spec: HouseSpec): HouseParts {
   const rnd = mulberry32(spec.seed);
@@ -117,8 +123,8 @@ export function buildHouse(spec: HouseSpec): HouseParts {
   // window frames + sills (trim) and the window quads (cards) grouped by variant
   const variants: WindowVariant[] = ['dark', 'curtain', 'curtainDark', 'blind'];
   const buckets: Record<WindowVariant, BufferGeometry[]> = { dark: [], curtain: [], curtainDark: [], blind: [], lit: [] };
-  let lit = spec.litWindows;
-  for (const w of wins) {
+  let lit = spec.litWindows; const windowList: WindowRect[] = [];
+  wins.forEach((w, wi) => {
     const f = 0.09;
     const place = (g: BufferGeometry, dx: number, dy: number, dz: number): BufferGeometry => { const m = new Matrix4().makeRotationY(w.ry); g.applyMatrix4(m); g.translate(w.x, w.y, w.z); const off = new Vector3(dx, dy, dz).applyMatrix4(m); g.translate(off.x, off.y, off.z); return g; };
     trim.push(
@@ -128,12 +134,13 @@ export function buildHouse(spec: HouseSpec): HouseParts {
     );
     if (w.shutters && rnd() < 0.75) for (const sx of [-1, 1]) doors.push(place(box(0.36, w.h + 0.1, 0.05, 0, 0, 0), sx * (w.w / 2 + 0.3), 0, 0.03));
     const v: WindowVariant = lit > 0 && rnd() < 0.5 ? (lit--, 'lit') : (variants[Math.floor(rnd() * variants.length)] as WindowVariant);
-    buckets[v].push(place(T(new PlaneGeometry(w.w, w.h)), 0, 0, 0.012));
-  }
+    const seed = windowSeed(spec.seed, wi);
+    buckets[v].push(place(tagPane(T(new PlaneGeometry(w.w, w.h)), seed, w.w, w.h), 0, 0, 0.012)); windowList.push({ x: w.x, y: w.y, z: w.z, w: w.w, h: w.h, ry: w.ry, variant: v, seed });
+  });
   const windows = {} as Record<WindowVariant, BufferGeometry | null>;
   (Object.keys(buckets) as WindowVariant[]).forEach((k) => { windows[k] = buckets[k].length ? (mergeGeometries(buckets[k]) as BufferGeometry) : null; });
   const m = (a: BufferGeometry[]): BufferGeometry => mergeGeometries(a) as BufferGeometry;
-  return { lightPoints, siding: m(siding), roof: m(roof), trim: m(trim), doors: m(doors), lights: lights.length ? m(lights) : null, windows, height: H, footprint: { w: W, d: D }, extent: { min: minX, max: maxX } };
+  return { lightPoints, windowList, siding: m(siding), roof: m(roof), trim: m(trim), doors: m(doors), lights: lights.length ? m(lights) : null, windows, height: H, footprint: { w: W, d: D }, extent: { min: minX, max: maxX } };
 }
 
 /** Interior-silhouette card textures (shared). */
@@ -159,11 +166,13 @@ export function makeHouseMesh(parts: HouseParts, spec: HouseSpec, cards: Record<
   if (far) { grp.traverse((o) => { if (o instanceof Mesh) { o.castShadow = false; o.receiveShadow = true; } }); return grp; }
   grp.add(new Mesh(parts.trim, trimMat), new Mesh(parts.doors, doorMat));
   if (parts.lights) grp.add(new Mesh(parts.lights, patchMaterial(new MeshBasicMaterial({ color: new Color(6.0, 3.9, 1.8), toneMapped: false }), { fog: 'normal' })));
+  void cards;
   (Object.keys(parts.windows) as WindowVariant[]).forEach((k) => {
     const g = parts.windows[k]; if (!g) return;
-    const mat = patchMaterial(new MeshBasicMaterial({ map: cards[k], color: k === 'lit' ? new Color(2.6, 2.1, 1.5) : new Color(1, 1, 1), envMap: env, combine: AddOperation, reflectivity: 0.12 }), { fog: 'normal' });
-    grp.add(new Mesh(g, mat));
+    grp.add(new Mesh(g, windowPaneMaterial({ lit: k === 'lit' ? 1 : 0, cover: WINDOW_COVER[k], env })));
   });
+  const spill = windowSpillGeometry(parts.windowList.filter((w) => w.variant === 'lit'));
+  if (spill) { const sm = new Mesh(spill, windowSpillMaterial()); sm.renderOrder = 2; grp.add(sm); }
   grp.traverse((o) => { if (o instanceof Mesh) { o.castShadow = o.material === sidingMat || o.material === roofMat; o.receiveShadow = true; } });
   return grp;
 }

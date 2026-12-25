@@ -2,15 +2,14 @@
  * The way out of the hunt: one house a few streets away with every window lit. Get to its front walk and you are inside.
  * `findSafeHouse` picks it from the city's own lot records (no meshes needed, so it can be far beyond what is built), and `SafeHouseView` lights it.
  */
-import { AdditiveBlending, BufferGeometry, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, Sprite, SpriteMaterial, Vector3, type Object3D, type Texture } from 'three';
+import { AdditiveBlending, BufferGeometry, CanvasTexture, Color, Group, Mesh, Sprite, SpriteMaterial, Vector3, type Object3D, type Texture } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { AtmosphereSystem } from '../atmosphere/AtmosphereSystem';
 import type { AtmoLight } from '../atmosphere/types';
 import type { CityWorld } from '../city/CityWorld';
 import { frameToWorld, frameYaw } from '../city/EdgeField';
-import { makeWindowCards } from '../world/House';
+import { windowPaneMaterial } from '../world/WindowGlass';
 import { HOUSE_FRONT_X } from '../world/Layout';
-import { patchMaterial } from '../world/materials';
 
 export interface SafeHouse {
   /** the spot on the front walk that counts as inside */ x: number; z: number;
@@ -55,9 +54,9 @@ export class SafeHouseView {
     // every window of this house, lit, laid over the street's own (which may be dark)
     const panes = Object.values(parts.windows).filter((g): g is BufferGeometry => !!g), geo = panes.length ? mergeGeometries(panes, false) : null;
     if (geo) {
-      const card = makeWindowCards().lit, mat = patchMaterial(new MeshBasicMaterial({ map: card, color: new Color(3.4, 2.6, 1.6), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), { feature: 'none', fog: 'normal' });
+      const mat = windowPaneMaterial({ lit: 1.4, cover: 1, light: 1, env: null, over: true });                              // the same glass as every house: warm lamps behind sheer curtains, brighter
       const windows = new Mesh(geo, mat); windows.position.set(house.x, house.y, house.z); windows.rotation.y = house.yaw; windows.name = 'safe_windows';
-      this.group.add(windows); this.own.push(geo, mat, card);
+      this.group.add(windows); this.own.push(geo, mat);
     }
     const warm = new Color(1.0, 0.7, 0.38), front = parts.footprint.d / 2;
     for (const [lx, ly, lz, power, range] of [...parts.lightPoints.map(([x, y, z]) => [x, y, z + 0.25, 26, 16] as const), [0, 2.6, front + 1.4, 34, 20] as const, [0, 4.4, front + 2.6, 18, 22] as const]) {

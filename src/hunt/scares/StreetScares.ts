@@ -1,7 +1,7 @@
 /**
- * The street scares in the running game (New game, `?hunt`): builds the eight scares on the real street and her stage, and the director that paces them.
+ * The street scares in the running game (New game, `?hunt`): builds the nine scares on the real street and her stage, and the director that paces them.
  * The hunt host (HuntHost.ts) calls `frame` once a frame after the hunt has moved, holds her return while `director.holdHunt`, and draws her saw while `herShown`.
- * URL: `?scares=0` turns them off; `?scares=now` makes them come quickly (seconds apart: for trying them); `?scares=peek,lamp` (any of the eight) only those, quickly.
+ * URL: `?scares=0` turns them off; `?scares=now` makes them come quickly (seconds apart: for trying them); `?scares=peek,lamp,window` (any of the nine) only those, quickly.
  */
 import type { AudioHost } from '../../audio/AudioEngine';
 import { encounterHost, siteHostOf } from '../../characters/encounter/SightingHost';
@@ -12,6 +12,8 @@ import { ENV_PRESETS } from '../../atmosphere/Presets';
 import { ALL_KINDS, PACING, ScareDirector, type Scare, type ScareKind, type ScarePacing, type ScareSituation } from './ScareDirector';
 import { Silhouette } from './Silhouette';
 import { BehindEvent, DoorEvent, FogEvent, LampEvent, ScareSound, type EventWorld } from './StreetEvents';
+import { windowHost } from './WindowHost';
+import { WindowSighting } from './WindowSighting';
 
 /** For trying them out: seconds apart, no quiet stretches (the safety rules still hold). */
 const QUICK: ScarePacing = { ...PACING.normal, breather: 3, gap: [6, 9], appearanceEvery: 12, kindCooldown: 0, quietAfter: 99, quietFor: 0 };
@@ -51,7 +53,12 @@ export function createStreetScares(app: LabApp, model: string, style: string, so
   let shown = false;
   const host = encounterHost(app, model, style, { afraid: false }); if (!host) return null;
   const her = { ...host, show() { shown = true; host.show(); }, hide() { shown = false; host.hide(); } };    // (the hunt host poses the saw while she is shown)
-  const site = new SiteEncounter(siteHostOf(app, her), {}, (Math.random() * 1e6) | 0);
+  // at night she is chosen a place a street lamp reaches (a lamp lights the ground out to about 9 m), at dusk anywhere
+  const lit = (x: number, z: number): number => {
+    if (lab.envName === 'dusk' || lab.envName === 'day') return 1; if (!ENV_PRESETS[lab.envName].lampsOn) return 0;
+    let best = 0; for (const l of lab.lamps) { if (l.state === 'dead' || (l.override !== undefined && l.override < 0.5)) continue; const d = Math.hypot(l.head.x - x, l.head.z - z); if (d < 9) best = Math.max(best, 1 - d / 9); } return best;
+  };
+  const site = new SiteEncounter({ ...siteHostOf(app, her), lit }, { maxDist: 28 }, (Math.random() * 1e6) | 0);   // (the demo's 36 m: too far to make her out at the edge of a house)
   const gone = (): boolean => !exposedAny(her, site.x, her.ground(site.x, site.z), site.z);
   let voice: ScareSound | null = null, voiceOf: AudioHost | null = null;
   const P = { x: 0, z: 0, yaw: 0 };
@@ -69,7 +76,7 @@ export function createStreetScares(app: LabApp, model: string, style: string, so
   const lamp = new LampEvent(world);
   const scares: Partial<Record<ScareKind, Scare>> = {
     peek: new SiteScare(site, 'peek', gone), hide: new SiteScare(site, 'hide', gone), doorway: new SiteScare(site, 'doorway', gone),
-    silhouette: new Silhouette(her), lamp, door: new DoorEvent(world), behind: new BehindEvent(world), fog: new FogEvent(world),
+    silhouette: new Silhouette(her), window: new WindowSighting(windowHost({ world: lab.city!.world, scene: lab.scene, camera: lab.camera, collision: col, atmosphere: lab.atmosphere, player: (out) => world.player(out) })), lamp, door: new DoorEvent(world), behind: new BehindEvent(world), fog: new FogEvent(world),
   };
   if (want.only) for (const k of ALL_KINDS) if (!want.only.includes(k)) delete scares[k];
   const director = new ScareDirector(scares, want.quick ? QUICK : PACING.normal);
