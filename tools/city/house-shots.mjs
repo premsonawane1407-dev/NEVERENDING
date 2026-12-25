@@ -57,6 +57,8 @@ await withPage({ width: W, height: H, query: `?world=city&play&nogui&nohud&prese
   const walked = await ev(() => { const S = window.__shot, h = window.__house, lab = window.__lab.app.lab, p = window.__lab.app.play.player; S.at(h.hx - h.nx * 1.2, h.hz - h.nz * 1.2, 0); S.face(h.hx + h.nx * 5, h.hz + h.nz * 5); S.key('KeyW', true); S.step(150); S.key('KeyW', false); S.step(40);
     const inside = (p.x - h.hx) * h.nx + (p.z - h.hz) * h.nz; const terrain = (() => { const o = { y: 0, surface: 'asphalt' }; lab.city.world.surfaceAt(p.x, p.z, o); return o.y; })(); return { inside, y: p.y, terrain, surface: p.surface }; });
   console.log('walked in:', walked);
+  const furn = await ev(async () => { const S = window.__shot, f = window.__lab.app.lab.furnisher; for (let i = 0; i < 120 && !(f?.stats.pieces > 0); i++) { S.step(2); await new Promise((r) => setTimeout(r, 100)); } for (let i = 0; i < 10; i++) { S.step(2); await new Promise((r) => setTimeout(r, 100)); } return f ? { ...f.stats } : null; });
+  console.log('furniture:', furn);
   await save('03-inside-third-person');
   await ev(() => { const S = window.__shot; S.third(false); S.step(20); });
   await save('04-inside-first-person');
@@ -66,6 +68,17 @@ await withPage({ width: W, height: H, query: `?world=city&play&nogui&nohud&prese
   await save('06-inside-turned-right');
   await ev(() => { const S = window.__shot, h = window.__house, p = window.__lab.app.play.player; S.face(h.hx - h.nx * 4, h.hz - h.nz * 4, 0); S.step(10); });
   await save('07-looking-back-out');
+  for (const [i, a] of [[11, 0.5], [12, 2.0], [13, 3.6], [14, 5.0]]) { await ev((a) => { const S = window.__shot, h = window.__house, p = window.__lab.app.play.player; S.third(false); S.at(h.hx + h.nx * 0.6, h.hz + h.nz * 0.6, 0); const yaw0 = Math.atan2(-h.nx, -h.nz); p.yaw = yaw0 + a; p.pitch = -0.12; S.step(8); }, a); await save(`${i}-room-view`); }
+  // a tour: each room from near one corner, looking across it to the opposite corner (first person, torch off)
+  const rooms = await ev(() => { const app = window.__lab.app, f = app.lab.furnisher, id = 'in:' + window.__house.id.split(':')[0], h = f.houses.get(id), ov = app.lab.city.world.lib.open(h.variant); window.__tour = { h, rooms: ov.shell.plan.rooms }; return ov.shell.plan.rooms.map((r) => r.id); });
+  for (const [i, id] of rooms.entries()) {
+    await ev((i) => { const S = window.__shot, { h, rooms } = window.__tour, q = rooms[i], c = Math.cos(h.yaw), s = Math.sin(h.yaw), w = (lx, lz) => [h.x + lx * c + lz * s, h.z - lx * s + lz * c];
+      const [ax, az] = w(q.x0 + 0.45, q.z0 + 0.45), [bx, bz] = w(q.x1 - 0.3, q.z1 - 0.3); S.third(false); S.at(ax, az, 0); S.face(bx, bz, -0.28); window.__lab.app.lab.flashlight.setOn(false); S.step(6); }, i);
+    await save(`tour-${String(i).padStart(2, '0')}-${id}-a`);
+    await ev((i) => { const S = window.__shot, { h, rooms } = window.__tour, q = rooms[i], c = Math.cos(h.yaw), s = Math.sin(h.yaw), w = (lx, lz) => [h.x + lx * c + lz * s, h.z - lx * s + lz * c];
+      const [ax, az] = w(q.x1 - 0.45, q.z1 - 0.45), [bx, bz] = w(q.x0 + 0.3, q.z0 + 0.3); S.at(ax, az, 0); S.face(bx, bz, -0.28); S.step(6); }, i);
+    await save(`tour-${String(i).padStart(2, '0')}-${id}-b`);
+  }
   // an interior door of the same house
   const inner = await ev(() => { const S = window.__shot, g = window.__lab.app.lab.gameplay, h = window.__house, key = h.id.split(':')[0]; const ds = [...g.doors.values()].filter((r) => r.door.spec.id.startsWith(key + ':d')); if (!ds.length) return null;
     const r = ds[0], d = r.door, s = d.spec, c = d.handle({ x: 0, z: 0 }), a = s.closedAt + s.swing * Math.PI / 2; const nx = Math.cos(a), nz = Math.sin(a); S.third(true); S.at(c.x - nx * 1.0, c.z - nz * 1.0, 0); S.face(c.x, c.z, -0.1); S.step(25); const before = d.angle; const f = g.interactions.focus?.id;

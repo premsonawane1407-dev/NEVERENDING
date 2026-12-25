@@ -1,0 +1,96 @@
+/**
+ * Puts the furniture into the walk-in houses near the player and takes it out again behind them (furnish.ts decides where it goes).
+ * Only houses within FURNISH metres get theirs (a dark room's contents cannot be seen from further off at night through a window, and the
+ * fog closes in at dusk), released beyond RELEASE. Models are the processed Poly Haven ones (public/assets/models/furniture/), loaded once
+ * and shared: each piece is a clone that shares geometry; its material is a copy whose sky light is the daylight at that spot (daylight.ts),
+ * so a sofa at the back of a room is as dim as the wall behind it. Pieces big enough to bump into get collision boxes.
+ * Every model gets the fog and grime every prop has, then the street's colour grade (city/GlbGrade, FURNITURE_GRADE): Poly Haven scans are
+ * shot clean and evenly lit, and next to the street's tarped car and bins (PACK_GRADE) a white chair glowed and a varnished table shone like
+ * new. The grade keeps less colour, pulls bright paint down with a soft shoulder and floors the roughness, so a piece looks as long-abandoned
+ * as the house around it (checked side by side: tools/city/asset-match.mjs).
+ */
+import { Box3, Group, Mesh, MeshStandardMaterial, Quaternion, Vector3, Euler, type Material, type Object3D } from 'three';
+import type { AssetLoader } from '../../assets/Loader';
+import type { CollisionWorld, Collider } from '../../physics/Collision2D';
+import type { HouseLibrary } from '../../city/HouseLibrary';
+import type { Unit } from '../../city/RoadMesh';
+import { patchModel } from '../Props';
+import { gradeMaterial, type GradeOpts } from '../../city/GlbGrade';
+import { daylightAt } from './daylight';
+import { furnish, type Placed } from './furnish';
+import { FURNITURE_SIZE } from './furniture.data';
+import { interiorWalls } from './plans';
+
+export const FURNISH = 32, RELEASE = 44;
+/** A little more colour than the street props (PACK_GRADE sat 0.62) because indoor light is warmer and dimmer; almost no splash-zone darkening. */
+export const FURNITURE_GRADE: GradeOpts = { sat: 0.7, gain: 0.78, knee: 0.6, metal: 0.25, rough: 0.5, damp: 0.04 };
+/** Material.clone() does not carry onBeforeCompile (three copies properties, not the hook), so a copy would lose fog, grime and grade. */
+export function cloneMaterial<T extends Material>(m: T): T { const c = m.clone() as T; c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; return c; }
+type House = NonNullable<Unit['indoors']>[number];
+interface Live { group: Group; colliders: Collider[]; mats: Material[] }
+
+export class Furnisher {
+  private readonly houses = new Map<string, House>();
+  private readonly live = new Map<string, Live>();
+  private readonly models = new Map<string, Promise<Object3D | null>>();
+  private readonly ready = new Map<string, Object3D | null>();
+  private wait = 0;
+  readonly group = new Group();
+  stats = { houses: 0, pieces: 0 };
+  constructor(private readonly loader: AssetLoader, private readonly lib: HouseLibrary, private readonly collision: CollisionWorld) { this.group.name = 'furniture'; }
+
+  unitLoaded(u: Unit): void { for (const h of u.indoors ?? []) this.houses.set(h.id, h); }
+  unitUnloaded(u: Unit): void { for (const h of u.indoors ?? []) { this.houses.delete(h.id); this.drop(h.id); } }
+
+  private model(name: string): Promise<Object3D | null> {
+    let p = this.models.get(name);
+    if (!p) { p = this.loader.model(`furniture/${name}`).then((g) => { patchModel(g, 'grime', null); g.traverse((o) => { const mesh = o as Mesh; if (mesh.isMesh) gradeMaterial(mesh.material as Material, FURNITURE_GRADE); }); this.ready.set(name, g); return g; }).catch(() => { this.ready.set(name, null); return null; }); this.models.set(name, p); }
+    return p;
+  }
+
+  /** One prepared piece (fog, grime, grade), a fresh copy, for tools and checks. */
+  async piece(name: string): Promise<Object3D | null> {
+    const src = await this.model(name); if (!src) return null; const o = src.clone(true);
+    o.traverse((m) => { const mesh = m as Mesh; if (mesh.isMesh) { mesh.material = cloneMaterial(mesh.material as Material); mesh.castShadow = mesh.receiveShadow = true; } }); return o;
+  }
+
+  /** Per frame (cheap: it looks every quarter second): furnish near houses, empty far ones. */
+  update(dt: number, x: number, z: number): void {
+    this.wait -= dt; if (this.wait > 0) return; this.wait = 0.25;
+    for (const [id, h] of this.houses) {
+      const d = Math.hypot(h.x - x, h.z - z);
+      if (d < FURNISH && !this.live.has(id)) this.fill(h);
+      else if (d > RELEASE && this.live.has(id)) this.drop(id);
+    }
+    this.stats.houses = this.live.size;
+  }
+
+  private fill(h: House): void {
+    const ov = this.lib.open(h.variant); if (!ov) return;
+    const items = furnish(ov.shell.plan, ov.shell.glass, h.key, h.neglect), names = [...new Set(items.map((i) => i.model))];
+    const missing = names.filter((n) => !this.ready.has(n)); if (missing.length) { for (const n of missing) void this.model(n); return; }   // try again once they have loaded
+    const g = new Group(), c = Math.cos(h.yaw), s = Math.sin(h.yaw), walls = interiorWalls(ov.shell.plan), colliders: Collider[] = [], mats: Material[] = [];
+    g.position.set(h.x, h.y, h.z); g.rotation.y = h.yaw;
+    for (const it of items) {
+      const src = this.ready.get(it.model); if (!src) continue; const o = src.clone(true);
+      this.pose(o, it);
+      const day = daylightAt(ov.shell, walls, it.x, it.y + (FURNITURE_SIZE[it.model]?.h ?? 0.5) * 0.6, it.z, 0, 1, 0);
+      o.traverse((m) => { const mesh = m as Mesh; if (!mesh.isMesh) return; const mat = cloneMaterial(mesh.material as MeshStandardMaterial); mat.envMapIntensity = Math.min(1, day * 1.15); mats.push(mat); mesh.material = mat; mesh.castShadow = true; mesh.receiveShadow = true; });
+      g.add(o);
+      if (it.box) { const b = it.box, wx = h.x + b.cx * c + b.cz * s, wz = h.z - b.cx * s + b.cz * c; colliders.push(this.collision.addBox(wx, wz, b.hx, b.hz, b.rot - h.yaw, b.tall ? 'furniture-tall' : 'furniture')); }
+    }
+    g.updateMatrixWorld(true); this.group.add(g); this.live.set(h.id, { group: g, colliders, mats }); this.stats.pieces += items.length;
+  }
+  /** Place, turn and (for a knocked-over piece) tip one model, resting on the floor. */
+  private pose(o: Object3D, it: Placed): void {
+    o.position.set(it.x, it.y + 0.06, it.z); o.rotation.set(0, it.ry, 0);
+    if (it.tip) {
+      o.quaternion.setFromEuler(new Euler(0, it.ry, 0)).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), it.tip));
+      o.position.y = 0; o.updateMatrixWorld(true); const b = new Box3().setFromObject(o); o.position.y = 0.06 - b.min.y;
+    }
+  }
+  private drop(id: string): void {
+    const l = this.live.get(id); if (!l) return; this.live.delete(id); this.group.remove(l.group);
+    for (const c of l.colliders) this.collision.remove(c); for (const m of l.mats) m.dispose(); this.stats.pieces = Math.max(0, this.stats.pieces - l.group.children.length);
+  }
+}

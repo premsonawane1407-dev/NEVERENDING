@@ -120,3 +120,42 @@ describe('daylight indoors', () => {
     expect(near).toBeGreaterThan(far * 2); expect(far).toBeGreaterThan(DAY_FLOOR); expect(hall).toBeLessThan(far); expect(near).toBeLessThanOrEqual(1);
   });
 });
+
+import { furnish } from '../../src/world/interiors/furnish';
+describe('furnishing', () => {
+  for (const kind of KINDS) it(`${kind}: pieces stay in their rooms, off the doorways, and rooms get their main pieces`, () => {
+    const parts = buildHouse({ kind, colorway: 0, seed: 7, garage: 'none', litWindows: 0 }, { hollow: true }), sh = houseShell(kind, parts.wallTop!, parts.windowList);
+    let sofas = 0, beds = 0;
+    for (let key = 1; key < 60; key++) {
+      const items = furnish(sh.plan, sh.glass, key * 7919, (key % 5) / 4);
+      for (const it of items) { const q = sh.plan.rooms.find((r) => r.id === it.room)!; expect(it.x).toBeGreaterThan(q.x0 - 0.01); expect(it.x).toBeLessThan(q.x1 + 0.01); expect(it.z).toBeGreaterThan(q.z0 - 0.01); expect(it.z).toBeLessThan(q.z1 + 0.01); }
+      for (const o of [...sh.plan.openings, ...sh.plan.exits]) for (const it of items) if (it.box) { const b = it.box; expect(Math.abs(o.x - b.cx) < b.hx && Math.abs(o.z - b.cz) < b.hz).toBe(false); }
+      if (items.some((i) => /ofa/.test(i.model))) sofas++; if (items.some((i) => /bed/.test(i.model))) beds++;
+    }
+    expect(sofas).toBeGreaterThan(40); if (sh.plan.rooms.some((r) => r.kind === 'bedroom')) expect(beds).toBeGreaterThan(40);
+  });
+});
+
+describe('photographic interior surfaces', () => {
+  const SETS: Record<string, string[]> = { WoodFloor041: ['color', 'normal', 'rough', 'ao'], Tiles012: ['color', 'normal', 'rough'], PaintedPlaster017: ['color', 'normal', 'rough'], Plaster001: ['color', 'normal', 'rough'] };
+  it('every map ships in both tiers, recorded CC0 in the manifest', async () => {
+    const { existsSync, readFileSync } = await import('node:fs');
+    const manifest = JSON.parse(readFileSync('assets/manifest.json', 'utf8')) as { assets: Array<{ id: string; license: string; outputs?: Array<{ path: string }> }> };
+    for (const [id, maps] of Object.entries(SETS)) {
+      const rec = manifest.assets.find((a) => a.id === `ambientcg/${id}`); expect(rec?.license).toBe('CC0-1.0');
+      for (const t of ['1k', '512']) for (const m of maps) { const p = `public/assets/tex/${id}/${m}_${t}.ktx2`; expect(existsSync(p), p).toBe(true); expect(rec?.outputs?.some((o) => o.path === p)).toBe(true); }
+    }
+  });
+  it('the library scales each set to real size and keeps the room paint', async () => {
+    const { Texture } = await import('three');
+    const { HouseLibrary } = await import('../../src/city/HouseLibrary');
+    const lib = new HouseLibrary(null, 3), asked: string[] = [];
+    await lib.useInteriorTextures(async (id, map) => { asked.push(`${id}/${map}`); return new Texture(); });
+    expect(asked).toContain('WoodFloor041/ao'); expect(asked).not.toContain('Tiles012/ao');
+    const im = (lib as unknown as { imats: Record<string, import('three').MeshStandardMaterial> }).imats;
+    expect(im['floor']!.map!.repeat.x).toBeCloseTo(1 / 1.25);                // 14 boards across the photo -> 9 cm boards
+    expect(im['tile']!.map!.repeat.x).toBeCloseTo(1 / 1.22);                 // 4 tiles across -> 12 in tiles
+    expect(im['plaster']!.vertexColors).toBe(true);                          // walls still take each room's paint
+    expect(im['floor']!.aoMap).not.toBeNull(); expect(im['tile']!.aoMap).toBeNull();
+  });
+});

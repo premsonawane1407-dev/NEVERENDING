@@ -32,6 +32,23 @@ function tinted(g: BufferGeometry, c: Color): BufferGeometry {
   const n = g.getAttribute('position').count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new Float32BufferAttribute(a, 3)); return g;
 }
 
+/**
+ * Photographic surfaces for the walk-in houses: ambientCG 1K sets (CC0, tools/assets/interior-tex.mjs), shipped as KTX2 like the street's asphalt.
+ * Interior UVs are the house's own metres, so `metres` is how much floor or wall one copy of the texture covers, set from what the photo shows:
+ * WoodFloor041 has 14 boards across, so 1.25 m gives the 9 cm softwood strip of a pre-war house; Tiles012 is 4 x 4 tiles, so 1.22 m gives the
+ * standard 12 in (305 mm) tile; plaster has no unit and is set so its hairline cracks read at room scale, its relief kept faint (a skim-coated wall is smooth; full strength reads as stucco). `gain` brings the photo's mean albedo
+ * (linear) to the value the rooms were calibrated with: walls stay the room's paint colour (mean 0.516 -> 1), the floor a dark worn 0.12
+ * (0.080 measured), the ceiling 0.49 (0.657), the tile a little grimier than new (0.363). The procedural wear (scuffs, water stains, mould,
+ * dust, cracks) is still laid over the photo by the material features.
+ */
+const ISURF = {
+  floor: { id: 'WoodFloor041', metres: 1.25, ao: true, gain: 1.5, normalScale: 1.0 },
+  tile: { id: 'Tiles012', metres: 1.22, ao: false, gain: 0.85, normalScale: 0.8 },
+  plaster: { id: 'PaintedPlaster017', metres: 2.4, ao: false, gain: 1.94, normalScale: 0.18 },
+  ceiling: { id: 'Plaster001', metres: 2.0, ao: false, gain: 0.75, normalScale: 0.2 },
+} as const;
+export type SurfaceMapLoader = (id: string, map: 'color' | 'normal' | 'rough' | 'ao') => Promise<Texture>;
+
 const SPILL = new WeakMap<HouseVariant, BufferGeometry | null>();
 /** The light a variant's lit windows throw outside (built once per variant). */
 function spillOf(v: HouseVariant): BufferGeometry | null { if (!SPILL.has(v)) SPILL.set(v, windowSpillGeometry(v.parts.windowList.filter((w) => w.variant === 'lit'))); return SPILL.get(v) ?? null; }
@@ -87,6 +104,21 @@ export class HouseLibrary {
       glass: patchMaterial(new MeshStandardMaterial({ color: new Color(0.03, 0.035, 0.04), roughness: 0.06, metalness: 0, transparent: true, opacity: 0.24, depthWrite: false, side: DoubleSide, envMap: env, envMapIntensity: 1.2 })),
     };
     return this.imats;
+  }
+
+  /** Puts the photographic maps on the interior materials (ISURF). Safe to call again (texture quality change); without it the rooms keep the
+   *  procedural look. A map that fails to load leaves that surface procedural. */
+  async useInteriorTextures(tex: SurfaceMapLoader): Promise<void> {
+    const im = this.interiorMats();
+    await Promise.all((Object.keys(ISURF) as Array<keyof typeof ISURF>).map(async (k) => {
+      const s = ISURF[k], m = im[k];
+      const got = await Promise.all([tex(s.id, 'color'), tex(s.id, 'normal'), tex(s.id, 'rough'), s.ao ? tex(s.id, 'ao') : Promise.resolve(null)]).catch((e) => { console.warn(`interior texture ${s.id} unavailable`, e); return null; });
+      if (!got) return;
+      const fit = (t: Texture | null): Texture | null => { if (!t) return null; const u = t.clone(); u.repeat.set(1 / s.metres, 1 / s.metres); u.needsUpdate = true; return u; };
+      for (const old of [m.map, m.normalMap, m.roughnessMap, m.aoMap]) old?.dispose();
+      m.map = fit(got[0]); m.normalMap = fit(got[1]); m.roughnessMap = fit(got[2]); m.aoMap = fit(got[3]);
+      m.normalScale.set(s.normalScale, s.normalScale); m.roughness = 1; m.color.setScalar(s.gain); m.needsUpdate = true;
+    }));
   }
 
   /** Variant indices: variants 24+ have lit windows and are used sparingly, never in neglected districts. */

@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { AssetLoader } from '../assets/Loader';
 import { CollisionWorld } from '../physics/Collision2D';
 import { Gameplay } from '../gameplay/Gameplay';
+import { Furnisher } from './interiors/Furnisher';
 import type { GroundSample, GroundSampler } from '../player/PlayerController';
 import type { GraphicsSettings, Settings } from '../core/Settings';
 import { Flashlight } from '../fx/Flashlight';
@@ -94,6 +95,8 @@ export class Lab {
   readonly collision = new CollisionWorld(8);
   /** doors, house floors, things to use, noises (src/gameplay): the city's walk-in houses register here as they stream in */
   readonly gameplay = new Gameplay(this.collision);
+  /** the furniture of the walk-in houses near the player (world/interiors/Furnisher.ts), once the city is built */
+  furnisher: Furnisher | null = null;
   /** World elevation + street grading (road, lots, walls, ramps). `?flat` in the URL restores the old flat ground for comparison. */
   readonly terrain = new Terrain({ ox: -1600, oz: -1600, amplitude: typeof location !== 'undefined' && new URLSearchParams(location.search).has('flat') ? 0 : 1 });
   readonly grade = new StreetGrade(this.terrain);
@@ -203,7 +206,7 @@ export class Lab {
 
   /** Street lights and porch lights of a streamed unit join (or leave) the Lab's lamp list and the atmosphere. */
   private cityUnitLoaded(u: Unit): void {
-    this.gameplay.unitLoaded(u);
+    this.gameplay.unitLoaded(u); this.furnisher?.unitLoaded(u);
     for (const h of u.indoors ?? []) this.atmosphere.zones.add({ id: h.id, tag: 'indoors', shape: { kind: 'circle', x: h.x, z: h.z, r: h.r, feather: 0.8 }, params: { dust: 0.55, shafts: 0.6, scatter: 0.55, noise: 0.2 }, fog: { gain: 0.12, y: h.y + 1.4, height: 1.6 } });   // still, dusty air indoors: no street haze, but dust in a torch beam
     if (u.lamps?.length) this.onLampsLoaded?.(u.lamps);
     for (const l of u.lamps ?? []) { this.lamps.push(l); this.lampAtmo.push(this.atmosphere.addLight({ kind: 'luminaire', position: l.head, tag: 'street' })); }
@@ -212,7 +215,7 @@ export class Lab {
     this.stats.lamps = this.lamps.length;
   }
   private cityUnitUnloaded(u: Unit): void {
-    this.gameplay.unitUnloaded(u);
+    this.gameplay.unitUnloaded(u); this.furnisher?.unitUnloaded(u);
     for (const h of u.indoors ?? []) this.atmosphere.zones.remove(h.id);
     for (const l of u.lamps ?? []) { const i = this.lamps.indexOf(l); if (i >= 0) { this.lamps.splice(i, 1); const a = this.lampAtmo.splice(i, 1)[0]; if (a) this.atmosphere.removeLight(a); } }
     const hs = u.group.userData['porchHandles'] as AtmoLight[] | undefined; if (hs) for (const h of hs) this.atmosphere.removeLight(h);
@@ -223,6 +226,7 @@ export class Lab {
   private async buildCity(env: Texture, settings: Settings, asphalt: MeshStandardMaterial, concrete: MeshStandardMaterial, grass: MeshStandardMaterial): Promise<void> {
     // houses from the owner's downloaded models join the library before any street is planned
     const lib = new HouseLibrary(env);
+    await lib.useInteriorTextures((id, map) => this.loader.surfaceTexture(id, map, this.textureQuality));     // photographic floors, walls, tile (ambientCG)
     for (const spec of GLB_HOUSES) { const m = await this.loader.model(spec.name).catch(() => null); if (!m) continue; patchModel(m, 'grime', null); lib.addGlb(prepareGlbHouse(m, spec)); /* colour grade: city/GlbGrade, applied in prepareGlbHouse */ }
     const world = new CityWorld(citySeed(), lib); this.spawn = this.spawnOverride?.(world) ?? findSpawn(world);
     const [treeModel, car, plain, withTx, propModel, hoopModel, wreckModel, classicModel] = await Promise.all(['small_trees', 'covered_car', 'pole_plain', 'pole_transformer', 'street_props', 'basketball_hoop', 'abandoned_sedan', 'sedan_1936'].map((n) => this.loader.model(n).catch(() => null)));
@@ -232,7 +236,7 @@ export class Lab {
     const flora = prepareFlora({ pine: vPine, pineLod: vPineLod, collection: vTrees, grass_tufts: vGrass, daisies: vDaisies, willow_shrub: vWillow, vegetation_pack: vPack });
     const cars: Partial<Record<CarKind, PackModel>> = {}; { const w = wreckModel && prepareCar(wreckModel), c = classicModel && prepareCar(classicModel); if (w) cars.wreck = w; if (c) cars.classic = c; }
     const city = new CityStreamer(world, { asphalt, concrete, grass }, this.collision, prepareCityAssets(treeModel ?? null, car ?? null, concrete, plain && withTx ? { plain, tx: withTx } : null, { cars, pack: prepareStreetPack({ street_props: propModel, basketball_hoop: hoopModel }), flora })); this.city = city;
-    this.lensOnMats.push(lampLensMaterial()); city.onLoad = (_k, u) => this.cityUnitLoaded(u); city.onUnload = (_k, u) => this.cityUnitUnloaded(u); this.scene.add(city.group); this.groundGroup = city.group;
+    this.lensOnMats.push(lampLensMaterial()); this.furnisher = new Furnisher(this.loader, world.lib, this.collision); this.scene.add(this.furnisher.group); city.onLoad = (_k, u) => this.cityUnitLoaded(u); city.onUnload = (_k, u) => this.cityUnitUnloaded(u); this.scene.add(city.group); this.groundGroup = city.group;
     city.preload(this.spawn.x, this.spawn.z);
     this.camera.position.set(this.spawn.x, 1.45 + world.groundY(this.spawn.x, this.spawn.z), this.spawn.z); this.camera.rotation.set(0, this.spawn.yaw, 0, 'YXZ');
     { const e = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('env') : null; if (e && e in ENV_PRESETS) this.applyEnvironment(e as EnvPresetName); }
@@ -264,6 +268,7 @@ export class Lab {
       const [map, normalMap, roughnessMap, ao] = await Promise.all([this.loader.surfaceTexture(s.id, 'color', q), this.loader.surfaceTexture(s.id, 'normal', q), this.loader.surfaceTexture(s.id, 'rough', q), s.ao ? this.loader.surfaceTexture(s.id, 'ao', q) : Promise.resolve(null)]);
       s.mat.map = map; s.mat.normalMap = normalMap; s.mat.roughnessMap = roughnessMap; s.mat.aoMap = ao; s.mat.needsUpdate = true;
     }
+    await this.city?.world.lib.useInteriorTextures((id, map) => this.loader.surfaceTexture(id, map, q));
   }
 
   private flickerFactor(t: number, seed: number): number {
@@ -277,6 +282,7 @@ export class Lab {
     const t = this.frozenTime ?? time;
     labUniforms.uTime.value = t;
     const cam = this.camera.position;
+    this.furnisher?.update(dt, cam.x, cam.z);
     // lamp factors, nearest-8 uniform list, and two real point lights crossfaded by distance
     const live: Array<{ l: Lamp; k: number; d: number }> = []; let li = 0;
     for (const l of this.lamps) {

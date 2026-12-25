@@ -15,7 +15,7 @@ import { Sighting } from './Sighting';
 import { SiteEncounter, type SiteHost, type SiteKind } from './SiteEncounter';
 
 /** Solids a person cannot be seen through (a fence, a bush, a mailbox or a car does not hide her whole body). */
-export const TALL = new Set(['house', 'garage', 'wall', 'tree', 'door']);
+export const TALL = new Set(['house', 'garage', 'wall', 'tree', 'door', 'furniture-tall']);
 /** How far a person can be seen at all: the fog is ~76 % opaque at 60 m (density 0.02) and the street lights do not reach further. */
 export const SIGHT_RANGE = 58;
 
