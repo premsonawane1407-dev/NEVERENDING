@@ -3,7 +3,7 @@
  * retry works, and a player who gets out of sight is given up on. Also: no walking through solids, no jumps, no console errors. Stills go to captures/hunt/e2e/.
  *   node tools/hunt/hunt-e2e.mjs            (PERF_PORT to choose the port; runs on the integrated GPU so that a game on the other one is not disturbed)
  */
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { root, withPage } from '../perf/browser.mjs';
 
@@ -31,10 +31,29 @@ await withPage({ gpu: 'igpu', width: 1280, height: 720, query: `?nogui&nohud&fre
     });
   });
   await page.keyboard.press('KeyQ');                                                            // any key: sound may start
-  const still = async (name) => { await page.screenshot({ path: resolve(out, `${env}-${name}.png`) }); };
+  // With no GPU (E2E_SOFTWARE=1) a frame of the city takes seconds to draw, so the page's own loop gives a fraction of a second of game time a
+  // minute and she never comes. Then the game is stepped by hand at 60 fps of game time (as tools/story/*.mjs do), drawn only for the stills.
+  const soft = !!process.env.E2E_SOFTWARE;
+  if (soft) await page.evaluate(() => {
+    const app = window.__lab.app, play = app.play, lab = app.lab; app.paused = true;
+    setInterval(() => { for (let i = 0; i < 2; i++) { app.time += 1 / 60; play.update(1 / 60); if (!play.paused) app.tickCycle?.(1 / 60); lab.update(1 / 60, app.time); for (const f of app.onFrame) f(1 / 60); } }, 10);
+  });
+  const still = async (name) => {
+    if (soft) {                                                                                 // the canvas just drawn (a page screenshot waits for a frame the busy page never gives)
+      const url = await page.evaluate(() => { const app = window.__lab.app; app.renderer.render(app.lab.scene, app.lab.camera, 0, app.lab.frozenTime ?? app.time, false, app.play.overlay); return document.querySelector('canvas').toDataURL('image/png'); });
+      writeFileSync(resolve(out, `${env}-${name}.png`), Buffer.from(url.split(',')[1], 'base64')); return;
+    }
+    await page.screenshot({ path: resolve(out, `${env}-${name}.png`) });
+  };
   const faceHer = () => page.evaluate(() => { const app = window.__lab.app, h = app.hunt.hunt, p = app.play.player; p.yaw = Math.atan2(-(h.x - p.x), -(h.z - p.z)); p.pitch = 0; });
-  const until = (fn, arg, ms = 60000) => page.waitForFunction(fn, arg, { timeout: ms, polling: 'raf' });
-  const state = (s, ms) => until((s) => window.__lab.app.hunt.hunt.state === s, s, ms);
+  const until = (fn, arg, ms = 60000) => page.waitForFunction(fn, arg, { timeout: soft ? ms * 3 : ms, polling: soft ? 50 : 'raf' });   // (stepped by hand, frames are not drawn: poll on a timer)
+  // stepped by hand, a short state can come and go between two polls: then any visit since the last one waited for counts
+  let seenUpTo = 0;
+  const state = async (s, ms) => {
+    if (!soft) return until((s) => window.__lab.app.hunt.hunt.state === s, s, ms);
+    await until(([s, from]) => window.__hunt.states.slice(from).some((x) => x[0] === s), [s, seenUpTo], ms);
+    seenUpTo = await page.evaluate(([s, from]) => from + window.__hunt.states.slice(from).findIndex((x) => x[0] === s) + 1, [s, seenUpTo]);
+  };
 
   // 1. she appears
   await until(() => window.__lab.app.hunt.hunt.state !== 'dormant', null, 30000);
@@ -61,8 +80,8 @@ await withPage({ gpu: 'igpu', width: 1280, height: 720, query: `?nogui&nohud&fre
   check(back.state === 'dormant' && back.off < 0.3 && back.clean && back.black && back.house, `retry puts the player back with a clean view and the house still to reach (${back.state}, ${back.off.toFixed(2)} m from the checkpoint)`);
   await still('10-retry');
 
-  // 4. get out of her sight: she searches, gives up and goes
-  await page.evaluate(() => { window.__hunt.states.length = 0; window.__lab.app.hunt.hunt.summon(0); });
+  // 4. get out of her sight: she searches, patrols the area a while (stage 3), gives up and goes
+  await page.evaluate(() => { window.__hunt.states.length = 0; window.__lab.app.hunt.hunt.summon(0); }); seenUpTo = 0;
   await until(() => window.__lab.app.hunt.hunt.state !== 'dormant', null, 30000); await faceHer();
   await until(() => ['stalk', 'charge'].includes(window.__lab.app.hunt.hunt.state), null, 60000);
   const hid = await page.evaluate(() => {
