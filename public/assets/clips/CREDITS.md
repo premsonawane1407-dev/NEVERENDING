@@ -13,6 +13,6 @@ CMU's terms (mocap.cs.cmu.edu/faqs.php): "The motion capture data may be copied,
 | run-over.json | 127_33 | run over |
 | duck-under.json | 127_29 | run, duck underneath |
 | startle-duck.json | 77_09 | duck to avoid flying object |
-| look-around.json | 77_05 | look around with flashlight |
+| look-around.json | 139_03 | Looking Around |
 
 No Mixamo files are kept here: Adobe's Mixamo FAQ allows Mixamo clips inside a game but not sharing the raw files, and this repository is public.

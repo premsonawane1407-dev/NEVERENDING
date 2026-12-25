@@ -22,7 +22,7 @@ export const CLIPS = [
   { name: 'run-over', file: '127_33', from: 0, to: 1.7, what: 'running over a low obstacle (CMU 127_33, "Run Over")' },
   { name: 'duck-under', file: '127_29', from: 0, to: 1.75, what: 'running, duck under something, run on (CMU 127_29, "Run Duck Underneath")' },
   { name: 'startle-duck', file: '77_09', from: 1.6, to: 4.3, what: 'ducking from something thrown at her, then straightening up warily (CMU 77_09, "duck to avoid flying object")' },
-  { name: 'look-around', file: '77_05', from: 0, to: 4.2, what: 'standing, looking around with a flashlight (CMU 77_05, "look around with flashlight")' },
+  { name: 'look-around', file: '139_03', from: 0, to: 7.5, what: 'standing, looking around (CMU 139_03, "Looking Around")' },
 ];
 /** CMU joint names to hers (Mixamo); null = not on her skeleton */
 const NAMES = { LHipJoint: null, RHipJoint: null, LowerBack: 'Spine', Spine: 'Spine1', Spine1: 'Spine2', Neck1: null, LeftFingerBase: null, RightFingerBase: null, LeftHandIndex1: null, RightHandIndex1: null, LThumb: null, RThumb: null };

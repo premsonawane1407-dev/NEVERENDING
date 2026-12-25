@@ -41,3 +41,24 @@ describe('moves that play a clip', () => {
     expect(MOVES.vaultMax).toBeLessThan(1.88);
   });
 });
+
+import { REACT, Reactions } from '../../src/player/locomotion/Moves';
+describe('reactions with no key', () => {
+  const run = (r: Reactions, s: number, speed = 0, clipOn = false): string[] => { const out: string[] = []; for (let i = 0; i < s * 60; i++) { const v = r.step(1 / 60, speed, false, clipOn, false, false); if (v) out.push(v); } return out; };
+  it('standing still a while she looks round, at a random time between the limits; moving breaks it off', () => {
+    const r = new Reactions(() => 0.5), t = (REACT.idleMin + REACT.idleMax) / 2;
+    expect(run(r, t - 0.2)).toEqual([]); expect(run(r, 0.4, 0, true)).toEqual([]);                          // (another clip playing: no look)
+    expect(run(r, t + 0.1).slice(0, 1)).toEqual(['look-around']); r.step(1 / 60, 0, false, false, false, false);
+    const r2 = new Reactions(() => 0.5); let v = null; for (let i = 0; i < 20 * 60 && v !== 'look-around'; i++) v = r2.step(1 / 60, 0, false, false, false, false);
+    expect(v).toBe('look-around'); expect(r2.step(1 / 60, 0, false, true, false, false)).toBeNull();
+    expect(r2.step(1 / 60, 1.2, false, true, false, false)).toBe('break');
+    expect(run(new Reactions(() => 0.5), 30, 1.0)).toEqual([]);                            // walking: never
+  });
+  it('the first sight of her makes her flinch unless she is running, crouched or held', () => {
+    const r = new Reactions(); r.happen('seen'); expect(r.step(1 / 60, 1, false, false, false, false)).toBe('startle-duck');
+    r.happen('seen'); expect(r.step(1 / 60, 4, false, false, false, false)).toBeNull();
+    r.happen('seen'); expect(r.step(1 / 60, 0, false, false, false, true)).toBeNull();
+    r.happen('seen'); expect(r.step(1 / 60, 0, true, false, false, false)).toBeNull();
+    r.happen('seen'); r.clear(); expect(r.step(1 / 60, 0, false, false, false, false)).toBeNull();
+  });
+});

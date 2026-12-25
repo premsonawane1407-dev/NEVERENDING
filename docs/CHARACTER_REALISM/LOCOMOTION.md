@@ -240,6 +240,22 @@ a vault or a climb by what is in front of you, and the Resident Evil remakes do 
 - Checked in the browser (`tools/perf/moves-shots.mjs`): standing jump moved her 1.2 m; the running leap, the vault over a real picket fence at z 13 and the duck
   under a 1.45 m beam all carried her through at running speed. Tests in `tests/unit/Moves.test.ts`.
 
+## 2h. Stage 4, first part: reactions with no key (Dec 25)
+
+`Reactions` in `src/player/locomotion/Moves.ts`, third person only:
+
+- **A flinch at the first sight of the Huntress** (the hunt's `seen`, the same moment as the sting): startle-duck (CMU 77_09), unless she is running,
+  crouched or held. Alan Wake 2's Saga and the RE2 remake's Leon flinch at a sudden sight; a real startle is a duck of the head and shoulders.
+- **A look round after standing still** 9 to 16 s (random): CMU 139_03 "Looking Around", from the waist up so her feet keep her own stance, broken off
+  the moment she moves. RE2's Leon and TLOU2's Ellie look about when the player stops; people alone in the dark check over their shoulders.
+  (77_05 "look around with flashlight" was tried first: the actor searches bent low the whole time, which read as hunched over, so it was replaced.)
+- **No stagger when she is hit yet.** The CMU stumbles are a small stumble on a turn (91_59) and walking into someone (22_12 / 23_12), not a blow; tried and
+  dropped. The hunt's camera jolt carries the hit until a real hit reaction is found.
+- **No climb over tall fences yet.** Searched for a real, licensed clip: CMU has only playground and ladder climbing (subject 1, 13_33) and step-stool
+  step-overs (40_07); the LAAS parkour set has vaults and muscle-ups but no licence and only marker data; HDM05 (CC BY-SA) has no climbing; Bandai
+  Namco's and Ubisoft's LAFAN1 sets are non-commercial. None shows a 1.9 m fence climbed over, so nothing was built rather than fake it.
+- Checked with `tools/perf/reaction-shots.mjs`; tests in `tests/unit/Moves.test.ts`.
+
 ## 3. The plan from here (each stage run and checked in the browser before the next)
 
 | Stage | What | Needs from Ram |

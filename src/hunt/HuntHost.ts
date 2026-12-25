@@ -174,7 +174,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   const happen = (e: HuntEvent): void => {
     switch (e) {
       case 'spawn': void stage.show(name); stage.current?.setStyle('chainsaw'); Object.assign(live, restPose()); release(); overlay.clear(); break;
-      case 'seen': audio?.sting(); break;
+      case 'seen': audio?.sting(); play.body.reactions.happen('seen'); break;
       case 'yank': audio?.yank(); break;
       case 'catch': audio?.catches(); break;
       case 'windup': audio?.swing(); break;
