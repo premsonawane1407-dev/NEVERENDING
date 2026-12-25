@@ -37,11 +37,11 @@ export const GRIP = {
   /** aiming up lifts the whole arm (the shoulder does it); aiming down mostly the wrist, so the hand drops less than the beam */
   liftUp: 0.34, liftDown: 0.12,
   /** finger flexion, degrees, at the knuckle, the middle and the end joint, around a 4 to 5 cm barrel; the little finger closes a little more, the index a little less */
-  curl: { index: [62, 78, 38], middle: [68, 84, 42], ring: [72, 86, 44], pinky: [76, 86, 44] } as Record<'index' | 'middle' | 'ring' | 'pinky', [number, number, number]>,
+  curl: { index: [72, 98, 55], middle: [76, 102, 55], ring: [80, 102, 55], pinky: [82, 98, 50] } as Record<'index' | 'middle' | 'ring' | 'pinky', [number, number, number]>,
   /** the axis (bind frame) a right finger bends about toward the palm: measured on the survivor, Daren and the man in the suit (same rig) */
   fingerAxis: [0, 0, -1] as [number, number, number],
-  /** thumb: its base joint turned (bind-frame degrees) so it crosses over the top of the barrel, then bent at its two outer joints so it lies on the index finger */
-  thumb: { base: [40, 0, 0] as [number, number, number], bendAxis: [0, 0, -1] as [number, number, number], bend: [20, 30] as [number, number] },
+  /** thumb: its base joint turned (bind-frame degrees) so it lies along the top of the barrel, toward the lens (Ram's reference pictures: thumb on top, fingers under) */
+  thumb: { base: [40, 0, -40] as [number, number, number], bendAxis: [0, 0, -1] as [number, number, number], bend: [20, 30] as [number, number] },
   /** from the wrist joint to the middle of the grip, as a share of wrist-to-knuckle, and how far below the palm the barrel's axis runs (m) */
   palm: 0.55, below: 0.034,
   /** the barrel's middle sits this far ahead of the grip (m): more of the torch shows in front of the fist than behind it */

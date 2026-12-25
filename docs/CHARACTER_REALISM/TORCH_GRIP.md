@@ -109,3 +109,33 @@ Swapping it in is a new `HandSpec` (bone names) in `HandRig.ts`; the grip fit, w
 ### Clips still needed in first person
 
 Door interaction (reach with the left hand, turn the handle, push / pull, the torch shifted aside and back), and picking up / inspecting an object, need clips for the left arm, which the first-person rig does not show yet. They are on the same Mixamo list as third person above (the first-person arms use their own rig, so the clips would be retargeted to it by bone name).
+
+## The closed fist (Ram, Dec 25: "the thumb should be above and fingers below")
+
+Ram's correction, with three reference photographs (a first-person hand in a dark warehouse, a side view of a hand pointing a torch, a large torch held from above):
+the thumb lies along the top of the barrel, the four fingers wrap underneath, and together they make a closed tube the torch sits in. The wrist runs nearly in
+line with the torch, and the lens sticks out past the index finger.
+
+What was wrong: the first-person hand sat on top of the torch with the fingers curling down over it from above (an overhand hold) and the thumb underneath,
+and the third-person thumb was tucked out of sight beside the index finger.
+
+What changed:
+
+- **First person** (`ViewModel.GRIP.main`): the hand turns over so the palm is on the barrel's outer side and the fingers go underneath (`dir -1`, palm 10°
+  below the side), the thumb along the top. The wrist bends 35° toward the little finger and 30° back, so the forearm runs almost along the torch, within
+  5° up and 16° out, as in the references. 35° is the end of the comfortable range of ulnar deviation (Ryu et al. 1991, functional range about 30-40°).
+- **The barrel sits in the palm, not on it**: the palm pad is allowed to take the barrel 6 mm deep (`sink`), as soft tissue does under a grip (fingertip
+  pulp measurements give several millimetres at grip forces, Serina, Mote & Rempel 1997; the thicker palm pad gives at least as much), and the barrel lies
+  toward the heel of the hand (`slide`), where the palm's crease runs in a power grip (Napier 1956).
+- **The fingers close round it** (`HandRig.wrapFist`): the old contact fit stopped a finger the moment any part of it touched, which on a slanted barrel left
+  the index straight. Now each finger is searched over its knuckle and middle joint (the tip joint follows the middle at 0.6, the coupling measured on real
+  fingers, Rijpkema & Girard 1991) for the pose that carries its tip furthest round the barrel with none of its skin more than 1.5 mm inside it.
+  Result: middle and ring tips reach the far side of the barrel (about 160-175° round from the palm), the index and little finger about 120°, the thumb on
+  top; nothing passes through the torch. It runs once when the hand is built (about 0.1 s in software rendering).
+- **Third person** (`torchGrip.GRIP`): the thumb's base turns so it lies along the top toward the lens, and each finger curls further
+  (knuckle 72-82°, middle joint 98-102°, tip 50-55°), the joint angles of a fist round a 38 mm tube.
+
+Honest limits: the first-person model's fingers are long and thin and its palm is flat, so the fist is less chunky than in the photographs, and the
+index finger still curls less than the others. A better hand model (see "How real the hand can look") is what closes the rest of the gap.
+
+Pictures: `screens/torch/fist/` in the project files (before and after from five sides in first person and four in third, and the references beside the result).

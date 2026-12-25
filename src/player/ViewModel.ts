@@ -23,7 +23,7 @@ const TORCH_R = 0.0174;
 const CONVERGE_M = 7;
 /** The halo round the lens: the references show one, but at 0.30 it was a white ring, which the brief rules out ("no fake glow"). */
 const GLOW_OPACITY = 0.14;
-interface GripParams { dir: number; psi: number; phi: number; z: number; depth: number; squeeze?: number; spread?: GripPose['spread']; /** wrist bend, degrees (HandRig.bendWrist) */ ulnar?: number; ext?: number }
+interface GripParams { dir: number; psi: number; phi: number; z: number; depth: number; squeeze?: number; spread?: GripPose['spread']; /** wrist bend, degrees (HandRig.bendWrist) */ ulnar?: number; ext?: number; /** metres the palm centre sits back from the barrel along the fingers, so the barrel lies across the base of the fingers, not mid-palm */ slide?: number; /** close the fingers round the barrel as a fist (HandRig.wrapFist) */ wrap?: boolean; /** metres the barrel presses into the soft palm (the palm pad gives a few millimetres) */ sink?: number; }
 export class ViewModel {
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(52, 16 / 9, 0.02, 6);
@@ -57,7 +57,8 @@ export class ViewModel {
   /** Where the rig rests in view-camera space (m) and how it is turned there (degrees; pitch of the beam end, yaw toward the middle, roll). Public so the tools can sweep it. */
   static readonly REST = { x: 0.135, y: -0.1, z: -0.42, pitch: 3, yaw: 3, roll: -6 };
   static readonly GRIP: { main: GripParams; support: GripParams } = {
-    main: { dir: 1, psi: 60, phi: 45, z: 0.035, depth: 0.0, squeeze: 0.06, ulnar: 25, ext: 10 },
+    // thumb along the top, fingers wrapped underneath, the barrel pressed into the palm pad (Ram's reference pictures, Dec 25): see docs/CHARACTER_REALISM/TORCH_GRIP.md
+    main: { dir: -1, psi: -10, phi: 45, z: 0.01, depth: 0.0, squeeze: 0.06, ulnar: 35, ext: 30, slide: -0.015, sink: 0.006, wrap: true },
     support: { dir: 1, psi: 260, phi: 40, z: -0.015, depth: 0.0, squeeze: 0.06 },
   };
 
@@ -121,9 +122,10 @@ export class ViewModel {
     const place = (h: HandRig, g: GripParams): void => {
       const psi = g.psi * DEG, phi = g.phi * DEG; const n = new Vector3(Math.cos(psi), Math.sin(psi), 0), t = new Vector3(-Math.sin(psi) * g.dir, Math.cos(psi) * g.dir, 0);
       const fingers = t.clone().multiplyScalar(Math.cos(phi)).add(new Vector3(0, 0, -Math.sin(phi)));
-      this.rig.add(h.root); h.place(fingers, n, n.clone().multiplyScalar(TORCH_R + g.depth).add(new Vector3(0, 0, g.z)));
+      this.rig.add(h.root); h.place(fingers, n, n.clone().multiplyScalar(TORCH_R + g.depth).add(new Vector3(0, 0, g.z)).addScaledVector(fingers, -(g.slide ?? 0)));
       this.rig.updateMatrixWorld(true); h.bendWrist(g.ulnar ?? 0, g.ext ?? 0);
-      const fit = h.fitGrip(new Matrix4().copy(this.rig.matrixWorld).invert(), n, TORCH_R, { squeeze: g.squeeze });
+      const fit = h.fitGrip(new Matrix4().copy(this.rig.matrixWorld).invert(), n, TORCH_R, { squeeze: g.squeeze, clearance: g.sink != null ? -g.sink : undefined });
+      if (g.wrap) { fit.spread = g.spread; h.wrapFist(new Matrix4().copy(this.rig.matrixWorld).invert(), TORCH_R, fit); }
       h.pose({ curl: fit.curl, spread: g.spread });
       h.stats = h.contactStats(new Matrix4().copy(this.rig.matrixWorld).invert(), TORCH_R);
     };
