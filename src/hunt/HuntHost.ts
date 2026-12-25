@@ -46,6 +46,8 @@ export interface HuntController {
   /** the lit house, once play has begun (null in a place with no streets to choose from) */
   readonly goal: SafeHouse | null;
   readonly won: boolean;
+  /** where this run began (where Try again after the lit house puts you), once play has begun; null before */
+  readonly home: { x: number; z: number; yaw: number } | null;
   /** her as the hunt built her, for playing as her: the model's name on the stage and the saw's chain and smoke */
   readonly her: { name: string; fx: SawFx | null };
   /** Another run after getting inside; false unless the card is up. */
@@ -188,6 +190,12 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     const from = play.player, spot = findSafeHouse(city.world, from, 150, 230) ?? findSafeHouse(city.world, from, 90, 330);
     if (spot) { safe = new SafeHouseView(spot, city.world, lab.scene, lab.atmosphere); overlay.objective(AIM); }
   };
+  /** CONTINUE: the same lit house as before (it is plain data, and the same city builds the same house there); a new one if it cannot be had. */
+  const keepGoal = (spot: SafeHouse | null): void => {
+    safe?.dispose(); safe = null; const city = lab.city; if (!goalOn || !city) return;
+    if (!spot || !city.world.lib.variants[spot.variant]) { newGoal(); return; }
+    safe = new SafeHouseView(spot, city.world, lab.scene, lab.atmosphere); overlay.objective(AIM);
+  };
   /** where the mark for the house goes on the screen: over it, or at the edge on its side; gone once you are near and looking at it */
   const markAt = (s: SafeHouse): { x: number; y: number; metres: number } | null => {
     cam.updateMatrixWorld(); mv.set(s.x, s.house.y + 3.4, s.z).applyMatrix4(cam.matrixWorldInverse);
@@ -227,7 +235,11 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
       const now = `${app.settings.audio.master}/${app.settings.audio.ambience}`; if (now !== levels) { levels = now; engine.setLevels(app.settings.audio); }
     }
     if (play.paused) { anim.speed = 0; return; }
-    if (!started) { started = true; hunt.tune(level(app.settings.play.difficulty).tune); home.x = play.player.x; home.z = play.player.z; home.yaw = play.player.yaw; newGoal(); }
+    if (!started) {
+      started = true; hunt.tune(level(app.settings.play.difficulty).tune);
+      const r = app.resumeRun; app.resumeRun = null;                                   // CONTINUE (menu/MenuDirector): the run's own start and house, not new ones from here
+      if (r) { home.x = r.home.x; home.z = r.home.z; home.yaw = r.home.yaw; keepGoal(r.goal); } else { home.x = play.player.x; home.z = play.player.z; home.yaw = play.player.yaw; newGoal(); }
+    }
     hunt.update(dt); time += dt; safe?.update(time);
     if (safe && winT < 0 && hunt.state !== 'capture' && hunt.state !== 'dead' && Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) < ARRIVE) win();
     if (winT >= 0) { if (winT < 2.8 && winT + dt >= 2.8) audio?.farRev(); winT += dt; }                  // and out there, she is still looking
@@ -270,5 +282,5 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     overlay.update(dt, hunt.fear, audio?.pulse ?? 0, hunt.visible && hunt.wounds > 0);
   });
 
-  return { hunt, world, overlay, retry, again, her: { name, fx }, get audio() { return audio; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; } };
+  return { hunt, world, overlay, retry, again, her: { name, fx }, get audio() { return audio; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; }, get home() { return started ? { ...home } : null; } };
 }

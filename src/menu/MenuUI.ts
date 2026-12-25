@@ -19,7 +19,7 @@ export interface MenuHooks {
   /** The screen wants a sound played (hover, select, toggle...). `value` 0..1 for sounds that depend on one (a slider position). */
   sound(name: SoundName, value?: number): void;
   /** The player chose an item that leaves the menu or needs the game (NEW GAME, EXIT). Panels and the denied CONTINUE are handled here. */
-  activate(id: 'new' | 'protagonists' | 'antagonists' | 'exit'): void;
+  activate(id: 'new' | 'continue' | 'protagonists' | 'antagonists' | 'exit'): void;
   /** A setting changed in the SETTINGS panel (audio, motion and flashing are already stored in the Settings object; `preset` carries the quality the player picked, which the director applies). */
   settingsChanged(what: 'audio' | 'motion' | 'flashing' | 'view'): void;
   presetChosen(preset: 'low' | 'medium' | 'high'): void;
@@ -61,7 +61,7 @@ const CSS = `
 .nv-item.sel::before{width:22px}
 .nv-item.off .t{color:#5d5d56}.nv-item.off.sel .t{color:#85857c}.nv-item.off.sel::before{background:#5d5d56}
 .nv-item small{position:absolute;left:100%;top:50%;margin-left:2.4em;transform:translateY(-50%);white-space:nowrap;font-size:.58em;letter-spacing:.34em;color:#85857c;opacity:0;transition:opacity .4s}
-.nv-item.off.sel small,.nv-item.off.flash small{opacity:1}
+.nv-item.off.sel small,.nv-item.off.flash small,.nv-item.saved.sel small{opacity:1}
 .nv-item.flash .t{animation:nv-nudge .32s}
 @keyframes nv-nudge{20%{transform:translateX(31px)}55%{transform:translateX(40px)}100%{transform:translateX(36px)}}
 .nv-item.chosen .t{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
@@ -134,7 +134,7 @@ export class MenuUI {
   panel: PanelId | null = null;
   private readonly el: Record<string, HTMLElement> = {};
   private readonly items: HTMLElement[] = []; private readonly letterEls: HTMLElement[] = [];
-  private sel = 0; private interactive = false; private chosenId: MenuItemId | null = null; private exiting = false; private gateOpen = true;
+  private sel = 0; private interactive = false; private saved = false; private chosenId: MenuItemId | null = null; private exiting = false; private gateOpen = true;
   private readonly cache = new Map<string, number | string>();
   private creditsLoaded = false;
   private readonly onKey: (e: KeyboardEvent) => void; private readonly onResize: () => void;
@@ -239,7 +239,7 @@ export class MenuUI {
     const it = ITEMS[i]; if (!it || !this.interactive || this.panel) return; this.select(i, false);
     switch (it.id) {
       case 'new': this.openPanel('difficulty'); break;
-      case 'continue': { this.hooks.sound('denied'); const li = this.items[i]!; li.classList.remove('flash'); void li.offsetWidth; li.classList.add('flash'); setTimeout(() => li.classList.remove('flash'), 1800); this.announce('No saved game.'); break; }
+      case 'continue': if (this.saved) { this.hooks.sound('confirm'); this.hooks.activate('continue'); break; } else { this.hooks.sound('denied'); const li = this.items[i]!; li.classList.remove('flash'); void li.offsetWidth; li.classList.add('flash'); setTimeout(() => li.classList.remove('flash'), 1800); this.announce('No saved game.'); break; }
       case 'protagonists': case 'antagonists': this.hooks.sound('confirm'); this.hooks.activate(it.id); break;
       case 'settings': this.openPanel('settings'); break;
       case 'credits': this.openPanel('credits'); break;
@@ -247,6 +247,19 @@ export class MenuUI {
     }
   }
   activateId(id: MenuItemId): void { this.activate(ITEMS.findIndex((x) => x.id === id)); }
+  /**
+   * CONTINUE is offered when there is a saved run: `line` is what it says beside it ("Normal · The Survivor · 5 min ago") and it is the item selected first.
+   * null puts it back to dimmed, "No saved game".
+   */
+  setContinue(line: string | null): void {
+    const i = ITEMS.findIndex((x) => x.id === 'continue'), li = this.items[i]!; this.saved = line !== null;
+    li.classList.toggle('off', !this.saved); li.classList.toggle('saved', this.saved);
+    if (this.saved) li.removeAttribute('aria-disabled'); else li.setAttribute('aria-disabled', 'true');
+    let small = li.querySelector('small'); if (!small) { small = document.createElement('small'); li.appendChild(small); }
+    small.textContent = line ?? 'No saved game';
+    if (this.saved && this.sel === 0) this.select(i, false);
+  }
+  get canContinue(): boolean { return this.saved; }
 
   private key(e: KeyboardEvent): void {
     if (this.exiting) { if (e.code === 'Enter' || e.code === 'Escape' || e.code === 'Space') { e.preventDefault(); this.leaveExit(); } return; }

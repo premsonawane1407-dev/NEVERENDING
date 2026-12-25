@@ -7,7 +7,7 @@ import type { SoundName } from '../audio/synth';
  *
  * Look: the main menu's (src/menu/MenuUI.ts): the same type (Bahnschrift, the serif title), the same dull red accent (#a8433a), the item that slides right with a
  * red line drawing in, hairline section rules, thin sliders, switches and segmented choices. The street stays visible behind a soft dark scrim (the same single
- * exception to DECISIONS Q16 "no gradients" as the main menu's). Left: what you are doing (Resume / Back to the lab) and the keys. Right: the settings.
+ * exception to DECISIONS Q16 "no gradients" as the main menu's). Left: what you are doing (Resume, and Back to main menu in a game started from the menu or Back to the lab otherwise) and the keys. Right: the settings.
  * Every control keeps its id (`pm-*`) and its behaviour from before, so the tools that drive the card (tools/city/timeofday-e2e, perf/play-e2e, menu/handover-e2e) still work.
  *
  * Sound: `sound` is a hook; the play mode points it at the menu's UI sound set (the same hover tick, select, toggles and slider notches as the main menu) once the
@@ -75,6 +75,8 @@ export class PauseMenu {
   onResume: (() => void) | null = null;
   onChange: (() => void) | null = null;
   onExit: (() => void) | null = null;
+  /** BACK TO MAIN MENU (offered only in a game started from the main menu: `setMainMenu`). */
+  onMainMenu: (() => void) | null = null;
   /** The player chose a time of day in the menu (`dusk`, `night`, `blackout`); the app applies it. `timeOfDay` is what the menu shows. */
   onTimeOfDay: ((name: string) => void) | null = null;
   timeOfDay = 'dusk';
@@ -96,7 +98,7 @@ export class PauseMenu {
         <div class="pm-eyebrow" id="pm-eyebrow">The Neverending</div>
         <h1 id="pm-title">Paused</h1><p class="pm-sub" id="pm-sub">The mouse is released. Click Resume to continue.</p>
         <p id="pm-notice" class="notice" role="alert"></p>
-        <div class="pm-list"><button type="button" class="pm-item" id="pm-resume"><span class="t">Resume</span></button><button type="button" class="pm-item" id="pm-lab"><span class="t">Back to the lab</span></button></div>
+        <div class="pm-list"><button type="button" class="pm-item" id="pm-resume"><span class="t">Resume</span></button><button type="button" class="pm-item" id="pm-lab"><span class="t">Back to the lab</span></button><button type="button" class="pm-item" id="pm-menu" style="display:none"><span class="t">Back to main menu</span></button></div>
         <div class="pm-sec">Controls</div>
         <div class="keys"><b>W A S D</b><span>move</span><b>Mouse</b><span>look</span><b>Shift</b><span>sprint (no stamina)</span><b>F</b><span>flashlight</span><b>Esc</b><span>pause</span></div>
       </div>
@@ -152,15 +154,18 @@ export class PauseMenu {
     this.sync();
     this.resumeBtn.addEventListener('click', () => { this.snd('confirm'); this.onResume?.(); });
     (this.el.querySelector('#pm-lab') as HTMLElement).addEventListener('click', () => { this.snd('back'); this.onExit?.(); });
+    (this.el.querySelector('#pm-menu') as HTMLElement).addEventListener('click', () => { this.snd('back'); this.onMainMenu?.(); });
     // the same little tick as the main menu when the pointer reaches something you can use, and the arrow keys move between Resume and Back to the lab
     this.el.addEventListener('pointerover', (e) => { const t = (e.target as Element).closest(HOT); if (t && t !== (e.relatedTarget as Element | null)?.closest?.(HOT)) this.snd('hover'); });
     this.el.addEventListener('keydown', (e) => {
-      if (e.code !== 'ArrowDown' && e.code !== 'ArrowUp') return; const items = [...this.el.querySelectorAll<HTMLElement>('.pm-item')]; if (!items.length) return;
+      if (e.code !== 'ArrowDown' && e.code !== 'ArrowUp') return; const items = [...this.el.querySelectorAll<HTMLElement>('.pm-item')].filter((b) => b.style.display !== 'none'); if (!items.length) return;
       const at = items.indexOf(document.activeElement as HTMLElement); if (at < 0 && document.activeElement !== document.body) return;          // arrows on a slider or a select keep their own job
       e.preventDefault(); items[at < 0 ? 0 : (at + (e.code === 'ArrowDown' ? 1 : items.length - 1)) % items.length]!.focus(); this.snd('hover');
     });
   }
   private snd(name: SoundName, value?: number): void { this.sound?.(name, value); }
+  /** A game started from the main menu offers BACK TO MAIN MENU in place of the developer's BACK TO THE LAB (which stays in the page, hidden, for the tools). */
+  setMainMenu(on: boolean): void { (this.el.querySelector('#pm-menu') as HTMLElement).style.display = on ? '' : 'none'; (this.el.querySelector('#pm-lab') as HTMLElement).style.display = on ? 'none' : ''; }
   /** The card's own animation follows the reduce-motion setting. */
   private calm(): void { this.el.classList.toggle('pm-calm', this.motion.reduceMotion); }
   /** `first` = true before the player has ever resumed (wording only). */
