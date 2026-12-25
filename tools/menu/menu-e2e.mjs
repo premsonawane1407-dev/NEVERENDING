@@ -260,7 +260,7 @@ async function realtime() {
       };
       requestAnimationFrame(step);
     });
-    await page.dblclick('.nv-item[data-id="new"]'); await page.click('[data-diff="normal"]');
+    await page.click('[data-diff="normal"]'); await page.dblclick('.nv-item[data-id="new"]');
     await page.waitForTimeout(1400); await shot(page, 'newgame_1_handover_start');
     await page.waitForTimeout(1600); await shot(page, 'newgame_2_lowered_hand');
     await page.waitForTimeout(1400); await shot(page, 'newgame_3_torch_on');

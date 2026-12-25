@@ -34,7 +34,7 @@ async function toMenu(page) {
 async function toCard(page) {
   await toMenu(page);
   await E(page, () => { const { app, menu: d } = window.__lab; window.__M = { app, d, play: app.play, pm: app.play.menu }; });
-  await page.click('.nv-item[data-id="new"]'); await page.click('[data-diff="normal"]');
+  await page.click('[data-diff="normal"]'); await page.click('.nv-item[data-id="new"]');
   await page.waitForFunction(() => !window.__M.play.intro.on && window.__M.d.ng > 7, null, { timeout: 90000, polling: 100 });
   // headless Edge grants the mouse: let it go, as Esc does, so the card shows (and the card is the very first one: the mouse has not been 'ever captured')
   await E(page, () => { window.__M.play['everLocked'] = false; document.exitPointerLock(); });
@@ -60,15 +60,19 @@ async function look() {
         titleFont: cs('#pm-title').fontFamily, mainTitleFont: MAIN.title, bodyFont: cs('#pause').fontFamily, itemColour: cs('#pm-resume').color, display: document.getElementById('pause').style.display,
         opacity: +cs('#pause').opacity, cls: document.getElementById('pause').className, focus: document.activeElement?.id,
         seg: [...document.querySelectorAll('#pm-tod-seg button')].map((b) => b.textContent + ':' + b.getAttribute('aria-pressed')),
-        accentLine: getComputedStyle(document.querySelector('#pm-tod-seg button[aria-pressed=true]'), '::after').backgroundColor,
-        rectCol: q('.pm-col').getBoundingClientRect().toJSON(), rectSide: q('.pm-side').getBoundingClientRect().toJSON(),
+        accentLine: getComputedStyle(document.querySelector('#pm-tod-seg button[aria-pressed=true] .pic'), '::after').backgroundColor,
+        rectHead: q('.pm-head').getBoundingClientRect().toJSON(), rectSide: q('.pm-side').getBoundingClientRect().toJSON(),
+        pictures: [...document.querySelectorAll('#pause .pm-card img')].map((i) => i.getAttribute('src') + ':' + (i.complete && i.naturalWidth > 0)),
+        folded: [...document.querySelectorAll('#pause details.pm-more')].map((d) => d.id + ':' + d.open),
       };
     });
     check('every control the other tools and the player use is still there (15 ids, 6 comfort sliders)', s.missing.length === 0 && s.sliders === 6, JSON.stringify({ missing: s.missing, sliders: s.sliders }));
     check('the first card (before the mouse has ever been captured) says what it did before: title THE NEVERENDING, button Play', s.title === 'The Neverending' && s.resume === 'Play' && /Click Play/.test(s.sub), `${s.title} / ${s.resume} / ${s.sub}`);
     check('same type as the main menu: the serif title and the same body font', /Iowan|Palatino|Georgia|Book Antiqua/.test(s.titleFont) && /Bahnschrift|Segoe/.test(s.bodyFont), `${s.titleFont.slice(0, 40)} | ${s.bodyFont.slice(0, 40)}`);
     check('the accent line under the chosen time of day is the main menu\'s dull red (168, 67, 58)', s.accentLine === 'rgb(168, 67, 58)', s.accentLine);
-    check('the card is faded in (opacity 1), the focus is on Resume/Play, and the two columns do not overlap', s.opacity === 1 && s.cls.includes('pm-in') && s.focus === 'pm-resume' && s.rectCol.right <= s.rectSide.left + 1, `opacity ${s.opacity}, focus ${s.focus}, col right ${Math.round(s.rectCol.right)} side left ${Math.round(s.rectSide.left)}`);
+    check('the card is faded in (opacity 1), the focus is on Resume/Play, and the settings start below the top bar (one column)', s.opacity === 1 && s.cls.includes('pm-in') && s.focus === 'pm-resume' && s.rectHead.bottom <= s.rectSide.top + 1, `opacity ${s.opacity}, focus ${s.focus}, head bottom ${Math.round(s.rectHead.bottom)} side top ${Math.round(s.rectSide.top)}`);
+    check('a picture for each camera look and light (5), all loaded', s.pictures.length === 5 && s.pictures.every((x) => x.endsWith(':true')), s.pictures.join(' '));
+    check('the fine-tuning starts folded away (2 closed sections)', s.folded.length === 2 && s.folded.every((x) => x.endsWith(':false')), s.folded.join(' '));
     await shot(page, 'card_first');
     // the street is still visible behind the scrim: the right half of the picture is not black and has some structure
     const png = await page.screenshot({ clip: { x: 1000, y: 0, width: 600, height: 900 } });
@@ -117,6 +121,7 @@ async function use() {
     await page.click('#pm-cam-seg button[data-v="bodycam"]'); await page.waitForTimeout(150);
     r = await E(page, () => { const c = window.__M.app.settings.camera; return { preset: c.preset, intensity: c.intensity, mask: c.circularMask, box: document.getElementById('pm-mask').checked, int: document.getElementById('pm-int').value }; });
     check('Bodycam sets the camera preset, raises the strength and turns the round lens on (and the controls show it)', r.preset === 'bodycam' && r.intensity >= 60 && r.mask === true && r.box === true && +r.int === r.intensity, JSON.stringify(r));
+    await page.click('#pm-more-look > summary'); await page.waitForTimeout(150);
     await page.click('label[for="pm-lb"]'); await page.waitForTimeout(100);
     r = await E(page, () => ({ lb: window.__M.app.settings.camera.letterbox, box: document.getElementById('pm-lb').checked, aria: getComputedStyle(document.getElementById('pm-lb'), '::after').transform }));
     check('a switch toggles the setting (Letterbox), by clicking its label too', r.lb === true && r.box === true, JSON.stringify(r));
@@ -131,6 +136,7 @@ async function use() {
     await page.focus('#pm-resume'); await page.keyboard.press('ArrowDown');
     let f = await E(page, () => document.activeElement.id); await page.keyboard.press('ArrowDown'); const f2 = await E(page, () => document.activeElement.id); await page.keyboard.press('ArrowUp'); const f3 = await E(page, () => document.activeElement.id);
     check('the arrow keys move between Resume and Back to main menu (and wrap; Back to the lab is hidden in a game from the menu)', f === 'pm-menu' && f2 === 'pm-resume' && f3 === 'pm-menu' && (await E(page, () => getComputedStyle(document.getElementById('pm-lab')).display)) === 'none', `${f} ${f2} ${f3}`);
+    await E(page, () => { document.getElementById('pm-more-motion').open = true; });
     await page.focus('#pm-bob'); await page.keyboard.press('ArrowDown'); f = await E(page, () => document.activeElement.id);
     check('on a slider the arrows keep their own job (focus stays on the slider)', f === 'pm-bob', f);
     // Resume asks for the mouse
@@ -155,6 +161,7 @@ async function sound() {
     check('moving onto Resume ticks once (the main menu\'s hover tick); moving about inside it does not repeat', l.filter((n) => n === 'hover').length === 1, JSON.stringify(l));
     await clearLog(page); await page.click('#pm-tod-seg button[data-v="dusk"]'); await page.waitForTimeout(80);
     l = await log(page); check('choosing a time of day plays "select"', l.includes('select'), JSON.stringify(l));
+    await E(page, () => { document.getElementById('pm-more-look').open = true; }); await page.waitForTimeout(80);
     await clearLog(page); await page.click('label[for="pm-mask"]'); await page.waitForTimeout(80); const on = await log(page);
     await clearLog(page); await page.click('label[for="pm-mask"]'); await page.waitForTimeout(80); const off = await log(page);
     check('a switch sounds on and off differently (toggleOn, toggleOff)', on.includes('toggleOn') && off.includes('toggleOff'), JSON.stringify({ on, off }));
@@ -205,14 +212,17 @@ async function sizes() {
     await withPage({ gpu: 'dgpu', width: w, height: h, query: `?menu&gate=0&intro=0${BASE}`, prepare: noRealMouse }, async (page) => {
       await toCard(page); await E(page, () => { window.__M.play['everLocked'] = true; window.__M.play.setPaused(false); window.__M.play.setPaused(true); }); await page.waitForTimeout(700);
       const m = await E(page, () => {
-        const p = document.getElementById('pause'), side = document.querySelector('.pm-side'), col = document.querySelector('.pm-col'), r = (e) => e.getBoundingClientRect();
+        const p = document.getElementById('pause'), side = document.querySelector('.pm-side'), col = document.querySelector('.pm-head'), r = (e) => e.getBoundingClientRect();
         const lastRow = [...document.querySelectorAll('#pause .row')].at(-1);
         return { sideways: p.scrollWidth - p.clientWidth, docSideways: document.documentElement.scrollWidth - document.documentElement.clientWidth, colLeft: r(col).left, colRight: r(col).right, sideLeft: r(side).left, sideRight: r(side).right, vw: innerWidth, vh: innerHeight, sideScrolls: side.scrollHeight > side.clientHeight + 2, pScrolls: p.scrollHeight > p.clientHeight + 2, lastRowBottom: r(lastRow).bottom, resumeInView: r(document.getElementById('pm-resume')).bottom <= innerHeight };
       });
       check(`${name}: no sideways scrolling, nothing cut off at the left or right, Resume on screen`, m.sideways <= 1 && m.docSideways <= 1 && m.colLeft >= 0 && m.sideRight <= m.vw + 1 && m.resumeInView, JSON.stringify(m));
       check(`${name}: all of it can be reached (the settings column or the card scrolls when it does not fit)`, !(m.lastRowBottom > m.vh) || m.sideScrolls || m.pScrolls, `last row bottom ${Math.round(m.lastRowBottom)} / ${m.vh}, side scrolls ${m.sideScrolls}, card scrolls ${m.pScrolls}`);
       await shot(page, 'card_' + name); files.push(resolve(OUT, `card_${name}.png`));
-      if (w >= 1280) { await E(page, () => document.querySelector('.pm-side').scrollTo(0, 99999)); await page.waitForTimeout(100); await shot(page, `card_${name}_scrolled`); }
+      // the whole card is the scroller now; the top bar (Resume) stays in view all the way down
+      await E(page, () => document.getElementById('pause').scrollTo(0, 99999)); await page.waitForTimeout(150);
+      const stuck = await E(page, () => document.getElementById('pm-resume').getBoundingClientRect().top >= 0 && document.getElementById('pm-resume').getBoundingClientRect().bottom <= innerHeight);
+      check(`${name}: scrolled to the end, Resume is still on screen`, stuck); await shot(page, `card_${name}_scrolled`);
     });
   }
   try { await contactSheet(resolve(OUT, 'sheet.jpg'), ['card_first', 'card_paused', 'card_notice', 'card_1280x720'].map((n) => resolve(OUT, n + '.png')), { cols: 2, width: 800 }); } catch (e) { console.log('(no contact sheet: ' + e.message + ')'); }

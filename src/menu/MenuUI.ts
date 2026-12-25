@@ -8,13 +8,13 @@
  * One exception to "no gradients" (decision Q16): a very soft dark scrim behind the left column, so the type stays readable over a bright lamp or a pale house.
  */
 import type { Settings, Difficulty } from '../core/Settings';
-import { LEVELS } from '../hunt/difficulty';
+import { LEVELS, level, stepLevel } from '../hunt/difficulty';
 import type { SoundName } from '../audio/synth';
 import { GAME_TITLE } from './entry';
 import { ramp } from './timeline';
 
 export type MenuItemId = 'new' | 'continue' | 'protagonists' | 'antagonists' | 'settings' | 'credits' | 'exit';
-export type PanelId = 'settings' | 'credits' | 'difficulty';
+export type PanelId = 'settings' | 'credits';
 export interface MenuHooks {
   /** The screen wants a sound played (hover, select, toggle...). `value` 0..1 for sounds that depend on one (a slider position). */
   sound(name: SoundName, value?: number): void;
@@ -68,8 +68,15 @@ const CSS = `
 .nv-item{font-family:inherit;background:none;border:0;text-align:left}
 .nv-backwrap{margin-top:3.4vh}
 .nv-backitem{opacity:1;pointer-events:auto}
-.nv-diffs{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:clamp(4px,1.1vh,14px)}
-.nv-diff{opacity:1;pointer-events:auto;outline:none}.nv-diff small{margin-left:calc(36px + 2em);text-transform:none;letter-spacing:.16em}.nv-diff.sel small{opacity:1}
+.nv-diffbox{position:fixed;bottom:max(4.6vh,calc(var(--nv-bar,0px) + 2.2vh));right:clamp(24px,3vw,56px);z-index:31;display:flex;flex-direction:column;align-items:flex-end;gap:1.1vh;max-width:min(46vw,560px);text-align:right;opacity:0;pointer-events:none;user-select:none;font:400 15px/1.4 "Bahnschrift","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:#cfcfc6}
+.nv-diffbox.live{pointer-events:auto}
+.nv-diffbox .d-head{display:flex;gap:1.4em;align-items:baseline;font-size:clamp(9.5px,.75vw,11px);letter-spacing:.46em;text-transform:uppercase;color:#85857c}
+.nv-diffbox .d-head i{font-style:normal;letter-spacing:.2em;color:#5d5d56}
+.nv-diffbox .nv-seg{flex-wrap:wrap;justify-content:flex-end;gap:.3em 1.5em;font-size:clamp(11px,.92vw,14px)}
+.nv-diffbox .nv-seg button{padding:.55em 0;min-height:28px}
+.nv-diffbox .d-line{min-height:1.4em;font-size:clamp(10.5px,.84vw,13px);letter-spacing:.12em;color:#a5a49a}
+.nv-diffbox .d-note{font-size:clamp(9.5px,.72vw,11px);letter-spacing:.14em;color:#6d6d65;display:none}
+.nv-diffbox.saved .d-note{display:block}
 .nv-backitem:hover .t,.nv-backitem:focus-visible .t{transform:translateX(36px);color:#f3f0e6}
 .nv-backitem:hover::before,.nv-backitem:focus-visible::before{width:22px}
 .nv-panel{display:none;margin-top:4.8vh;width:min(560px,48vw);max-width:100%;opacity:0;transform:translateY(10px);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.2,1);pointer-events:auto}
@@ -118,6 +125,7 @@ const CSS = `
   .nv-col{width:100vw;padding:0 8vw 14vh;justify-content:flex-end}
   .nv-scrim{background:linear-gradient(0deg,rgba(2,2,2,.82) 0%,rgba(2,2,2,.55) 60%,rgba(2,2,2,0) 100%)}
   .nv-title{font-size:clamp(28px,10.5vw,64px)}.nv-list{margin-top:4vh}.nv-item{font-size:clamp(13px,3.4vw,18px)}
+  .nv-diffbox{bottom:auto;top:max(3vh,calc(var(--nv-bar,0px) + 1.6vh));max-width:84vw}   /* a phone or portrait window: the menu fills the bottom, so the corner moves up */
   .nv-panel{width:100%}.nv-row{grid-template-columns:1fr minmax(90px,150px) 3em}.nv-foot{left:8vw}.nv-credits{max-height:36vh}
 }
 @media (prefers-reduced-motion:reduce){.nv-item .t,.nv-item::before,.nv-panel,.nv-sw i{transition-duration:.01s}.nv-item.flash .t,.nv-gate .g-go,.nv-gate .g-bar::after{animation:none}}
@@ -160,7 +168,12 @@ export class MenuUI {
         <ul class="nv-list" role="menu" data-k="list">${ITEMS.map((it) => `<li class="nv-item${it.id === 'continue' ? ' off' : ''}" role="menuitem" data-id="${it.id}"${it.id === 'continue' ? ' aria-disabled="true"' : ''}><span class="t">${it.label}</span>${it.id === 'continue' ? '<small>No saved game</small>' : ''}</li>`).join('')}</ul>
         <div class="nv-panel" data-k="settings" role="dialog" aria-label="Settings"></div>
         <div class="nv-panel" data-k="credits" role="dialog" aria-label="Credits"></div>
-        <div class="nv-panel" data-k="difficulty" role="dialog" aria-label="Difficulty"></div>
+      </div>
+      <div class="nv-diffbox" data-k="diffbox" role="group" aria-labelledby="nv-diff-head">
+        <div class="d-head"><span id="nv-diff-head">Difficulty</span><i aria-hidden="true">&larr; &rarr;</i></div>
+        <div class="nv-seg" role="radiogroup" aria-labelledby="nv-diff-head" data-k="diffs">${LEVELS.map((l) => `<button type="button" role="radio" aria-checked="false" tabindex="-1" class="nv-diff" data-diff="${l.id}">${l.name}</button>`).join('')}</div>
+        <div class="d-line" data-k="diffLine" aria-live="polite"></div>
+        <div class="d-note">For a new game. Continue keeps its own.</div>
       </div>
       <div class="nv-foot" data-k="foot">Headphones recommended</div>
       <div class="nv-skip" data-k="skip">Press any key to skip</div>
@@ -175,6 +188,11 @@ export class MenuUI {
       li.addEventListener('pointerenter', () => { if (this.interactive && !this.panel) this.select(i, true); });
       li.addEventListener('click', () => { if (this.interactive && !this.panel) this.activate(i); });
     });
+    this.el['diffs']!.querySelectorAll<HTMLButtonElement>('.nv-diff').forEach((b) => {
+      b.addEventListener('click', () => { if (this.interactive) this.pickDifficulty(b.dataset['diff'] as Difficulty, true); });
+      b.addEventListener('pointerenter', () => { if (this.interactive) this.hooks.sound('hover'); });
+      b.addEventListener('keydown', (e) => { if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); if (this.interactive) { this.stepDifficulty(e.code === 'ArrowRight' ? 1 : -1); this.diffButton(this.settings.play.difficulty)?.focus({ preventScroll: true }); } } });
+    });
     this.el['go']!.addEventListener('click', () => this.hooks.begin());
     this.el['exitBack']!.addEventListener('click', () => this.leaveExit());
     this.onKey = (e) => this.key(e); document.addEventListener('keydown', this.onKey);
@@ -182,7 +200,7 @@ export class MenuUI {
     this.select(0, false); this.setInteractive(false);
   }
   /** Connect the player's settings (loaded after the gate is already on screen) and build the SETTINGS panel from them. */
-  bind(settings: Settings): void { this.settings = settings; this.buildSettings(); this.setCalm(settings.camera.motion.reduceMotion); }
+  bind(settings: Settings): void { this.settings = settings; this.buildSettings(); this.setCalm(settings.camera.motion.reduceMotion); this.syncDifficulty(); }
 
   // ------------------------------------------------------------------------------------------------ the gate (loading, then "click to begin")
   gateReady(): void { this.el['gate']!.classList.add('ready'); this.el['go']!.focus({ preventScroll: true }); }
@@ -197,7 +215,7 @@ export class MenuUI {
   set(f: MenuFrame): void {
     this.num('cover', f.cover, (v) => { this.el['cover']!.style.opacity = String(v); this.el['cover']!.style.display = v <= 0.002 ? 'none' : 'block'; });
     this.num('vig', f.vig, (v) => { this.el['vig']!.style.opacity = v.toFixed(3); });
-    this.num('bars', f.bars, (v) => { const px = this.barPx * v; this.el['barTop']!.style.height = this.el['barBottom']!.style.height = px.toFixed(1) + 'px'; });
+    this.num('bars', f.bars, (v) => { const px = this.barPx * v; this.el['barTop']!.style.height = this.el['barBottom']!.style.height = px.toFixed(1) + 'px'; this.root.style.setProperty('--nv-bar', px.toFixed(1) + 'px'); });
     for (let i = 0; i < this.letterEls.length; i++) {
       const a = f.letters[i] ?? 0;
       this.num('l' + i, a, (v) => { const e = this.letterEls[i]!; e.style.opacity = v.toFixed(3); e.style.textShadow = v > 0.04 ? `0 0 ${(0.14 + v * 0.26).toFixed(2)}em rgba(226,170,102,${(0.36 * v).toFixed(3)})` : 'none'; });
@@ -207,6 +225,7 @@ export class MenuUI {
     this.num('scrim', f.menu, (v) => { this.el['scrim']!.style.opacity = Math.max(v, UNSEEN).toFixed(3); });
     this.num('foot', f.foot, (v) => { this.el['foot']!.style.opacity = Math.max(v, UNSEEN).toFixed(3); });
     this.num('skip', f.skip, (v) => { this.el['skip']!.style.opacity = v.toFixed(3); });
+    this.num('diffbox', ramp(f.menu, 0.2, 0.8), (v) => { const d = this.el['diffbox']!; d.style.opacity = Math.max(v, UNSEEN).toFixed(3); d.classList.toggle('live', v > 0.6 && this.interactive); });
     this.items.forEach((li, i) => { const a = ramp(f.menu, i * 0.09, i * 0.09 + 0.55); this.num('i' + i, a, (v) => { li.style.opacity = Math.max(v, UNSEEN).toFixed(3); li.classList.toggle('live', v > 0.6 && this.interactive); }); });
   }
   private num(key: string, v: number, apply: (v: number) => void): void { const q = Math.round(v * 1000) / 1000; if (this.cache.get(key) === q) return; this.cache.set(key, q); apply(q); }
@@ -215,7 +234,8 @@ export class MenuUI {
   setInteractive(on: boolean): void {
     this.interactive = on; this.root.querySelector('.nv-col')!.setAttribute('aria-hidden', on ? 'false' : 'true');
     this.items.forEach((li) => li.classList.toggle('live', on && Number(li.style.opacity || 0) > 0.6));
-    for (const k of ['settings', 'credits', 'difficulty']) (this.el[k]!.style as CSSStyleDeclaration).pointerEvents = on ? 'auto' : 'none';
+    for (const k of ['settings', 'credits']) (this.el[k]!.style as CSSStyleDeclaration).pointerEvents = on ? 'auto' : 'none';
+    const d = this.el['diffbox']!; d.classList.toggle('live', on && Number(d.style.opacity || 0) > 0.6); d.setAttribute('aria-hidden', on ? 'false' : 'true');
   }
   /** NEW GAME has been chosen: that line brightens, k = 0..1 (the others stay as they are). */
   chosen(id: MenuItemId | null, k: number): void {
@@ -238,7 +258,7 @@ export class MenuUI {
   activate(i: number): void {
     const it = ITEMS[i]; if (!it || !this.interactive || this.panel) return; this.select(i, false);
     switch (it.id) {
-      case 'new': this.openPanel('difficulty'); break;
+      case 'new': this.hooks.sound('confirm'); this.hooks.activate('new'); break;
       case 'continue': if (this.saved) { this.hooks.sound('confirm'); this.hooks.activate('continue'); break; } else { this.hooks.sound('denied'); const li = this.items[i]!; li.classList.remove('flash'); void li.offsetWidth; li.classList.add('flash'); setTimeout(() => li.classList.remove('flash'), 1800); this.announce('No saved game.'); break; }
       case 'protagonists': case 'antagonists': this.hooks.sound('confirm'); this.hooks.activate(it.id); break;
       case 'settings': this.openPanel('settings'); break;
@@ -252,7 +272,7 @@ export class MenuUI {
    * null puts it back to dimmed, "No saved game".
    */
   setContinue(line: string | null): void {
-    const i = ITEMS.findIndex((x) => x.id === 'continue'), li = this.items[i]!; this.saved = line !== null;
+    const i = ITEMS.findIndex((x) => x.id === 'continue'), li = this.items[i]!; this.saved = line !== null; this.el['diffbox']!.classList.toggle('saved', this.saved);
     li.classList.toggle('off', !this.saved); li.classList.toggle('saved', this.saved);
     if (this.saved) li.removeAttribute('aria-disabled'); else li.setAttribute('aria-disabled', 'true');
     let small = li.querySelector('small'); if (!small) { small = document.createElement('small'); li.appendChild(small); }
@@ -265,12 +285,15 @@ export class MenuUI {
     if (this.exiting) { if (e.code === 'Enter' || e.code === 'Escape' || e.code === 'Space') { e.preventDefault(); this.leaveExit(); } return; }
     if (this.gateOpen) { if ((e.code === 'Enter' || e.code === 'Space') && this.el['gate']!.classList.contains('ready')) { e.preventDefault(); this.hooks.begin(); } return; }
     if (!this.interactive || e.ctrlKey || e.altKey || e.metaKey) return;
-    if (this.panel) { if (e.code === 'Escape') { e.preventDefault(); this.closePanel(true); } else if (this.panel === 'difficulty') this.difficultyKey(e); return; }
+    if (this.panel) { if (e.code === 'Escape') { e.preventDefault(); this.closePanel(true); } return; }
+    if ((e.code === 'Enter' || e.code === 'Space') && (document.activeElement as HTMLElement | null)?.closest?.('.nv-diffbox')) return;   // the corner's own buttons take Enter and Space
     switch (e.code) {
       case 'ArrowDown': case 'KeyS': e.preventDefault(); this.select(this.sel + 1, true); break;
       case 'ArrowUp': case 'KeyW': e.preventDefault(); this.select(this.sel - 1, true); break;
       case 'Home': e.preventDefault(); this.select(0, true); break;
       case 'End': e.preventDefault(); this.select(ITEMS.length - 1, true); break;
+      case 'ArrowLeft': case 'KeyA': e.preventDefault(); this.stepDifficulty(-1); break;
+      case 'ArrowRight': case 'KeyD': e.preventDefault(); this.stepDifficulty(1); break;
       case 'Enter': case 'Space': e.preventDefault(); if (!e.repeat) this.activate(this.sel); break;
     }
   }
@@ -278,10 +301,10 @@ export class MenuUI {
   // ------------------------------------------------------------------------------------------------ panels
   openPanel(which: PanelId): void {
     if (this.panel) return; this.panel = which; this.hooks.sound('open');
-    if (which === 'credits') void this.loadCredits(); else if (which === 'settings') this.syncSettings(); else this.buildDifficulty();
+    if (which === 'credits') void this.loadCredits(); else this.syncSettings();
     this.root.classList.add('panel-open'); this.el['list']!.style.display = 'none'; const p = this.el[which]!; p.style.display = 'block'; void p.offsetWidth; p.classList.add('show');
-    const first = p.querySelector<HTMLElement>(which === 'difficulty' ? `[data-diff="${this.settings.play.difficulty}"]` : 'input,button'); first?.focus({ preventScroll: true });
-    this.announce(which === 'settings' ? 'Settings' : which === 'credits' ? 'Credits' : 'Choose a difficulty');
+    const first = p.querySelector<HTMLElement>('input,button'); first?.focus({ preventScroll: true });
+    this.announce(which === 'settings' ? 'Settings' : 'Credits');
   }
   closePanel(viaKey = false): void {
     const which = this.panel; if (!which) return; this.hooks.sound(viaKey ? 'close' : 'back'); this.panel = null; this.root.classList.remove('panel-open');
@@ -289,32 +312,27 @@ export class MenuUI {
     (document.activeElement as HTMLElement | null)?.blur?.();
   }
 
-  // ------------------------------------------------------------------------------------------------ NEW GAME: how hard
-  private buildDifficulty(): void {
-    const p = this.el['difficulty']!;
-    p.innerHTML = `<h2>New game</h2><ul class="nv-diffs">${LEVELS.map((l) => `<li><button type="button" class="nv-item nv-diff" data-diff="${l.id}"><span class="t">${l.name}</span><small>${l.line}</small></button></li>`).join('')}</ul>${this.backButton()}`;
-    p.querySelectorAll<HTMLButtonElement>('.nv-diff').forEach((b) => {
-      b.addEventListener('focus', () => p.querySelectorAll('.nv-diff').forEach((o) => o.classList.toggle('sel', o === b)));
-      b.addEventListener('pointerenter', () => { if (!this.interactive) return; this.hooks.sound('hover'); b.focus({ preventScroll: true }); });
-      // (the second click of a double click on "New game" lands here: it must not pick for you)
-      b.addEventListener('click', (e) => { if (this.interactive && e.detail <= 1) this.startAt(b.dataset['diff'] as Difficulty); });
-    });
-    this.wireBack(p);
+  // ------------------------------------------------------------------------------------------------ difficulty: always on show in the bottom right corner (top right on a phone) (NEW GAME starts at once)
+  /** The difficulty a NEW GAME starts at (what the corner shows). */
+  get difficulty(): Difficulty { return this.settings.play.difficulty; }
+  private diffButton(d: Difficulty): HTMLButtonElement | null { return this.el['diffs']!.querySelector<HTMLButtonElement>(`[data-diff="${d}"]`); }
+  /** Choose a difficulty (a click, the arrow keys, or the test API): stored and saved at once, said aloud for a screen reader. */
+  pickDifficulty(d: Difficulty, viaPointer = false): void {
+    if (!this.settings || !LEVELS.some((l) => l.id === d)) return;
+    const changed = this.settings.play.difficulty !== d; this.settings.play.difficulty = d; this.syncDifficulty();
+    if (!changed) return; this.hooks.sound('select'); this.hooks.settingsChanged('view');                 // (which also saves it)
+    const l = level(d); this.announce(`Difficulty ${l.name}. ${l.line}`); if (viaPointer) this.diffButton(d)?.focus({ preventScroll: true });
   }
-  private difficultyKey(e: KeyboardEvent): void {
-    const all = [...this.el['difficulty']!.querySelectorAll<HTMLButtonElement>('button')], n = all.length, i = Math.max(0, all.indexOf(document.activeElement as HTMLButtonElement));
-    const to = (k: number): void => { all[(k + n) % n]!.focus({ preventScroll: true }); this.hooks.sound('hover'); };
-    switch (e.code) {
-      case 'ArrowDown': case 'KeyS': e.preventDefault(); to(i + 1); break;
-      case 'ArrowUp': case 'KeyW': e.preventDefault(); to(i - 1); break;
-      case 'Enter': case 'Space': e.preventDefault(); if (!e.repeat) all[i]!.click(); break;
-    }
+  /** One step easier (-1) or harder (+1); it stops at the ends rather than wrapping round from Extreme to Easy. */
+  stepDifficulty(dir: 1 | -1): void {
+    if (!this.settings) return; const to = stepLevel(this.settings.play.difficulty, dir);
+    if (!to) { this.hooks.sound('denied'); return; } this.pickDifficulty(to);
   }
-  private startAt(d: Difficulty): void {
-    this.settings.play.difficulty = d; this.hooks.settingsChanged('view');                   // (which also saves it)
-    const p = this.el['difficulty']!; this.panel = null; this.root.classList.remove('panel-open'); p.classList.remove('show'); p.style.display = 'none'; this.el['list']!.style.display = '';
-    (document.activeElement as HTMLElement | null)?.blur?.();
-    this.hooks.sound('confirm'); this.hooks.activate('new');
+  /** Show the stored difficulty in the corner. */
+  syncDifficulty(): void {
+    if (!this.settings) return; const d = this.settings.play.difficulty;
+    this.el['diffs']!.querySelectorAll<HTMLButtonElement>('.nv-diff').forEach((b) => { const on = b.dataset['diff'] === d; b.setAttribute('aria-checked', String(on)); b.setAttribute('aria-pressed', String(on)); b.tabIndex = on ? 0 : -1; });
+    this.el['diffLine']!.textContent = level(d).line;
   }
 
   private backButton(): string { return '<div class="nv-backwrap"><button type="button" class="nv-item nv-backitem" data-back="1"><span class="t">Back</span></button></div>'; }

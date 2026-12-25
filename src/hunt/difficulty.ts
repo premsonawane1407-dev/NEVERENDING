@@ -18,3 +18,9 @@ export const LEVELS: readonly Level[] = [
 ];
 
 export const level = (id: Difficulty): Level => LEVELS.find((l) => l.id === id) ?? LEVELS[1]!;
+
+/** One step easier (dir -1) or harder (+1) from `id`, for the main menu's corner and its arrow keys. It stops at the ends (null) rather than wrapping from Extreme to Easy. */
+export const stepLevel = (id: Difficulty, dir: 1 | -1): Difficulty | null => {
+  const i = LEVELS.findIndex((l) => l.id === id), k = (i < 0 ? 1 : i) + dir;
+  return k < 0 || k >= LEVELS.length ? null : LEVELS[k]!.id;
+};

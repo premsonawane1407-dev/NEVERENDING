@@ -42,6 +42,8 @@ export interface SightingHost {
   /** Ground speed in m/s, drives the gait. */
   setSpeed(v: number): void;
   setAfraid(on: boolean): void; setGaze(on: boolean): void;
+  /** Stepping backwards (the stride run the other way); optional. */
+  setBackwards?(on: boolean): void;
   /** Another encounter is running: do not start one (the director in SightingHost.ts). */
   blocked?(): boolean;
 }

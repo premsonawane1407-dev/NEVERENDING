@@ -18,8 +18,11 @@ export async function withPage(opts, fn) {
   // PERF_NO_HMR=1: another session editing src/ must not hot-reload a measurement page
   if (dev) { server = await vite.createServer({ root, logLevel: 'error', server: { port, strictPort: true, host: '127.0.0.1', ...(process.env.PERF_NO_HMR ? { hmr: false } : {}) } }); await server.listen(); }
   else { server = await vite.preview({ root, logLevel: 'error', preview: { port, strictPort: true, host: '127.0.0.1' } }); }
-  const args = ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--use-angle=d3d11', ...(gpu === 'dgpu' ? ['--force_high_performance_gpu'] : []), ...(uncapped ? ['--disable-frame-rate-limit', '--disable-gpu-vsync'] : []), ...extraArgs];
-  const browser = await chromium.launch({ channel, headless, args });
+  // E2E_SOFTWARE=1: no GPU and no Edge (a Linux cloud machine): Playwright's own Chromium with software WebGL (SwiftShader). Pictures only, never timings.
+  const soft = process.env.E2E_SOFTWARE === '1';
+  const args = soft ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...extraArgs]
+    : ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--use-angle=d3d11', ...(gpu === 'dgpu' ? ['--force_high_performance_gpu'] : []), ...(uncapped ? ['--disable-frame-rate-limit', '--disable-gpu-vsync'] : []), ...extraArgs];
+  const browser = await chromium.launch({ ...(soft ? {} : { channel }), headless, args });
   const messages = [];
   try {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });

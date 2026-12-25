@@ -137,7 +137,7 @@ async function lifeScenario() {
     check('the wind model calls the gusts and the ambience plays exactly those (external gusts on, same count)', m.ext === true && m.gusts >= 1 && m.calls === m.gusts, `${m.gusts} gusts called, ${m.calls} played`);
     // NEW GAME
     const progs0 = await E(page, () => window.__lab.app.renderer.gl.info.programs.length); const base = await E(page, () => ({ ui: window.__lab.menu.audioLog.ui.length, ev: window.__lab.menu.distantEvents.length, gusts: window.__R.gust }));
-    await page.click('.nv-item[data-id="new"]'); await page.click('[data-diff="normal"]'); await waitNg(page, 7.3);
+    await page.click('[data-diff="normal"]'); await page.click('.nv-item[data-id="new"]'); await waitNg(page, 7.3);
     const ng = await E(page, (b) => { const d = window.__lab.menu; return { ui: d.audioLog.ui.slice(b.ui), ev: d.distantEvents.slice(b.ev).map((e) => ({ ...e })), progs: window.__lab.app.renderer.gl.info.programs.length, ctx: window.__ctxCount, fin: d.finished }; }, base);
     const names = ng.ui.map((x) => x[0]), at = (n) => ng.ui.filter((x) => x[0] === n).map((x) => x[1]), c0 = at('confirm')[0], cl = at('cloth').map((t) => t - c0);
     console.log('       cloth at', cl.map((x) => x.toFixed(2)).join(', '), 's after the confirm; sounds:', names.join(' '));
@@ -158,7 +158,7 @@ async function lifeScenario() {
 async function revealScenario() {
   console.log('\n=== 4. reveal: the torch finds a mailbox ===');
   await withPage({ gpu: 'dgpu', width: 1600, height: 900, query: `?menu&gate=0&intro=0${BASE}`, prepare: noRealMouse }, async (page, messages) => {
-    await toMenu(page); await install(page); await page.click('.nv-item[data-id="new"]'); await page.click('[data-diff="normal"]');
+    await toMenu(page); await install(page); await page.click('[data-diff="normal"]'); await page.click('.nv-item[data-id="new"]');
     const T = [3.9, 4.3, 4.5, 4.7, 5.0, 5.5], files = [], lum = [], lumP = [], scr = [], scrP = []; let target = null;
     for (const t of T) {
       await freezeAt(page, t);

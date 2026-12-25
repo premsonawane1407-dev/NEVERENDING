@@ -88,7 +88,7 @@ async function oneRun(name, title, { query = '', prepare = noRealMouse, calm = f
     await toMenu(page); await install(page);
     if (calm) await E(page, () => { window.__lab.app.settings.accessibility.reducedFlashing = true; });   // the setting of the Comfort panel; NEW GAME reads it when it starts
     const clicks0 = await E(page, () => window.__lab.menu.audioLog.ui.length);
-    await page.click('.nv-item[data-id="new"]'); await page.click('[data-diff="normal"]');
+    await page.click('[data-diff="normal"]'); await page.click('.nv-item[data-id="new"]');
     if (freeze) { await waitNg(page, 3.6); await E(page, () => { const t0 = performance.now(); while (performance.now() - t0 < 1500); }); }
     await waitNg(page, 7.1);
     const rows = await rowsOf(page);
@@ -108,7 +108,7 @@ async function stillsScenario() {
   console.log('\n=== 2. stills: the torch coming on, measured from the pictures ===');
   await withPage({ gpu: 'dgpu', width: 1600, height: 900, query: `?menu&gate=0&intro=0${BASE}`, prepare: noRealMouse }, async (page, messages) => {
     await toMenu(page); await install(page);
-    await page.click('.nv-item[data-id="new"]'); await page.click('[data-diff="normal"]');
+    await page.click('[data-diff="normal"]'); await page.click('.nv-item[data-id="new"]');
     const files = [], got = [], info = [];
     for (const t of TIMES) {
       got.push(num(await freezeAt(page, t), 3));
@@ -148,7 +148,7 @@ async function lookScenario() {
     await withPage({ gpu: 'dgpu', width: 1600, height: 900, query: `?menu&gate=0&intro=0${BASE}`, prepare: noRealMouse }, async (page) => {
       await toMenu(page); await install(page);
       if (variant === 'before') await E(page, () => { const { app } = window.__V, A = app.lab.atmosphere, g = app.play.view.glow; A.flash.coreRadius = 0.4; A.flash.scatter = 1.8; app.onFrame.push(() => { g.material.opacity *= 0.30 / 0.14; }); });   // the Stage 3 values, put back after the director has set the frame
-      await page.click('.nv-item[data-id="new"]'); await page.click('[data-diff="normal"]');
+      await page.click('[data-diff="normal"]'); await page.click('.nv-item[data-id="new"]');
       for (const t of T) { await freezeAt(page, t); const f = `${OUT}/look${ENV ? '_' + ENV : ''}_${variant}_${String(t).replace('.', '_')}.png`; await page.screenshot({ path: f }); files.push(f); await thaw(page); }
     });
   }

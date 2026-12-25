@@ -28,19 +28,23 @@ export function sightingRequested(): string | null {
 export function onlyRequested(): string[] | null { if (typeof location === 'undefined') return null; const v = new URLSearchParams(location.search).get('only'); return v ? v.split(',') : null; }
 
 export type Haunting = Sighting & { site: SiteEncounter };
-export async function createSighting(app: LabApp, model: string): Promise<Haunting | null> {
+export type EncounterHost = SightingHost & Pick<SiteHost, 'solids'>;
+/** She stands on a porch deck for the doorway (a raycast that starts inside the deck's box reports it as a wall in every direction) and in foundation planting (bushes ring the houses): neither stops her. */
+const NOT_PORCH = new Set(['house', 'garage', 'wall', 'tree', 'car', 'pole', 'fence', 'prop', 'mailbox', 'edge']);
+
+/**
+ * The game as an encounter sees it: the player and camera, the streamed city (street frame, ground, solids) and the character stage showing `model` in `baseStyle`.
+ * Shared by the Stage 1 demo (`?sighting`) and the street scares of New game (src/hunt/scares). `afraid`: whether noticing the player turns the calm model frightened
+ * (the demo); the woman with the saw (New game) only stares. Null when there is no streamed city.
+ */
+export function encounterHost(app: LabApp, model: string, baseStyle: string, o: { afraid?: boolean; blocked?: () => boolean } = {}): EncounterHost | null {
   const city = app.lab.city; if (!city) return null;                                   // the street frame comes from the city (not the old straight Lab street)
   const world = city.world, col: CollisionWorld = app.lab.collision, cam: Camera = app.lab.camera, stage = app.stage;
-  const crying = model.includes('crying'), m = await stage.show(model); stage.hide();                                    // load now, so showing her later is instant
-  if (typeof location !== 'undefined' && !new URLSearchParams(location.search).has('nocharwarm')) warm(app, model);
-  const baseStyle = model.includes('chainsaw') ? 'chainsaw' : model.includes('hunter') ? 'hunter' : crying ? 'crying' : 'calm';
   const fr = new Frustum(), pm = new Matrix4(), ball = new Sphere(new Vector3(), 1.15), eye = new Vector3(); const cand: Cand[] = []; const pr = { s: 0, lat: 0, dist: 0, k: 0 }, tg = { x: 0, z: 0, tx: 0, tz: 0 };
-
   const los = (x: number, z: number, ox = eye.x, oz = eye.z): boolean => {            // true when a tall solid is between the observer (default: the player's eyes) and (x, z)
     const dx = x - ox, dz = z - oz, d = Math.hypot(dx, dz); if (d < 1) return false; return col.raycast(ox, oz, dx / d, dz / d, d, TALL) < d - 0.5;
   };
-  let site!: SiteEncounter;                                                                            // (made below: the walk-up sighting asks whether it is running)
-  const host: SightingHost & Pick<SiteHost, 'solids'> = {
+  return {
     player(out) { const p = app.play.player; out.x = p.x; out.z = p.z; out.yaw = p.yaw; cam.updateMatrixWorld(); eye.setFromMatrixPosition(cam.matrixWorld); pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); fr.setFromProjectionMatrix(pm); },
     street(): StreetFrame | null {
       const p = app.play.player; world.index.query(p.x, p.z, 30, cand); let best: Cand | null = null; for (const c of cand) if (!best || c.d2 < best.d2) best = c; if (!best) return null;
@@ -60,18 +64,29 @@ export async function createSighting(app: LabApp, model: string): Promise<Haunti
     hide() { stage.hide(); },
     place: (x, y, z, yaw) => stage.setPose(x, y, z, yaw),
     setSpeed(v) { const a = stage.current?.animator; if (a) a.speed = v; },
-    setAfraid(on) { if (baseStyle === 'calm') stage.current?.setStyle(on ? 'distressed' : 'calm'); },
+    setAfraid(on) { if (o.afraid !== false && baseStyle === 'calm') stage.current?.setStyle(on ? 'distressed' : 'calm'); },
     setGaze(on) { stage.gaze = on; },
-    blocked: () => site.busy,
+    setBackwards(on) { const a = stage.current?.animator; if (a) a.backwards = on; },
+    ...(o.blocked ? { blocked: o.blocked } : {}),
     solids: (x, z, r) => col.query(x, z, r),
   };
-  void m;
-  const s = new Sighting(host, crying ? { watchTime: 5.2 } : baseStyle === 'hunter' || baseStyle === 'chainsaw' ? { pace: 0.13 } : {});   // the hunter and the chainsaw woman stalk: an uneven pace                                               // she sobs for a while before she runs
+}
+/** The site encounters' view of the same host: she may walk off a porch and through foundation planting. */
+export function siteHostOf(app: LabApp, host: EncounterHost, blocked?: () => boolean): SiteHost {
+  const col = app.lab.collision;
+  return { ...host, ...(blocked ? { blocked } : {}), clear(x0, z0, x1, z1) { const dx = x1 - x0, dz = z1 - z0, d = Math.hypot(dx, dz); return d < 1e-6 || col.raycast(x0, z0, dx / d, dz / d, d, NOT_PORCH) >= d; } };
+}
+
+export async function createSighting(app: LabApp, model: string): Promise<Haunting | null> {
+  if (!app.lab.city) return null;
+  const stage = app.stage, crying = model.includes('crying'); await stage.show(model); stage.hide();                                    // load now, so showing her later is instant
+  if (typeof location !== 'undefined' && !new URLSearchParams(location.search).has('nocharwarm')) warm(app, model);
+  const baseStyle = model.includes('chainsaw') ? 'chainsaw' : model.includes('hunter') ? 'hunter' : crying ? 'crying' : 'calm';
+  let site!: SiteEncounter;                                                                            // (made below: the walk-up sighting asks whether it is running)
+  const host = encounterHost(app, model, baseStyle, { blocked: () => site.busy })!;
+  const s = new Sighting(host, crying ? { watchTime: 5.2 } : baseStyle === 'hunter' || baseStyle === 'chainsaw' ? { pace: 0.13 } : {});   // the hunter and the chainsaw woman stalk: an uneven pace; she sobs for a while before she runs
   // the site encounters (wall peek, hiding behind a tree, a doorway) share her, the stage and the pacing: never two at once, and a full cooldown after either
-  // she stands on a porch deck for the doorway (a raycast that starts inside the deck's box reports it as a wall in every direction) and in foundation planting (bushes ring the houses): neither stops her
-  const NOT_PORCH = new Set(['house', 'garage', 'wall', 'tree', 'car', 'pole', 'fence', 'prop', 'mailbox', 'edge']);
-  const siteHost: SiteHost = { ...host, blocked: () => s.busy, clear(x0, z0, x1, z1) { const dx = x1 - x0, dz = z1 - z0, d = Math.hypot(dx, dz); return d < 1e-6 || col.raycast(x0, z0, dx / d, dz / d, d, NOT_PORCH) >= d; } };
-  site = new SiteEncounter(siteHost, {}, (Math.random() * 1e6) | 0);
+  site = new SiteEncounter(siteHostOf(app, host, () => s.busy), {}, (Math.random() * 1e6) | 0);
   const only = onlyRequested();
   if (only) { s.enabled = only.includes('walk'); const kinds = only.filter((k): k is SiteKind => k === 'peek' || k === 'hide' || k === 'doorway'); site.enabled = kinds.length > 0; site.restrict = kinds.length ? kinds : null; }
   // runs before the stage updates the animator, only while the player is walking around (not in the menu / lab camera)

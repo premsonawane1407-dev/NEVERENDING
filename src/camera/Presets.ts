@@ -59,7 +59,9 @@ export const NO_LENS: LensParams = { distortion: 0, overscan: 1, vignette: 0, ca
 export function lensParamsFor(camera: CameraSettings, graphics: Pick<GraphicsSettings, 'postProcessIntensity'>): LensParams {
   const k = (camera.intensity / 100) * (graphics.postProcessIntensity / 100);
   const f = FULL[camera.preset];
-  const distortion = f.distortion * k;
+  // the Bodycam fish-eye slider scales only the curve (100 % = the look matched to the reference frames); Documentary keeps its slight, fixed curve
+  const curve = camera.preset === 'bodycam' ? Math.max(0, camera.fisheye ?? 100) / 100 : 1;
+  const distortion = f.distortion * k * curve;
   const useMask = camera.circularMask && camera.preset === 'bodycam';
   const wide = 1 - k;                                   // the image circle opens up as intensity falls
   const maskAxes: [number, number] = useMask ? [f.mask.ax + wide * 1.6, f.mask.ay + wide * 2.4] : [9, 9];

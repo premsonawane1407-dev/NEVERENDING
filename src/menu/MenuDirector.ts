@@ -146,6 +146,8 @@ export class MenuDirector {
   get audioEngine(): AudioEngine | null { return this.engine; }
   /** The far-off noises played so far (tests). */
   get distantEvents(): DistantNoises['events'] { return this.distant?.events ?? []; }
+  /** Keep the far-off noises quiet for a while (a street scare has the stage). */
+  quietDistant(seconds: number): void { this.distant?.quiet(seconds); }
 
   // ------------------------------------------------------------------------------------------------ starting
   /** "Click to begin" (or straight away with ?gate=0). Starts the sound inside the click, then the opening. Safe to call twice. */

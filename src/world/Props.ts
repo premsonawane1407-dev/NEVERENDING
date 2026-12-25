@@ -19,7 +19,7 @@ export function patchModel(root: Object3D, feature: 'none' | 'grime' = 'grime', 
 }
 
 export type LampState = 'on' | 'flicker' | 'dead';
-export interface Lamp { head: Vector3; state: LampState; flickerSeed: number; halo: Sprite | null; lens: Mesh | null; pool: Mesh | null }
+export interface Lamp { head: Vector3; state: LampState; flickerSeed: number; halo: Sprite | null; lens: Mesh | null; pool: Mesh | null; /** 0..1: a scripted brightness that replaces the state's (a street scare: scares/StreetEvents.ts) */ override?: number }
 
 export interface PoleLayout { x: number; zs: number[]; transformerAt: number[]; lampStates: LampState[]; /** ground height under a pole at z */ groundY?: (z: number) => number }
 
