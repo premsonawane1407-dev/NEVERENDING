@@ -1,15 +1,31 @@
 /**
  * The story in the running game (stage 2): picks her house when the city is ready, lets the Furnisher leave her things in it, and handles
  * examining them (gameplay/Examine.ts) and the journal (J). Called from the play frame before the use key is read: while something is held
- * up, or the journal is open, the keys are the story's.
+ * up, or the journal is open, the keys are the story's. Also the quiet at the start of a run (Exploration.ts) and the first meeting in her
+ * house (FirstEncounter.ts, stage 2b): the hunt host (HuntHost.ts) holds her back while `holdHunt`, and poses the saw while `herShown`.
+ * URL: `?meet=now` lets the meeting happen as soon as the player is inside her house (no pieces found, no wait), for trying it.
  */
 import type { LabApp } from '../lab/LabApp';
 import { Examine } from '../gameplay/Examine';
 import { StoryUI } from '../ui/StoryUI';
 import { evidenceAt } from './evidence';
 import { Story } from './Story';
+import { encounterHost } from '../characters/encounter/SightingHost';
+import { FIRST, FirstEncounter, stagesOf, type FirstHost, type Stage } from './FirstEncounter';
+import { EncounterSound } from './EncounterSound';
+import { Exploration, exploreRequested } from './Exploration';
 
-export interface StoryController { readonly story: Story; readonly examine: Examine; readonly ui: StoryUI | null; frame(dt: number, pressed: readonly string[], n: number, third: boolean): boolean; get busy(): boolean }
+export interface StoryController {
+  readonly story: Story; readonly examine: Examine; readonly ui: StoryUI | null;
+  frame(dt: number, pressed: readonly string[], n: number, third: boolean): boolean; get busy(): boolean;
+  /** the quiet at the start of the run, or the first meeting, or the breath after it: she does not hunt */ readonly holdHunt: boolean;
+  /** seconds of that quiet left (for the street scares' pacing) */ readonly quietLeft: number;
+  /** the first meeting is showing her (the hunt host hangs the saw from her hands, the engine off) */ readonly herShown: boolean;
+  /** the first meeting is running (footsteps to the door shutting again): music goes quiet, street scares wait */ readonly meeting: boolean;
+  /** the first meeting (made once the hunt has built her) */ readonly first: FirstEncounter | null;
+  readonly exploration: Exploration;
+  /** a run begins (HuntHost, once play starts): `resumed` for Continue */ begin(resumed: boolean): void;
+}
 
 export function attachStory(app: LabApp): StoryController | null {
   const lab = app.lab, city = lab.city, furnisher = lab.furnisher; if (!city || !furnisher) return null;
@@ -31,10 +47,58 @@ export function attachStory(app: LabApp): StoryController | null {
   furnisher.story = story;
   let journal = false; const mouse = { x: 0, y: 0 };
 
+  // ---- the quiet, and the first meeting
+  const quick = typeof location !== 'undefined' && new URLSearchParams(location.search).get('meet') === 'now';
+  let exploration = new Exploration(Math.random, exploreRequested(), story.state.happened('explore.done'));
+  let first: FirstEncounter | null = null, stages: { id: string; list: Stage[] } | null = null, voice: EncounterSound | null = null, voiceOf: unknown = null;
+  const walls = new Set(['house', 'wall']);
+  const herHouse = () => { const k = story.her?.key; return k === undefined ? null : furnisher.house(k); };
+  const build = (): FirstEncounter | null => {
+    const hunt = app.hunt; if (!hunt) return null; const her = encounterHost(app, hunt.her.name, 'chainsaw', { afraid: false }); if (!her) return null;
+    const col = lab.collision, gp = lab.gameplay;
+    const host: FirstHost = {
+      ...her,
+      walled(x0, z0, x1, z1) { const dx = x1 - x0, dz = z1 - z0, d = Math.hypot(dx, dz); return d > 1e-3 && col.raycast(x0, z0, dx / d, dz / d, d, walls) < d - 0.05; },
+      door: (id) => gp.doors.get(id)?.door ?? null,
+      drift: (id, to, secs) => { gp.drift(id, to, secs); },
+      setDoor: (id, a) => { gp.setDoor(id, a); },
+      steps(path, every, y, n) { const e = app.menu?.audioEngine ?? null; if (e !== voiceOf) { voiceOf = e; voice = e ? new EncounterSound(e) : null; } voice?.steps(path, every, y, n, true); },
+    };
+    const f = new FirstEncounter(host, {
+      inside: () => { const h = herHouse(), p = app.play.player; return !!h && Math.hypot(p.x - h.x, p.z - h.z) < h.r + 0.4 && hooksInside(); },
+      found: () => (quick ? 99 : story.state.progress('A').found),
+      busy: () => examine.active || journal,
+      stages: () => {
+        const h = herHouse(); if (!h || !furnisher.furnished(h.key)) return [];
+        if (stages?.id !== h.id) { const ov = city.world.lib.open(h.variant); stages = { id: h.id, list: ov ? stagesOf(ov.shell.plan, h.key, h) : [] }; }
+        return stages.list;
+      },
+      allowed: () => { const hh = app.hunt; return !!hh && hh.hunt.state === 'dormant' && !(hh.scares?.herShown ?? false) && !(hh.scares?.director.busy ?? false); },
+    }, quick ? { ...FIRST, inside: 2 } : FIRST);
+    if (story.state.happened('A.encounter')) f.finish();
+    f.onDone = () => { story.state.happen('A.encounter'); exploration.met(); };
+    return f;
+  };
+  const hooksInside = (): boolean => { const p = app.play.player, f = lab.gameplay.floors.at(p.x, p.z, p.y + 0.3, 1.0); return !!f && f.surface !== 'concrete'; };
+
   return {
     story, examine, ui,
     get busy() { return examine.active || journal; },
+    get holdHunt() { return exploration.hold(first?.busy ?? false); },
+    get quietLeft() { return exploration.left; },
+    get herShown() { return first?.herShown ?? false; },
+    get meeting() { return first?.busy ?? false; },
+    get first() { return first; },
+    get exploration() { return exploration; },
+    begin(resumed) {
+      if (!resumed) { story.state.forget('explore.done'); story.state.forget('A.encounter'); }
+      exploration = new Exploration(Math.random, exploreRequested(), story.state.happened('explore.done'));
+      first?.reset(); if (first && story.state.happened('A.encounter')) first.finish();
+    },
     frame(dt, pressed, n, third) {
+      exploration.update(dt); if (exploration.over && !story.state.happened('explore.done')) story.state.happen('explore.done');
+      if (!first) first = build();
+      first?.update(dt);
       const useKey = third ? 'KeyF' : 'KeyE';
       if (examine.active) {
         const st = app.hunt?.hunt.state; if (st === 'capture' || st === 'attack') examine.end(false);   // she has you: it drops from your hands

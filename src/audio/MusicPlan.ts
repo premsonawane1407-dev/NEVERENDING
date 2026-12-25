@@ -14,7 +14,7 @@ import type { MusicRole } from './music.data';
 
 /** Her state, as Hunt names it, or 'none' when there is no hunt. */
 export type HerState = 'none' | 'dormant' | 'observe' | 'startSaw' | 'stalk' | 'charge' | 'attack' | 'stagger' | 'search' | 'leave' | 'capture' | 'dead';
-export interface MusicInput { /** 0 calm .. 1 she is on you (Hunt.fear) */ fear: number; state: HerState; /** inside or at the door of the lit house, and nothing near */ safe: boolean }
+export interface MusicInput { /** 0 calm .. 1 she is on you (Hunt.fear) */ fear: number; state: HerState; /** inside or at the door of the lit house, and nothing near */ safe: boolean; /** a story moment that wants silence (the first meeting: footsteps, the door, her): every layer goes quiet */ hush?: boolean }
 export type LoopRole = Exclude<MusicRole, 'story' | 'prologue'>;
 export interface MusicMix { explore: number; safe: number; tension: number; hunt: number; /** which explore track is playing (index into the explore list) */ exploreTrack: number }
 
@@ -52,7 +52,7 @@ export class MusicPlan {
     let tension = about && !lost && !searching ? MIX.tension * (0.35 + 0.65 * smooth(0.15, 0.7, i.fear)) : 0;
     if (rushing) tension *= MIX.duckInCharge;
     const hunt = searching ? MIX.hunt : 0;
-    const k = this.cueOn ? MIX.duckForCue : 1;
+    const k = i.hush ? 0 : this.cueOn ? MIX.duckForCue : 1;
     return { explore: explore * k, safe: safe * k, tension: tension * k, hunt: hunt * k };
   }
 
@@ -64,7 +64,7 @@ export class MusicPlan {
       const cur = this.mix[k], goal = t[k], up = goal > cur;
       // down moves are slow fades, except: she has come (the drone and the safe theme get out of the way), she charges (the music steps back),
       // a cue starts (the loops duck), she gives up (silence)
-      const quick = !up && (this.cueOn || (about && (k === 'explore' || k === 'safe')) || (k === 'tension' && rushing));
+      const quick = !up && (this.cueOn || !!i.hush || (about && (k === 'explore' || k === 'safe')) || (k === 'tension' && rushing));
       const tc = up ? (k === 'tension' ? PACE.toTension : PACE.fadeIn) : quick ? PACE.toTension : k === 'tension' && i.state === 'leave' ? PACE.toSilence : PACE.fadeOut;
       this.mix[k] = goal + (cur - goal) * Math.exp(-dt / tc);
       if (Math.abs(this.mix[k] - goal) < 1e-4) this.mix[k] = goal;

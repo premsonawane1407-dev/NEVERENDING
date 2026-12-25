@@ -8,15 +8,16 @@ import { EVIDENCE, evidenceById, type PlaceId } from './evidence';
 
 export const STORY_KEY = 'neverending.story';
 export interface StoryStorage { getItem(k: string): string | null; setItem(k: string, v: string): void }
-export interface StoryData { version: 1; seed: number; found: string[]; backs: string[]; taken: string[] }
+export interface StoryData { version: 1; seed: number; found: string[]; backs: string[]; taken: string[]; /** story events that have happened (the first encounter...) */ events: string[] }
 
 const ids = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && !!evidenceById(x)))] : []);
 
 export function validateStory(raw: unknown, seed: number): StoryData {
   const r = raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
-  if (!r || r['version'] !== 1 || r['seed'] !== seed) return { version: 1, seed, found: [], backs: [], taken: [] };
+  if (!r || r['version'] !== 1 || r['seed'] !== seed) return { version: 1, seed, found: [], backs: [], taken: [], events: [] };
   const found = ids(r['found']), backs = ids(r['backs']).filter((b) => found.includes(b)), taken = ids(r['taken']).filter((t) => found.includes(t) && evidenceById(t)!.takeable);
-  return { version: 1, seed, found, backs, taken };
+  const events = Array.isArray(r['events']) ? [...new Set(r['events'].filter((x): x is string => typeof x === 'string' && /^[a-z0-9.:-]{1,40}$/i.test(x)))] : [];
+  return { version: 1, seed, found, backs, taken, events };
 }
 
 export class StoryState {
@@ -45,5 +46,8 @@ export class StoryState {
   journal(): Array<{ id: string; title: string; note: string; back: string | null; taken: boolean }> {
     return this.data.found.map((id) => { const e = evidenceById(id)!; return { id, title: e.title, note: e.note, back: this.sawBack(id) ? e.backNote ?? null : null, taken: this.isTaken(id) }; });
   }
-  reset(): void { this.data = { version: 1, seed: this.seed, found: [], backs: [], taken: [] }; this.save(); }
+  happened(ev: string): boolean { return this.data.events.includes(ev); }
+  happen(ev: string): void { if (this.happened(ev)) return; this.data.events.push(ev); this.save(); }
+  forget(ev: string): void { const i = this.data.events.indexOf(ev); if (i < 0) return; this.data.events.splice(i, 1); this.save(); }
+  reset(): void { this.data = { version: 1, seed: this.seed, found: [], backs: [], taken: [], events: [] }; this.save(); }
 }

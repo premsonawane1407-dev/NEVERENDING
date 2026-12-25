@@ -149,9 +149,9 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   const overlay = new HuntOverlay();
   const live = restPose(), want = restPose();
   let time = 0, scares: StreetScares | null = null, herWas = false;
-  anim.overlay = (r) => { if (hunt.visible || scares?.herShown) applySawPose(r, live, time); };
+  anim.overlay = (r) => { if (hunt.visible || scares?.herShown || app.story?.herShown) applySawPose(r, live, time); };
   let engine: AudioEngine | null = null, audio: HuntAudio | null = null, music: Music | null = null, levels = '';
-  anim.onFootfall = (_foot, speed) => { if ((hunt.visible || scares?.herShown) && !play.paused) audio?.step(speed); };       // her steps are only ever heard where she really is (a scare shows her too)
+  anim.onFootfall = (_foot, speed) => { if ((hunt.visible || scares?.herShown || app.story?.herShown) && !play.paused) audio?.step(speed); };       // her steps are only ever heard where she really is (a scare or the first meeting shows her too)
   const ownStep = play.player.onFootstep;
   play.player.onFootstep = (foot, surface, speed, sprinting) => { ownStep?.(foot, surface, speed, sprinting); audio?.playerStep(sprinting); };
   // one sound engine to a page: under the main menu that is the menu's (made at "Click to begin"), which the hunt must never suspend, only fall silent in
@@ -246,11 +246,13 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
       started = true; hunt.tune(level(app.settings.play.difficulty).tune);
       const r = app.resumeRun; app.resumeRun = null;                                   // CONTINUE (menu/MenuDirector): the run's own start and house, not new ones from here
       if (r) { home.x = r.home.x; home.z = r.home.z; home.yaw = r.home.yaw; keepGoal(r.goal); } else { home.x = play.player.x; home.z = play.player.z; home.yaw = play.player.yaw; newGoal(); music?.cue('prologue', 0.55); }   // a new game opens on the arrival theme
+      app.story?.begin(!!r);                                                          // the quiet at the start of a run, and the first meeting (src/story)
       scares?.tune(app.settings.play.difficulty);
     }
-    hunt.holdReturn = scares?.director.holdHunt ?? false;                              // a street scare is playing: she waits until it is over
+    const story = app.story;
+    hunt.holdReturn = (scares?.director.holdHunt ?? false) || (story?.holdHunt ?? false);   // a street scare is playing, or the quiet at the start of a run, or the first meeting: she waits
     hunt.update(dt); time += dt; safe?.update(time);
-    scares?.frame(dt, { idle: hunt.enabled && hunt.state === 'dormant' && winT < 0, met: hunt.met, returnIn: hunt.returnIn, paused: false, goalDistance: safe ? Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) : Infinity });
+    scares?.frame(dt, { idle: hunt.enabled && hunt.state === 'dormant' && winT < 0 && !(story?.meeting ?? false), met: hunt.met, returnIn: Math.max(hunt.returnIn, story?.quietLeft ?? 0), paused: false, goalDistance: safe ? Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) : Infinity });
     if (safe && winT < 0 && hunt.state !== 'capture' && hunt.state !== 'dead' && Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) < ARRIVE) win();
     if (winT >= 0) { if (winT < 2.8 && winT + dt >= 2.8) audio?.farRev(); winT += dt; }                  // and out there, she is still looking
     for (const e of hunt.events) happen(e);
@@ -259,11 +261,11 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
       stage.setPose(hunt.x, lab.groundY(hunt.x, hunt.z), hunt.z, hunt.yaw); anim.speed = hunt.speed; stage.gaze = hunt.state !== 'search' && hunt.state !== 'leave';
       want.lift = hunt.lift; want.shake = hunt.shake; want.yank = hunt.yank; want.twist = hunt.twist; want.lean = hunt.lean; want.headTilt = hunt.headTilt;
       easePose(live, want, dt);
-    } else if (scares?.herShown) {                                                   // a scare shows her: the saw hangs from her hands, the engine off
+    } else if (scares?.herShown || story?.herShown) {                                                   // a scare shows her: the saw hangs from her hands, the engine off
       if (!herWas) { Object.assign(live, restPose()); Object.assign(want, restPose()); }
       easePose(live, want, dt);
     }
-    const shownByScare = !hunt.visible && !!scares?.herShown; herWas = shownByScare;
+    const shownByScare = !hunt.visible && (!!scares?.herShown || !!story?.herShown); herWas = shownByScare;
     fx?.update(dt, rev, !hunt.visible && !shownByScare);
 
     // the camera: nothing until a blow lands; in her grip it turns to her face, takes the hits and goes down
@@ -294,7 +296,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     }
     // the score (audio/MusicPlan.ts): near silence while exploring, the safe-room theme at the lit house, tension when she is about
     const toGoal = safe ? Math.hypot(safe.spot.x - p.x, safe.spot.z - p.z) : Infinity;
-    music?.frame(dt, { fear: hunt.fear, state: hunt.state, safe: winT >= 0 || (toGoal < 14 && hunt.fear < 0.05) });
+    music?.frame(dt, { fear: hunt.fear, state: hunt.state, safe: winT >= 0 || (toGoal < 14 && hunt.fear < 0.05), hush: app.story?.meeting ?? false });
     overlay.marker(safe && winT < 0 && !taken ? markAt(safe.spot) : null);
     overlay.update(dt, hunt.fear, audio?.pulse ?? 0, hunt.visible && hunt.wounds > 0);
   });

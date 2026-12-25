@@ -26,7 +26,7 @@ export const FURNISH = 32, RELEASE = 44;
 export const FURNITURE_GRADE: GradeOpts = { sat: 0.7, gain: 0.78, knee: 0.6, metal: 0.25, rough: 0.5, damp: 0.04 };
 /** Material.clone() does not carry onBeforeCompile (three copies properties, not the hook), so a copy would lose fog, grime and grade. */
 export function cloneMaterial<T extends Material>(m: T): T { const c = m.clone() as T; c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; return c; }
-type House = NonNullable<Unit['indoors']>[number];
+export type House = NonNullable<Unit['indoors']>[number];
 interface Live { group: Group; colliders: Collider[]; mats: Material[] }
 /** The story's say in a house (src/story/Story.ts): what it leaves there, and its objects placed and taken away with the house. */
 export interface FurnishStory { itemsFor(key: number): StoryItem[]; isHers(key: number): boolean; placed(houseId: string, group: Group, items: readonly Placed[]): void | Promise<void>; dropped(houseId: string): void }
@@ -41,6 +41,11 @@ export class Furnisher {
   stats = { houses: 0, pieces: 0 };
   story: FurnishStory | null = null;
   constructor(private readonly loader: AssetLoader, private readonly lib: HouseLibrary, private readonly collision: CollisionWorld) { this.group.name = 'furniture'; }
+
+  /** A walk-in house streamed in now, by its lot key (where it stands, which way it faces, its variant): null when it is not loaded. */
+  house(key: number): House | null { for (const h of this.houses.values()) if (h.key === key) return h; return null; }
+  /** Is that house furnished now (its furniture and its colliders are in)? */
+  furnished(key: number): boolean { const h = this.house(key); return !!h && this.live.has(h.id); }
 
   unitLoaded(u: Unit): void { for (const h of u.indoors ?? []) this.houses.set(h.id, h); }
   unitUnloaded(u: Unit): void { for (const h of u.indoors ?? []) { this.houses.delete(h.id); this.drop(h.id); } }
