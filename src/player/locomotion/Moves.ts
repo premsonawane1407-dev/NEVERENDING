@@ -43,3 +43,38 @@ export function chooseMove(world: CollisionWorld, x: number, z: number, heading:
   if (speed > MOVES.duckSpeed && a.beam >= MOVES.duckMin && a.beam <= MOVES.duckMax && a.beamAt <= MOVES.duckReach) return { clip: 'duck-under', over: 0, height: MOVES.duckHeight, why: 'duck' };
   return null;
 }
+
+/**
+ * Reactions that play a clip without a key: she flinches and ducks when she first catches sight of the Huntress, and, left standing still a while, looks
+ * round about her. (No stagger when she is hit yet: the CMU stumbles are a small stumble on a turn or a walk into someone, not a blow; the hunt's camera
+ * jolt carries the hit until a real hit reaction is found.) Real people standing alone in the dark check over their shoulders; RE2's Leon and TLOU2's Ellie do the same when the
+ * player stops (their idle looks), and Alan Wake 2's Saga flinches at a sudden sight. The look is broken off the moment she moves.
+ */
+export const REACT = {
+  /** standing still this long (s, a random time between these) before she looks round */ idleMin: 9, idleMax: 16,
+  /** she counts as still below this (m/s); a look round is broken off above `breakAt` */ still: 0.1, breakAt: 0.35,
+  /** a flinch needs her slower than this (m/s): the clip is a standing duck */ flinchBelow: 2.6,
+};
+export type ReactClip = 'startle-duck' | 'look-around';
+export class Reactions {
+  private idle = 0; private wait: number; private looking = false; private queued: 'seen' | null = null;
+  constructor(private readonly rnd: () => number = Math.random) { this.wait = this.between(); }
+  private between(): number { return REACT.idleMin + (REACT.idleMax - REACT.idleMin) * this.rnd(); }
+  /** something happened to her (the hunt's 'seen': the first sight of the Huntress): react at the next step */
+  happen(kind: 'seen'): void { this.queued = kind; }
+  /**
+   * One step. `busy`: a clip that moves her (a jump, a vault) is playing; `held`: the Huntress has hold of her; `clipOn`: any clip is playing.
+   * Returns a clip to start, 'break' to fade the look round out, or null.
+   */
+  step(dt: number, speed: number, crouched: boolean, clipOn: boolean, busy: boolean, held: boolean): ReactClip | 'break' | null {
+    const q = this.queued; this.queued = null;
+    if (q === 'seen' && !busy && !held && speed < REACT.flinchBelow && !crouched) { this.reset(); return 'startle-duck'; }
+    if (this.looking) { if (!clipOn) this.reset(); else if (speed > REACT.breakAt || crouched) { this.reset(); return 'break'; } return null; }
+    if (speed > REACT.still || crouched || clipOn || held) { this.idle = 0; return null; }
+    this.idle += dt; if (this.idle < this.wait) return null;
+    this.idle = 0; this.wait = this.between(); this.looking = true; return 'look-around';
+  }
+  private reset(): void { this.idle = 0; this.looking = false; this.wait = this.between(); }
+  /** not in the third-person view: forget what happened and start the idle count again */
+  clear(): void { this.queued = null; this.reset(); }
+}

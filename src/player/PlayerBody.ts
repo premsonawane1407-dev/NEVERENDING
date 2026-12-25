@@ -13,9 +13,9 @@ import { attention, OrbitCamera } from '../camera/OrbitCamera';
 import { distanceToCapsule, fadeForDistance } from '../characters/DitherFade';
 import { Locomotion, wishFromKeys, type Drive, type Wish } from './locomotion/Locomotion';
 import { FootPlanter } from '../characters/animation/FootPlanter';
-import { ClipLayer } from '../characters/animation/ClipLayer';
+import { ClipLayer, MASKS } from '../characters/animation/ClipLayer';
 import { MocapClips } from './MocapClips';
-import { chooseMove, type Move } from './locomotion/Moves';
+import { chooseMove, Reactions, type Move } from './locomotion/Moves';
 import { LocoDebug, locoDebugRequested } from './locomotion/LocoDebug';
 import { protagonist } from './protagonists';
 import { makeSpring, springStep } from '../camera/Spring';
@@ -87,7 +87,7 @@ export class PlayerBody {
    */
   drive(dt: number, wanted: boolean, fwd: number, right: number, sprint: boolean, focus: boolean): Drive | null {
     const p = this.app.play.player, hunt = this.app.hunt?.hunt;
-    if (!wanted || !this.driving || (!!hunt && (hunt.state === 'dead' || hunt.state === 'capture'))) { if (!wanted) this.loco.ready = false; p.height = Infinity; return null; }
+    if (!wanted || !this.driving || (!!hunt && (hunt.state === 'dead' || hunt.state === 'capture'))) { if (!wanted) this.loco.ready = false; p.height = Infinity; this.reactions.clear(); return null; }
     if (!this.loco.ready) this.loco.reset(wrap(p.yaw + Math.PI));
     const w = this.wish; wishFromKeys(fwd, right, p.yaw, w); w.sprint = sprint; w.focus = focus; w.viewYaw = p.yaw;
     const m = this.moved; m.vx = p.vx; m.vz = p.vz; m.speed = p.speed; m.sprinting = p.sprinting;
@@ -97,12 +97,17 @@ export class PlayerBody {
     const jump = this.jumpQueued; this.jumpQueued = false;
     if (clips && !clips.active) { const mv = chooseMove(this.app.lab.collision, p.x, p.z, this.loco.heading, p.speed, jump, this.loco.crouching); if (mv && this.mocap?.playNow(mv.clip, {}, mv.at)) this.move = mv; }
     p.over = this.move?.over ?? 0;
+    // reactions with no key (locomotion/Moves.ts Reactions): a flinch at the first sight of her, a look round after standing still a while
+    if (clips) { const held = !!this.app.play.grab?.lock, r = this.reactions.step(dt, p.speed, this.loco.crouching, clips.active, !!this.move, held);
+      if (r === 'break') clips.stop(0.25); else if (r) this.mocap?.playNow(r, r === 'look-around' ? { mask: MASKS.upperKeepTorch } : {}); }   // (the look round from the waist up: her feet keep her own stance)
     if (this.clipDriving) { this.pushed.x = this.rootVel.x * dt; this.pushed.z = this.rootVel.z * dt; this.pushing = true; p.height = Math.min(this.loco.crouch.height, this.move?.height ?? Infinity); return this.still; }   // a clip has the body
     this.pushing = false;
     const d = this.loco.step(dt, w, m); p.height = this.loco.crouch.height; return d;
   }
   /** Space was pressed (PlayMode): jump, or vault what is ahead, at the next fixed step */
   jumpQueued = false;
+  /** the hunt's 'seen' (the first sight of her): she flinches at the next step (third person); standing still a while, she looks round */
+  readonly reactions = new Reactions();
   /** the move playing now (a jump, a vault, a duck), until its clip has faded out */
   private move: Move | null = null; private preloaded: MocapClips | null = null;
   /** this fixed step, a clip's own travel to move the body by (world metres), while a clip that moves her has it (PlayMode passes it to the controller) */
