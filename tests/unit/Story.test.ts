@@ -32,7 +32,7 @@ describe('story progress', () => {
   it('another city starts with nothing; damaged storage is nothing found', () => {
     const st = mem(); new StoryState(st, 7001).find('A.diary'); expect(new StoryState(st, 42).found.length).toBe(0);
     st.data[STORY_KEY] = '{oops'; expect(new StoryState(st, 7001).found.length).toBe(0);
-    expect(validateStory({ version: 1, seed: 1, found: ['A.diary', 'nope', 5], backs: ['A.photo'], taken: ['A.calendar'] }, 1)).toEqual({ version: 1, seed: 1, found: ['A.diary'], backs: [], taken: [] });
+    expect(validateStory({ version: 1, seed: 1, found: ['A.diary', 'nope', 5], backs: ['A.photo'], taken: ['A.calendar'] }, 1)).toEqual({ version: 1, seed: 1, found: ['A.diary'], backs: [], taken: [], events: [] });
   });
   it('counts the majors the Truth ending needs', () => {
     const s = new StoryState(null, 1); for (const e of evidenceAt('A')) s.find(e.id);

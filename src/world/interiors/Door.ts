@@ -5,7 +5,7 @@
  * hand lets go), and closing it ends in the latch click. Pushed hard it swings on alone and slams. A locked door gives a few millimetres and
  * rattles in its frame. A door's swing is stopped by anyone standing in its way: it never pushes through a person.
  */
-export type DoorSound = 'open' | 'close' | 'creak' | 'slam' | 'rattle' | 'unlock';
+export type DoorSound = 'open' | 'close' | 'creak' | 'slam' | 'rattle' | 'unlock' | 'drift';
 export interface DoorSpec {
   id: string;
   /** hinge position (world, metres) */ hx: number; hz: number;
@@ -30,6 +30,7 @@ export class Door {
   locked: boolean;
   /** set when it moved this frame (the view rewrites its matrix) */ dirty = true;
   private rattleT = 0;
+  /** the pull toward the target (stiffness): a hand's 26; a door drifting by itself, far less (`drift`) */ private pull = 26;
   constructor(spec: DoorSpec, state?: { angle: number; locked: boolean }) { this.spec = spec; this.locked = state?.locked ?? spec.locked; if (state) this.angle = this.target = state.angle; }
 
   get open(): boolean { return this.angle > 0.08 || this.target > 0; }
@@ -41,11 +42,21 @@ export class Door {
   /** The use button. Returns the sound it makes now (or null). `from`: where the one using it stands (a locked door rattles, an open one shuts). */
   use(): DoorEvent | null {
     if (this.locked) { this.rattleT = 0.35; return { door: this, sound: 'rattle', loud: 0.45 }; }
-    if (this.target > 0) { this.target = 0; this.coast = false; this.vel = Math.min(this.vel, -0.2); return null; }
-    this.target = OPEN; this.coast = false; this.vel = Math.max(this.vel, 0.6); return { door: this, sound: this.spec.outer ? 'open' : 'creak', loud: this.spec.outer ? 0.35 : 0.25 };
+    if (this.target > 0) { this.pull = 26; this.target = 0; this.coast = false; this.vel = Math.min(this.vel, -0.2); return null; }
+    this.pull = 26; this.target = OPEN; this.coast = false; this.vel = Math.max(this.vel, 0.6); return { door: this, sound: this.spec.outer ? 'open' : 'creak', loud: this.spec.outer ? 0.35 : 0.25 };
   }
+  /**
+   * Swing slowly to `to` radians (0 = shut) on its own, the way a door left off the latch drifts in a draught or is eased open from the far
+   * side: about `secs` seconds to get there (critically damped, so it creeps the last part). The long creak it makes is the 'drift' sound.
+   */
+  drift(to: number, secs = 3): DoorEvent | null {
+    if (this.locked) return null; const k = (4.2 / Math.max(0.5, secs)) ** 2; this.pull = k; this.coast = false; this.target = Math.max(0, Math.min(OPEN, to)); this.vel = 0;
+    return to > this.angle ? { door: this, sound: 'drift', loud: 0.32 } : null;
+  }
+  /** Put it at `angle` at once (nobody sees it move: the story closes a door out of sight before it opens it). */
+  set(angle: number): void { this.angle = this.target = Math.max(0, Math.min(OPEN, angle)); this.vel = 0; this.pull = 26; this.coast = false; this.dirty = true; }
   /** Shut it hard (later: holding the button). */
-  slam(): DoorEvent | null { if (this.locked || this.angle < 0.05) return null; this.target = 0; this.vel = -6.5; this.coast = true; return null; }
+  slam(): DoorEvent | null { if (this.locked || this.angle < 0.05) return null; this.pull = 26; this.target = 0; this.vel = -6.5; this.coast = true; return null; }
   /** thrown shut: it swings on by itself with only the hinges' friction (no hand easing it) */ private coast = false;
   unlock(): DoorEvent { this.locked = false; return { door: this, sound: 'unlock', loud: 0.15 }; }
 
@@ -57,7 +68,7 @@ export class Door {
     if (this.rattleT > 0) { this.rattleT = Math.max(0, this.rattleT - dt); this.dirty = true; }
     const aim = this.target > 0 ? this.target : -0.06;                                                  // shutting aims a little past the frame, so it meets the stop moving and latches
     const err = aim - this.angle; if ((this.target > 0 ? Math.abs(err) < 1e-4 : this.angle <= 0) && Math.abs(this.vel) < 1e-3) { this.vel = 0; return null; }
-    if (this.coast) this.vel *= Math.exp(-0.6 * dt); else { const k = 26, c = 2 * Math.sqrt(k) * 0.95; this.vel += (k * err - c * this.vel) * dt; } this.vel = Math.max(-7, Math.min(4.5, this.vel));
+    if (this.coast) this.vel *= Math.exp(-0.6 * dt); else { const k = this.pull, c = 2 * Math.sqrt(k) * 0.95; this.vel += (k * err - c * this.vel) * dt; } this.vel = Math.max(-7, Math.min(4.5, this.vel));
     let next = this.angle + this.vel * dt; next = Math.max(0, Math.min(OPEN, next));
     if (this.blocked(next, bodies)) { this.vel = 0; this.coast = false; return null; }
     const was = this.angle; this.angle = next; this.dirty = true;

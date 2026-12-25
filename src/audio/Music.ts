@@ -47,6 +47,7 @@ export class Music {
     // the arrival theme gives way the moment she appears: danger is not ducked under a title
     const about = i.state !== 'none' && i.state !== 'dormant' && i.state !== 'dead';
     if (this.cue_?.role === 'prologue' && about && this.cueLeft > 0) { const v = this.voices.get(this.cue_.id); v?.gain.gain.setTargetAtTime(0, this.engine.ctx.currentTime, 0.8); this.cueLeft = 0; this.plan.cueOn = false; const was = this.cue_; if (v) setTimeout(() => { if (this.cue_ === was) { v.el.pause(); v.playing = false; } }, 4000); }
+    if (i.hush && this.cue_ && this.cueLeft > 0) { const v = this.voices.get(this.cue_.id); v?.gain.gain.setTargetAtTime(0, this.engine.ctx.currentTime, 0.6); this.cueLeft = 0; this.plan.cueOn = false; const was = this.cue_; if (v) setTimeout(() => { if (this.cue_ === was) { v.el.pause(); v.playing = false; } }, 3000); }   // a story moment wants silence: the cue fades too
     if (this.cueLeft > 0) { this.cueLeft -= dt; this.plan.cueOn = this.cueLeft > 0; }
     const m = this.plan.update(i, dt);
     this.explore.forEach((id, n) => this.drive(id, true, n === m.exploreTrack ? m.explore : 0, dt));

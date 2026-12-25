@@ -75,6 +75,14 @@ export class Gameplay {
     this.sounds.emit(kind, m.x, m.z, e.loud, true); this.onDoorSound?.(e.sound, e.loud, d.spec.outer, m.x, d.spec.y + 1.0, m.z);
   }
 
+  /** A door swinging by itself, slowly (the story: a door eased open from the far side). False when there is no such door or it is locked. */
+  drift(id: string, to: number, secs = 3): boolean {
+    const r = this.doors.get(id); if (!r || r.door.locked) return false; const e = r.door.drift(to, secs); if (e) this.noise(e);
+    this.state.setDoor(id, { angle: r.door.target, locked: r.door.locked }); return true;
+  }
+  /** Put a door at an angle at once and silently (only for a door nobody can see). */
+  setDoor(id: string, angle: number): boolean { const r = this.doors.get(id); if (!r) return false; r.door.set(angle); this.place(r); this.state.setDoor(id, { angle, locked: r.door.locked }); return true; }
+
   /** The use button: true when something was in reach. */
   use(): boolean { return this.interactions.use(); }
 

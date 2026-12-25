@@ -19,10 +19,10 @@ export class DoorAudio {
   constructor(private readonly host: AudioHost) {}
 
   /** A stick-slip creak, `secs` long, as a buffer: slip pulses into two ringing panel modes, slipping faster at first and settling. */
-  private creak(seed: number, secs: number): AudioBuffer {
+  private creak(seed: number, secs: number, slow = 1): AudioBuffer {
     const ctx = this.host.ctx, sr = ctx.sampleRate, n = Math.floor(sr * secs), buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0), r = mulberry32(seed);
     const modes = [{ f: 520 + r() * 260, q: 26 }, { f: 1100 + r() * 500, q: 18 }, { f: 2300 + r() * 600, q: 10 }].map((m) => { const w = (2 * Math.PI * m.f) / sr, rad = Math.exp(-Math.PI * m.f / (m.q * sr)); return { a1: 2 * rad * Math.cos(w), a2: -rad * rad, y1: 0, y2: 0 }; });
-    let next = 0; const base = 55 + r() * 40;
+    let next = 0; const base = (55 + r() * 40) * slow;
     for (let i = 0; i < n; i++) {
       const u = i / n; let x = 0;
       if (i >= next) { const rate = base * (1.25 - 0.8 * u) * (0.75 + r() * 0.5); next = i + Math.max(1, Math.floor(sr / rate)); x = (0.6 + r() * 0.8) * Math.sin(Math.PI * Math.min(1, u * 6)) * (1 - u) ** 0.6; }
@@ -31,6 +31,9 @@ export class DoorAudio {
     }
     return buf;
   }
+  private drifts: AudioBuffer[] = [];
+  /** A door eased open slowly creaks for longer and the slips come further apart (slower travel, the same friction): about 2.8 s at a third of the rate. */
+  private driftBuf(): AudioBuffer { if (!this.drifts.length) for (let k = 0; k < 2; k++) this.drifts.push(this.creak(311 + k * 23, 2.6 + k * 0.4, 0.38)); return this.drifts[Math.floor(this.rng() * this.drifts.length)]!; }
   private creakBuf(): AudioBuffer { if (!this.creaks.length) for (let k = 0; k < 4; k++) this.creaks.push(this.creak(91 + k * 17, 0.7 + k * 0.12)); return this.creaks[Math.floor(this.rng() * this.creaks.length)]!; }
 
   /** Play `sound` at (x, y, z). `outer`: a front or back door (heavier). */
@@ -44,6 +47,7 @@ export class DoorAudio {
     let life = 0.4;
     if (sound === 'open') { click(t, 0.8 * k); hit(ctx, out, t + 0.03, { type: 'bandpass', f: 1800, q: 3, peak: 0.12 * k, decay: 0.05 }, r); if (r() < 0.7) life = this.creakAt(t + 0.12, 0.6 * k, p); }
     else if (sound === 'creak') { click(t, 0.5 * k); life = this.creakAt(t + 0.06, 0.9 * k, p); }
+    else if (sound === 'drift') { click(t, 0.35 * k); const src = ctx.createBufferSource(); src.buffer = this.driftBuf(); src.playbackRate.value = 0.9 + r() * 0.15; const dg = ctx.createGain(); dg.gain.value = 1.1 * k; src.connect(dg); dg.connect(p); src.start(t + 0.1); life = src.buffer.duration / src.playbackRate.value + 0.2; }
     else if (sound === 'close') { knock(t, 0.9 * k); click(t + 0.004, 1.0 * k); click(t + 0.03, 0.7 * k); }
     else if (sound === 'slam') { tone(ctx, out, t, { f: 78 * heavy, f1: 44, peak: 1.2 * k, decay: 0.28 }); hit(ctx, out, t, { kind: 'brown', type: 'lowpass', f: 600, q: 0.6, peak: 1.4 * k, decay: 0.18 }, r); click(t + 0.004, 1.3 * k); for (let i = 0; i < 4; i++) hit(ctx, out, t + 0.05 + i * 0.035 + r() * 0.01, { type: 'bandpass', f: 4200 + r() * 800, q: 4, peak: 0.12 * k * (1 - i * 0.2), decay: 0.02 }, r); life = 0.9; }
     else if (sound === 'rattle') { hit(ctx, out, t, { type: 'bandpass', f: 1500, f1: 1100, q: 5, peak: 0.12 * k, decay: 0.12 }, r); for (let i = 0; i < 3; i++) { const at = t + 0.09 + i * (0.075 + r() * 0.03); knock(at, 0.45 * k); click(at + 0.003, 0.8 * k); } }
