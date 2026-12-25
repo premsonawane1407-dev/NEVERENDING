@@ -30,9 +30,9 @@ export function buildWarmGroup(assets: CityAssets, lib: HouseLibrary): Group {
   if (assets.pack) for (const piece of assets.pack.pieces.values()) for (const l of piece.layers) put(l.geo, l.mat);
   for (const car of Object.values(assets.cars)) if (car) for (const l of car.layers) put(l.geo, l.mat);
   if (assets.car) { const c = assets.car.clone(true); c.position.set(0, 0, -4); c.traverse((o) => { o.frustumCulled = false; }); g.add(c); }
-  // houses: the downloaded models' layers, and one merged house of each generated variant (all siding / roof / trim / door / window-card materials)
+  // houses: the downloaded models' layers, and one merged house of each generated variant (all siding / roof / trim / door / window-card materials; the first three walk-in, so the plaster, floor, tile, ceiling and glass compile here too)
   for (const v of lib.variants) if (v.glb) for (const l of v.glb.layers) put(l.geo, l.mat);
   const procs = lib.variants.filter((v) => !v.glb);
-  if (procs.length) { const h = lib.build(procs.map((v, i) => ({ variant: v.index, x: ((i % 8) - 4) * 14, y: 0, z: -40 - Math.floor(i / 8) * 14, yaw: 0, neglect: i % 3 === 0 ? 0.8 : 0.1 }))); h.traverse((o) => { o.frustumCulled = false; o.castShadow = true; }); g.add(h); }
+  if (procs.length) { const h = lib.build(procs.map((v, i) => ({ variant: v.index, x: ((i % 8) - 4) * 14, y: 0, z: -40 - Math.floor(i / 8) * 14, yaw: 0, neglect: i % 3 === 0 ? 0.8 : 0.1, open: i < 3 }))); h.traverse((o) => { o.frustumCulled = false; o.castShadow = true; }); g.add(h); }
   return g;
 }

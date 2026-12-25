@@ -40,9 +40,11 @@ const KEY = 'charLook';
 export interface LookHandle { params: LookParams; sync(): void }
 
 /** One value for every character material: how much of the cool fill and rim survives the time of day (1 = dusk, ~0 = a blackout: she must not glow in the dark). */
-const ENV_AMBIENT = { value: 1 };
-export function setCharacterLookEnvironment(ambient: number): void { ENV_AMBIENT.value = Math.max(0, ambient); }
-export function characterLookEnvironment(): number { return ENV_AMBIENT.value; }
+const ENV_AMBIENT = { value: 1 }; let envBase = 1, indoor = 1;
+export function setCharacterLookEnvironment(ambient: number): void { envBase = Math.max(0, ambient); ENV_AMBIENT.value = envBase * indoor; }
+export function characterLookEnvironment(): number { return envBase; }
+/** Inside a house the sky's light reaches the characters only through the windows (src/gameplay/GameplayHost.ts eases this, 1 outdoors). */
+export function setCharacterIndoorLight(k: number): void { indoor = Math.max(0, Math.min(1, k)); ENV_AMBIENT.value = envBase * indoor; }
 
 /** Apply the look to a (shared, already street-patched) character material. Returns a handle to tune the values live. */
 export function applyCharacterLook(material: MeshStandardMaterial, params: Partial<LookParams> = {}): LookHandle {

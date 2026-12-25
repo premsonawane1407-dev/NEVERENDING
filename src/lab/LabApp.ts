@@ -21,6 +21,7 @@ import type { SafeHouse } from '../hunt/SafeHouse';
 import { Lab, POSES } from '../world/Lab';
 import type { FogPresetName } from '../world/materials';
 import { LabCamera } from './LabCamera';
+import { attachGameplay } from '../gameplay/GameplayHost';
 import { PlayMode } from './PlayMode';
 
 /** localStorage key of the chosen time of day (its own key: the settings schema belongs to the menu work). */
@@ -74,6 +75,7 @@ export class LabApp {
     // the hands ("First Person hands rigged", CC BY); without the file the torch is shown on its own
     const hand = await this.loader.model('hands_fp').catch(() => { console.info('[view-model] hands model not found - playing with the torch only.'); return null; });
     this.play = new PlayMode(this, canvas, { flashlight, hand });
+    attachGameplay(this);                                                                                     // doors, walk-in houses, the use key (src/gameplay)
     // time of day: the saved choice (not with ?fresh / ?env=, which tools and look-dev use); the lens and the characters follow the preset
     this.lab.onEnvironment = (p, tick) => {
       setCharacterLookEnvironment(p.charAmbient); this.play.view.setEnvironmentLevel(p.charAmbient); this.renderer.maxEv = p.maxEv;

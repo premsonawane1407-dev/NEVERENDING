@@ -20,6 +20,11 @@ import type { PackModel, StreetPack } from './StreetPack';
 import type { Flora } from './Flora';
 import { GROUND, type GroundPiece } from './FloraSpecs';
 import { disposeGroup, originOf, type BoxCol, type CircleCol, type Unit } from './RoadMesh';
+import { Door } from '../world/interiors/Door';
+import { DOOR_PAINT, DoorSet, INNER_PAINT } from '../world/interiors/DoorMesh';
+import { interiorWalls, type Opening } from '../world/interiors/plans';
+import { daylightAt } from '../world/interiors/daylight';
+import type { FloorRect } from '../gameplay/Floors';
 
 export const TREES: Array<TreeOpts & { seed: number }> = [
   { seed: 11, height: 9.5, leafiness: 0.80, trunkR: 0.27, spread: 1.00, lean: 0.10, autumn: 0.40 },
@@ -65,7 +70,7 @@ export function* buildEdgeLots(world: CityWorld, ctx: EdgeCtx, assets: CityAsset
   const prng = mulberry32(world.seed ^ 0x51ed ^ (e.id.length * 977));
 
   // ---- houses (one mesh per material for the whole street)
-  const hg = world.lib.build(dress.houses.map((h) => { fm.at(h.x, h.z); return { variant: h.variant, x: fm.rx, y: h.y, z: fm.rz, yaw: h.ry + fm.yaw(h.z), neglect: h.neglect }; }));
+  const hg = world.lib.build(dress.houses.map((h) => { fm.at(h.x, h.z); return { variant: h.variant, x: fm.rx, y: h.y, z: fm.rz, yaw: h.ry + fm.yaw(h.z), neglect: h.neglect, open: h.access.enterable }; }));
   root.add(hg); hg.traverse((o) => { const g = (o as Mesh).geometry as BufferGeometry | undefined; if (g) countTris(g); });
   // houses from the downloaded models: one InstancedMesh per material and variant
   for (const v of world.lib.variants) {
@@ -184,7 +189,48 @@ export function* buildEdgeLots(world: CityWorld, ctx: EdgeCtx, assets: CityAsset
     if (c.kind === 'circle') { fm.at(c.x, c.z); circles.push({ x: ox + fm.rx, z: oz + fm.rz, r: c.r, tag: c.tag }); }
     else { fm.at(c.cx, c.cz); colliders.push({ cx: ox + fm.rx, cz: oz + fm.rz, hx: c.hx, hz: c.hz, rot: c.rot - fm.yaw(c.cz), tag: c.tag }); }
   }
+  // ---- walk-in houses: their walls (collision), floors, doors; and the handle of every other house's front door (it is locked)
+  const inside = buildInteriors(world, dress, fm, ox, oz, colliders); if (inside.doors) root.add(inside.doors.leaves, inside.doors.knobs);
   root.userData['porch'] = dress.porchLights.map((l) => { fm.at(l.x, l.z); return { x: ox + fm.rx, y: l.y, z: oz + fm.rz }; });
-  const unit: Unit = { group: root, colliders, circles, triangles, tick: (x, z) => { for (const l of lods) l.refresh(x, z); }, dispose: () => { for (const l of lods) l.dispose(); disposeGroup(root); } };
+  const unit: Unit = { group: root, colliders, circles, triangles, doors: inside.doors ?? undefined, floors: inside.floors, knobs: inside.knobs, indoors: inside.indoors, tick: (x, z) => { for (const l of lods) l.refresh(x, z); }, dispose: () => { for (const l of lods) l.dispose(); disposeGroup(root); } };
   return unit;
 }
+
+/** One door in a gap of a house's walls (house frame) placed in the world. */
+function doorIn(o: Opening, id: string, locked: boolean, outer: boolean, toW: (x: number, z: number) => [number, number], yaw: number, y: number): Door {
+  const hx = o.axis === 'x' ? o.x + (o.hinge ?? -1) * o.w / 2 : o.x, hz = o.axis === 'z' ? o.z + (o.hinge ?? -1) * o.w / 2 : o.z;
+  const ux = o.axis === 'x' ? -(o.hinge ?? -1) : 0, uz = o.axis === 'z' ? -(o.hinge ?? -1) : 0, sx = o.axis === 'z' ? (o.swing ?? 1) : 0, sz = o.axis === 'x' ? (o.swing ?? 1) : 0;
+  const swing = ux * sz - uz * sx >= 0 ? 1 : -1, [wx, wz] = toW(hx, hz);
+  return new Door({ id, hx: wx, hz: wz, closedAt: Math.atan2(uz, ux) - yaw, swing, width: o.w - 0.02, thick: outer ? 0.05 : 0.044, y, outer, locked });
+}
+
+function buildInteriors(world: CityWorld, dress: EdgeDress, fm: FrameMap, ox: number, oz: number, colliders: BoxCol[]): { doors: DoorSet | null; floors: FloorRect[]; knobs: Array<{ id: string; x: number; y: number; z: number }>; indoors: NonNullable<Unit['indoors']> } {
+  const doors: Door[] = [], paints: Color[] = [], floors: FloorRect[] = [], knobs: Array<{ id: string; x: number; y: number; z: number }> = [], indoors: NonNullable<Unit['indoors']> = [];
+  for (const h of dress.houses) {
+    fm.at(h.x, h.z); const wx = ox + fm.rx, wz = oz + fm.rz, yaw = h.ry + fm.yaw(h.z), c = Math.cos(yaw), sn = Math.sin(yaw), key = h.lot.key;
+    const toW = (lx: number, lz: number): [number, number] => [wx + lx * c + lz * sn, wz - lx * sn + lz * c];
+    const v = world.lib.variants[h.variant]!, ov = h.access.enterable ? world.lib.open(h.variant) : null;
+    if (!ov) { const d = v.glb ? v.glb.d : v.parts.footprint.d; const [kx, kz] = toW(v.doorX, d / 2 + 0.12); knobs.push({ id: `${key}:front`, x: kx, y: h.y + 1.0, z: kz }); continue; }
+    const walls = interiorWalls(ov.shell.plan);
+    const sh = ov.shell, rnd = mulberry32((key ^ 0x6a09e667) >>> 0);
+    indoors.push({ id: `in:${key}`, x: wx, y: h.y, z: wz, r: Math.min(sh.plan.W, sh.plan.D) / 2 - 0.25 });
+    for (const k of sh.colliders) { const [cx, cz] = toW(k.cx, k.cz); colliders.push({ cx, cz, hx: k.hx, hz: k.hz, rot: -yaw, tag: k.tag }); }
+    for (const f of sh.floors) { const [cx, cz] = toW((f.x0 + f.x1) / 2, (f.z0 + f.z1) / 2); floors.push({ cx, cz, hx: (f.x1 - f.x0) / 2, hz: (f.z1 - f.z0) / 2, rot: -yaw, y: h.y + f.y, surface: f.surface }); }
+    // the doorstep in front of the front door (the porch slab of each kind, House.ts), so the feet go up onto it and down into the house
+    const step = STEP[v.spec.kind], [sx, sz] = toW(step.x === 'door' ? v.doorX : 0, sh.plan.D / 2 + step.z);
+    floors.push({ cx: sx, cz: sz, hx: step.w / 2, hz: step.d / 2, rot: -yaw, y: h.y + step.top, surface: step.surface });
+    const paint = DOOR_PAINT[key % DOOR_PAINT.length]!;
+    sh.plan.exits.forEach((e, i) => { doors.push(doorIn(e, `${key}:x${i}`, i === 0 ? h.access.frontLocked : h.access.backLocked, true, toW, yaw, h.y)); paints.push(paint); });
+    // inner doors take the daylight where they hang (a door deep in the house is as dim as the walls round it)
+    sh.plan.openings.forEach((o, i) => { if (!o.door) return; const d = doorIn(o, `${key}:d${i}`, false, false, toW, yaw, h.y); const r = rnd(); if (r < 0.55) d.angle = d.target = r < 0.25 ? 1.5 : 0.25 + r * 1.6; doors.push(d);
+      const nx = o.axis === 'z' ? 1 : 0, nz = o.axis === 'x' ? 1 : 0, day = 0.5 * (daylightAt(sh, walls, o.x + nx * 0.3, 1.2, o.z + nz * 0.3, nx, 0, nz) + daylightAt(sh, walls, o.x - nx * 0.3, 1.2, o.z - nz * 0.3, -nx, 0, -nz)); paints.push(INNER_PAINT.clone().multiplyScalar(Math.min(1, 0.15 + day * 1.2))); });
+  }
+  return { doors: doors.length ? new DoorSet(doors, paints, ox, oz, world.lib.env) : null, floors, knobs, indoors };
+}
+
+/** The front step of each kind of house (House.ts): its size, how far in front of the wall, its top, and what it is made of. */
+const STEP: Record<'colonial' | 'cottage' | 'ranch', { x: 'door' | 'centre'; z: number; w: number; d: number; top: number; surface: FloorRect['surface'] }> = {
+  colonial: { x: 'centre', z: 0.85, w: 1.9, d: 1.7, top: 0.24, surface: 'concrete' },
+  cottage: { x: 'centre', z: 1.05, w: 7.6, d: 2.0, top: 0.2, surface: 'wood' },
+  ranch: { x: 'door', z: 0.75, w: 2.2, d: 1.5, top: 0.22, surface: 'concrete' },
+};

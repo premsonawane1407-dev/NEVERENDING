@@ -1,0 +1,93 @@
+/**
+ * The world's interactive layer (stage 1 of docs/EXPANSION/PLAN.md): doors that open, the floors inside houses, the things a button press
+ * can mean, the noises they make (for hearing: SoundEvents) and what the player changed (WorldState). The city's streets hand their doors,
+ * floors and handles over as they stream in (Lab.cityUnitLoaded) and take them back when they go. No three.js beyond what the doors' own
+ * meshes need: positions and rules.
+ */
+import type { Collider, CollisionWorld } from '../physics/Collision2D';
+import type { Unit } from '../city/RoadMesh';
+import type { DoorSet } from '../world/interiors/DoorMesh';
+import type { Body, Door, DoorEvent, DoorSound } from '../world/interiors/Door';
+import { Floors, type FloorRect } from './Floors';
+import { Interactions, REACH, type Interactable } from './Interaction';
+import { SoundEvents } from './SoundEvents';
+import { WorldState } from './WorldState';
+
+interface DoorRec { door: Door; set: DoorSet; col: Collider | null; item: Interactable }
+interface UnitRec { doors: DoorRec[]; floors: FloorRect[]; knobs: string[] }
+
+export interface Actor { x: number; y: number; z: number; /** the view's heading, atan2(dz, dx) */ look: number; r: number }
+
+export class Gameplay {
+  readonly sounds = new SoundEvents();
+  readonly interactions = new Interactions();
+  readonly floors = new Floors();
+  readonly state = new WorldState();
+  private readonly units = new Map<Unit, UnitRec>();
+  private readonly sets = new Set<DoorSet>();
+  /** every door loaded now, by id */ readonly doors = new Map<string, DoorRec>();
+  /** a door made a noise (the audio side plays it): world position of the door's middle */
+  onDoorSound: ((sound: DoorSound, loud: number, outer: boolean, x: number, y: number, z: number) => void) | null = null;
+  /** a short caption for the player ("Locked") */ onNote: ((text: string) => void) | null = null;
+  private readonly box = { cx: 0, cz: 0, hx: 0, hz: 0, rot: 0 }; private readonly c = { x: 0, z: 0 };
+  /** the player (and later her) as circles, for doors that must not swing through anyone */
+  readonly bodies: Body[] = [];
+
+  constructor(private readonly collision: CollisionWorld) {}
+
+  unitLoaded(u: Unit): void {
+    if (!u.doors && !u.floors?.length && !u.knobs?.length) return;
+    const rec: UnitRec = { doors: [], floors: [], knobs: [] };
+    for (const f of u.floors ?? []) rec.floors.push(this.floors.add(f));
+    if (u.doors) {
+      const set = u.doors; this.sets.add(set);
+      for (const door of set.doors) {
+        const s = this.state.door(door.spec.id); if (s) { door.angle = door.target = s.angle; door.locked = s.locked; door.dirty = true; }
+        const h = door.handle({ x: 0, z: 0 });
+        const item: Interactable = { id: door.spec.id, x: h.x, y: door.spec.y + 1.0, z: h.z, reach: REACH, label: () => (door.locked ? 'Locked' : door.target > 0 ? 'Close' : 'Open'), use: () => this.useDoor(r) };
+        const r: DoorRec = { door, set, col: null, item }; this.place(r); this.interactions.add(item); this.doors.set(door.spec.id, r); rec.doors.push(r);
+      }
+      set.sync(true);
+    }
+    for (const k of u.knobs ?? []) {
+      this.interactions.add({ id: k.id, x: k.x, y: k.y, z: k.z, reach: REACH * 0.85, label: () => 'Locked', use: () => { this.sounds.emit('rattle', k.x, k.z, 0.45, true); this.onDoorSound?.('rattle', 0.45, true, k.x, k.y, k.z); this.onNote?.('Locked'); } });
+      rec.knobs.push(k.id);
+    }
+    this.units.set(u, rec);
+  }
+  unitUnloaded(u: Unit): void {
+    const rec = this.units.get(u); if (!rec) return; this.units.delete(u);
+    for (const f of rec.floors) this.floors.remove(f);
+    for (const r of rec.doors) { this.state.setDoor(r.door.spec.id, { angle: r.door.target > 0 ? r.door.target : r.door.angle, locked: r.door.locked }); if (r.col) this.collision.remove(r.col); this.interactions.remove(r.item.id); this.doors.delete(r.door.spec.id); this.sets.delete(r.set); }
+    for (const id of rec.knobs) this.interactions.remove(id);
+  }
+
+  private place(r: DoorRec): void { if (r.col) this.collision.remove(r.col); const b = r.door.box(this.box); r.col = this.collision.addBox(b.cx, b.cz, b.hx, b.hz, b.rot, 'door'); }
+  private useDoor(r: DoorRec): void {
+    const e = r.door.use(); if (r.door.locked) this.onNote?.('Locked');
+    if (e) this.noise(e);
+    this.state.setDoor(r.door.spec.id, { angle: r.door.target, locked: r.door.locked });
+  }
+  private noise(e: DoorEvent): void {
+    const d = e.door, m = d.centre(this.c), kind = e.sound === 'slam' ? 'slam' : e.sound === 'rattle' ? 'rattle' : 'door';
+    this.sounds.emit(kind, m.x, m.z, e.loud, true); this.onDoorSound?.(e.sound, e.loud, d.spec.outer, m.x, d.spec.y + 1.0, m.z);
+  }
+
+  /** The use button: true when something was in reach. */
+  use(): boolean { return this.interactions.use(); }
+
+  /** Per frame: doors swing, their collision follows; the sound record ages; what the player is facing is picked. */
+  frame(dt: number, player: Actor | null): void {
+    this.sounds.update(dt);
+    if (player) { if (!this.bodies.length) this.bodies.push({ x: 0, z: 0, r: 0.3 }); const b = this.bodies[0]!; b.x = player.x; b.z = player.z; b.r = player.r; }
+    for (const r of this.doors.values()) {
+      const was = r.door.angle, e = r.door.update(dt, this.bodies); if (e) this.noise(e);
+      if (r.door.angle !== was) this.place(r);
+    }
+    for (const s of this.sets) s.sync();
+    if (player) this.interactions.pick(player.x, player.y, player.z, player.look); else this.interactions.focus = null;
+  }
+
+  /** The ground at (x, z): a house's floor or step when there is one under the feet, else `terrain` (what the terrain says). */
+  ground(x: number, z: number, terrain: number): { y: number; surface: FloorRect['surface'] } | null { return this.floors.at(x, z, terrain); }
+}

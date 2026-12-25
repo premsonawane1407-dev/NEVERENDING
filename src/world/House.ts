@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTexture } from '../assets/Loader';
 import { patchMaterial } from './materials';
 import { mulberry32 } from '../core/Rng';
+import { DIMS, planFor } from './interiors/plans';
 import { tagPane, windowPaneMaterial, windowSeed, windowSpillGeometry, windowSpillMaterial, type WindowCover } from './WindowGlass';
 
 /** What hangs in each kind of window, for the glass (WindowGlass.ts). */
@@ -52,9 +53,14 @@ interface WinDef { x: number; y: number; z: number; w: number; h: number; ry: nu
 
 /** One window as built: its centre in the house's own frame (feet of the house at 0), size, the wall it is on (`ry`: 0 = the front, +z) and what is drawn behind its glass. For the window sighting (src/hunt/scares/WindowSighting.ts). */
 export interface WindowRect { x: number; y: number; z: number; w: number; h: number; ry: number; variant: WindowVariant; /** the pane's seed (its room, curtain, bars; WindowGlass.ts) */ seed: number }
-export interface HouseParts { /** local positions of the wall lanterns (porch / garage) so the atmosphere can scatter their light */ lightPoints: Array<[number, number, number]>; /** every window, where it is (none for the downloaded houses, whose windows are painted on) */ windowList: WindowRect[]; siding: BufferGeometry; roof: BufferGeometry; trim: BufferGeometry; doors: BufferGeometry; lights: BufferGeometry | null; windows: Record<WindowVariant, BufferGeometry | null>; height: number; footprint: { w: number; d: number }; /** local-x extent of house + garage */ extent: { min: number; max: number } }
+export interface HouseParts { /** a walk-in house (buildHouse with `hollow`): the height of its siding walls, which interiors/shell.ts rebuilds with doorways and windows cut out */ wallTop?: number; /** local positions of the wall lanterns (porch / garage) so the atmosphere can scatter their light */ lightPoints: Array<[number, number, number]>; /** every window, where it is (none for the downloaded houses, whose windows are painted on) */ windowList: WindowRect[]; siding: BufferGeometry; roof: BufferGeometry; trim: BufferGeometry; doors: BufferGeometry; lights: BufferGeometry | null; windows: Record<WindowVariant, BufferGeometry | null>; height: number; footprint: { w: number; d: number }; /** local-x extent of house + garage */ extent: { min: number; max: number } }
 
-export function buildHouse(spec: HouseSpec): HouseParts {
+/**
+ * Build a house's parts. `hollow`: the walk-in version (interiors/shell.ts adds the walls): the solid block of the walls and the front door's
+ * flat panel are left out (a real door hangs there), the ground-floor windows get no picture of a room behind the glass (the real room is
+ * there) and the concrete foundation is a ring round the walls instead of a slab through the floor.
+ */
+export function buildHouse(spec: HouseSpec, opts: { hollow?: boolean } = {}): HouseParts {
   const rnd = mulberry32(spec.seed);
   const siding: BufferGeometry[] = [], roof: BufferGeometry[] = [], trim: BufferGeometry[] = [], doors: BufferGeometry[] = [], lights: BufferGeometry[] = []; const lightPoints: Array<[number, number, number]> = [];
   const wins: WinDef[] = [];
@@ -102,7 +108,12 @@ export function buildHouse(spec: HouseSpec): HouseParts {
   }
   const lightX = (spec.kind === 'cottage' ? 0.9 : doorX + 0.85), lightY = 1.95, lightZ = spec.kind === 'cottage' ? D / 2 + 0.06 : D / 2 + 0.06;
   if (rnd() < 0.55 || spec.litWindows > 0) { lights.push(box(0.12, 0.22, 0.12, lightX, lightY, lightZ)); lightPoints.push([lightX, lightY, lightZ + 0.2]); }
-  trim.push(box(W + 0.1, 0.42, D + 0.1, 0, 0.21, 0));                                   // concrete foundation
+  if (opts.hollow) {                                                                     // a ring under the walls, open at the doorways (the doors' thresholds are at floor level)
+    const ex = planFor(spec.kind).exits;
+    for (const zf of [D / 2 - 0.02, -D / 2 + 0.02]) { let x0 = -W / 2 - 0.05; for (const e of ex.filter((q) => Math.sign(q.z) === Math.sign(zf)).sort((a, b) => a.x - b.x)) { const g0 = e.x - e.w / 2 - 0.02; if (g0 - x0 > 0.01) trim.push(box(g0 - x0, 0.42, 0.14, (x0 + g0) / 2, 0.21, zf)); x0 = e.x + e.w / 2 + 0.02; } trim.push(box(W / 2 + 0.05 - x0, 0.42, 0.14, (x0 + W / 2 + 0.05) / 2, 0.21, zf)); }
+    trim.push(box(0.14, 0.42, D - 0.1, -W / 2 + 0.02, 0.21, 0), box(0.14, 0.42, D - 0.1, W / 2 - 0.02, 0.21, 0));
+  }
+  else trim.push(box(W + 0.1, 0.42, D + 0.1, 0, 0.21, 0));                                   // concrete foundation
   trim.push(box(0.9, 0.8, 0.9, W / 2 + 0.55, 0.4, -D / 4));                             // AC condenser
   trim.push(box(0.08, H - 0.2, 0.08, -W / 2 + 0.1, (H - 0.2) / 2 + 0.2, D / 2 + 0.06));  // downspouts
   trim.push(box(0.08, H - 0.2, 0.08, W / 2 - 0.1, (H - 0.2) / 2 + 0.2, D / 2 + 0.06));
@@ -135,12 +146,15 @@ export function buildHouse(spec: HouseSpec): HouseParts {
     if (w.shutters && rnd() < 0.75) for (const sx of [-1, 1]) doors.push(place(box(0.36, w.h + 0.1, 0.05, 0, 0, 0), sx * (w.w / 2 + 0.3), 0, 0.03));
     const v: WindowVariant = lit > 0 && rnd() < 0.5 ? (lit--, 'lit') : (variants[Math.floor(rnd() * variants.length)] as WindowVariant);
     const seed = windowSeed(spec.seed, wi);
-    buckets[v].push(place(tagPane(T(new PlaneGeometry(w.w, w.h)), seed, w.w, w.h), 0, 0, 0.012)); windowList.push({ x: w.x, y: w.y, z: w.z, w: w.w, h: w.h, ry: w.ry, variant: v, seed });
+    if (!(opts.hollow && w.y - w.h / 2 < DIMS[spec.kind].ceiling)) buckets[v].push(place(tagPane(T(new PlaneGeometry(w.w, w.h)), seed, w.w, w.h), 0, 0, 0.012));
+    windowList.push({ x: w.x, y: w.y, z: w.z, w: w.w, h: w.h, ry: w.ry, variant: v, seed });
   });
   const windows = {} as Record<WindowVariant, BufferGeometry | null>;
   (Object.keys(buckets) as WindowVariant[]).forEach((k) => { windows[k] = buckets[k].length ? (mergeGeometries(buckets[k]) as BufferGeometry) : null; });
   const m = (a: BufferGeometry[]): BufferGeometry => mergeGeometries(a) as BufferGeometry;
-  return { lightPoints, windowList, siding: m(siding), roof: m(roof), trim: m(trim), doors: m(doors), lights: lights.length ? m(lights) : null, windows, height: H, footprint: { w: W, d: D }, extent: { min: minX, max: maxX } };
+  let wallTop: number | undefined;
+  if (opts.hollow) { const g = siding.shift()!; g.computeBoundingBox(); wallTop = g.boundingBox!.max.y; g.dispose(); doors.shift()?.dispose(); }   // the solid wall block and the front door's panel are the first of each in every kind
+  return { wallTop, lightPoints, windowList, siding: m(siding), roof: m(roof), trim: m(trim), doors: m(doors), lights: lights.length ? m(lights) : null, windows, height: H, footprint: { w: W, d: D }, extent: { min: minX, max: maxX } };
 }
 
 /** Interior-silhouette card textures (shared). */
