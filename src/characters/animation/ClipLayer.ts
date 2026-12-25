@@ -151,6 +151,7 @@ export interface PlayOptions {
   /** which bones (default: the whole body but the torch arm) */ mask?: Mask;
   /** the most it takes over (0..1) */ weight?: number;
   /** keep the hips' travel in the pose instead of handing it out as root motion */ keepTravel?: boolean;
+  /** a clip that moves her (a vault, a stumble, a step back): while it is mostly in, it has the body (the keys do not move her; its travel does) */ drives?: boolean;
   /** called once it has finished and faded out */ onEnd?: () => void;
 }
 
@@ -168,13 +169,15 @@ export class ClipLayer {
   /** start a clip; any clip already playing fades out over this one's fade-in (a crossfade) */
   play(clip: FittedClip, opts: PlayOptions = {}): void {
     for (const p of this.playing) if (p.stopping < 0) p.stopping = opts.fadeIn ?? 0.25;
-    this.playing.push({ clip, o: { fadeIn: 0.25, fadeOut: 0.3, loop: false, speed: 1, mask: MASKS.keepTorch, weight: 1, keepTravel: false, ...opts }, t: 0, w: 0, stopping: -1, ended: false });
+    this.playing.push({ clip, o: { fadeIn: 0.25, fadeOut: 0.3, loop: false, speed: 1, mask: MASKS.keepTorch, weight: 1, keepTravel: false, drives: false, ...opts }, t: 0, w: 0, stopping: -1, ended: false });
   }
   /** fade everything out */
   stop(fade = 0.3): void { for (const p of this.playing) if (p.stopping < 0) p.stopping = fade; }
   get active(): boolean { return this.playing.length > 0; }
   /** the strongest clip weight now (0 = all procedural) */
   get weight(): number { return this.playing.reduce((m, p) => Math.max(m, p.w), 0); }
+  /** a clip that moves her is mostly in: the body goes where its travel takes it, not where the keys say */
+  get driving(): boolean { return this.playing.some((p) => p.o.drives && p.w > 0.5 && p.stopping < 0); }
   /** the clips' travel over the ground since last asked (model space, metres): move the body by this */
   takeRootMotion(out: Vector3): Vector3 { out.copy(this.motion); this.motion.set(0, 0, 0); return out; }
 
@@ -196,7 +199,7 @@ export class ClipLayer {
           for (const [name, q] of this.pose) { const m = o.mask(name) * k; if (m <= 0) continue; const b = rig.bones.get(name); if (b) b.quaternion.slerp(q, m); }
           const hm = o.mask('Hips') * k;
           if (hm > 0) { const hb = rig.bones.get('Hips'); if (hb) { _v.copy(this.hips).applyMatrix4(c.hipsParentFromModel); hb.position.lerp(_v, hm); } }
-          if (!o.keepTravel) this.motion.add(c.travel(prev, p.t, wrapped, this.step).multiplyScalar(hm));
+          if (!o.keepTravel) this.motion.add(c.travel(prev, p.t, wrapped, this.step).multiplyScalar(k));   // (the body's travel, whichever bones the mask gives the clip)
         }
       }
       if (p.ended || (!o.loop && p.t >= c.duration && p.w <= 0)) { this.playing.splice(i, 1); i--; o.onEnd?.(); }
