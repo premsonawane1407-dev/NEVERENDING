@@ -157,10 +157,11 @@ export class PlayMode {
   /** the third-person view is chosen, and nothing else (the menu's camera, playing as the Huntress) owns the picture */
   private get thirdWanted(): boolean { return this.app.settings.camera.view === 'third' && !this.thirdPerson && !this.intro.on; }
 
-  private readonly vs = { dt: 0, stepPhase: 0, speed: 0, walkSpeed: 1.55, sprintFactor: 0, yawRate: 0, pitchRate: 0, time: 0 };
+  private readonly vs = { dt: 0, stepPhase: 0, speed: 0, walkSpeed: 1.55, sprintFactor: 0, yawRate: 0, pitchRate: 0, time: 0, pitch: 0, fear: 0, crouch: 0, inspect: 0 };
   private updateView(frameDt: number): void {
     const p = this.player, s = this.vs; s.dt = frameDt; s.stepPhase = p.stepPhase; s.speed = p.speed; s.walkSpeed = p.cfg.walkSpeed; s.sprintFactor = p.sprintFactor; s.yawRate = this.yawRate; s.pitchRate = this.pitchRate; s.time = this.app.time;
-    this.view.setAspect(this.app.lab.camera.aspect); this.view.setReveal(this.intro.on ? this.intro.viewK : 1); this.view.update(s, this.mult);
+    s.pitch = p.pitch; if (!this.body.shown && frameDt > 0) s.fear = this.body.feel(frameDt);
+    this.view.setWho(this.app.settings.play.protagonist); this.view.setAspect(this.app.lab.camera.aspect); this.view.setReveal(this.intro.on ? this.intro.viewK : 1); this.view.update(s, this.mult);
     if (this.body.torch(this.app.lab.camera)) return;                                        // from behind, the torch is in the hand you can see
     const g = this.app.lab.flashlight.group; g.position.copy(this.view.headPos); g.quaternion.copy(this.view.aim);
   }

@@ -3,6 +3,7 @@ import type { Multipliers } from '../camera/CameraMotion';
 import { makeSpring, springStep } from '../camera/Spring';
 import { HANDS_SPEC, HandRig, type GripPose } from './HandRig';
 import { revealPose, type RevealPose } from './HandReveal';
+import { fpOffsets, type FpOffsets } from './fpTorch';
 
 /**
  * First-person hand + flashlight. Rendered in its OWN pass (own FOV and near plane, depth cleared) so it can never clip
@@ -11,7 +12,9 @@ import { revealPose, type RevealPose } from './HandReveal';
  * Models: flashlight (CC BY, Tristian Giles) and rigged hands (CC BY, David Fischer; see assets/manifest.json).
  * The fingers are posed procedurally around the barrel (HandRig); a second, mirrored hand can support the torch.
  */
-export interface ViewState { dt: number; stepPhase: number; speed: number; walkSpeed: number; sprintFactor: number; yawRate: number; pitchRate: number; time: number }
+export interface ViewState { dt: number; stepPhase: number; speed: number; walkSpeed: number; sprintFactor: number; yawRate: number; pitchRate: number; time: number;
+  /** camera pitch (radians, + up), how frightened 0..1 (player/acting.ts), crouched 0..1, looking closely at something 0..1 (left 0 until there is crouching and inspecting to drive them) */
+  pitch?: number; fear?: number; crouch?: number; inspect?: number }
 
 const DEG = Math.PI / 180;
 /** Barrel radius of the processed flashlight body (m). */
@@ -29,6 +32,10 @@ export class ViewModel {
   readonly aim = new Quaternion();
   private readonly rig = new Group();
   private readonly lagX = makeSpring(); private readonly lagY = makeSpring(); private readonly lagYaw = makeSpring(); private readonly lagPitch = makeSpring(); private readonly sprint = makeSpring(); private readonly carry = makeSpring(); private readonly turnRoll = makeSpring(); private lastSpeed = 0; private accel = 0;
+  private readonly startle = makeSpring(); private fearSlow = 0; private readonly fo: FpOffsets = { dx: 0, dy: 0, dz: 0, pitch: 0, yaw: 0, roll: 0, loose: 1, wristPitch: 0 };
+  private readonly fq = new Quaternion(); private readonly fe = new Euler(0, 0, 0, 'YXZ');
+  /** share of the lag's turn and the look pose that the forearm does NOT follow (the wrist takes it): the hand aims, the arm comes after */
+  static WRIST_SHARE = 0.55;
   private readonly baseQ = new Quaternion(); private readonly q = new Quaternion(); private readonly e = new Euler(0, 0, 0, 'YXZ'); private readonly v = new Vector3(); private readonly dq = new Quaternion();
   private readonly head = new Vector3(0, 0, -0.088);
   private readonly alignQ = new Quaternion();
@@ -48,7 +55,7 @@ export class ViewModel {
   private handSource: Object3D | null = null; private twoHands = true; private skinMat: MeshStandardMaterial | undefined;
   /** Grip tuning (kept public so the tools can sweep it): roll around the barrel, finger tilt, position along the barrel, palm offset from the axis. */
   /** Where the rig rests in view-camera space (m) and how it is turned there (degrees; pitch of the beam end, yaw toward the middle, roll). Public so the tools can sweep it. */
-  static readonly REST = { x: 0.15, y: -0.12, z: -0.38, pitch: 3, yaw: 3, roll: -4 };
+  static readonly REST = { x: 0.135, y: -0.1, z: -0.42, pitch: 3, yaw: 3, roll: -6 };
   static readonly GRIP: { main: GripParams; support: GripParams } = {
     main: { dir: 1, psi: 60, phi: 45, z: 0.035, depth: 0.0, squeeze: 0.06, ulnar: 25, ext: 10 },
     support: { dir: 1, psi: 260, phi: 40, z: -0.015, depth: 0.0, squeeze: 0.06 },
@@ -88,6 +95,21 @@ export class ViewModel {
     this.alignQ.setFromUnitVectors(restDir, want);
   }
 
+  /** What each protagonist wears on the torch arm (protagonists.ts ids): the survivor's T-shirt leaves the forearm bare; Daren's jacket and the suit cover it, the suit with a shirt cuff. */
+  static readonly SLEEVES: Record<string, { color: number; roughness: number; sheen?: number; cuff?: number } | null> = {
+    survivor: null,
+    daren: { color: 0x141416, roughness: 0.62 },
+    suit: { color: 0x101217, roughness: 0.88, cuff: 0xd9d8d2 },
+  };
+  private who = ''; private sleeveMat: MeshStandardMaterial | null = null; private cuffMat: MeshStandardMaterial | null = null;
+  /** Dress the torch arm for whoever is played (cheap to call every frame: it only acts on a change). */
+  setWho(id: string): void {
+    if (id === this.who) return; this.who = id; this.sleeveMat?.dispose(); this.cuffMat?.dispose(); this.sleeveMat = this.cuffMat = null;
+    const d = ViewModel.SLEEVES[id] ?? null;
+    if (d) { this.sleeveMat = new MeshStandardMaterial({ color: d.color, roughness: d.roughness, metalness: 0, envMapIntensity: 0.5 }); if (d.cuff != null) this.cuffMat = new MeshStandardMaterial({ color: d.cuff, roughness: 0.75, metalness: 0, envMapIntensity: 0.5 }); }
+    this.hands[0]?.dress(this.sleeveMat, this.cuffMat);
+  }
+
   /** Show the second, supporting hand (from the owner's first reference image). Off by default: two of three references show one hand. */
   setTwoHands(on: boolean): void { if (this.twoHands === on) return; this.twoHands = on; this.buildHands(); }
 
@@ -105,7 +127,7 @@ export class ViewModel {
       h.pose({ curl: fit.curl, spread: g.spread });
       h.stats = h.contactStats(new Matrix4().copy(this.rig.matrixWorld).invert(), TORCH_R);
     };
-    const right = mk(false); place(right, ViewModel.GRIP.main); this.hands.push(right);
+    const right = mk(false); place(right, ViewModel.GRIP.main); right.captureBase(); right.dress(this.sleeveMat, this.cuffMat); this.hands.push(right);
     if (this.twoHands) { const left = mk(true); place(left, ViewModel.GRIP.support); this.hands.push(left); }
     this.rig.traverse((o) => { o.frustumCulled = false; });
   }
@@ -122,10 +144,14 @@ export class ViewModel {
     springStep(this.lagPitch, Math.max(-0.10, Math.min(0.10, -s.pitchRate * 0.026)) * m.sway, 11, 0.65, dt);
     springStep(this.sprint, s.sprintFactor, 9, 0.8, dt);
     const walk = Math.min(1, s.speed / s.walkSpeed), sf = this.sprint.x;
+    // a fright: when the fear jumps, the hand jolts in and up and stiffens, then settles (an under-damped spring kicked once)
+    const fear = s.fear ?? 0; if (fear - this.fearSlow > 0.25) { this.startle.v += 9; this.fearSlow = fear; } this.fearSlow += (fear - this.fearSlow) * Math.min(1, dt * 1.5);
+    springStep(this.startle, 0, 9, 0.55, dt);
+    const fo = fpOffsets({ pitch: s.pitch ?? 0, fear, startle: Math.max(0, this.startle.x), crouch: s.crouch ?? 0, inspect: s.inspect ?? 0, sprint: sf, time: s.time }, this.fo), loose = fo.loose;
     const ph = s.stepPhase * Math.PI * 2, half = s.stepPhase * Math.PI;
-    const bobY = -(0.5 + 0.5 * Math.cos(ph)) * (0.010 + 0.014 * sf) * walk * m.bob;
-    const bobX = Math.sin(half) * (0.008 + 0.010 * sf) * walk * m.sway;
-    const breath = Math.sin(s.time * 1.45) * 0.0012 * m.breathing;
+    const bobY = -(0.5 + 0.5 * Math.cos(ph)) * (0.010 + 0.014 * sf) * walk * m.bob * loose;
+    const bobX = Math.sin(half) * (0.008 + 0.010 * sf) * walk * m.sway * loose;
+    const breath = Math.sin(s.time * 1.45) * 0.0012 * m.breathing * loose;
     // the torch has weight: speeding up leaves the hand a little behind, stopping carries it on and it settles back (under-damped, like a held 200 g load)
     if (dt > 0) this.accel += ((s.speed - this.lastSpeed) / dt - this.accel) * Math.min(1, dt * 12); this.lastSpeed = s.speed;
     springStep(this.carry, Math.max(-1, Math.min(1, this.accel / 6)) * m.sway, 9, 0.45, dt);
@@ -133,13 +159,21 @@ export class ViewModel {
     springStep(this.turnRoll, Math.max(-1, Math.min(1, s.yawRate / 3)) * m.roll, 8, 0.7, dt);
     // running, the torch arm pumps with the stride instead of being held out: one swing per two steps
     const pump = Math.sin(half) * sf * walk * m.bob;
-    // rig pose in camera space: rest + sprint-lowering + lag + bob
+    // rig pose in camera space: rest + sprint-lowering + lag + bob + the reactions (fpTorch)
     const rv = this.revealK < 1 ? revealPose(this.revealK, this.rv) : (this.rv.dx = this.rv.dy = this.rv.dz = this.rv.pitch = this.rv.yaw = this.rv.roll = 0, this.rv);   // coming up into view: offsets on top of the resting pose, exactly 0 once it has arrived
-    const REST = ViewModel.REST, c = this.carry.x;
-    const px = REST.x + 0.03 * sf * m.bob + this.lagX.x + bobX + rv.dx, py = REST.y - 0.050 * sf * m.bob + this.lagY.x + bobY + breath - 0.006 * Math.abs(c) + 0.010 * pump + rv.dy, pz = REST.z + 0.04 * sf * m.bob + 0.014 * c - 0.022 * pump + rv.dz;
+    const REST = ViewModel.REST, c = this.carry.x, live = this.revealK;                         // (the reactions wait until the hand has come up into view)
+    const px = REST.x + 0.03 * sf * m.bob + this.lagX.x + bobX + fo.dx * live + rv.dx, py = REST.y - 0.050 * sf * m.bob + this.lagY.x + bobY + breath - 0.006 * Math.abs(c) + 0.010 * pump + fo.dy * live + rv.dy, pz = REST.z + 0.04 * sf * m.bob + 0.014 * c - 0.022 * pump + fo.dz * live + rv.dz;
     this.rig.position.set(px, py, pz);
-    this.e.set((-14 * sf * m.bob - 3 * c + 7 * pump + rv.pitch) * DEG + this.lagPitch.x, (7 * sf * m.bob + rv.yaw) * DEG + this.lagYaw.x, (-6 * sf * m.roll - 4 * this.turnRoll.x + rv.roll) * DEG, 'YXZ');
+    const shake = m.sway > 0 ? 1 : 0;                                                        // reduce-motion turns sway off: no tremor either
+    this.e.set((-14 * sf * m.bob - 3 * c + 7 * pump + fo.pitch * live * shake + rv.pitch) * DEG + this.lagPitch.x, (7 * sf * m.bob + fo.yaw * live * shake + rv.yaw) * DEG + this.lagYaw.x, (-6 * sf * m.roll - 4 * this.turnRoll.x + fo.roll * live * shake + rv.roll) * DEG, 'YXZ');
     this.q.setFromEuler(this.e); this.rig.quaternion.copy(this.baseQ).multiply(this.q);
+    // the wrist aims, the forearm comes after: the forearm is turned back by part of the lag and roll, and by the look pose, about the wrist (HandRig.setForearm)
+    const h0 = this.hands[0];
+    if (h0) {
+      const k = ViewModel.WRIST_SHARE;
+      this.fe.set(-this.lagPitch.x * k + fo.wristPitch * live * DEG, -this.lagYaw.x * k, 4 * this.turnRoll.x * k * DEG, 'YXZ');
+      h0.setForearm(this.fq.setFromEuler(this.fe));
+    }
     // beam origin/direction follow the torch
     this.v.copy(this.head).applyQuaternion(this.rig.quaternion).add(this.rig.position); this.headPos.copy(this.v);
     this.dq.copy(this.rig.quaternion); this.aim.copy(this.alignQ).multiply(this.dq);
