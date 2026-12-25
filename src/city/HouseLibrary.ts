@@ -63,7 +63,7 @@ export class HouseLibrary {
   /** Register a house from a downloaded model as a variant (before any street is planned). */
   addGlb(h: GlbHouse): number {
     const none = (): BufferGeometry => new BufferGeometry();
-    const parts: HouseParts = { lightPoints: h.spec.lights.map(([x, y, fz]): [number, number, number] => [x, y, h.d / 2 - fz]), siding: none(), roof: none(), trim: none(), doors: none(), lights: null, windows: {} as HouseParts['windows'], height: h.h, footprint: { w: h.w, d: h.d }, extent: { min: -h.w / 2, max: h.w / 2 } };
+    const parts: HouseParts = { lightPoints: h.spec.lights.map(([x, y, fz]): [number, number, number] => [x, y, h.d / 2 - fz]), windowList: [], siding: none(), roof: none(), trim: none(), doors: none(), lights: null, windows: {} as HouseParts['windows'], height: h.h, footprint: { w: h.w, d: h.d }, extent: { min: -h.w / 2, max: h.w / 2 } };
     const index = this.variants.length; this.variants.push({ index, spec: { kind: 'colonial', colorway: 0, seed: 0, garage: 'none', litWindows: 0 }, parts, doorX: h.spec.doorX, garageX: null, glb: h }); return index;
   }
   /** A downloaded-model house for a new lot, or -1 for a procedural one. */

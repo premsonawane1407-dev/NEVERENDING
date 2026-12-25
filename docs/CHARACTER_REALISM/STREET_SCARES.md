@@ -14,6 +14,7 @@ with the standing request that every behaviour, animation and mechanic be ground
 | **door** | a door shut hard (or a loose gate knocking) at a house 14-32 m away, heard from its direction | same |
 | **behind** | a twig snapping, or a scuff on gravel, 6-9 m behind you, out of view | same |
 | **fog** | a fog bank drifts over the street just ahead of you: thickens over 11 s, holds 14 s, thins over 15 s | same |
+| **window** | a dark window of a house 14-34 m away, facing you, has its room lit while you are not looking, and she stands in it as a dark shape against the light. Looked at for a second (or approached), she holds still 1.6 s, steps out of the frame at 0.7 m/s, and 1.4-2.8 s later the light goes off | `scares/WindowSighting.ts`, `scares/WindowHost.ts` |
 
 In New game it is the same woman who hunts you: the hunter with the saw, engine off. She does not look frightened when she notices you (the demo's calm model did); she stares, then goes.
 Her footsteps are heard only where she really is.
@@ -43,6 +44,8 @@ URL: `?scares=0` off, `?scares=now` seconds apart (for trying them), `?scares=pe
 - "Taking Slender Apart", GameDev.net, https://ehe.gamedev.net/articles/game-design/game-design-and-theory/taking-slender-apart-an-introduction-to-horror-games-r3030: the figure "always watches you from a distance", partial glimpses frighten more than full views, and "horror needs time". Used for: the far silhouette, and street events outnumbering her appearances two to one.
 
 **Her**
+- Seeing into a lit room at night: The Naked Scientists, "Ghostly windows", https://thenakedscientists.com/get-naked/experiments/ghostly-windows: glass passes most light and reflects little, so from the dark street the lit room is what you see, while from inside "the only thing you can see is the reflection". Used for: the window sighting is a lit room seen from outside with her against the light, a dark shape rather than a lit face; she cannot see you any better than you see her.
+- Standing still: a study of postural sway in quiet standing, PMC, https://pmc.ncbi.nlm.nih.gov/articles/PMC8165221/: median sway frequency about 0.65 Hz, body angular velocity about 0.5 deg/s. Used for: her silhouette sways at 0.62 Hz by a few millimetres; nobody stands perfectly still, though from the street it is too small to see.
 - *Resident Evil 2* (2019): director Kazunori Kadoi on Mr. X, PC Gamer, https://www.pcgamer.com/resident-evil-2s-director-talks-mr-xs-ai-scary-footsteps-and-the-dmx-mod: his footsteps are not played separately; hearing them means he is near. Used for: the noise behind you is a twig or gravel, never her footsteps, so her steps keep their meaning.
 - Backward walking: a study of preferred walk-to-run transition speeds forwards and backwards, Journal of Sports Science and Medicine, https://www.jssm.org/jssm-04-446.xml-Fulltext: people change from walking to running at **1.58 m/s backwards against 1.99 m/s forwards**. Used for: the silhouette steps back slowly (0.9 m/s, the gait run backwards), and turns to run (3.6 m/s) only when you keep coming.
 
@@ -58,6 +61,9 @@ URL: `?scares=0` off, `?scares=now` seconds apart (for trying them), `?scares=pe
 - `tests/unit/StreetScares.test.ts` (10): the silhouette (placed beyond the fog, never visible at removal, backs away then runs, no jumps, leaves if never seen); the lamp (three flashes at most, chosen ahead and in view, out, restrike, warm-up, reduced flashing, lamps off); the noise behind you.
 - `tools/hunt/scares-e2e.mjs`: the real streamed city in a browser, ten minutes per difficulty, stepped at 60 Hz: counts, no overlap, never placed or removed in view, never inside a solid, first-frame cost. **Not run yet**: it was written in a cloud session with no browser.
 
+## Windows
+The houses the game builds now keep a list of their windows (`HouseParts.windowList`: centre, size, wall, what is behind the glass). The downloaded house models have their windows painted on, so they have none and get no window sightings.
+The glass is drawn as a card with a room painted on it, so the sighting lays a lit room and her silhouette over the window's own card (and a small warm light spilling out onto the lawn) rather than showing her model through see-through glass.
+
 ## Not done yet
-- **Window sighting.** Two things first: the houses do not record where their windows are (the game builds each window from a rectangle in `world/House.ts`, then merges them), and the glass is drawn as a solid dark card, so one window's glass would have to be made see-through with a room behind it. The downloaded house models have their windows painted on and would get none.
 - Nobody has seen or heard these yet: durations, distances and loudness are first guesses to tune by eye and ear.

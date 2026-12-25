@@ -20,6 +20,8 @@ export interface SiteHost extends Pick<SightingHost, 'player' | 'visible' | 'exp
   solids(x: number, z: number, r: number): readonly Collider[];
   /** Another encounter is running: do not start one. */
   blocked?(): boolean;
+  /** 0..1, how well a person standing at (x, z) is lit (street lamps at night); when given, sites lit at 0.3 or more are preferred. */
+  lit?(x: number, z: number): number;
 }
 export interface Site { kind: SiteKind; x: number; z: number; yaw: number; /** what she is next to / behind */ note: string }
 
@@ -164,7 +166,8 @@ export class SiteEncounter {
     const ok = list.filter((s) => !seenBy(h, s.x, h.ground(s.x, s.z) + 0.2, s.z) && !seenBy(h, s.x, h.ground(s.x, s.z) + 1.5, s.z));
     if (!ok.length) return;
     // variety: not a spot she used lately (within 8 m of the last four), and, when there is a choice, not the same kind twice running
-    const fresh = ok.filter((q) => !this.recent.some((r) => Math.hypot(q.x - r.x, q.z - r.z) < 8)), pool1 = fresh.length ? fresh : ok, other = want ? [] : pool1.filter((q) => q.kind !== this.kind), pool = other.length ? other : pool1;
+    const litOk = h.lit ? ok.filter((q) => h.lit!(q.x, q.z) >= 0.3) : ok, okLit = litOk.length ? litOk : ok;     // in the dark a place a light reaches comes first (else the torch has to find her)
+    const fresh = okLit.filter((q) => !this.recent.some((r) => Math.hypot(q.x - r.x, q.z - r.z) < 8)), pool1 = fresh.length ? fresh : okLit, other = want ? [] : pool1.filter((q) => q.kind !== this.kind), pool = other.length ? other : pool1;
     const s = pool[Math.floor(this.rnd() * pool.length)]!; this.recent.push({ x: s.x, z: s.z }); if (this.recent.length > 4) this.recent.shift();
     this.kind = s.kind; this.x = s.x; this.z = s.z; this.yaw = s.yaw; this.v = 0; this.force = false;
     this.shownT = 0; this.lookT = 0; this.holdT = 0; this.noticed = false; this.hiddenT = 0; this.seenT = 0; this.way = [];
