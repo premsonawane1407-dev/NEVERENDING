@@ -64,8 +64,8 @@ spine only; the arms and the torch are laid over afterwards by the torch system.
 ### The camera (`camera/OrbitCamera.ts`)
 - Full 360 degrees round her, pitch +-52 degrees; her face from the front, her back from behind, either side.
 - Pivot at shoulder height, beside her by the shoulder offset along the camera's right, so she sits off the middle of the picture.
-- **Q** swaps the shoulder (eased about a third of a second), **mouse wheel** zooms (0.75x to 2.6x), **C** swings the camera back behind her (cancelled by
-  moving the mouse).
+- **V** swaps the shoulder (eased about a third of a second), **mouse wheel** zooms (0.75x to 2.6x), a **middle click** swings the camera back behind her
+  (cancelled by moving the mouse). (Stage 1 had Q and C for these; C is now crouch and Q / E lean out.)
 - The mouse turns the camera at once and exactly; only the pivot follows the body, on a critically damped spring (11 rad/s across, 16 rad/s up and down), so a
   start, a stop or a sharp turn shows as a short lag, never as shake (John Nesky, "50 Game Camera Mistakes", GDC 2014; Mark Haigh-Hutchinson, "Real-Time
   Cameras", 2009).
@@ -98,12 +98,22 @@ pavement; after, both ankles sit exactly at their standing height above the grou
 Not yet: stairs were not checked (the Lab street has none to test on), and the drop is not limited by how far a knee
 can comfortably bend on a very high step.
 
+## 2c. Stage 2, second part: crouching and leaning out (Dec 25)
+
+- **C** toggles a crouch; a sprint stands her up. Crouched she moves at 0.8 m/s, about half her walking pace (a deliberate knees-bent walk; to be tuned by eye), turns and stops by the same rules, and stands on planted feet.
+- The pose (`HumanAnimator.crouchAndLean`, eased over about a fifth of a second): the pelvis comes down 0.36 m and tips forward 14 degrees, the trunk bends 22 more
+  over the knees so her weight stays over her feet, the neck and head take three quarters of it back so she still looks ahead, the stance widens 4 cm a side
+  with the toes turned out 8 degrees, the knees bend by the leg IK. The camera comes down 0.32 m with her.
+- **Q / E** held lean out left or right to look round a corner, against the view (standing or barely moving): the trunk bends up to 24 degrees sideways, the pelvis
+  shifts 5 cm the other way over the stance foot, the head tilts back toward level (Kapandji: ~35 degrees of lateral flexion in the spine; the head righting
+  reflex keeps the eyes level), and the camera goes to that shoulder and 0.3 m further out with her. The trunk takes the torch arm with it.
+
 ## 3. The plan from here (each stage run and checked in the browser before the next)
 
 | Stage | What | Needs from Ram |
 | --- | --- | --- |
 | 1 (done) | Locomotion, planted feet, foot locking, inertialization, orbit camera | Play it; say what feels wrong |
-| 2 (in progress) | Foot IK on uneven ground (curbs, slopes, steps: pelvis lowered to the lower foot), stairs; crouch and crouch walk on the same planted-feet system; peeking round corners; camera polish from his notes (default distance, sensitivity, collision fade instead of hiding her) | Nothing |
+| 2 (in progress) | Done: feet on the ground (2b), crouch and lean out (2c). Left: stairs (none to test on yet), camera polish from Ram's notes (default distance, sensitivity, collision fade instead of hiding her) | His notes from playing |
 | 3 | Clip layer: an AnimationMixer layer for authored clips under the procedural body, a Mixamo-to-rig converter in `tools/characters/`; jump, fall, land, stumble, step over, vault, climb, drop; doors (approach, reach, push, pull, close); pick up and inspect | The clips in section 4 |
 | 4 | Horror reactions: flinch, startled, recoil, stumble back, fall and get up, injured walk, hesitate, nervous idle; secondary motion polish; cinematic camera for scares | The clips in section 4 |
 

@@ -8,7 +8,8 @@
  *     fight the player's own input; Mark Haigh-Hutchinson, "Real-Time Cameras", 2009, ch. 7 on damped follow).
  *   - The pivot sits at shoulder height, beside her by the shoulder offset along the camera's own right, so the camera turns all the way round her (from behind
  *     you see her back over a shoulder, from in front her face and the torch) and she stays a little off the middle of the picture.
- *   - Q swaps the shoulder (eased over about a third of a second), the mouse wheel draws the camera in or out, C swings it back behind her.
+ *   - V swaps the shoulder (eased over about a third of a second), the mouse wheel draws the camera in or out, a middle click swings it back behind her;
+ *     leaning out (Q / E held) takes the camera to that shoulder and out with her.
  *   - Walls: three rays (the middle of the view and either side of it, the width of the lens) find the nearest thing behind the pivot; the camera is pulled in
  *     at once and lets out slowly (instant in, eased out: no popping back through a wall, no seeing through one). The shoulder offset is cut back the same way
  *     beside a wall, and the camera is never put below the ground: looking up from low down it comes in instead (it does not dig in).
@@ -24,7 +25,7 @@ export const ORBIT = {
   /** how fast the camera lets out again after a wall has pulled it in (m/s) */ letOut: 2.4,
   /** how far it keeps from walls (m) and the half-width of the lens it keeps clear (m) */ wall: 0.25, probe: 0.16,
   /** lowest the camera may go above the ground under it (m) */ floor: 0.3,
-  /** swinging back behind her (C): rate (1/s) */ recenter: 9,
+  /** swinging back behind her (middle click): rate (1/s) */ recenter: 9,
 };
 
 const clamp = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
@@ -66,6 +67,7 @@ export class OrbitCamera {
   /** +1 right shoulder, -1 left */ shoulder = 1;
   /** times the shot's distance (mouse wheel). A little further out than the old close shot (she fills the left third of the picture from the hips up) */ zoom = 1.3;
   /** swinging back behind her until the mouse moves */ recentering = false;
+  /** leaning out to look round a corner, against the view: -1 to the left (Q), +1 to the right (E). The camera goes to that shoulder and out with her */ lean = 0;
   private readonly fx: Damped = { x: 0, v: 0 }; private readonly fy: Damped = { x: 0, v: 0 }; private readonly fz: Damped = { x: 0, v: 0 };
   private readonly side: Damped = { x: 1, v: 0 }; private z = 1.3; private allowed = -1; private fresh = true;
   readonly place: OrbitPlace = { x: 0, y: 0, z: 0, d: 0, px: 0, py: 0, pz: 0 };
@@ -89,10 +91,10 @@ export class OrbitCamera {
    */
   update(dt: number, x: number, z: number, ground: number, yaw: number, pitch: number, shot: OrbitShot, cast: OrbitCast, groundAt: (x: number, z: number) => number): OrbitPlace {
     if (this.fresh) { this.fx.x = x; this.fz.x = z; this.fy.x = ground; this.fx.v = this.fy.v = this.fz.v = 0; this.side.x = this.shoulder; this.side.v = 0; this.z = this.zoom; this.fresh = false; }
-    else { damp(this.fx, x, ORBIT.follow, dt); damp(this.fz, z, ORBIT.follow, dt); damp(this.fy, ground, ORBIT.followY, dt); damp(this.side, this.shoulder, ORBIT.shoulder, dt); this.z += (this.zoom - this.z) * (1 - Math.exp(-ORBIT.zoomEase * dt)); }
+    else { damp(this.fx, x, ORBIT.follow, dt); damp(this.fz, z, ORBIT.follow, dt); damp(this.fy, ground, ORBIT.followY, dt); damp(this.side, Math.abs(this.lean) > 0.2 ? Math.sign(this.lean) : this.shoulder, ORBIT.shoulder, dt); this.z += (this.zoom - this.z) * (1 - Math.exp(-ORBIT.zoomEase * dt)); }
     // the body may not get further from the pivot than a little (a teleport, a long frame)
     if (Math.hypot(this.fx.x - x, this.fz.x - z) > 1.5) { this.fx.x = x; this.fz.x = z; this.fx.v = this.fz.v = 0; }
-    const want = shot.back * this.z, p = orbitPosition(this.place, this.fx.x, this.fz.x, this.fy.x, yaw, pitch, want, shot.side * this.side.x, shot.height, cast, groundAt);
+    const want = shot.back * this.z, p = orbitPosition(this.place, this.fx.x, this.fz.x, this.fy.x, yaw, pitch, want, (shot.side + 0.3 * Math.abs(this.lean)) * this.side.x, shot.height, cast, groundAt);
     // instant in, eased out
     if (this.allowed < 0 || p.d < this.allowed) this.allowed = p.d; else this.allowed = Math.min(p.d, this.allowed + ORBIT.letOut * dt);
     if (this.allowed < p.d - 1e-4) {

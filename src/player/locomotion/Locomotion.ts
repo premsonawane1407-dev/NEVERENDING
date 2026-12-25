@@ -37,6 +37,7 @@ export const LOCO = {
   /** how much of her speed is left facing a wish 90+ degrees off: walking, sprinting */ slowWalk: 0.55, slowRun: 0.3,
   /** braking (m/s2): a walk stopping, a sprint stopping, a hard stop (the plant of a reversal) */ stopWalk: 7, stopRun: 4.5, brake: 7.5,
   /** a reversal: the wish is this far behind her, she is going at least this fast; she turns on the planted foot below plantSpeed */ pivotAngle: 135 * DEG, pivotSpeed: 2.6, plantSpeed: 0.45, pivotRate: 6.5, pivotAccel: 32,
+  /** crouched: the share of a walk's speed she moves at (~0.8 m/s, about half a walk: a deliberate knees-bent walk, to be tuned by eye) */ crouchShare: 0.52,
   /** sprint speed of a person going flat out in a street, for the slowdown curves (m/s) */ run: 3.5, walk: 1.55,
 };
 
@@ -54,6 +55,7 @@ export class Locomotion {
   /** focus mode only: walking backwards */ backwards = false;
   /** seconds in the current phase */ t = 0;
   ready = false;
+  /** crouched (C toggles it; a sprint stands her up) */ crouching = false;
   /** the last thing that changed state; read and cleared by whoever animates her (inertialized transitions) */ event: LocoEvent | null = null;
   private readonly face: Facing = { heading: 0, backwards: false, turning: false };
   private readonly out: Drive = { x: 0, z: 0, sprint: false, decel: LOCO.stopWalk };
@@ -79,6 +81,7 @@ export class Locomotion {
     this.t += dt;
     const mode = w.focus ? 'focus' : 'free';
     if (mode !== this.mode) { this.mode = mode; this.event = 'mode'; this.face.heading = this.heading; this.face.backwards = false; this.face.turning = false; if (mode === 'free') { this.backwards = false; this.go(body.speed > 0.3 ? 'move' : 'idle', null); } }
+    if (w.sprint && Math.hypot(w.x, w.z) > 0.1) this.crouching = false;
     if (mode === 'focus') return null;
 
     const mag = Math.min(1, Math.hypot(w.x, w.z)), wants = mag > 0.1, v = body.speed;
@@ -128,6 +131,7 @@ export class Locomotion {
         break;
       }
     }
+    if (this.crouching) { share *= LOCO.crouchShare; out.sprint = false; }
     out.x = Math.sin(this.heading) * share; out.z = Math.cos(this.heading) * share;
     return out;
   }

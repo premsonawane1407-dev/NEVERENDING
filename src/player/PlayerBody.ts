@@ -41,11 +41,14 @@ export class PlayerBody {
    * are going, once the camera has been swung round in front of them). Updated each frame before the figure is posed.
    */
   readonly lookTarget = { yaw: 0, pitch: 0, weight: 1 };
+  /** Q / E held, against the view: -1 lean out left, +1 right (PlayMode) */
+  leanKeys = 0;
   private readonly wish: Wish = { x: 0, z: 0, sprint: false, focus: false, viewYaw: 0 };
   private readonly moved = { vx: 0, vz: 0, speed: 0, sprinting: false };
   private readonly shot: Shot = { back: 0, side: 0, height: 0 };
   private readonly at = new Vector3(); private readonly dir = new Vector3(); private readonly q = new Quaternion();
   /** where the torch arm is pointing, as a view yaw / pitch, trailing the view; and how fast the view itself is being swung about */
+  private crouchK = 0;
   private readonly ay = makeSpring(); private readonly ap = makeSpring(); private lastYaw = 0; private lastPitch = 0; private lookRate = 0; private readonly look = new Vector3();
 
   constructor(private readonly app: LabApp) {}
@@ -128,6 +131,11 @@ export class PlayerBody {
     const ground = lab.groundY(p.x, p.z);
     for (const key of ['back', 'side', 'height'] as const) { const moving = CHASE.walk[key] + (CHASE.run[key] - CHASE.walk[key]) * this.run; this.shot[key] = moving + (CHASE.taken[key] - moving) * this.took; }
     this.shot.height += this.taller;
+    // crouched, the camera comes down with her; leaning out, it goes to that shoulder and out with her
+    const an = fig.animator, crouch = this.loco.crouching && !down ? 1 : 0, still = 1 - Math.min(1, Math.max(0, (p.speed - 0.4) / 0.8));
+    this.crouchK += (crouch - this.crouchK) * Math.min(1, dt * 4.5); this.shot.height -= 0.32 * this.crouchK; this.orbit.lean = this.leanKeys * still;
+    const left = Math.cos(this.loco.heading) * Math.cos(yaw) + Math.sin(this.loco.heading) * Math.sin(yaw);   // the view's right against her left
+    an.crouch = crouch; an.lean = this.leanKeys * still * left;
     const o = this.orbit.update(dt, p.x, p.z, ground, yaw, pitch, this.shot, (x, z, dx, dz, max) => lab.collision.raycast(x, z, dx, dz, max, TALL), (x, z) => lab.groundY(x, z)), d = o.d;
     this.at.set(o.x, o.y, o.z);
     const m = play.motion, e = this.k * this.k * (3 - 2 * this.k);

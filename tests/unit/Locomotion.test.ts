@@ -89,4 +89,10 @@ describe('third-person locomotion (free mode)', () => {
     for (let i = 0; i < 240; i++) { wishFromKeys(-1, 0, p.yaw, w); b.vx = p.vx; b.vz = p.vz; b.speed = p.speed; b.sprinting = false; const d = l.step(DT, w, b); expect(d).toBeNull(); p.step(DT, { fwd: -1, right: 0, sprint: false, world: d }); l.afterFocus(DT, p.yaw, { vx: p.vx, vz: p.vz, speed: p.speed, sprinting: false }); }
     expect(l.backwards).toBe(true); expect(Math.abs(wrapAngle(l.heading - (p.yaw + Math.PI)))).toBeLessThan(10 * DEG);
   });
+
+  it('crouched she moves at a crouched walk, and a sprint stands her up', () => {
+    const { p, l, go } = rig(0); l.crouching = true; go(2, 1, 0);
+    expect(p.speed).toBeGreaterThan(0.7); expect(p.speed).toBeLessThan(0.9);
+    go(1, 1, 0, true); expect(l.crouching).toBe(false); expect(p.speed).toBeGreaterThan(2.5);
+  });
 });
