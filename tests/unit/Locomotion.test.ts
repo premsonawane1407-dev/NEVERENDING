@@ -90,9 +90,10 @@ describe('third-person locomotion (free mode)', () => {
     expect(l.backwards).toBe(true); expect(Math.abs(wrapAngle(l.heading - (p.yaw + Math.PI)))).toBeLessThan(10 * DEG);
   });
 
-  it('crouched she moves at a crouched walk, and a sprint stands her up', () => {
+  it('crouched she moves at a crouched walk, shift is a fast crouch, and held on she comes up into a run', () => {
     const { p, l, go } = rig(0); l.crouching = true; go(2, 1, 0);
-    expect(p.speed).toBeGreaterThan(0.7); expect(p.speed).toBeLessThan(0.9);
-    go(1, 1, 0, true); expect(l.crouching).toBe(false); expect(p.speed).toBeGreaterThan(2.5);
+    expect(p.speed).toBeGreaterThan(0.8); expect(p.speed).toBeLessThan(0.9); expect(l.crouch.state).toBe('CROUCH_WALK');
+    go(0.8, 1, 0, true); expect(l.crouching).toBe(true); expect(p.speed).toBeGreaterThan(1.6); expect(p.speed).toBeLessThan(1.75); expect(l.crouch.state).toBe('CROUCH_FAST');
+    go(1.5, 1, 0, true); expect(l.crouching).toBe(false); expect(p.speed).toBeGreaterThan(2.5);
   });
 });

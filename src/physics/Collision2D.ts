@@ -5,7 +5,8 @@
  */
 export interface CircleCollider { kind: 'circle'; x: number; z: number; r: number; tag: string }
 export interface BoxCollider { kind: 'box'; cx: number; cz: number; hx: number; hz: number; rot: number; cos: number; sin: number; tag: string }
-export type Collider = (CircleCollider | BoxCollider) & { _q?: number };
+/** `ceiling`: an overhang (a low beam, a porch roof, a fallen board): only someone taller than this (m above the ground) is stopped by it; anyone lower goes under */
+export type Collider = (CircleCollider | BoxCollider) & { _q?: number; ceiling?: number };
 
 export interface Contact {
   count: number;
@@ -33,6 +34,14 @@ export class CollisionWorld {
     const c: Collider = { kind: 'box', cx, cz, hx, hz, rot, cos, sin, tag };
     const ex = Math.abs(cos) * hx + Math.abs(sin) * hz, ez = Math.abs(sin) * hx + Math.abs(cos) * hz;
     this.insert(c, cx - ex, cx + ex, cz - ez, cz + ez); return c as BoxCollider;
+  }
+  /** An overhang whose underside is `height` metres above the ground: it stops anyone standing taller (moveAndSlide's `height`) and lets a crouched person through. */
+  addCeiling(cx: number, cz: number, hx: number, hz: number, rot: number, height: number, tag = 'ceiling'): BoxCollider { const b = this.addBox(cx, cz, hx, hz, rot, tag); (b as Collider).ceiling = height; return b; }
+  /** The lowest overhang over a circle at (x, z), metres above the ground (Infinity: open sky). */
+  headroomAt(x: number, z: number, r: number): number {
+    let low = Infinity; const list = this.query(x, z, r + 0.01);
+    for (const c of list) { if (c.ceiling === undefined || c.kind !== 'box') continue; const dx = x - c.cx, dz = z - c.cz, lx = dx * c.cos + dz * c.sin, lz = -dx * c.sin + dz * c.cos; if (Math.abs(lx) <= c.hx + r && Math.abs(lz) <= c.hz + r) low = Math.min(low, c.ceiling); }
+    return low;
   }
   /** Take a collider out again (streamed chunks unload). Cheap: swap-pop in `all`, splice from the few cells it touched. */
   remove(c: Collider): void {
@@ -97,13 +106,14 @@ export class CollisionWorld {
    * Push the circle (pos mutated) out of everything it overlaps. Up to 6 relaxation passes handle concave corners.
    * `contact` accumulates the net push normal. Returns true if any push happened.
    */
-  resolve(pos: { x: number; z: number }, radius: number, contact: Contact): boolean {
+  resolve(pos: { x: number; z: number }, radius: number, contact: Contact, height = Infinity): boolean {
     contact.count = 0; contact.nx = 0; contact.nz = 0; contact.tag = '';
     let any = false;
     for (let pass = 0; pass < 6; pass++) {
       let pushed = false; const list = this.query(pos.x, pos.z, radius + 0.01);
       for (let i = 0; i < list.length; i++) {
         const c = list[i] as Collider;
+        if (c.ceiling !== undefined && c.ceiling >= height) continue;                 // low enough to go under
         if (c.kind === 'circle') {
           const dx = pos.x - c.x, dz = pos.z - c.z, rr = radius + c.r; const d2 = dx * dx + dz * dz;
           if (d2 >= rr * rr) continue;
@@ -135,12 +145,12 @@ export class CollisionWorld {
    * Move a circle by vel*dt with sub-stepping (no tunnelling) and slide: velocity into a surface is removed,
    * the tangential part is kept. `vel` is mutated. contact.impact = the fastest inward speed met.
    */
-  moveAndSlide(pos: { x: number; z: number }, vel: { x: number; z: number }, dt: number, radius: number, contact: Contact): void {
+  moveAndSlide(pos: { x: number; z: number }, vel: { x: number; z: number }, dt: number, radius: number, contact: Contact, height = Infinity): void {
     const dist = Math.hypot(vel.x, vel.z) * dt; const steps = Math.max(1, Math.ceil(dist / (radius * 0.5))); const h = dt / steps;
     let impact = 0, count = 0, nx = 0, nz = 0, tag = '';
     for (let i = 0; i < steps; i++) {
       pos.x += vel.x * h; pos.z += vel.z * h;
-      if (this.resolve(pos, radius, contact)) {
+      if (this.resolve(pos, radius, contact, height)) {
         const into = -(vel.x * contact.nx + vel.z * contact.nz);
         if (into > 0) { vel.x += contact.nx * into; vel.z += contact.nz * into; if (into > impact) impact = into; }
         count += contact.count; nx = contact.nx; nz = contact.nz; tag = contact.tag;

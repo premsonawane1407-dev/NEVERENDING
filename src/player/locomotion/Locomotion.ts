@@ -21,6 +21,7 @@
  *     brake, turn on the planted foot once slow enough, push off the other way (Jindrich & Qiao 2009; Hader et al. 2015 on change-of-direction braking).
  */
 import { faceStep, type Facing } from '../chase';
+import { Crouch, CROUCH_CFG } from './Crouch';
 
 const DEG = Math.PI / 180;
 const clamp = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
@@ -37,14 +38,14 @@ export const LOCO = {
   /** how much of her speed is left facing a wish 90+ degrees off: walking, sprinting */ slowWalk: 0.55, slowRun: 0.3,
   /** braking (m/s2): a walk stopping, a sprint stopping, a hard stop (the plant of a reversal) */ stopWalk: 7, stopRun: 4.5, brake: 7.5,
   /** a reversal: the wish is this far behind her, she is going at least this fast; she turns on the planted foot below plantSpeed */ pivotAngle: 135 * DEG, pivotSpeed: 2.6, plantSpeed: 0.45, pivotRate: 6.5, pivotAccel: 32,
-  /** crouched: the share of a walk's speed she moves at (~0.8 m/s, about half a walk: a deliberate knees-bent walk, to be tuned by eye) */ crouchShare: 0.52,
   /** sprint speed of a person going flat out in a street, for the slowdown curves (m/s) */ run: 3.5, walk: 1.55,
 };
 
 export type Phase = 'idle' | 'start' | 'move' | 'stop' | 'turn' | 'pivot';
 export type LocoEvent = 'start' | 'stop' | 'turn' | 'pivot' | 'pivotOut' | 'mode';
 export interface Wish { /** world direction of the stick, magnitude 0..1 */ x: number; z: number; sprint: boolean; /** hold the facing on the view (right mouse) */ focus: boolean; /** the view yaw (0 looks down -z) */ viewYaw: number }
-export interface Drive { /** world direction and share of full speed she is to move at, magnitude 0..1 */ x: number; z: number; sprint: boolean; /** braking (m/s2) when the wanted speed is below the current one */ decel: number }
+export interface Drive { /** world direction and share of full speed she is to move at, magnitude 0..1 */ x: number; z: number; sprint: boolean; /** braking (m/s2) when the wanted speed is below the current one */ decel: number;
+  /** crouched: her own full speed (m/s) and acceleration, in place of the walk's */ speed?: number; accel?: number }
 export interface Body { vx: number; vz: number; speed: number; sprinting: boolean }
 
 export class Locomotion {
@@ -55,7 +56,16 @@ export class Locomotion {
   /** focus mode only: walking backwards */ backwards = false;
   /** seconds in the current phase */ t = 0;
   ready = false;
-  /** crouched (C toggles it; a sprint stands her up) */ crouching = false;
+  /** crouching (C toggles it; player/locomotion/Crouch.ts): the states, the posture, the speeds and the height */ readonly crouch = new Crouch();
+  /** the lowest overhang over her (m; Infinity: open sky), set by whoever moves her before each step: she cannot stand up under one */ headroom = Infinity;
+  /** crouched, or on the way down (setting it asks for it; an overhang can keep her down) */
+  get crouching(): boolean { return this.crouch.crouched || this.crouch.wanted; }
+  set crouching(v: boolean) { this.crouch.wanted = v; }
+  /** crouched: the speed, acceleration and braking to move her at (also in the focus mode, where the keys move her); null standing */
+  crouchDrive(fast: boolean): { speed: number; accel: number; decel: number } | null {
+    if (!this.crouch.crouched) return null; const C = CROUCH_CFG; this.cd.speed = fast ? C.fast : C.walk; this.cd.accel = C.accel; this.cd.decel = C.decel; return this.cd;
+  }
+  private readonly cd = { speed: 0, accel: 0, decel: 0 };
   /** the last thing that changed state; read and cleared by whoever animates her (inertialized transitions) */ event: LocoEvent | null = null;
   private readonly face: Facing = { heading: 0, backwards: false, turning: false };
   private readonly out: Drive = { x: 0, z: 0, sprint: false, decel: LOCO.stopWalk };
@@ -81,7 +91,7 @@ export class Locomotion {
     this.t += dt;
     const mode = w.focus ? 'focus' : 'free';
     if (mode !== this.mode) { this.mode = mode; this.event = 'mode'; this.face.heading = this.heading; this.face.backwards = false; this.face.turning = false; if (mode === 'free') { this.backwards = false; this.go(body.speed > 0.3 ? 'move' : 'idle', null); } }
-    if (w.sprint && Math.hypot(w.x, w.z) > 0.1) this.crouching = false;
+    this.crouch.update(dt, body.speed, w.sprint && Math.hypot(w.x, w.z) > 0.1, this.headroom);   // (shift held crouched: a fast crouch; held on, she comes up into a run)
     if (mode === 'focus') return null;
 
     const mag = Math.min(1, Math.hypot(w.x, w.z)), wants = mag > 0.1, v = body.speed;
@@ -131,7 +141,7 @@ export class Locomotion {
         break;
       }
     }
-    if (this.crouching) { share *= LOCO.crouchShare; out.sprint = false; }
+    const cd = this.crouchDrive(w.sprint); out.speed = cd?.speed; out.accel = cd?.accel; if (cd) { out.sprint = false; if (this.phase !== 'pivot') out.decel = cd.decel; }
     out.x = Math.sin(this.heading) * share; out.z = Math.cos(this.heading) * share;
     return out;
   }
