@@ -32,7 +32,7 @@ export interface GradeField {
   fade?(z: number): number;
 }
 
-export type SurfaceKind = 'asphalt' | 'concrete' | 'grass' | 'dirt';
+export type SurfaceKind = 'asphalt' | 'concrete' | 'grass' | 'dirt' | 'wood' | 'tile';   // (wood and tile: inside houses, src/gameplay/Floors.ts)
 export interface LotSpec {
   side: -1 | 1; zNear: number; zFar: number; zPlateau: number; halfPlateau: number; zDoor: number; zDrive: number | null;
   stoop: number; footD: number; key: number;

@@ -16,11 +16,12 @@ import type { PropItem, PropKind } from '../world/Yard';
 import { PROP_COLLIDER } from '../world/Yard';
 import type { CityWorld, EdgeCtx } from './CityWorld';
 import type { CityLot } from './Lots';
+import { accessOf, type Access } from '../world/interiors/access';
 
 export interface FrameBox { kind: 'box'; cx: number; cz: number; hx: number; hz: number; rot: number; tag: string }
 export interface FrameCircle { kind: 'circle'; x: number; z: number; r: number; tag: string }
 export type FrameCollider = FrameBox | FrameCircle;
-export interface DressedHouse { variant: number; x: number; z: number; ry: number; y: number; neglect: number; lot: CityLot }
+export interface DressedHouse { variant: number; x: number; z: number; ry: number; y: number; neglect: number; lot: CityLot; /** which doors open and whether it can be walked into (interiors/access.ts) */ access: Access }
 export interface Skirt { x: number; z: number; rot: number; w: number; d: number; yBottom: number; yTop: number }
 export interface Spot { x: number; z: number; v: number; s: number }
 export interface CarSpot { x: number; z: number; ry: number; tint: number; abandoned: boolean; kind: CarKind }
@@ -60,13 +61,17 @@ export function dressEdge(world: CityWorld, ctx: EdgeCtx, scannedCount: number):
     // ---- house
     const hx = side * (HOUSE_FRONT_X + D / 2), ry = side < 0 ? Math.PI / 2 : -Math.PI / 2, cs = Math.cos(ry), sn = Math.sin(ry), rc = -ry;
     const toW = (lx: number, lz: number): [number, number] => [hx + lx * cs + lz * sn, lot.z0 - lx * sn + lz * cs];
-    out.houses.push({ variant: lot.variant, x: hx, z: lot.z0, ry, y: lot.houseY + (v.glb ? 0.10 : 0.04), neglect, lot });
+    const access = accessOf(lot.key, zone, !v.glb);
+    out.houses.push({ variant: lot.variant, x: hx, z: lot.z0, ry, y: lot.houseY + (v.glb ? 0.10 : 0.04), neglect, lot, access });
     if (v.glb?.spec.colliders) {            // an enterable building: the walls only (the doorway stays open)
       for (const [bx, bz, bhx, bhz] of v.glb.spec.colliders) { const [wx, wz] = toW(bx, bz); out.colliders.push({ kind: 'box', cx: wx, cz: wz, hx: bhx, hz: bhz, rot: rc, tag: 'house' }); }
       for (const p of v.glb.spec.props ?? []) { const [wx, wz] = toW(p.x, p.z); out.props.push({ kind: p.kind, x: wx, z: wz, ry: p.ry + ry, y: 0.10 }); }
-    } else out.colliders.push({ kind: 'box', cx: hx, cz: lot.z0, hx: W / 2, hz: D / 2, rot: rc, tag: 'house' });
+    } else if (!access.enterable) out.colliders.push({ kind: 'box', cx: hx, cz: lot.z0, hx: W / 2, hz: D / 2, rot: rc, tag: 'house' });   // (a walk-in house's walls are added by LotBuild from its plan)
     if (spec.garage !== 'none') { const gx = (spec.garage === 'left' ? -1 : 1) * (W / 2 + 1.95); const [wx, wz] = toW(gx, D / 2 - 3.1); out.colliders.push({ kind: 'box', cx: wx, cz: wz, hx: 2.0, hz: 3.1, rot: rc, tag: 'garage' }); }
-    if (!v.glb) { const doorLocal = v.doorX; const [px, pz] = spec.kind === 'cottage' ? toW(0, D / 2 + 1.05) : spec.kind === 'ranch' ? toW(doorLocal, D / 2 + 0.75) : toW(0, D / 2 + 0.85);
+    if (!v.glb && access.enterable) {      // a walk-in house: the porch posts stand, the step can be walked over
+      const posts: Array<[number, number]> = spec.kind === 'colonial' ? [[-0.7, D / 2 + 1.3], [0.7, D / 2 + 1.3]] : spec.kind === 'ranch' ? [[v.doorX - 0.95, D / 2 + 1.4], [v.doorX + 0.95, D / 2 + 1.4]] : [-W / 2 + 0.4, -1.5, 1.5, W / 2 - 0.4].map((px): [number, number] => [px, D / 2 + 1.9]);
+      for (const [lx, lz] of posts) { const [wx, wz] = toW(lx, lz); out.colliders.push({ kind: 'circle', x: wx, z: wz, r: 0.1, tag: 'post' }); }
+    } else if (!v.glb) { const doorLocal = v.doorX; const [px, pz] = spec.kind === 'cottage' ? toW(0, D / 2 + 1.05) : spec.kind === 'ranch' ? toW(doorLocal, D / 2 + 0.75) : toW(0, D / 2 + 0.85);
       out.colliders.push({ kind: 'box', cx: px, cz: pz, hx: spec.kind === 'cottage' ? W / 2 : spec.kind === 'ranch' ? 1.1 : 0.95, hz: spec.kind === 'cottage' ? 1.05 : 0.8, rot: rc, tag: 'porch' }); }
     // foundation skirt down to the lowest ground under the footprint (houses sit on level pads on sloping ground)
     { let low = Infinity; const ext = parts.extent;

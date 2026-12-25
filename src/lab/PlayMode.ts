@@ -45,6 +45,8 @@ export class PlayMode {
   /** Timings of the last footstep, for audio hooks (Phase 6) and tests. */
   footsteps = 0;
   onPauseChange: ((paused: boolean) => void) | null = null;
+  /** Each played frame (not paused, not during the opening), with the keys pressed since the last one: the world's interactive layer (src/gameplay/GameplayHost.ts) reads its use key here. */
+  onPlayFrame: ((dt: number, pressed: readonly string[], n: number, third: boolean, held: boolean) => void) | null = null;
   /**
    * The cinematic opening and the menu (src/menu) borrow the player's camera through this layer instead of owning a second one. While `on`: the keyboard and mouse are
    * ignored, nobody can pause, the camera = the player's own eye + these offsets (world metres, radians), the body's breathing is scaled by `breath` and the hand + torch
@@ -134,6 +136,7 @@ export class PlayMode {
     // third person: V the other shoulder, a middle click the camera back behind them, C crouch, Q / E held lean out, the wheel nearer or further
     if (this.thirdWanted && !this.paused) { for (let i = 0; i < n; i++) { const k = this.pressed[i]; if (k === 'KeyV') this.body.orbit.swapShoulder(); else if (k === 'Mouse1') this.body.orbit.recenter(); else if (k === 'KeyC' && !this.grab.lock) this.body.loco.crouch.toggle(); else if (k === 'F8') this.body.toggleDebug(); } const w = this.input.consumeWheel(); if (w) this.body.orbit.zoomBy(w); } else this.input.consumeWheel();
     this.body.leanKeys = this.thirdWanted && !this.paused && !this.grab.lock ? (this.input.isDown('KeyE') ? 1 : 0) - (this.input.isDown('KeyQ') ? 1 : 0) : 0;
+    if (!this.paused && !this.intro.on) this.onPlayFrame?.(frameDt, this.pressed, n, this.thirdWanted, this.grab.lock);
     if (this.paused) { this.applyCamera(this.loop.alpha); this.updateView(0); this.voice.frame(0); return; }
     // 1. aim: raw delta, immediately
     this.input.consumeMouse(this.mouse); if (!this.intro.on && !this.grab.lock && (this.mouse.x !== 0 || this.mouse.y !== 0)) { p.look(this.mouse.x, this.mouse.y); this.body.orbit.recentering = false; }

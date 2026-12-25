@@ -4,6 +4,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { AssetLoader } from '../assets/Loader';
 import { CollisionWorld } from '../physics/Collision2D';
+import { Gameplay } from '../gameplay/Gameplay';
 import type { GroundSample, GroundSampler } from '../player/PlayerController';
 import type { GraphicsSettings, Settings } from '../core/Settings';
 import { Flashlight } from '../fx/Flashlight';
@@ -91,6 +92,8 @@ export class Lab {
   stats = { houses: 0, trees: 0, lamps: 0, colliders: 0 };
   /** Static 2-D colliders for everything solid the player can walk into (houses, garages, porches, cars, poles, mailboxes, trunks, world edges). */
   readonly collision = new CollisionWorld(8);
+  /** doors, house floors, things to use, noises (src/gameplay): the city's walk-in houses register here as they stream in */
+  readonly gameplay = new Gameplay(this.collision);
   /** World elevation + street grading (road, lots, walls, ramps). `?flat` in the URL restores the old flat ground for comparison. */
   readonly terrain = new Terrain({ ox: -1600, oz: -1600, amplitude: typeof location !== 'undefined' && new URLSearchParams(location.search).has('flat') ? 0 : 1 });
   readonly grade = new StreetGrade(this.terrain);
@@ -101,7 +104,7 @@ export class Lab {
   /** Called with the street lamps of a streamed unit just before they join `lamps` (the opening holds late arrivals dark until its own lamps have lit). */
   onLampsLoaded: ((lamps: Lamp[]) => void) | null = null;
   private readonly gs: GroundSample = { y: 0, surface: 'grass' };
-  groundY(x: number, z: number): number { if (this.city) { this.city.world.surfaceAt(x, z, this.gs); return this.gs.y; } return this.grade.groundY(x, z); }
+  groundY(x: number, z: number): number { if (this.city) { this.city.world.surfaceAt(x, z, this.gs); const f = this.gameplay.ground(x, z, this.gs.y); return f ? f.y : this.gs.y; } return this.grade.groundY(x, z); }
   private groundGroup: Group | null = null; private readonly downRay = new Raycaster();
   /** Debug/audit: height of the actually drawn ground meshes under (x, z), found by a ray cast straight down (null = nothing there). */
   meshGroundY(x: number, z: number): number | null {
@@ -109,7 +112,7 @@ export class Lab {
   }
   hood: NeighborhoodResult['stats'] | null = null;
   /** True ground height and surface type under (x, z): the same functions that build the meshes. */
-  readonly ground: GroundSampler = { sample: (x: number, z: number, out: GroundSample): void => { if (this.city) this.city.world.surfaceAt(x, z, out); else this.grade.surfaceAt(x, z, out); } };
+  readonly ground: GroundSampler = { sample: (x: number, z: number, out: GroundSample): void => { if (this.city) { this.city.world.surfaceAt(x, z, out); const f = this.gameplay.ground(x, z, out.y); if (f) { out.y = f.y; out.surface = f.surface; } } else this.grade.surfaceAt(x, z, out); } };
 
   constructor(readonly renderer: LabRenderer, private readonly loader: AssetLoader) {
     this.scene.add(this.camera);
@@ -200,6 +203,8 @@ export class Lab {
 
   /** Street lights and porch lights of a streamed unit join (or leave) the Lab's lamp list and the atmosphere. */
   private cityUnitLoaded(u: Unit): void {
+    this.gameplay.unitLoaded(u);
+    for (const h of u.indoors ?? []) this.atmosphere.zones.add({ id: h.id, tag: 'indoors', shape: { kind: 'circle', x: h.x, z: h.z, r: h.r, feather: 0.8 }, params: { dust: 0.55, shafts: 0.6, scatter: 0.55, noise: 0.2 }, fog: { gain: 0.12, y: h.y + 1.4, height: 1.6 } });   // still, dusty air indoors: no street haze, but dust in a torch beam
     if (u.lamps?.length) this.onLampsLoaded?.(u.lamps);
     for (const l of u.lamps ?? []) { this.lamps.push(l); this.lampAtmo.push(this.atmosphere.addLight({ kind: 'luminaire', position: l.head, tag: 'street' })); }
     const porch = u.group.userData['porch'] as Array<{ x: number; y: number; z: number }> | undefined;
@@ -207,6 +212,8 @@ export class Lab {
     this.stats.lamps = this.lamps.length;
   }
   private cityUnitUnloaded(u: Unit): void {
+    this.gameplay.unitUnloaded(u);
+    for (const h of u.indoors ?? []) this.atmosphere.zones.remove(h.id);
     for (const l of u.lamps ?? []) { const i = this.lamps.indexOf(l); if (i >= 0) { this.lamps.splice(i, 1); const a = this.lampAtmo.splice(i, 1)[0]; if (a) this.atmosphere.removeLight(a); } }
     const hs = u.group.userData['porchHandles'] as AtmoLight[] | undefined; if (hs) for (const h of hs) this.atmosphere.removeLight(h);
     this.stats.lamps = this.lamps.length;
