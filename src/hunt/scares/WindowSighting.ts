@@ -22,7 +22,7 @@ export interface WindowHost {
 }
 
 export const WINDOW = {
-  near: 14, far: 34, facing: Math.cos((60 * Math.PI) / 180),
+  near: 12, far: 26, facing: Math.cos((60 * Math.PI) / 180),
   /** looked at for this long (inside `cone`), or the player within `close` while it is in view: she has been noticed */ look: 1.0, cone: Math.cos((12 * Math.PI) / 180), close: 12,
   /** she holds still this long after being noticed, then steps aside at `step` m/s */ hold: 1.6, step: 0.7,
   /** the room stays lit and empty this long, then the light goes off over `off` s (a household LED goes off almost at once; the short fade keeps it from reading as a cut) */ empty: [1.4, 2.8] as const, off: 0.15,
@@ -46,7 +46,7 @@ export class WindowSighting implements Scare {
       const dx = P.x - w.x, dz = P.z - w.z, d = Math.hypot(dx, dz); if (d < WINDOW.near || d > WINDOW.far) continue;
       if ((dx * w.nx + dz * w.nz) / d < WINDOW.facing) continue;                                  // the window looks out toward the player
       if (this.host.sees(w)) continue;                                                            // lit only while nobody is looking at it
-      const s = Math.abs(d - 24) + 8 * this.rnd(); if (s < score) { score = s; best = w; }
+      const s = Math.abs(d - 17) + 3 * (w.y - w.floor > 2.4 ? 1 : 0) + 2 * Math.max(0, w.y - 2) + 6 * this.rnd(); if (s < score) { score = s; best = w; }   // near enough to make her out, ground floor first
     }
     if (!best) return false;
     this.site = best; this.side = this.rnd() < 0.5 ? 1 : -1; this.ov = this.host.show(best, this.side); this.light = 1; this.offset = 0; this.t = 0; this.lookT = 0;

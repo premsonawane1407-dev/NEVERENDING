@@ -8,7 +8,6 @@ import type { AtmoLight } from '../../atmosphere/types';
 import type { CityWorld } from '../../city/CityWorld';
 import { frameToWorld, frameYaw } from '../../city/EdgeField';
 import type { CollisionWorld } from '../../physics/Collision2D';
-import { makeWindowCards } from '../../world/House';
 import { HOUSE_FRONT_X } from '../../world/Layout';
 import { patchMaterial } from '../../world/materials';
 import { SIGHT_RANGE, TALL } from '../../characters/encounter/SightingHost';
@@ -51,6 +50,13 @@ function silhouette(w: number, h: number, floorBelow: number): Texture {
 }
 
 let ROOM: Texture | null = null;
+/** The room behind her: a wall lit by one lamp off to the side, nothing else in it, so that her shape is the only thing against the light. */
+function emptyRoom(): Texture {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 96; const g = c.getContext('2d')!;
+  const wall = g.createLinearGradient(0, 0, 0, 96); wall.addColorStop(0, '#9a7442'); wall.addColorStop(1, '#5a3c1c'); g.fillStyle = wall; g.fillRect(0, 0, 64, 96);
+  const lamp = g.createRadialGradient(46, 40, 2, 46, 40, 60); lamp.addColorStop(0, 'rgba(255,220,160,0.95)'); lamp.addColorStop(1, 'rgba(255,170,90,0)'); g.fillStyle = lamp; g.fillRect(0, 0, 64, 96);
+  const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t;
+}
 export function windowHost(o: { world: CityWorld; scene: Object3D; camera: Camera; collision: CollisionWorld; atmosphere: AtmosphereSystem; player(out: { x: number; z: number; yaw: number }): void }): WindowHost {
   const list: WindowSite[] = [], eye = new Vector3(), tmp = new Vector3();
   const sees = (w: WindowSite): boolean => {
@@ -64,7 +70,7 @@ export function windowHost(o: { world: CityWorld; scene: Object3D; camera: Camer
     windows() { const P = { x: 0, z: 0, yaw: 0 }; o.player(P); return windowsNear(o.world, P.x, P.z, 36, list); },
     sees,
     show(w, side): WindowOverlay {
-      ROOM ??= makeWindowCards().lit;
+      ROOM ??= emptyRoom();
       const grp = new Group(), yaw = Math.atan2(w.nx, w.nz); grp.position.set(w.x + w.nx * 0.024, w.y, w.z + w.nz * 0.024); grp.rotation.y = yaw;
       const room = patchMaterial(new MeshBasicMaterial({ map: ROOM, color: new Color(3.0, 2.3, 1.45), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), { feature: 'none', fog: 'normal' });
       const fig = silhouette(w.w, w.h, w.y - w.h / 2 - w.floor), figMat = patchMaterial(new MeshBasicMaterial({ map: fig, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), { feature: 'none', fog: 'normal' });
