@@ -16,6 +16,7 @@ import { heroSpawnOverride } from '../menu/heroHook';
 import type { MenuDirector } from '../menu/MenuDirector';
 import type { Gallery, StudioMode } from '../gallery/Gallery';
 import type { AsHer } from '../hunt/PlayAsHer';
+import type { SafeHouse } from '../hunt/SafeHouse';
 import { Lab, POSES } from '../world/Lab';
 import type { FogPresetName } from '../world/materials';
 import { LabCamera } from './LabCamera';
@@ -39,6 +40,8 @@ export class LabApp {
   renderer!: LabRenderer; loader!: AssetLoader; lab!: Lab; cam!: LabCamera; play!: PlayMode; stage!: CharacterStage; sighting: Sighting | null = null; hunt: HuntController | null = null;
   /** set while you are playing as her (src/hunt/PlayAsHer.ts); the hunt stands aside */
   asHer: AsHer | null = null; private huntReady: Promise<void> = Promise.resolve(); private becoming = false;
+  /** CONTINUE hands the hunt the saved run's start and lit house through this (src/hunt/HuntHost takes it, once, when play begins); null for a new game. */
+  resumeRun: { home: { x: number; z: number; yaw: number }; goal: SafeHouse | null } | null = null;
   /** The cinematic opening + main menu (src/menu), when the game was opened with ?menu. It borrows the player's camera through PlayMode's intro layer. */
   menu: MenuDirector | null = null;
   /** The studio (src/gallery), made the first time it is opened; while open it is drawn in place of the street. */
