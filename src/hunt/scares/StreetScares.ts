@@ -58,7 +58,7 @@ export function createStreetScares(app: LabApp, model: string, style: string, so
     if (lab.envName === 'dusk' || lab.envName === 'day') return 1; if (!ENV_PRESETS[lab.envName].lampsOn) return 0;
     let best = 0; for (const l of lab.lamps) { if (l.state === 'dead' || (l.override !== undefined && l.override < 0.5)) continue; const d = Math.hypot(l.head.x - x, l.head.z - z); if (d < 9) best = Math.max(best, 1 - d / 9); } return best;
   };
-  const site = new SiteEncounter({ ...siteHostOf(app, her), lit }, {}, (Math.random() * 1e6) | 0);
+  const site = new SiteEncounter({ ...siteHostOf(app, her), lit }, { maxDist: 28 }, (Math.random() * 1e6) | 0);   // (the demo's 36 m: too far to make her out at the edge of a house)
   const gone = (): boolean => !exposedAny(her, site.x, her.ground(site.x, site.z), site.z);
   let voice: ScareSound | null = null, voiceOf: AudioHost | null = null;
   const P = { x: 0, z: 0, yaw: 0 };
