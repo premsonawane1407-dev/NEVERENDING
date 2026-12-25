@@ -4,6 +4,7 @@
  */
 import { LabApp } from './lab/LabApp';
 import { menuFlags } from './menu/entry';
+import { takeBackToMenu } from './core/SaveGame';
 import { buildUI } from './lab/LabUI';
 import { POSES } from './world/Lab';
 
@@ -15,6 +16,8 @@ const app = new LabApp();
 const q = new URLSearchParams(location.search);
 // ?menu: the cinematic opening and the main menu. The black "loading" gate goes up before the (long) load; the director is built once the street exists.
 const flags = menuFlags(location.search);
+// BACK TO MAIN MENU loads the page again: then the menu opens without the opening (it has been seen; the click to begin is still needed for sound)
+if (flags.menu) { let ss: Storage | null = null; try { ss = window.sessionStorage; } catch { /* no session storage */ } if (takeBackToMenu(ss)) flags.intro = false; }
 const menuUiP = flags.menu ? import('./menu/MenuUI').then((m) => new m.MenuUI()) : null;
 
 app.init(canvas).then(async () => {

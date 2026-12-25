@@ -32,6 +32,8 @@ import { MenuUI, type MenuFrame, type MenuHooks, type MenuItemId } from './MenuU
 import { NEW_GAME, clothBetween, sampleNewGame, type NewGameFrame } from './NewGameSequence';
 import { fireEvent, type ScriptParts } from './scheduleScript';
 import { angleDelta, smooth } from './timeline';
+import { citySeed } from '../city/CityScene';
+import { SAVE_EVERY, canSave, clearRun, describeRun, loadRun, markBackToMenu, saveRun, type SavedRun } from '../core/SaveGame';
 
 /** How much of the body's breathing shows in the menu picture (1 = what the player has in the game): "extremely subtle". */
 const BREATH_MAX = 0.6;
@@ -39,6 +41,8 @@ const BREATH_MAX = 0.6;
 const LOOKAHEAD = 0.1;
 /** A skipped opening goes through black for this long (s) on the way out and in. */
 const DIP_OUT = 0.4, DIP_IN = 0.6;
+/** CONTINUE: the picture comes back up from black over this long (s), once the player stands where the run left them. */
+const CONTINUE_IN = 1.2;
 /** Nobody skips by accident in the first second. */
 const SKIP_AFTER = 1.0;
 /** Lamps within this distance (m) of where the opening starts light up with it. Further ones are in the fog and not streamed. */
@@ -76,6 +80,11 @@ export class MenuDirector {
   private osCalm = false; private caps: Mesh[] = [];
   private skipPhase: 'out' | 'in' | null = null; private skipK = 0;
   private torchOn = false; private lockAsked = false; private handedOver = false; private finished = false;
+  /** The saved run CONTINUE offers (null: none, or `?fresh`), and CONTINUE while it is under way (the black, then the picture coming back). */
+  saved: SavedRun | null = null; private cont: { run: SavedRun; frames: number; placed: boolean } | null = null; private contK = 0;
+  /** Saving (core/SaveGame): off with `?fresh`, which the tools use so that they always find the menu as a first visit finds it. */
+  private readonly saving: boolean; private sinceSave = 0; private pausedWas = false; private wonWas = false;
+  private readonly seed: number; private readonly onHide: (e?: Event) => void;
   private readonly onSkipKey: (e: KeyboardEvent) => void; private readonly onSkipPointer: () => void;
 
   constructor(private readonly app: LabApp, private readonly ui: MenuUI, private readonly flags: MenuFlags) {
@@ -95,6 +104,12 @@ export class MenuDirector {
     this.onSkipPointer = () => this.requestSkip();
     window.addEventListener('keydown', this.onSkipKey); window.addEventListener('pointerdown', this.onSkipPointer);
     this.flow.on((to, from) => this.note(`${from} -> ${to}`));
+    // the saved run: CONTINUE is offered if there is one for this city; the pause card offers the way back here
+    this.seed = app.lab.city ? citySeed() : 0; this.saving = !new URLSearchParams(location.search).has('fresh');
+    this.saved = this.saving ? loadRun(this.storage, this.seed) : null; ui.setContinue(this.saved ? describeRun(this.saved, Date.now()) : null);
+    app.play.menu.setMainMenu(true); app.play.menu.onMainMenu = () => this.backToMainMenu();
+    this.onHide = (e?: Event) => { if (e?.type === 'pagehide' || document.visibilityState === 'hidden') this.saveNow(); };   // closing the tab, switching away, the computer sleeping
+    window.addEventListener('pagehide', this.onHide); document.addEventListener('visibilitychange', this.onHide);
     // the black gate stays up ("loading") until the street has finished appearing; prepare() then offers the click, or begins at once with ?gate=0
   }
 
@@ -224,7 +239,8 @@ export class MenuDirector {
   // ------------------------------------------------------------------------------------------------ the frame
   update(dt: number): void {
     this.hd?.update(dt);   // the wind, the curtain and the photograph: in every state, for as long as the street is there
-    const s = this.flow.state; if (s === 'GATE' || this.finished) { if (s === 'GATE') { if (!this.prepared && this.streetSettled(dt)) this.prepare(); this.apply(); } else { this.ng += dt; this.audioFrame(dt); } return; }   // (the sound goes on in play: the listener follows the player, the wind keeps gusting)
+    const fading = !!this.cont; if (fading) this.stepContinue(dt);
+    const s = this.flow.state; if (s === 'GATE' || this.finished) { if (s === 'GATE') { if (!this.prepared && this.streetSettled(dt)) this.prepare(); this.apply(); } else { this.ng += dt; this.audioFrame(dt); if (fading) this.apply(); this.keepRun(dt); } return; }   // (the sound goes on in play: the listener follows the player, the wind keeps gusting)
     if (s === 'INTRO' || s === 'MENU_IDLE') {
       this.t += dt; this.stepSkip(dt);
       if (s === 'INTRO' && this.flow.state === 'INTRO') { this.runScript(); if (this.t >= this.plan.interactiveAt) this.toMenu(); }
@@ -248,9 +264,9 @@ export class MenuDirector {
     // the screen
     const nm = ng ? ng.menu : 1, mf = this.mf;
     for (let i = 0; i < this.letterA.length; i++) this.letterA[i] = letterAlpha(this.plan, i, this.t) * nm;
-    mf.cover = Math.max(f.black, this.skipK); mf.bars = f.bars; mf.vig = smooth(this.t, this.plan.black[1], this.plan.black[1] + 6) * nm; mf.eyebrow = smooth(this.t, this.plan.title[0] - 0.3, this.plan.title[0] + 0.9) * nm; mf.tagline = f.tagline * nm; mf.menu = f.menu * nm; mf.foot = f.menu * nm;
+    mf.cover = Math.max(f.black, this.skipK, this.contK); mf.bars = f.bars; mf.vig = smooth(this.t, this.plan.black[1], this.plan.black[1] + 6) * nm; mf.eyebrow = smooth(this.t, this.plan.title[0] - 0.3, this.plan.title[0] + 0.9) * nm; mf.tagline = f.tagline * nm; mf.menu = f.menu * nm; mf.foot = f.menu * nm;
     mf.skip = this.flow.state === 'INTRO' ? smooth(this.t, 1.5, 3) * (1 - smooth(this.t, this.plan.menu[0] - 1.2, this.plan.menu[0])) * (1 - this.skipK) : 0;
-    this.ui.set(mf); if (ng) this.ui.chosen('new', ng.select);
+    this.ui.set(mf); if (ng) this.ui.chosen(this.cont ? 'continue' : 'new', ng.select);
     // the lamps: only while the opening is still lighting them
     if (this.flow.state === 'INTRO' || this.flow.state === 'GATE') { this.setLampsFor(this.t); this.holdLateLamps(this.t); }
   }
@@ -314,6 +330,71 @@ export class MenuDirector {
     if (this.handedOver) { I.moveGain = nf.move; if (this.ng >= NEW_GAME.moveEase[1]) { I.moveGain = 1; this.finished = true; this.ui.setInteractive(false); } }
   }
 
+  // ------------------------------------------------------------------------------------------------ CONTINUE and saving
+  private get storage(): Storage | null { try { return window.localStorage; } catch { return null; } }
+  /**
+   * CONTINUE: the saved run's difficulty and character are put back, the screen goes black at once, and NEW GAME's hand-over is done in one step under the black (as
+   * "Play as her" does): the player is put where the run left them, the streets there are built, the torch is on and the controls are theirs. Then the picture comes
+   * back up. The click is still the gesture that captures the mouse. The hunt takes the run's start and lit house from `app.resumeRun` when play begins.
+   */
+  continueRun(): boolean {
+    const run = this.saved; if (!run || !this.flow.acceptsMenuInput || this.cont) return false;
+    const st = this.app.settings; st.play.difficulty = run.difficulty; st.play.protagonist = run.protagonist; this.app.applyAll();   // (which also saves the settings)
+    this.app.resumeRun = { home: { ...run.home }, goal: run.goal ? { ...run.goal, house: { ...run.goal.house } } : null };
+    if (!this.startNewGame()) { this.app.resumeRun = null; return false; }
+    this.cont = { run, frames: 0, placed: false }; this.contK = 1; this.note('continue'); this.apply();
+    return true;
+  }
+  private stepContinue(dt: number): void {
+    const c = this.cont!;
+    if (!c.placed) {
+      if (++c.frames < 2) return;                                     // let the black reach the screen before the (long, synchronous) street build
+      const p = c.run.place, play = this.app.play;
+      this.app.lab.city?.preload(p.x, p.z);
+      play.player.teleport(p.x, p.z, p.yaw, p.pitch);                 // before the hand-over, so the camera starts from here with no swing
+      this.ng = NEW_GAME.moveEase[1]; this.stepNewGame(0);             // the whole hand-over at once: torch on, controls given back, walking at full speed
+      c.placed = true; this.note('continue: placed'); return;
+    }
+    this.contK = Math.max(0, this.contK - dt / CONTINUE_IN); if (this.contK <= 0) this.cont = null;
+  }
+
+  /** What the save rules need to know about this moment. */
+  private moment(): Parameters<typeof canSave>[0] {
+    const app = this.app, h = app.hunt;
+    return { handedOver: this.finished && !this.cont, active: app.play.active && !app.play.intro.on, asHer: !!app.asHer, huntState: h ? h.hunt.state : null, won: !!h?.won };
+  }
+  /** Write the run now if the rules allow it. Returns whether it was written. */
+  saveNow(): boolean {
+    if (!this.saving || !canSave(this.moment())) return false;
+    const app = this.app, p = app.play.player, h = app.hunt, home = h?.home ?? { x: p.x, z: p.z, yaw: p.yaw }, g = h?.goal ?? null;
+    const run: SavedRun = {
+      version: 1, savedAt: Date.now(), seed: this.seed, place: { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch }, home: { x: home.x, z: home.z, yaw: home.yaw },
+      goal: g ? { x: g.x, z: g.z, variant: g.variant, house: { ...g.house } } : null, difficulty: app.settings.play.difficulty, protagonist: app.settings.play.protagonist,
+    };
+    if (!saveRun(this.storage, run)) return false;
+    this.saved = run; this.sinceSave = 0; return true;
+  }
+  /** Per frame in play: every SAVE_EVERY seconds of play, at once when the game pauses, and the run is over (cleared) when you get inside the lit house. */
+  private keepRun(dt: number): void {
+    if (!this.saving) return;
+    const play = this.app.play, won = !!this.app.hunt?.won;
+    if (won && !this.wonWas) { clearRun(this.storage); this.saved = null; this.note('run over: inside the lit house'); }
+    this.wonWas = won;
+    if (play.paused && !this.pausedWas) this.saveNow();
+    this.pausedWas = play.paused;
+    if (play.paused) return;
+    this.sinceSave += dt; if (this.sinceSave >= SAVE_EVERY) { this.sinceSave = 0; this.saveNow(); }
+  }
+  /**
+   * BACK TO MAIN MENU (the pause card): the run is saved and the page loads again, straight to the menu (no opening: the gate's click is still needed for sound),
+   * where CONTINUE carries on. The play and the menu are built as one journey from the menu into the street, so loading again is the clean way back.
+   */
+  backToMainMenu(): void {
+    this.saveNow(); this.note('back to main menu');
+    let session: Storage | null = null; try { session = window.sessionStorage; } catch { /* the opening just plays again */ }
+    markBackToMenu(session); this.app.play.exit(); location.reload();
+  }
+
   // ------------------------------------------------------------------------------------------------ sound, per frame
   private audioFrame(dt: number): void {
     const e = this.engine; if (!e) return; const cam = this.app.lab.camera, p = cam.position; cam.getWorldDirection(this.fwd); this.up.set(0, 1, 0).applyQuaternion(cam.quaternion);
@@ -325,7 +406,7 @@ export class MenuDirector {
     const app = this.app;
     return {
       sound: (name: SoundName, value?: number) => { this.sounds?.play(name, value === undefined ? {} : { value }); },
-      activate: (id) => { if (id === 'new') this.startNewGame(); else if (id === 'exit') this.exit(); else this.studio(id); },
+      activate: (id) => { if (id === 'new') this.startNewGame(); else if (id === 'continue') this.continueRun(); else if (id === 'exit') this.exit(); else this.studio(id); },
       settingsChanged: (what) => { if (what === 'audio') this.engine?.setLevels(app.settings.audio); if (what === 'motion') { if (this.hd) this.hd.calm = app.settings.camera.motion.reduceMotion ? 0.45 : 1; app.play.refreshComfort(); this.ui.setCalm(this.osCalm || app.settings.camera.motion.reduceMotion); } app.applyAll(); },
       presetChosen: (q) => { app.setGraphicsPreset(q); void app.lab.setTextureQuality(app.settings.graphics.textureQuality); },
       begin: () => this.begin(),
@@ -349,6 +430,6 @@ export class MenuDirector {
   get audioLog(): { ui: Array<[string, number]>; lamps: Array<[number, boolean]> } { return { ui: this.sounds?.log ?? [], lamps: this.voices?.events ?? [] }; }
   get soundOn(): boolean { return !!this.engine?.running; }
 
-  dispose(): void { this.hd?.dispose(); this.hd = null; for (const c of this.caps) { c.removeFromParent(); } this.caps[0] && (this.caps[0].geometry.dispose(), (this.caps[0].material as MeshBasicMaterial).dispose()); this.caps.length = 0; this.stopKick?.(); window.removeEventListener('keydown', this.onSkipKey); window.removeEventListener('pointerdown', this.onSkipPointer); this.releaseLamps(); this.engine?.dispose(); this.ui.dispose(); document.body.style.cursor = ''; this.audioDown = true; }
+  dispose(): void { window.removeEventListener('pagehide', this.onHide); document.removeEventListener('visibilitychange', this.onHide); this.hd?.dispose(); this.hd = null; for (const c of this.caps) { c.removeFromParent(); } this.caps[0] && (this.caps[0].geometry.dispose(), (this.caps[0].material as MeshBasicMaterial).dispose()); this.caps.length = 0; this.stopKick?.(); window.removeEventListener('keydown', this.onSkipKey); window.removeEventListener('pointerdown', this.onSkipPointer); this.releaseLamps(); this.engine?.dispose(); this.ui.dispose(); document.body.style.cursor = ''; this.audioDown = true; }
   get disposed(): boolean { return this.audioDown; }
 }

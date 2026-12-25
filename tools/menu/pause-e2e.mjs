@@ -2,10 +2,10 @@
  * The pause menu in the main menu's look, in a real browser (Edge on the dGPU).
  *   node tools/menu/pause-e2e.mjs [--only=look,use,sound,sizes]
  * Scenarios (the card is reached the way a player reaches it: NEW GAME, the hand-over, and the mouse is not captured in a headless browser, so the Resume card shows):
- *   look    the card is the main menu's family (serif title, the dull red accent, the same body font), nothing is missing from before (every id the other tools use is there: Resume, Back to the lab, the
+ *   look    the card is the main menu's family (serif title, the dull red accent, the same body font), nothing is missing from before (every id the other tools use is there: Resume, Back to the lab (hidden in a game from the menu), Back to main menu, the
  *           time-of-day and cycle controls, the camera look, the six comfort sliders, Reduce motion), the street is still visible behind the scrim, it fades in and hides at once.
  *   use     every control still does its job: time of day (a click on its choice AND the select the e2e tools drive), the cycle, camera look (Bodycam raises the strength and the mask), a switch, a slider
- *           (its fill follows), Reduce motion calms the card; the arrow keys move between Resume and Back to the lab; Resume asks for the mouse.
+ *           (its fill follows), Reduce motion calms the card; the arrow keys move between Resume and Back to main menu; Resume asks for the mouse.
  *   sound   the same interface sounds as the main menu on the one sound engine: open, the hover tick (once per control, not while moving inside it), select, toggles, slider notches, confirm, back;
  *           the street (ambience bus) dips to 0.3 (-10 dB) while the card is up and comes back on resume, the interface bus untouched (gains and the real loudness at the master);
  *           nothing breaks without a sound engine (the plain lab).
@@ -52,7 +52,7 @@ async function look() {
     await toCard(page);
     const s = await E(page, () => {
       const q = (x) => document.querySelector(x), cs = (x) => getComputedStyle(q(x));
-      const ids = ['pm-resume', 'pm-lab', 'pm-title', 'pm-sub', 'pm-notice', 'pm-tod', 'pm-cyc', 'pm-cyc-v', 'pm-cam', 'pm-int', 'pm-int-v', 'pm-mask', 'pm-lb', 'pm-sliders', 'pm-reduce'];
+      const ids = ['pm-resume', 'pm-lab', 'pm-menu', 'pm-title', 'pm-sub', 'pm-notice', 'pm-tod', 'pm-cyc', 'pm-cyc-v', 'pm-cam', 'pm-int', 'pm-int-v', 'pm-mask', 'pm-lb', 'pm-sliders', 'pm-reduce'];
       const MAIN = { title: getComputedStyle(document.querySelector('.nv-title') ?? document.body).fontFamily };
       return {
         missing: ids.filter((i) => !document.getElementById(i)), sliders: document.querySelectorAll('#pm-sliders input[type=range]').length,
@@ -130,7 +130,7 @@ async function use() {
     // arrow keys
     await page.focus('#pm-resume'); await page.keyboard.press('ArrowDown');
     let f = await E(page, () => document.activeElement.id); await page.keyboard.press('ArrowDown'); const f2 = await E(page, () => document.activeElement.id); await page.keyboard.press('ArrowUp'); const f3 = await E(page, () => document.activeElement.id);
-    check('the arrow keys move between Resume and Back to the lab (and wrap)', f === 'pm-lab' && f2 === 'pm-resume' && f3 === 'pm-lab', `${f} ${f2} ${f3}`);
+    check('the arrow keys move between Resume and Back to main menu (and wrap; Back to the lab is hidden in a game from the menu)', f === 'pm-menu' && f2 === 'pm-resume' && f3 === 'pm-menu' && (await E(page, () => getComputedStyle(document.getElementById('pm-lab')).display)) === 'none', `${f} ${f2} ${f3}`);
     await page.focus('#pm-bob'); await page.keyboard.press('ArrowDown'); f = await E(page, () => document.activeElement.id);
     check('on a slider the arrows keep their own job (focus stays on the slider)', f === 'pm-bob', f);
     // Resume asks for the mouse
