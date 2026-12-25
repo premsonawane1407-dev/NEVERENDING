@@ -205,7 +205,7 @@ export function tagPane(g: BufferGeometry, seed: number, w: number, h: number): 
 export function reseed(g: BufferGeometry, by: number): void { const a = g.getAttribute('aWin'); if (!a) return; for (let i = 0; i < a.count; i++) { const v = a.getX(i) + by; a.setX(i, v - Math.floor(v)); } }
 
 export interface SpillWindow { x: number; y: number; z: number; w: number; h: number; ry: number; seed: number }
-/** The haze card and the ground pool of each lit window, in the house's own frame (ground at y = 0 there). */
+/** The pool of light on the ground in front of each lit window, in the house's own frame (ground at y = 0 there). (A haze card around the window was taken out: it read as a glow painted on the wall.) */
 export function windowSpillGeometry(list: SpillWindow[]): BufferGeometry | null {
   const parts: BufferGeometry[] = [], m = new Matrix4(), out = new Vector3();
   for (const w of list) {
@@ -216,7 +216,6 @@ export function windowSpillGeometry(list: SpillWindow[]): BufferGeometry | null 
       if (ground) { g.rotateX(Math.PI / 2); g.translate(0, 0.03, Z / 2); } else g.translate(0, -0.1 * w.h, 0.06);   // the pool lies on the ground out from the wall; the haze hangs just off it
       m.makeRotationY(w.ry); g.applyMatrix4(m); out.set(w.x, ground ? 0 : w.y, w.z); g.translate(out.x, out.y, out.z); parts.push(g);
     };
-    const hx = w.w * 3.2, hy = w.h * 3.0; put(new PlaneGeometry(hx, hy).toNonIndexed(), 1, hx, hy, false);
     const X = w.w * 2.6 + 1.2, Z = Math.min(7, 2.2 + w.y * 1.2); put(new PlaneGeometry(X, Z).toNonIndexed(), 2, X, Z, true);
   }
   if (!parts.length) return null; const g = mergeGeometries(parts, false); for (const p of parts) p.dispose(); return g;
