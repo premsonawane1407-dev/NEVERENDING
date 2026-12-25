@@ -11,6 +11,7 @@ import type { AtmosphereSystem } from '../atmosphere/AtmosphereSystem';
 import type { AtmoLight } from '../atmosphere/types';
 import { applyCharacterLook, characterLookEnvironment, type LookHandle, type LookParams } from '../characters/CharacterLook';
 import { patchMaterial } from '../world/materials';
+import { addDitherFade, type FadeUniform } from '../characters/DitherFade';
 import type { Acting } from '../player/acting';
 import { bodyLook, paleness, type BodyLook } from '../player/look';
 import { beamPitch, GRIP, gripPoint, handOnForearm, solveArm, wristFor } from '../player/torchGrip';
@@ -49,6 +50,8 @@ export class SurvivorFigure {
   /** which way the torch in their hand points, in the world, as of the last update */
   readonly torchDir = new Vector3(0, 0, 1);
   private readonly own: Array<{ dispose(): void }> = [];
+  /** 1 drawn .. 0 gone, as a screen-door dither (characters/DitherFade.ts): the third-person camera thins her out when it is pushed in close; her shadow stays */
+  readonly fade: FadeUniform = { value: 1 };
   private readonly shaded: Array<{ material: MeshStandardMaterial; base: Color; pale: number; look: LookHandle }> = []; private shade: BodyLook = { fill: -1, rim: -1, tint: -1 };
   private readonly calibrated: boolean;
   /** their own copy of the style, so that what one is feeling does not reach the others */
@@ -71,6 +74,7 @@ export class SurvivorFigure {
       const m = o as Mesh; if (!m.isMesh) return; m.castShadow = true; m.frustumCulled = false;
       const mat = m.material as MeshStandardMaterial; patchMaterial(mat, { feature: 'none', fog: 'normal' });
       if (options.look) { const look = applyCharacterLook(mat, options.look); if (options.calibrated) this.shaded.push({ material: mat, base: mat.color.clone(), pale: paleness(brightness(mat)), look }); }
+      addDitherFade(mat, this.fade);
       this.own.push(m.geometry, mat); for (const t of [mat.map, mat.normalMap]) if (t) this.own.push(t);
     });
     this.calibrated = !!options.calibrated;
@@ -88,7 +92,7 @@ export class SurvivorFigure {
       this.upper = p('RightArm').distanceTo(p('RightForeArm')); this.lower = p('RightForeArm').distanceTo(p('RightHand'));
       [...rig.bones.values()].forEach((b, i) => b.quaternion.copy(keep[i]!)); rig.update(); }
     const metal = new MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.4, metalness: 0.6 }), glow = new MeshBasicMaterial({ color: new Color(6, 5.4, 4.2) });
-    patchMaterial(metal, { feature: 'none', fog: 'normal' }); patchMaterial(glow, { feature: 'none', fog: 'normal' });
+    patchMaterial(metal, { feature: 'none', fog: 'normal' }); patchMaterial(glow, { feature: 'none', fog: 'normal' }); addDitherFade(metal, this.fade); addDitherFade(glow, this.fade);
     const barrel = new CylinderGeometry(0.026, 0.019, 0.17, 12), disc = new CircleGeometry(0.02, 14);                  // (flat, so that it only glows seen from the front)
     const body = new Mesh(barrel, metal); body.rotation.x = Math.PI / 2; this.lens = new Mesh(disc, glow); this.lens.position.z = 0.0855;
     this.torch.add(body, this.lens); this.root.add(this.torch); this.own.push(barrel, disc, metal, glow);
