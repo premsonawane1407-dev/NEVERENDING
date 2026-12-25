@@ -13,7 +13,7 @@
  */
 
 export type PlaceId = 'A' | 'B' | 'C' | 'D' | 'E';
-export type EvidenceKind = 'portrait' | 'photo' | 'letter' | 'invitation' | 'calendar' | 'clipping' | 'necklace' | 'diary' | 'phone' | 'polaroid';
+export type EvidenceKind = 'portrait' | 'photo' | 'letter' | 'invitation' | 'calendar' | 'clipping' | 'necklace' | 'diary' | 'phone' | 'polaroid' | 'ledger' | 'check' | 'matchbook';
 /** where an object is left: in a house, the room kind it prefers and whether it stands on a surface or hangs on a wall; out of doors, on the ground (StoryPlaces) */
 export interface Spot { rooms: string[]; on: 'surface' | 'wall' | 'ground' }
 
@@ -67,6 +67,23 @@ export const EVIDENCE: readonly Evidence[] = [
     id: 'A.diary', place: 'A', kind: 'diary', title: 'Diary', major: true, takeable: true, spot: { rooms: ['bedroom', 'study'], on: 'surface' },
     face: ['Oct 9', 'He knew where I work before I told him.', 'I suppose someone mentioned it.', '', 'Oct 12', 'Saw his car on our street again.', 'He says he was just passing.', 'He is sweet about it. I think.'],
     note: 'Her diary. In the days before, he knew things she had not told him, and his car kept passing her street.',
+  },
+  // ---- B: Marlowe's, the restaurant where she waited (the owner's plan: "A small restaurant or café where the date was supposed to happen. The
+  //      player finds evidence that she was waiting for someone."). He booked, never came in, and sent a note to her table.
+  {
+    id: 'B.ledger', place: 'B', kind: 'ledger', title: 'Reservation book', major: true, takeable: false, spot: { rooms: ['hall'], on: 'surface' },
+    face: ['6:30|Hadley|4|', '7:00|Brennan|2|', '7:15|Okafor|3|window', '8:00|"D."|2|table 6, quiet', '!she waited. he never came in.', '!9:50 a man at the door asked for', '!table 6, left her a note. Did not', '!give a name.'],
+    note: 'Friday, October 14: a table for two at eight, booked under "D." only. In red pen: she waited, he never came in; at 9:50 a man at the door left her a note.',
+  },
+  {
+    id: 'B.check', place: 'B', kind: 'check', title: 'Guest check', major: true, takeable: true, spot: { rooms: ['dining', 'living'], on: 'surface' },
+    face: ['6|1 (2 set)|M.', 'Glass red|3.50', 'Glass red|3.50', 'Bread|—', '=paid cash 9:58|7.00'], back: ['Lady waited from 8.', 'Said he is always late.', 'Read the note & ran out.', 'Left her coat?'],
+    note: 'The check from table 6: one guest at a table set for two, two glasses of red wine, paid in cash at 9:58.', backNote: 'On the back, the waiter: she waited from eight, read the note and ran out. Maybe left her coat.',
+  },
+  {
+    id: 'B.matchbook', place: 'B', kind: 'matchbook', title: 'Matchbook', major: true, takeable: true, spot: { rooms: ['dining', 'living'], on: 'surface' },
+    face: ["Marlowe's", 'fine dining since 1971', '112 Ashgrove Ave'], back: ["Don't make a scene.", 'Come outside, I am', 'parked at the corner.', '— D.'],
+    note: "A matchbook from Marlowe's, left on her table.", backNote: 'Inside the cover, in the hand of the card from "D.": "Don\'t make a scene. Come outside, I am parked at the corner." This was the note.',
   },
   // ---- C: the street corner on her way to Marlowe's. Something went wrong here (the owner's plan: "a broken necklace, a damaged phone, and a photograph").
   {

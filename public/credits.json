@@ -1001,6 +1001,40 @@
       "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
       "url": "https://fontsource.org/fonts/special-elite",
       "text": "\"Special Elite\" by Astigmatic — https://fontsource.org/fonts/special-elite — Apache-2.0"
+    },
+    {
+      "id": "polyhaven/round_wooden_table_02",
+      "title": "Round Wooden Table 02",
+      "authors": [
+        "Ulan Cabanilla"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://polyhaven.com/a/round_wooden_table_02",
+      "text": "\"Round Wooden Table 02\" by Ulan Cabanilla — https://polyhaven.com/a/round_wooden_table_02 — CC0-1.0"
+    },
+    {
+      "id": "polyhaven/wooden_candlestick",
+      "title": "Wooden Candlestick",
+      "authors": [
+        "Josh Dean"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://polyhaven.com/a/wooden_candlestick",
+      "text": "\"Wooden Candlestick\" by Josh Dean — https://polyhaven.com/a/wooden_candlestick — CC0-1.0"
+    },
+    {
+      "id": "polyhaven/wine_bottles_01",
+      "title": "Wine Bottles 01",
+      "authors": [
+        "Rico Cilliers",
+        "Jurita Burger"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://polyhaven.com/a/wine_bottles_01",
+      "text": "\"Wine Bottles 01\" by Rico Cilliers, Jurita Burger — https://polyhaven.com/a/wine_bottles_01 — CC0-1.0"
     }
   ]
 }

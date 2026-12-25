@@ -9,7 +9,7 @@
 import { BoxGeometry, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, FrontSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry, TubeGeometry, Vector3, type Material, type Object3D, type Texture } from 'three';
 import { patchMaterial } from '../world/materials';
 import { mulberry32 } from '../core/Rng';
-import { calendar, card, clipping, diaryPages, letter, loadFonts, phoneFaces, photo, polaroid, storyTexture, type Sheet } from './paper';
+import { calendar, card, clipping, diaryPages, guestCheck, ledger, letter, loadFonts, matchbook, phoneFaces, photo, polaroid, storyTexture, type Sheet } from './paper';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Evidence } from './evidence';
 
@@ -104,6 +104,18 @@ export async function buildEvidence(e: Evidence, load: (name: string) => Promise
     case 'portrait': { const f = await framed(load); root.add(f.group); w = f.w; h = f.h; rest = 'stand'; break; }
     case 'phone': { const p = await phone(e); root.add(p.group); mats.push(...p.mats); tex.push(...p.tex); w = p.w; h = p.h; break; }
     case 'polaroid': sheet(await polaroid('porch.jpg', e.face), true); rest = 'down'; break;
+    case 'check': sheet(await guestCheck(e.face, e.back ?? [])); break;
+    case 'ledger': {
+      const s = await ledger(e.face); sheet(s);
+      const cover = fogged(new MeshStandardMaterial({ color: new Color(0.10, 0.16, 0.10), roughness: 0.75 })); mats.push(cover);   // green cloth boards, like the bound reservation books of the period
+      const c = new Mesh(new BoxGeometry(s.w + 0.014, s.h + 0.014, 0.004), cover); c.position.z = -0.012; root.add(c);
+      const block = new Mesh(new BoxGeometry(s.w, s.h, 0.018), fogged(new MeshStandardMaterial({ color: new Color(0.88, 0.85, 0.76), roughness: 0.9 }))); block.position.z = -0.0095; root.add(block); break;
+    }
+    case 'matchbook': {
+      const s = await matchbook(e.face, e.back ?? []); sheet(s);
+      const board = fogged(new MeshStandardMaterial({ color: new Color(0.30, 0.07, 0.07), roughness: 0.8 })); mats.push(board);
+      const b = new Mesh(new BoxGeometry(s.w, s.h, 0.005), board); b.position.z = -0.0029; root.add(b); break;   // the folded board and the comb of matches inside
+    }
   }
   root.traverse((o) => { const m = o as Mesh; if (m.isMesh) { m.receiveShadow = true; } });
   return { root, w, h, rest, dispose: () => { for (const m of mats) m.dispose(); for (const t of tex) t.dispose(); root.traverse((o) => (o as Mesh).geometry?.dispose()); } };

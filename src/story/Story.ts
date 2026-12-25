@@ -8,6 +8,7 @@
  * No marker shows it (the directive: no quest markers): the player finds it by exploring, as in Gone Home and RE7.
  *
  * Taken things stay taken (they are not put back in the house on the next visit); examined things stay in the journal.
+ * Place B, Marlowe's (Marlowes.ts), is a walk-in house furnished as a restaurant, its pieces left like her house's, with a sign on its lawn.
  * Place C, the street corner (Corner.ts), is out of doors: its pieces are put down when the player comes within 70 m and taken up past 95 m.
  */
 import type { Group, Object3D } from 'three';
@@ -24,13 +25,14 @@ import { buildEvidence, type EvidenceObject } from './EvidenceProps';
 import { evidenceAt, evidenceById, type Evidence } from './evidence';
 import { StoryState, type StoryStorage } from './StoryState';
 import { findCorner, type Corner } from './Corner';
+import { buildSign, findMarlowes, type Marlowes } from './Marlowes';
 
 export interface HerHouse { key: number; x: number; z: number }
 /** The size each kind takes on a surface (m): lying flat, so `h` is how high it stands. */
 const FOOT: Record<Evidence['kind'], { w: number; d: number; h: number }> = {
   portrait: { w: 0.22, d: 0.12, h: 0.26 }, photo: { w: 0.16, d: 0.11, h: 0.01 }, letter: { w: 0.22, d: 0.28, h: 0.01 }, invitation: { w: 0.16, d: 0.11, h: 0.01 },
   calendar: { w: 0.30, d: 0.02, h: 0.44 }, clipping: { w: 0.07, d: 0.09, h: 0.01 }, necklace: { w: 0.10, d: 0.08, h: 0.01 }, diary: { w: 0.31, d: 0.22, h: 0.03 },
-  phone: { w: 0.06, d: 0.15, h: 0.03 }, polaroid: { w: 0.09, d: 0.11, h: 0.01 },
+  phone: { w: 0.06, d: 0.15, h: 0.03 }, polaroid: { w: 0.09, d: 0.11, h: 0.01 }, ledger: { w: 0.37, d: 0.26, h: 0.03 }, check: { w: 0.09, d: 0.17, h: 0.01 }, matchbook: { w: 0.05, d: 0.06, h: 0.01 },
 };
 
 /** A walk-in house, front door unlocked, in a lived-in street, between `min` and `max` metres from `from`. Seeded by the city, so stable. */
@@ -56,7 +58,7 @@ export interface StoryHooks {
   /** put an object out of doors into the world, and take it out again (the corner's pieces) */ place?(o: Object3D): void; unplace?(o: Object3D): void;
 }
 
-const CORNER = 'place:C', CORNER_NEAR = 70, CORNER_FAR = 95;
+const CORNER = 'place:C', CORNER_NEAR = 70, CORNER_FAR = 95, SIGN_NEAR = 90, SIGN_FAR = 110;
 /** Lay a piece down the way it rests: paper and jewellery flat face up, the instant photograph face down, the rest as built. */
 function lay(obj: EvidenceObject): void {
   const r = obj.root;
@@ -67,17 +69,20 @@ function lay(obj: EvidenceObject): void {
 export class Story {
   readonly state: StoryState;
   her: HerHouse | null = null;
+  /** place B: Marlowe's (null until her house is chosen, or when no house fits) */ marlowes: Marlowes | null = null;
+  private sign: ReturnType<typeof buildSign> | null = null;
   /** place C: the corner (null until her house is chosen, or when the city has no crossroads near it) */ corner: Corner | null = null;
   private readonly live = new Map<string, { objs: Map<string, EvidenceObject>; ids: string[] }>();
   constructor(storage: StoryStorage | null, seed: number, private readonly hooks: StoryHooks) { this.state = new StoryState(storage, seed); }
 
-  choose(world: CityWorld, from: { x: number; z: number }): HerHouse | null { this.her = findHerHouse(world, from); this.corner = this.her ? findCorner(world, this.her) : null; return this.her; }
+  choose(world: CityWorld, from: { x: number; z: number }): HerHouse | null { this.her = findHerHouse(world, from); this.corner = this.her ? findCorner(world, this.her) : null; this.marlowes = this.her ? findMarlowes(world, this.her, this.corner) : null; return this.her; }
   /** What Furnisher should leave in a house (nothing unless it is hers): the evidence not yet taken. */
   itemsFor(key: number): StoryItem[] {
-    if (!this.her || key !== this.her.key) return [];
-    return evidenceAt('A').filter((e) => !this.state.isTaken(e.id)).map((e) => ({ model: `evidence:${e.id}`, ...FOOT[e.kind], rooms: e.spot.rooms, on: e.spot.on === 'wall' ? 'wall' as const : 'surface' as const }));
+    const place = this.her && key === this.her.key ? 'A' : this.marlowes && key === this.marlowes.key ? 'B' : null; if (!place) return [];
+    return evidenceAt(place).filter((e) => !this.state.isTaken(e.id)).map((e) => ({ model: `evidence:${e.id}`, ...FOOT[e.kind], rooms: e.spot.rooms, on: e.spot.on === 'wall' ? 'wall' as const : 'surface' as const }));
   }
   isHers(key: number): boolean { return !!this.her && key === this.her.key; }
+  isRestaurant(key: number): boolean { return !!this.marlowes && key === this.marlowes.key; }
 
   /** Furnisher placed the story's items in a house's group (house frame): build them, put them there and make them usable. */
   async placed(houseId: string, group: Group, items: readonly Placed[]): Promise<void> {
@@ -94,6 +99,12 @@ export class Story {
   }
   /** The corner (place C) as the player nears it: its pieces not yet taken, lying where they fell; gone again once the player is far off. */
   update(px: number, pz: number): void {
+    const m = this.marlowes;
+    if (m && typeof document !== 'undefined') {                                         // Marlowe's sign on its lawn, while the player is near enough to see it
+      const d = Math.hypot(px - m.sign.x, pz - m.sign.z);
+      if (d < SIGN_NEAR && !this.sign) { this.sign = buildSign(); this.sign.group.position.set(m.sign.x, m.sign.y, m.sign.z); this.sign.group.rotation.y = m.sign.ry; this.sign.group.updateMatrixWorld(true); this.hooks.place?.(this.sign.group); }
+      else if (d > SIGN_FAR && this.sign) { this.hooks.unplace?.(this.sign.group); this.sign.dispose(); this.sign = null; }
+    }
     const c = this.corner; if (!c) return; const d = Math.hypot(px - c.x, pz - c.z), rec = this.live.get(CORNER);
     if (d < CORNER_NEAR && !rec && !this.building) void this.buildCorner(c);
     else if (d > CORNER_FAR && rec) { for (const o of rec.objs.values()) this.hooks.unplace?.(o.root); this.dropped(CORNER); }

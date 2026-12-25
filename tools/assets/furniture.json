@@ -246,6 +246,24 @@
    "role": "clutter: basket",
    "maxTris": 3000,
    "tex": 512
+  },
+  {
+   "id": "round_wooden_table_02",
+   "role": "restaurant: table for two",
+   "maxTris": 3000,
+   "tex": 1024
+  },
+  {
+   "id": "wooden_candlestick",
+   "role": "restaurant: candle on a table",
+   "maxTris": 1200,
+   "tex": 512
+  },
+  {
+   "id": "wine_bottles_01",
+   "role": "restaurant: bottles on the bar",
+   "maxTris": 6000,
+   "tex": 1024
   }
  ]
 }

@@ -60,5 +60,26 @@ evidence that something went wrong."
   crossing, the same every time) and in a browser (`node tools/story/corner-shots.mjs`, night: all three put down, each offered from beside
   it, each examined and kept, the phone turned over to its label; pictures in the project folder `neverending/screens/expansion/stage2c/`).
 
+## Stage 2d: Marlowe's, the meeting place (place B, 2026-12-25)
+From the owner's plan: "Location B: The meeting place. A small restaurant or café where the date was supposed to happen. The player finds
+evidence that she was waiting for someone."
+* **Where** (`src/story/Marlowes.ts`): the city is all houses, so Marlowe's is what small American towns have, a restaurant in a converted
+  house: a walk-in house with its front door open, 70 to 230 m from her house and past the corner on her way there (her house, the corner,
+  Marlowe's), a colonial where there is one. A hand-painted sign (dark green board, cream script, a gilt rule, as such signs were done) hangs
+  from a post on the front lawn, its arm toward the street and its faces up and down it, so it is read from the sidewalk.
+* **Inside** (`furnish(..., 'restaurant')`): the front rooms are a dining room of tables for two, 80 cm rounds (the usual two-top is a 24 or
+  30 inch round: KaTom, "Restaurant dining table sizes", https://www.katom.com/learning-center/restaurant-dining-table-sizes.html) with a chair
+  each side and a candle on each, in rows with a waiter's way between the chairs; the hall is the host stand (a console with the book and the
+  wine); the kitchen and back rooms are as they were. New Poly Haven models (CC0): `round_wooden_table_02`, `wooden_candlestick`, `wine_bottles_01`.
+* **Her things** (`evidence.ts`, `paper.ts`): the reservation book on the host stand (a bound ledger: Friday, October 14, "8:00, 'D.', 2,
+  table 6, quiet"; in red pen the host's note that she waited, he never came in, and at 9:50 a man at the door left her a note); on her
+  table, the guest check from a green waiter's pad (one guest at a table set for two, two glasses of red, paid in cash at 9:58; the waiter's
+  scribble on the back) and a Marlowe's matchbook. Inside its cover, in the hand of his card: "Don't make a scene. Come outside, I am parked
+  at the corner. - D." That is the note, and it leads to the corner (place C).
+* Checked: unit tests (`tests/unit/Marlowes.test.ts`: four cities, past the corner, the sign on grass, the same every time; the restaurant
+  layout in all three kinds of house: tables for two, two chairs and a candle each, her things on a table and the book on the stand, no sofa
+  or television in the dining room) and in a browser (`node tools/story/marlowes-shots.mjs`: the sign up, the three pieces placed and offered,
+  each examined, the check and matchbook turned over; pictures in `neverending/screens/expansion/stage2d/`).
+
 ## Next
-The meeting place (B, Marlowe's), more director events.
+More director events (the plan's Act II "something is wrong": subtle disturbances), then stage 3 (her perception).

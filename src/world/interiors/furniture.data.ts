@@ -286,5 +286,26 @@ export const FURNITURE_SIZE: Record<string, { w: number; h: number; d: number; y
   "d": 0.295,
   "y0": -0.001,
   "tris": 12598
+ },
+ "round_wooden_table_02": {
+  "w": 0.796,
+  "h": 0.746,
+  "d": 0.796,
+  "y0": 0,
+  "tris": 2999
+ },
+ "wooden_candlestick": {
+  "w": 0.097,
+  "h": 0.22,
+  "d": 0.098,
+  "y0": 0,
+  "tris": 2241
+ },
+ "wine_bottles_01": {
+  "w": 0.676,
+  "h": 0.331,
+  "d": 0.081,
+  "y0": 0,
+  "tris": 6291
  }
 };

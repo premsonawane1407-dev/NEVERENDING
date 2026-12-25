@@ -5139,7 +5139,218 @@
         }
       ],
       "shippedBytes": 187894
+    },
+    {
+      "id": "polyhaven/round_wooden_table_02",
+      "name": "Round Wooden Table 02",
+      "source": "polyhaven",
+      "role": "restaurant: table for two",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-25T19:52:15.528Z",
+      "pageUrl": "https://polyhaven.com/a/round_wooden_table_02",
+      "authors": [
+        "Ulan Cabanilla"
+      ],
+      "licenseNote": "Poly Haven: all assets CC0 (polyhaven.com/license). No credit required.",
+      "files": [
+        {
+          "path": "round_wooden_table_02.bin",
+          "bytes": 135412,
+          "sha256": "fa9a0ed80be31d9160207913762cedc5de21d1cb37b01a5ae6caa23ce7a741b6"
+        },
+        {
+          "path": "round_wooden_table_02_1k.gltf",
+          "bytes": 2851,
+          "sha256": "df65c35148280a06efcc06bfa75432bb13f29318e869597fc94f364ce2b55974"
+        },
+        {
+          "path": "textures/round_wooden_table_02_arm_1k.jpg",
+          "bytes": 677385,
+          "sha256": "613d051b4c4e093c5e65eec37d39f6f48ac5476e2cb1b59c4b034f308ef1a7ee"
+        },
+        {
+          "path": "textures/round_wooden_table_02_diff_1k.jpg",
+          "bytes": 470007,
+          "sha256": "9872acedc6be92ef232c581c8e9ce435e4aa0d8f5c4b75e4ce445995a3ef8c28"
+        },
+        {
+          "path": "textures/round_wooden_table_02_nor_gl_1k.jpg",
+          "bytes": 635637,
+          "sha256": "34989b9a15753b964a4d9d6b2673c048ff2c14feedbe4e6adbeb4bf32be8bc8c"
+        }
+      ],
+      "totalBytes": 1921292,
+      "processing": [
+        {
+          "at": "2026-12-25T19:52:15.530Z",
+          "step": "prune/dedup/join/weld, simplify 4254 -> 2999 tris, textures <= 1024px (jpeg), meshopt (tools/assets/furniture.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/furniture/round_wooden_table_02.glb",
+          "bytes": 515116
+        }
+      ],
+      "shippedBytes": 515116
+    },
+    {
+      "id": "polyhaven/wooden_candlestick",
+      "name": "Wooden Candlestick",
+      "source": "polyhaven",
+      "role": "restaurant: candle on a table",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-25T19:52:16.580Z",
+      "pageUrl": "https://polyhaven.com/a/wooden_candlestick",
+      "authors": [
+        "Josh Dean"
+      ],
+      "licenseNote": "Poly Haven: all assets CC0 (polyhaven.com/license). No credit required.",
+      "files": [
+        {
+          "path": "textures/wooden_candlestick_arm_1k.jpg",
+          "bytes": 949583,
+          "sha256": "096024a3540cb878d087eeb35a1230437c8c4b83d04865e0c63f9035a5a816f7"
+        },
+        {
+          "path": "textures/wooden_candlestick_diff_1k.jpg",
+          "bytes": 768160,
+          "sha256": "b89345f84067f38b40b137f5eeebed64e8d4cbd84a089ecf886cf2d6c49fada3"
+        },
+        {
+          "path": "textures/wooden_candlestick_nor_gl_1k.jpg",
+          "bytes": 530930,
+          "sha256": "8339a39429e777f3dc21a413778bfebffddee06e2bff9e574b382702efdca995"
+        },
+        {
+          "path": "wooden_candlestick.bin",
+          "bytes": 6177600,
+          "sha256": "2b772374c98f7f812b8cdf8852017410ca4c3cbb6567f29893516f32e2897894"
+        },
+        {
+          "path": "wooden_candlestick_1k.gltf",
+          "bytes": 2799,
+          "sha256": "fea19adb5e06397d654d089c2852e599bd313063fec38912089f19d607220ca3"
+        }
+      ],
+      "totalBytes": 8429072,
+      "processing": [
+        {
+          "at": "2026-12-25T19:52:16.580Z",
+          "step": "prune/dedup/join/weld, simplify 212992 -> 2241 tris, textures <= 512px (jpeg), meshopt (tools/assets/furniture.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/furniture/wooden_candlestick.glb",
+          "bytes": 178924
+        }
+      ],
+      "shippedBytes": 178924
+    },
+    {
+      "id": "polyhaven/wine_bottles_01",
+      "name": "Wine Bottles 01",
+      "source": "polyhaven",
+      "role": "restaurant: bottles on the bar",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-25T19:52:18.492Z",
+      "pageUrl": "https://polyhaven.com/a/wine_bottles_01",
+      "authors": [
+        "Rico Cilliers",
+        "Jurita Burger"
+      ],
+      "licenseNote": "Poly Haven: all assets CC0 (polyhaven.com/license). No credit required.",
+      "files": [
+        {
+          "path": "textures/wine_bottles_01_arm_1k.jpg",
+          "bytes": 464325,
+          "sha256": "c3deadf0db4c9c98ad39f389e95fe2b09d8df0e3abb95a47f01478f31fd261a9"
+        },
+        {
+          "path": "textures/wine_bottles_01_diff_1k.jpg",
+          "bytes": 110230,
+          "sha256": "f440b6364c87eb440c9ca201759cfdaf2735e3147488eadc24be334f1e457a09"
+        },
+        {
+          "path": "textures/wine_bottles_01_label_clearwater_crystals_01_arm_1k.jpg",
+          "bytes": 148023,
+          "sha256": "67041443fc09702bc93c9481d1492aeaad659cdb9a5a5dab478a86f41017e83c"
+        },
+        {
+          "path": "textures/wine_bottles_01_label_clearwater_crystals_01_diff_1k.jpg",
+          "bytes": 148172,
+          "sha256": "fca5e598c73d877c636e3c28345254fb9f6320e765fdd0b923fdb4ead5769ccf"
+        },
+        {
+          "path": "textures/wine_bottles_01_label_ftero_vinea_01_arm_1k.jpg",
+          "bytes": 214807,
+          "sha256": "5808aed6b27b1812bbead8c6d733d412c1ed56adf587770dedf5f5e9d2e5310f"
+        },
+        {
+          "path": "textures/wine_bottles_01_label_ftero_vinea_01_diff_1k.jpg",
+          "bytes": 323568,
+          "sha256": "3d1f02a201c8d573b155b2ea2265b31bf1d532e4c9a7baf2dfe54e2633e5e9c0"
+        },
+        {
+          "path": "textures/wine_bottles_01_label_ftero_vinea_02_arm_1k.jpg",
+          "bytes": 152387,
+          "sha256": "c07bcbd4cde7bf713b0512d52345b949c4684ec0735c5798ac79a0fb4719b92c"
+        },
+        {
+          "path": "textures/wine_bottles_01_label_ftero_vinea_02_diff_1k.jpg",
+          "bytes": 207588,
+          "sha256": "5a35e83b08e3be62ae42773727d94d5c41da3df55b79fd7e53fca3fadc382a17"
+        },
+        {
+          "path": "textures/wine_bottles_01_label_intertwine_01_arm_1k.jpg",
+          "bytes": 104730,
+          "sha256": "712d20fa4caabdf830e454ddc240643319700843e3bda349ae0c3c98dccbd582"
+        },
+        {
+          "path": "textures/wine_bottles_01_label_intertwine_01_diff_1k.jpg",
+          "bytes": 143130,
+          "sha256": "e5571a24e0f025361dfeecd7a09f4c3ee9be36dadf817177ee75919078002513"
+        },
+        {
+          "path": "textures/wine_bottles_01_nor_gl_1k.jpg",
+          "bytes": 194721,
+          "sha256": "ed92387b827b7aebf4602e655c8e9cbaf53bbed24b7228106b04b3456e2d779c"
+        },
+        {
+          "path": "textures/wine_bottles_01_paper_nor_gl_1k.jpg",
+          "bytes": 980529,
+          "sha256": "b05b6f021b942032d45f23e46066da715c4f9624acea7d8db77928a90076a049"
+        },
+        {
+          "path": "wine_bottles_01.bin",
+          "bytes": 688000,
+          "sha256": "a520b717c7f9d15b7f114d1be5f454f18b2cfd056757fb4d4c5f5054de5db6d6"
+        },
+        {
+          "path": "wine_bottles_01_1k.gltf",
+          "bytes": 29107,
+          "sha256": "70a8a5eabeac24cf298774aca78bbcf39145ca6bf5ebdf2f296edab73fbce039"
+        }
+      ],
+      "totalBytes": 3909317,
+      "processing": [
+        {
+          "at": "2026-12-25T19:52:18.492Z",
+          "step": "prune/dedup/join/weld, simplify 28848 -> 6291 tris, textures <= 1024px (jpeg), meshopt (tools/assets/furniture.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/models/furniture/wine_bottles_01.glb",
+          "bytes": 921224
+        }
+      ],
+      "shippedBytes": 921224
     }
   ],
-  "updated": "2026-12-25T19:41:17.271Z"
+  "updated": "2026-12-25T19:52:18.493Z"
 }

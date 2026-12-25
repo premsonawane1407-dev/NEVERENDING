@@ -177,3 +177,52 @@ export async function phoneFaces(back: readonly string[]): Promise<{ keys: Canva
   for (let i = 0; i < 600; i++) { gl.fillStyle = `rgba(80,70,50,${r() * 0.06})`; gl.fillRect(r() * 512, r() * 256, 2 + r() * 6, 1 + r() * 2); }
   const t = (c: HTMLCanvasElement): CanvasTexture => tex(c); return { keys: t(ck), screen: t(cs), label: t(cl) };
 }
+
+/**
+ * The reservation book on the host stand at Marlowe's: an open ledger (a spiral-free bound book, two pages, ruled with time, name, party and
+ * notes columns), the evening's bookings in the host's hand, and a note added in red pen. `lines` are "time|name|party|note"; a line that
+ * starts with "!" is the red note, written across the margin.
+ */
+export async function ledger(lines: readonly string[]): Promise<Sheet> {
+  await loadFonts(); const W = 1600, H = 1100; const [c, g] = canvas(W, H); await paperBg(g, W, H, 'paper003', '#f0ead6', 141);
+  const cols = [70, 210, 560, 650], colsR = cols.map((x) => x + W / 2 - 10);
+  g.strokeStyle = 'rgba(40,90,120,0.35)'; g.lineWidth = 2; for (let y = 200; y < H - 50; y += 58) { g.beginPath(); g.moveTo(50, y); g.lineTo(W / 2 - 60, y); g.moveTo(W / 2 + 40, y); g.lineTo(W - 50, y); g.stroke(); }
+  g.strokeStyle = 'rgba(170,40,40,0.4)'; for (const x of [...cols.slice(1), ...colsR.slice(1)]) { g.beginPath(); g.moveTo(x - 12, 150); g.lineTo(x - 12, H - 50); g.stroke(); }
+  g.font = '700 22px "NE News"'; g.fillStyle = 'rgba(40,60,80,0.7)'; ['TIME', 'NAME', 'NO.', 'NOTES'].forEach((t, i) => { g.fillText(t, cols[i]!, 140); g.fillText(t, colsR[i]!, 140); });
+  const gut = g.createLinearGradient(W / 2 - 70, 0, W / 2 + 70, 0); gut.addColorStop(0, 'rgba(0,0,0,0)'); gut.addColorStop(0.5, 'rgba(40,30,20,0.35)'); gut.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gut; g.fillRect(W / 2 - 70, 0, 140, H);
+  hand(g, ['Thurs. Oct 13'], 70, 95, 48, 48, '#1d2440', 143); hand(g, ['Fri. Oct 14'], W / 2 + 60, 95, 48, 48, '#1d2440', 145);
+  const thursday = ['7:00|Pruitt|2|', '7:30|Kowalski|4|bday', '8:00|Haynes|2|'];
+  const put = (rows: readonly string[], cs: number[], seed: number): void => rows.forEach((row, i) => { const [t, n, p, note] = row.split('|'); const y = 190 + i * 58; hand(g, [t ?? ''], cs[0]!, y, 40, 40, '#1d2440', seed + i * 4); hand(g, [n ?? ''], cs[1]!, y, 40, 40, '#1d2440', seed + i * 4 + 1); hand(g, [p ?? ''], cs[2]!, y, 40, 40, '#1d2440', seed + i * 4 + 2); hand(g, [note ?? ''], cs[3]!, y, 34, 34, '#1d2440', seed + i * 4 + 3); });
+  put(thursday, cols, 150); const friday = lines.filter((l) => !l.startsWith('!')); put(friday, colsR, 170);
+  g.strokeStyle = 'rgba(20,30,60,0.8)'; g.lineWidth = 3; const strike = 190 + (friday.length - 1) * 58 - 12; g.beginPath(); g.moveTo(colsR[0]! - 6, strike); g.lineTo(W - 70, strike + 4); g.stroke();   // the last booking crossed out: a no-show
+  const red = lines.filter((l) => l.startsWith('!')).map((l) => l.slice(1)); hand(g, red, W / 2 + 80, 190 + (friday.length + 1) * 58, 38, 50, '#a3161a', 199);
+  const [cb, gb] = canvas(W, H); gb.fillStyle = '#20301f'; gb.fillRect(0, 0, W, H);
+  return { map: tex(c), back: tex(cb), w: 0.36, h: 0.25 };
+}
+
+/** A guest check from a waiter's pad (the green-tinted, numbered carbonless checks restaurants used): table, guests, the items and the total in the waiter's hand; `back` the waiter's scribble on the back. */
+export async function guestCheck(face: readonly string[], back: readonly string[]): Promise<Sheet> {
+  await loadFonts(); const W = 700, H = 1300; const [c, g] = canvas(W, H); await paperBg(g, W, H, 'paper006', '#e3ecd9', 151);
+  g.fillStyle = '#2f6b45'; g.font = '700 44px "NE News"'; g.textAlign = 'center'; g.fillText('GUEST CHECK', W / 2, 90); g.font = '400 22px "NE News"'; g.fillText(`${HER.place.toUpperCase()}  ·  ASHGROVE`, W / 2, 125); g.textAlign = 'left';
+  g.font = '400 20px "NE News"'; g.fillText('TABLE', 40, 175); g.fillText('GUESTS', 250, 175); g.fillText('SERVER', 470, 175); g.fillStyle = '#a32020'; g.font = '700 26px "NE Type"'; g.fillText('No 4471', 500, 60);
+  g.strokeStyle = 'rgba(47,107,69,0.6)'; g.lineWidth = 2; for (let y = 230; y < H - 160; y += 56) { g.beginPath(); g.moveTo(30, y); g.lineTo(W - 30, y); g.stroke(); } g.beginPath(); g.moveTo(W - 170, 200); g.lineTo(W - 170, H - 160); g.stroke();
+  g.fillStyle = '#2f6b45'; g.font = '700 24px "NE News"'; g.fillText('TOTAL', 40, H - 110);
+  const [hdr, ...items] = face; const [table, guests, server] = (hdr ?? '').split('|');
+  hand(g, [table ?? ''], 120, 178, 40, 40, '#1d2440', 153); hand(g, [guests ?? ''], 350, 178, 40, 40, '#1d2440', 155); hand(g, [server ?? ''], 570, 178, 40, 40, '#1d2440', 157);
+  items.forEach((row, i) => { const [what, amount] = row.split('|'); const y = 218 + (i + 1) * 56; if (what?.startsWith('=')) { hand(g, [what.slice(1)], 160, H - 106, 44, 44, '#1d2440', 160 + i); hand(g, [amount ?? ''], W - 150, H - 106, 44, 44, '#1d2440', 170 + i); return; } hand(g, [what ?? ''], 50, y, 40, 40, '#1d2440', 160 + i); hand(g, [amount ?? ''], W - 150, y, 40, 40, '#1d2440', 170 + i); });
+  const [cb, gb] = canvas(W, H); await paperBg(gb, W, H, 'paper006', '#e3ecd9', 152); hand(gb, back, 60, 260, 42, 58, '#1d2440', 181);
+  return { map: tex(c), back: tex(cb), w: 0.089, h: 0.165 };
+}
+
+/** A matchbook from the restaurant, seen opened flat: the printed cover outside; inside the cover (the back), a note in his hand. */
+export async function matchbook(face: readonly string[], inside: readonly string[]): Promise<Sheet> {
+  await loadFonts(); const W = 760, H = 1000; const [c, g] = canvas(W, H); g.fillStyle = '#5b1414'; g.fillRect(0, 0, W, H);
+  const r = mulberry32(161); for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,230,200' : '0,0,0'},${r() * 0.05})`; g.fillRect(r() * W, r() * H, 1 + r() * 3, 1 + r() * 3); }   // the board's print and wear
+  g.strokeStyle = '#d8b46a'; g.lineWidth = 6; g.strokeRect(40, 40, W - 80, H - 80); g.lineWidth = 2; g.strokeRect(56, 56, W - 112, H - 112);
+  g.fillStyle = '#e8c97e'; g.textAlign = 'center'; g.font = '400 140px "NE Script"'; g.fillText(face[0] ?? '', W / 2, 420);
+  g.font = '400 34px "NE News"'; (face.slice(1)).forEach((t, i) => g.fillText(t, W / 2, 540 + i * 50)); g.textAlign = 'left';
+  g.fillStyle = 'rgba(20,10,8,0.85)'; g.fillRect(0, H - 120, W, 60); g.fillStyle = '#7a6a58'; for (let x = 10; x < W; x += 9) g.fillRect(x, H - 112, 4, 44);   // the striker strip, worn
+  const [cb, gb] = canvas(W, H); gb.fillStyle = '#d9cdb2'; gb.fillRect(0, 0, W, H); for (let i = 0; i < 1800; i++) { gb.fillStyle = `rgba(90,70,40,${r() * 0.06})`; gb.fillRect(r() * W, r() * H, 1 + r() * 4, 1 + r() * 2); }
+  hand(gb, inside, 70, 330, 74, 96, '#1a1a2a', 163);
+  return { map: tex(c), back: tex(cb), w: 0.038, h: 0.05 };
+}
