@@ -190,7 +190,11 @@ const PLANKS = /* glsl */ `
 // ceiling, black mould low in corners; oak strip floors (2 1/4 in boards, random lengths, joints staggered) gone grey with dust; kitchen and bath tile.
 const PLASTER = /* glsl */ `
 { vec2 q = vUv; float h = q.y;
+#ifdef USE_MAP
+  vec3 c = diffuseColor.rgb;                                     // photo plaster (map x room paint x gain) already varies
+#else
   vec3 c = diffuseColor.rgb * (0.84 + 0.30*labFbm(q*1.7 + 3.0));
+#endif
   float scuff = smoothstep(0.55, 0.0, h) * (0.55 + 0.45*labNoise(q*7.0));
   c *= 1.0 - 0.38*scuff;
   float band = smoothstep(0.80, 0.95, h) * smoothstep(1.15, 0.95, h) * smoothstep(0.5, 0.8, labFbm(vec2(q.x*0.9, 3.0)));
@@ -203,7 +207,11 @@ const PLASTER = /* glsl */ `
   float peel = smoothstep(0.72, 0.86, labFbm(q*3.1 + 1.7)); c = mix(c, vec3(0.30, 0.28, 0.24), peel*0.6);
   diffuseColor.rgb = c; }`;
 const FLOORBOARDS = /* glsl */ `
-{ vec2 q = vUv; float w = 0.057; float row = floor(q.y / w); float fy = fract(q.y / w);
+{ vec2 q = vUv;
+#ifdef USE_MAP
+  vec3 wood = diffuseColor.rgb;                                  // photo boards: grain, knots, gaps and their wear are in the texture
+#else
+  float w = 0.057; float row = floor(q.y / w); float fy = fract(q.y / w);
   float off = labHash(vec2(row, 1.3)) * 4.0; float len = 0.6 + labHash(vec2(row, 7.1))*1.6;
   float col = floor((q.x + off) / len); float fx = fract((q.x + off) / len);
   float seed = labHash(vec2(row, col));
@@ -211,20 +219,30 @@ const FLOORBOARDS = /* glsl */ `
   wood *= 0.80 + 0.32*labNoise(vec2(q.x*3.0 + seed*13.0, q.y*95.0));
   float gap = max(smoothstep(0.07, 0.0, min(fy, 1.0 - fy)), smoothstep(0.004, 0.0, min(fx, 1.0 - fx)*len));
   wood *= 1.0 - 0.7*gap;
+#endif
   float dust = smoothstep(0.30, 0.78, labFbm(q*0.7 + 2.0)); wood = mix(wood, vec3(0.15, 0.14, 0.12), dust*0.5);
   float worn = smoothstep(0.5, 0.8, labFbm(q*0.35 + 6.0)); wood = mix(wood, wood*1.25, worn*0.35);
   diffuseColor.rgb = wood; }`;
 const TILE = /* glsl */ `
 { vec2 q = vUv / 0.305; vec2 f = fract(q); vec2 id = floor(q);
+#ifdef USE_MAP
+  vec3 t = diffuseColor.rgb;                                     // photo marble checker, 1.22 m repeat = four 12 in tiles, so id matches its tiles
+#else
   float checker = mod(id.x + id.y, 2.0);
   vec3 t = mix(vec3(0.50, 0.49, 0.45), vec3(0.08, 0.08, 0.08), checker) * (0.9 + 0.15*labHash(id));
   float grout = max(smoothstep(0.025, 0.0, min(f.x, 1.0 - f.x)), smoothstep(0.025, 0.0, min(f.y, 1.0 - f.y)));
   t = mix(t, vec3(0.11, 0.10, 0.085), grout);
+#endif
   float stain = smoothstep(0.45, 0.8, labFbm(vUv*0.9 + 4.0)); t = mix(t, t*vec3(0.62, 0.55, 0.42), stain*0.6);
   float crack = smoothstep(0.03, 0.0, labCrackEdge(vUv*1.6 + 2.0)) * step(0.7, labHash(id + 3.0)); t *= 1.0 - 0.6*crack;
   diffuseColor.rgb = t; }`;
 const CEILING = /* glsl */ `
-{ vec2 q = vUv; vec3 c = vec3(0.50, 0.48, 0.44) * (0.86 + 0.24*labFbm(q*1.4));
+{ vec2 q = vUv;
+#ifdef USE_MAP
+  vec3 c = diffuseColor.rgb;
+#else
+  vec3 c = vec3(0.50, 0.48, 0.44) * (0.86 + 0.24*labFbm(q*1.4));
+#endif
   float blot = labFbm(q*0.6 + 8.0); float stain = smoothstep(0.56, 0.72, blot); float ring = smoothstep(0.55, 0.57, blot) - smoothstep(0.57, 0.60, blot);
   c = mix(c, c*vec3(0.58, 0.47, 0.32), stain*0.55 + ring*0.5);
   float crack = smoothstep(0.02, 0.0, labCrackEdge(q*0.7 + 1.0)) * smoothstep(0.45, 0.6, labFbm(q*0.5)); c *= 1.0 - 0.5*crack;
@@ -239,10 +257,11 @@ const ROUGH: Partial<Record<SurfaceFeature, string>> = {
   roof: 'roughnessFactor = 0.88;',
   bark: 'roughnessFactor = 0.92;',
   planks: 'roughnessFactor = 0.9;',
-  plaster: 'roughnessFactor = 0.93;',
-  floorboards: 'roughnessFactor = mix(0.48, 0.85, smoothstep(0.30, 0.78, labFbm(vUv*0.7 + 2.0)));',
-  tile: 'roughnessFactor = 0.35;',
-  ceiling: 'roughnessFactor = 0.95;',
+  // with a photo set (USE_ROUGHNESSMAP) its roughness stands, and the dust and grime laid over it only make it duller
+  plaster: '#ifdef USE_ROUGHNESSMAP\nroughnessFactor = max(roughnessFactor, 0.8);\n#else\nroughnessFactor = 0.93;\n#endif',
+  floorboards: '#ifdef USE_ROUGHNESSMAP\nroughnessFactor = mix(roughnessFactor, 0.9, 0.7*smoothstep(0.30, 0.78, labFbm(vUv*0.7 + 2.0)));\n#else\nroughnessFactor = mix(0.48, 0.85, smoothstep(0.30, 0.78, labFbm(vUv*0.7 + 2.0)));\n#endif',
+  tile: '#ifdef USE_ROUGHNESSMAP\nroughnessFactor = mix(roughnessFactor, 0.8, 0.6*smoothstep(0.45, 0.8, labFbm(vUv*0.9 + 4.0)));\n#else\nroughnessFactor = 0.35;\n#endif',
+  ceiling: '#ifdef USE_ROUGHNESSMAP\nroughnessFactor = max(roughnessFactor, 0.85);\n#else\nroughnessFactor = 0.95;\n#endif',
 };
 const NORMAL_SIDING = /* glsl */ `
 { float fy = fract(vWPos.y/0.14); vec3 upV = normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);

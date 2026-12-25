@@ -213,7 +213,7 @@ function buildInteriors(world: CityWorld, dress: EdgeDress, fm: FrameMap, ox: nu
     if (!ov) { const d = v.glb ? v.glb.d : v.parts.footprint.d; const [kx, kz] = toW(v.doorX, d / 2 + 0.12); knobs.push({ id: `${key}:front`, x: kx, y: h.y + 1.0, z: kz }); continue; }
     const walls = interiorWalls(ov.shell.plan);
     const sh = ov.shell, rnd = mulberry32((key ^ 0x6a09e667) >>> 0);
-    indoors.push({ id: `in:${key}`, x: wx, y: h.y, z: wz, r: Math.min(sh.plan.W, sh.plan.D) / 2 - 0.25 });
+    indoors.push({ id: `in:${key}`, x: wx, y: h.y, z: wz, r: Math.min(sh.plan.W, sh.plan.D) / 2 - 0.25, key, variant: h.variant, yaw, neglect: h.neglect });
     for (const k of sh.colliders) { const [cx, cz] = toW(k.cx, k.cz); colliders.push({ cx, cz, hx: k.hx, hz: k.hz, rot: -yaw, tag: k.tag }); }
     for (const f of sh.floors) { const [cx, cz] = toW((f.x0 + f.x1) / 2, (f.z0 + f.z1) / 2); floors.push({ cx, cz, hx: (f.x1 - f.x0) / 2, hz: (f.z1 - f.z0) / 2, rot: -yaw, y: h.y + f.y, surface: f.surface }); }
     // the doorstep in front of the front door (the porch slab of each kind, House.ts), so the feet go up onto it and down into the house

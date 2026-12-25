@@ -15,7 +15,7 @@ import { CURB_W_CITY } from './Roads';
 export interface BoxCol { cx: number; cz: number; hx: number; hz: number; rot: number; tag: string; /** a low obstacle's top (m above the ground): it can be vaulted (Collision2D `top`) */ top?: number }
 export interface CircleCol { x: number; z: number; r: number; tag: string }
 export interface Unit { /** walk-in houses' doors, the floors inside them and the handles of the houses that cannot be entered (src/gameplay registers them) */ doors?: import('../world/interiors/DoorMesh').DoorSet; floors?: import('../gameplay/Floors').FloorRect[]; knobs?: Array<{ id: string; x: number; y: number; z: number }>;
-  /** the walk-in houses' insides, as circles (the atmosphere clears its haze there: the air indoors is still) */ indoors?: Array<{ id: string; x: number; y: number; z: number; r: number }>;
+  /** the walk-in houses' insides, as circles (the atmosphere clears its haze there: the air indoors is still) */ indoors?: Array<{ id: string; x: number; y: number; z: number; r: number; /** the house: its lot key, variant, facing and how neglected (for furnishing it) */ key: number; variant: number; yaw: number; neglect: number }>;
   group: Group; colliders: BoxCol[]; circles?: CircleCol[]; /** street lights this unit adds (the Lab drives their flicker / pools / halos) */ lamps?: import('../world/Props').Lamp[]; triangles: number; /** called with the camera position when it has moved (tree LOD) */ tick?(x: number, z: number): void; dispose(): void }
 const P = { x: 0, z: 0, tx: 0, tz: 0 };
 export const originOf = (x: number, z: number, q = 16): [number, number] => [Math.round(x / q) * q, Math.round(z / q) * q];

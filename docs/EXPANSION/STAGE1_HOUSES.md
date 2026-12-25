@@ -23,3 +23,29 @@
 
 ## Not in this stage
 Furniture and props inside (Poly Haven CC0 models next), upstairs and stairs, her opening doors (stage 3), slamming on a held button (stage 4), recorded door sounds (stage 5), the downloaded-model houses stay shut.
+
+
+## Furniture (stage 1b)
+41 Poly Haven models (CC0), listed in `tools/assets/furniture.json`, processed by `tools/assets/furniture.mjs` (triangle budget per piece,
+1k or smaller textures, meshopt) into `public/assets/models/furniture/`. `src/world/interiors/furnish.ts` lays out each room; `Furnisher.ts`
+streams them in within 32 m and out beyond 44 m.
+
+Layout rules and where they come from:
+* Coffee table about 45 cm (18 in) in front of the sofa; at least 90 cm (36 in) clear round a dining table; television about 2 m from the
+  seats; seats 1 to 3 m apart (Apartment Therapy, "Dimensions to follow: proper furniture spacing basics",
+  https://www.apartmenttherapy.com/dimensions-to-follow-proper-furniture-spacing-basics-149156; Homes & Gardens, "A guide to living room
+  clearances", https://www.homesandgardens.com/interior-design/living-rooms/a-guide-to-living-room-clearances-measurements-and-spacing).
+* Nothing in a doorway or a door's swing, nothing tall under a window, big pieces backed against walls (the same guides; door swing from the
+  plan's door widths).
+* Neglect: missing, pushed and knocked-over pieces and rubbish, as in the Resident Evil 7 Baker house (see `RE_REFERENCES.md`).
+
+Realism check against the existing street (owner's rule that new assets match the game): every piece gets fog, grime and the street's colour
+grade (`FURNITURE_GRADE`, after `city/GlbGrade`'s PACK_GRADE), and `tools/city/asset-match.mjs` sets furniture beside the tarped car and bins
+to compare them in the same light. The first comparison found the scans too clean (a white chair glowing, a varnished table shining) and that
+copied materials had lost their fog (three's `Material.clone()` does not copy `onBeforeCompile`); both fixed.
+
+## Interior surfaces (stage 1b)
+Photo-scanned ambientCG sets (CC0) replace the shader-drawn floor, walls, ceiling and tile, through the same KTX2 path as the street's asphalt
+(`tools/assets/interior-tex.mjs`): WoodFloor041 (worn softwood strip, 9 cm boards), Tiles012 (black and white 12 in marble checker),
+PaintedPlaster017 (walls, tinted per room), Plaster001 (ceilings). Scale and brightness are set from the photos (`ISURF` in
+`src/city/HouseLibrary.ts`); the shader still lays the water stains, mould, scuffs, dust and cracks over them.

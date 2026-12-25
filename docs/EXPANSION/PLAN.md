@@ -8,6 +8,8 @@ distractions and escape routes, and three endings (Escape, Truth, Lost). The ful
 "THE NEVERENDING: the big change, plan".
 
 Owner's standing rule: every animation, mechanic and change is backed by references from games, documentaries and online sources.
+Owner's direction (later the same day): interiors, cutscenes, examining objects and music are designed to the standard of the Resident Evil
+games; the principles taken and the rules that follow from them are in `RE_REFERENCES.md`. New assets must match the realism of the existing game.
 
 ## Stages (one branch and pull request each, tested in the browser)
 1. **Doors, houses you can walk into, using things** (this document's companion: `STAGE1_HOUSES.md`).

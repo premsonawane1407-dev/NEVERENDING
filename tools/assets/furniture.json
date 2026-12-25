@@ -1,0 +1,251 @@
+{
+ "_comment": "Furniture and household props for the walk-in houses (stage 1b, docs/EXPANSION/PLAN.md). All Poly Haven, CC0. maxTris = triangle budget after simplification, tex = largest texture side.",
+ "items": [
+  {
+   "id": "Sofa_01",
+   "role": "living: sofa",
+   "maxTris": 5000,
+   "tex": 1024
+  },
+  {
+   "id": "sofa_02",
+   "role": "living: sofa",
+   "maxTris": 4000,
+   "tex": 1024
+  },
+  {
+   "id": "ArmChair_01",
+   "role": "living: armchair",
+   "maxTris": 5000,
+   "tex": 1024
+  },
+  {
+   "id": "Rockingchair_01",
+   "role": "living: rocking chair",
+   "maxTris": 6000,
+   "tex": 1024
+  },
+  {
+   "id": "CoffeeTable_01",
+   "role": "living: coffee table",
+   "maxTris": 5000,
+   "tex": 1024
+  },
+  {
+   "id": "coffee_table_round_01",
+   "role": "living: round coffee table",
+   "maxTris": 4000,
+   "tex": 1024
+  },
+  {
+   "id": "side_table_01",
+   "role": "living / bedroom: side table",
+   "maxTris": 2800,
+   "tex": 512
+  },
+  {
+   "id": "Television_01",
+   "role": "living: old television",
+   "maxTris": 2000,
+   "tex": 512
+  },
+  {
+   "id": "television_02",
+   "role": "living: small CRT television",
+   "maxTris": 2400,
+   "tex": 512
+  },
+  {
+   "id": "ClassicConsole_01",
+   "role": "living / hall: console table",
+   "maxTris": 5000,
+   "tex": 1024
+  },
+  {
+   "id": "wooden_bookshelf_worn",
+   "role": "living / study: worn bookshelf",
+   "maxTris": 6000,
+   "tex": 1024
+  },
+  {
+   "id": "hanging_picture_frame_01",
+   "role": "wall: picture frame",
+   "maxTris": 1500,
+   "tex": 512
+  },
+  {
+   "id": "hanging_picture_frame_02",
+   "role": "wall: picture frame",
+   "maxTris": 1500,
+   "tex": 512
+  },
+  {
+   "id": "standing_picture_frame_01",
+   "role": "tabletop: photograph in a frame (later: evidence)",
+   "maxTris": 1700,
+   "tex": 512
+  },
+  {
+   "id": "wall_clock",
+   "role": "wall: clock",
+   "maxTris": 2000,
+   "tex": 512
+  },
+  {
+   "id": "dining_table",
+   "role": "dining: table",
+   "maxTris": 1100,
+   "tex": 1024
+  },
+  {
+   "id": "dining_chair_02",
+   "role": "dining: chair",
+   "maxTris": 4000,
+   "tex": 512
+  },
+  {
+   "id": "painted_wooden_chair_01",
+   "role": "kitchen / dining: chair",
+   "maxTris": 800,
+   "tex": 512
+  },
+  {
+   "id": "WoodenTable_01",
+   "role": "kitchen: table",
+   "maxTris": 1000,
+   "tex": 1024
+  },
+  {
+   "id": "electric_stove",
+   "role": "kitchen: electric stove",
+   "maxTris": 6000,
+   "tex": 1024
+  },
+  {
+   "id": "vintage_microwave",
+   "role": "kitchen: microwave",
+   "maxTris": 3000,
+   "tex": 512
+  },
+  {
+   "id": "painted_wooden_cabinet",
+   "role": "kitchen: low cabinet",
+   "maxTris": 2300,
+   "tex": 1024
+  },
+  {
+   "id": "painted_wooden_cabinet_02",
+   "role": "kitchen / bedroom: tall cabinet",
+   "maxTris": 1000,
+   "tex": 1024
+  },
+  {
+   "id": "painted_wooden_shelves",
+   "role": "kitchen / bath: shelves",
+   "maxTris": 600,
+   "tex": 512
+  },
+  {
+   "id": "vintage_electric_kettle",
+   "role": "kitchen: kettle",
+   "maxTris": 3000,
+   "tex": 512
+  },
+  {
+   "id": "pot_enamel_01",
+   "role": "kitchen: enamel pot",
+   "maxTris": 3000,
+   "tex": 512
+  },
+  {
+   "id": "old_bed_frame",
+   "role": "bedroom: old iron bed",
+   "maxTris": 9000,
+   "tex": 1024
+  },
+  {
+   "id": "vintage_day_bed",
+   "role": "bedroom / study: day bed",
+   "maxTris": 2800,
+   "tex": 1024
+  },
+  {
+   "id": "ClassicNightstand_01",
+   "role": "bedroom: nightstand",
+   "maxTris": 2100,
+   "tex": 512
+  },
+  {
+   "id": "painted_wooden_nightstand",
+   "role": "bedroom: nightstand",
+   "maxTris": 500,
+   "tex": 512
+  },
+  {
+   "id": "drawer_cabinet",
+   "role": "bedroom: chest of drawers",
+   "maxTris": 6000,
+   "tex": 1024
+  },
+  {
+   "id": "ornate_mirror_01",
+   "role": "bedroom / hall / bath: mirror",
+   "maxTris": 4000,
+   "tex": 512
+  },
+  {
+   "id": "alarm_clock_01",
+   "role": "bedroom: alarm clock",
+   "maxTris": 3000,
+   "tex": 512
+  },
+  {
+   "id": "metal_office_desk",
+   "role": "study: desk",
+   "maxTris": 4000,
+   "tex": 1024
+  },
+  {
+   "id": "GreenChair_01",
+   "role": "study: chair",
+   "maxTris": 4300,
+   "tex": 512
+  },
+  {
+   "id": "vintage_grandfather_clock_01",
+   "role": "hall: grandfather clock",
+   "maxTris": 6000,
+   "tex": 1024
+  },
+  {
+   "id": "painted_wooden_bench",
+   "role": "hall: bench",
+   "maxTris": 700,
+   "tex": 512
+  },
+  {
+   "id": "cardboard_box_01",
+   "role": "clutter: cardboard box",
+   "maxTris": 2500,
+   "tex": 512
+  },
+  {
+   "id": "trashbag",
+   "role": "clutter: rubbish bag",
+   "maxTris": 2500,
+   "tex": 512
+  },
+  {
+   "id": "can_rusted",
+   "role": "clutter: rusted can",
+   "maxTris": 1200,
+   "tex": 512
+  },
+  {
+   "id": "wicker_basket_01",
+   "role": "clutter: basket",
+   "maxTris": 3000,
+   "tex": 512
+  }
+ ]
+}
