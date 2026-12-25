@@ -13,7 +13,7 @@ import { Interactions, REACH, type Interactable } from './Interaction';
 import { SoundEvents } from './SoundEvents';
 import { WorldState } from './WorldState';
 
-interface DoorRec { door: Door; set: DoorSet; col: Collider | null; item: Interactable }
+interface DoorRec { door: Door; set: DoorSet; col: Collider | null; item: Interactable; /** who moved it last ('player' when unset) */ by?: 'her' | 'story' }
 interface UnitRec { doors: DoorRec[]; floors: FloorRect[]; knobs: string[] }
 
 export interface Actor { x: number; y: number; z: number; /** the view's heading, atan2(dz, dx) */ look: number; r: number }
@@ -61,25 +61,40 @@ export class Gameplay {
   unitUnloaded(u: Unit): void {
     const rec = this.units.get(u); if (!rec) return; this.units.delete(u);
     for (const f of rec.floors) this.floors.remove(f);
-    for (const r of rec.doors) { this.state.setDoor(r.door.spec.id, { angle: r.door.target > 0 ? r.door.target : r.door.angle, locked: r.door.locked }); if (r.col) this.collision.remove(r.col); this.interactions.remove(r.item.id); this.doors.delete(r.door.spec.id); this.sets.delete(r.set); }
+    for (const r of rec.doors) { this.state.setDoor(r.door.spec.id, { angle: r.door.target > 0 ? r.door.target : r.door.angle, locked: r.door.locked }); if (r.col) { this.byCol.delete(r.col); this.collision.remove(r.col); } this.interactions.remove(r.item.id); this.doors.delete(r.door.spec.id); this.sets.delete(r.set); }
     for (const id of rec.knobs) this.interactions.remove(id);
   }
 
-  private place(r: DoorRec): void { if (r.col) this.collision.remove(r.col); const b = r.door.box(this.box); r.col = this.collision.addBox(b.cx, b.cz, b.hx, b.hz, b.rot, 'door'); }
+  private place(r: DoorRec): void { if (r.col) { this.byCol.delete(r.col); this.collision.remove(r.col); } const b = r.door.box(this.box); r.col = this.collision.addBox(b.cx, b.cz, b.hx, b.hz, b.rot, 'door'); this.byCol.set(r.col, r); }
+  private readonly byCol = new Map<Collider, DoorRec>();
+
+  /** A shut door leaf someone can get through by opening it (not locked): for her paths (hunt/NavGrid.ts `pass`). An open one stands where it stands. */
+  passable(c: Collider): boolean { const r = this.byCol.get(c); return !!r && !r.door.locked && !r.door.open; }
+  /**
+   * Her hand on a door (hunt/Hunt.ts): the nearest door whose leaf is within `reach` of a point a step ahead of (x, z) on `heading`, if it is
+   * shut: opened (with its sound, which the player and the sound record get) or found locked. 'none' when there is no shut door there.
+   */
+  openAhead(x: number, z: number, heading: number, reach = 0.9): 'none' | 'opening' | 'locked' {
+    const ax = x + Math.sin(heading) * 0.6, az = z + Math.cos(heading) * 0.6; let best: DoorRec | null = null, bd = reach;
+    for (const r of this.doors.values()) { if (r.door.open) continue; const m = r.door.centre(this.c), d = Math.hypot(m.x - ax, m.z - az); if (d < bd) { bd = d; best = r; } }
+    if (!best) return 'none'; if (best.door.locked) return 'locked';
+    best.by = 'her'; const e = best.door.use(); if (e) this.noise(e, false, 'her'); this.state.setDoor(best.door.spec.id, { angle: best.door.target, locked: best.door.locked }); return 'opening';
+  }
   private useDoor(r: DoorRec): void {
     const opening = r.door.target <= 0 && !r.door.locked, h = r.door.handle(this.c); this.onDoorUse?.(r.door.spec.id, h.x, r.door.spec.y + 1.0, h.z, opening);
-    const e = r.door.use(); if (r.door.locked) this.onNote?.('Locked');
+    delete r.by; const e = r.door.use(); if (r.door.locked) this.onNote?.('Locked');
     if (e) this.noise(e);
     this.state.setDoor(r.door.spec.id, { angle: r.door.target, locked: r.door.locked });
   }
-  private noise(e: DoorEvent): void {
+  /** `byPlayer`: the player's hand (or their push) moved it; false when she or the story did */
+  private noise(e: DoorEvent, byPlayer = true, source?: string): void {
     const d = e.door, m = d.centre(this.c), kind = e.sound === 'slam' ? 'slam' : e.sound === 'rattle' ? 'rattle' : 'door';
-    this.sounds.emit(kind, m.x, m.z, e.loud, true); this.onDoorSound?.(e.sound, e.loud, d.spec.outer, m.x, d.spec.y + 1.0, m.z);
+    this.sounds.emit(kind, m.x, m.z, e.loud, byPlayer, 0.3, source); this.onDoorSound?.(e.sound, e.loud, d.spec.outer, m.x, d.spec.y + 1.0, m.z);
   }
 
   /** A door swinging by itself, slowly (the story: a door eased open from the far side). False when there is no such door or it is locked. */
   drift(id: string, to: number, secs = 3): boolean {
-    const r = this.doors.get(id); if (!r || r.door.locked) return false; const e = r.door.drift(to, secs); if (e) this.noise(e);
+    const r = this.doors.get(id); if (!r || r.door.locked) return false; r.by = 'story'; const e = r.door.drift(to, secs); if (e) this.noise(e, false);
     this.state.setDoor(id, { angle: r.door.target, locked: r.door.locked }); return true;
   }
   /** Put a door at an angle at once and silently (only for a door nobody can see). */
@@ -93,7 +108,7 @@ export class Gameplay {
     this.sounds.update(dt);
     if (player) { if (!this.bodies.length) this.bodies.push({ x: 0, z: 0, r: 0.3 }); const b = this.bodies[0]!; b.x = player.x; b.z = player.z; b.r = player.r; }
     for (const r of this.doors.values()) {
-      const was = r.door.angle, e = r.door.update(dt, this.bodies); if (e) this.noise(e);
+      const was = r.door.angle, e = r.door.update(dt, this.bodies); if (e) this.noise(e, !r.by, r.by);
       if (r.door.angle !== was) this.place(r);
     }
     for (const s of this.sets) s.sync();

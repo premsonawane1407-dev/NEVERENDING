@@ -18,6 +18,7 @@ export interface SoundEvent {
   /** seconds it lasts */ duration: number;
   /** when it was made (seconds, the world clock) */ at: number;
   /** made by the player (a listener may react to anything, but only these tell it where the player is) */ byPlayer: boolean;
+  /** who else made it, when that matters (her own door is no news to her) */ source?: string;
 }
 
 /** How far each kind carries at full loudness (m). */
@@ -28,9 +29,9 @@ export class SoundEvents {
   time = 0;
   /** keep events this long after they end (s): a listener that looks a moment later still knows where it came from */
   memory = 4;
-  emit(kind: SoundKind, x: number, z: number, loud: number, byPlayer: boolean, duration = 0.3): SoundEvent {
+  emit(kind: SoundKind, x: number, z: number, loud: number, byPlayer: boolean, duration = 0.3, source?: string): SoundEvent {
     const l = Math.max(0, Math.min(1, loud));
-    const e: SoundEvent = { kind, x, z, loud: l, radius: CARRY[kind] * (0.35 + 0.65 * l), duration, at: this.time, byPlayer }; this.list.push(e); return e;
+    const e: SoundEvent = { kind, x, z, loud: l, radius: CARRY[kind] * (0.35 + 0.65 * l), duration, at: this.time, byPlayer, ...(source ? { source } : {}) }; this.list.push(e); return e;
   }
   update(dt: number): void { this.time += dt; const t = this.time; let j = 0; for (const e of this.list) if (t - e.at - e.duration < this.memory) this.list[j++] = e; this.list.length = j; }
   /** How audible `e` is at (x, z) now, 0..1: falls off over its radius, fades after it ends; `walls` closed walls between (each takes most of it). */

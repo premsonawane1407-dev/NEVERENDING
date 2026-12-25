@@ -4,11 +4,12 @@
  * No cheating: the player's position is used only while she can see or hear them; otherwise she works from where she last did.
  */
 import type { Path, Point } from './NavGrid';
+import { Memory, SIGHT, hearingError, sightRate, type Mind } from './Perception';
 
-export type HuntState = 'dormant' | 'observe' | 'startSaw' | 'stalk' | 'charge' | 'attack' | 'stagger' | 'search' | 'leave' | 'capture' | 'dead';
-export type HuntEvent = 'spawn' | 'seen' | 'yank' | 'catch' | 'rev' | 'charge' | 'windup' | 'strike' | 'wound' | 'miss' | 'kill' | 'lost' | 'giveUp' | 'despawn' | 'dead';
+export type HuntState = 'dormant' | 'wander' | 'patrol' | 'suspicious' | 'investigate' | 'observe' | 'startSaw' | 'stalk' | 'charge' | 'attack' | 'stagger' | 'search' | 'leave' | 'capture' | 'dead';
+export type HuntEvent = 'spawn' | 'seen' | 'yank' | 'catch' | 'rev' | 'charge' | 'windup' | 'strike' | 'wound' | 'miss' | 'kill' | 'lost' | 'giveUp' | 'despawn' | 'dead' | 'notice' | 'heard' | 'door';
 
-export interface PlayerSense { x: number; z: number; vx: number; vz: number; yaw: number; speed: number; sprinting: boolean; torch: boolean }
+export interface PlayerSense { x: number; z: number; vx: number; vz: number; yaw: number; speed: number; sprinting: boolean; torch: boolean; /** 0 standing .. 1 crouched */ crouch?: number }
 export interface HuntWorld {
   player(out: PlayerSense): void;
   /** true when nothing tall (house, garage, wall, trunk) is between the two points */
@@ -26,6 +27,15 @@ export interface HuntWorld {
   cover(x: number, z: number, radius: number, fromX: number, fromZ: number): Point[];
   /** 0 = the overcast dusk, 1 = blackout: how much the dark hides the player */
   darkness(): number;
+  /**
+   * What can be heard at (x, z) now: each sound of the record with how loud it is here (0..1, after distance and walls), how many walls it came
+   * through and whether the player made it. Optional: without it she hears running and close walking by distance alone.
+   */
+  listen?(x: number, z: number): Array<{ x: number; z: number; level: number; walls: number; kind: string; byPlayer: boolean; at: number }>;
+  /** A closed door just ahead of (x, z) on the way `heading`: open it (she does it with her hand: it takes a moment). 'none' when there is none. */
+  door?(x: number, z: number, heading: number): 'none' | 'opening' | 'locked';
+  /** The middles of the rooms of the house at (x, z), the room that holds (x, z) first; empty outside a house. */
+  rooms?(x: number, z: number): Point[];
 }
 
 export const HUNT_DEFAULTS = {
@@ -41,6 +51,9 @@ export const HUNT_DEFAULTS = {
   reach: 1.9, hitReach: 2.15, windup: 0.55, strikeAt: 0.75, hitsToKill: 2, woundStagger: 2.6, missStagger: 1.3, captureFor: 2.6,
   loseSightAfter: 1.6, searchFor: 22, lookFor: 2.4,
   hearRun: 16, hearWalk: 5,
+  // stage 3, her perception (Perception.ts): once met she comes back not knowing where the player is, only the area (the director's hint)
+  hintMin: 5, hintMax: 14, wanderWalk: 1.05, wanderFor: 45, patrolFor: 35, patrolWalk: 1.0, investigateWalk: 1.45, investigateRun: 2.3,
+  suspiciousFor: 3.2, turnSuspicious: 75, doorPause: 0.75,
   /** how far she sees, against what the light allows (difficulty.ts) */
   sight: 1,
 };
@@ -67,7 +80,14 @@ export class Hunt {
   events: HuntEvent[] = [];
   /** what she currently perceives */
   seeing = false; hearing = false; seenAge = 1e9;
-  readonly lastSeen = { x: 0, z: 0, dx: 0, dz: 0 };
+  /** what she remembers (Perception.ts); `lastSeen` is its last known place */
+  readonly memory = new Memory();
+  readonly lastSeen = this.memory.known;
+  /** 0..1+: how aware of the player she is from what she sees (1 = a sighting) */
+  aware = 0;
+  /** the saw is running (started this visit) */
+  sawOn = false;
+  private heardAt = -1e9; private loud = 0; private doorWait = 0; private fromContact = false; private route: Point[] = []; private ri = 0;
   /** where the player was when she appeared: a retry puts them back there */
   readonly checkpoint = { x: 0, z: 0, yaw: 0 };
 
@@ -94,15 +114,33 @@ export class Hunt {
     if (this.state === 'dormant') return 0;
     if (this.state === 'capture') return 1;
     const near = clamp(1 - (this.distance - 2) / 30, 0, 1);
-    const k = this.state === 'charge' || this.state === 'attack' ? 0.6 : this.state === 'stalk' || this.state === 'stagger' ? 0.35 : this.state === 'search' ? 0.3 : this.state === 'leave' ? 0.1 : 0.2;
+    const k = this.state === 'charge' || this.state === 'attack' ? 0.6 : this.state === 'stalk' || this.state === 'stagger' ? 0.35 : this.state === 'search' ? 0.3 : this.state === 'leave' ? 0.1
+      : this.state === 'wander' || this.state === 'patrol' ? 0.12 : this.state === 'suspicious' || this.state === 'investigate' ? 0.24 : 0.2;
     return clamp(k + near * (1 - k) * (this.state === 'leave' || this.state === 'dead' ? 0.3 : 1), 0, 1);
+  }
+
+  /** What she is doing, in the directive's twelve words (Perception.ts `Mind`). */
+  get mind(): Mind {
+    switch (this.state) {
+      case 'dormant': return 'dormant';
+      case 'wander': return 'wandering';
+      case 'patrol': return 'patrol';
+      case 'suspicious': return 'suspicious';
+      case 'investigate': return 'investigating';
+      case 'search': return this.fromContact && this.ti === 0 ? 'lostTarget' : 'searching';
+      case 'observe': case 'startSaw': case 'stalk': return 'stalking';
+      case 'charge': return 'pursuing';
+      case 'stagger': return 'recovering';
+      case 'leave': return 'cooldown';
+      default: return 'attacking';
+    }
   }
 
   private go(s: HuntState): void { this.state = s; this.t = 0; this.pathAge = 9; this.stuckT = 0; this.stuckAt.x = this.x; this.stuckAt.z = this.z; this.struck = false; this.looking = -1; }
   private emit(e: HuntEvent): void { this.events.push(e); }
 
   /** After a death: everything is quiet again for a while. */
-  retry(): void { this.wounds = 0; this.speed = 0; this.lift = this.rev = this.shake = this.yank = this.twist = this.lean = this.headTilt = 0; this.grace = 0; this.wait = this.cfg.afterDeath; this.go('dormant'); }
+  retry(): void { this.wounds = 0; this.speed = 0; this.lift = this.rev = this.shake = this.yank = this.twist = this.lean = this.headTilt = 0; this.grace = 0; this.wait = this.cfg.afterDeath; this.aware = 0; this.sawOn = false; this.memory.forget(); this.go('dormant'); }
   /** The player got away: she is gone and stays gone until `restart`. */
   stop(): void { this.retry(); this.enabled = false; this.events.length = 0; }
   /** A new run. */
@@ -118,13 +156,17 @@ export class Hunt {
     if (this.state === 'dormant') { this.appear(dt); return; }
     if (this.state === 'capture') { this.capture(dt); return; }
     if (this.state === 'dead') { this.speed = 0; this.rev = 0.12; this.shake = 0.3; return; }
-    this.sense(dt);
+    this.memory.update(dt); this.sense(dt);
     this.grace = Math.max(0, this.grace - dt);
     if (!this.met && this.seek(dt)) return;
     this.yank = 0; this.twist = 0; this.lean = 0;
     this.tiltNext -= dt; if (this.tiltNext <= 0) { this.tiltNext = this.between(1.6, 4.2); this.tiltGoal = this.state === 'observe' || this.state === 'search' ? (this.rnd() < 0.5 ? -1 : 1) * this.between(8, 22) : this.between(-5, 5); }
     this.headTilt += (this.tiltGoal - this.headTilt) * Math.min(1, dt * 9);                   // a quick, jerky tilt, then held
     switch (this.state) {
+      case 'wander': this.wander(dt); break;
+      case 'patrol': this.patrol(dt); break;
+      case 'suspicious': this.suspicious(dt); break;
+      case 'investigate': this.investigate(dt); break;
       case 'observe': this.observe(dt); break;
       case 'startSaw': this.startSaw(dt); break;
       case 'stalk': this.stalk(dt); break;
@@ -142,8 +184,20 @@ export class Hunt {
     this.metFor = this.lagFor = 0;
     this.x = at.x; this.z = at.z; this.yaw = Math.atan2(this.p.x - at.x, this.p.z - at.z);
     this.checkpoint.x = this.p.x; this.checkpoint.z = this.p.z; this.checkpoint.yaw = this.p.yaw;
-    this.seenBy = 0; this.announced = false; this.seenAge = 1e9; this.lastSeen.x = this.p.x; this.lastSeen.z = this.p.z; this.lastSeen.dx = this.lastSeen.dz = 0; this.wounds = 0; this.sinceAttack = 9;
-    this.lift = 0; this.rev = 0; this.shake = 0; this.go('observe'); this.emit('spawn');
+    this.seenBy = 0; this.announced = false; this.seenAge = 1e9; this.wounds = 0; this.sinceAttack = 9; this.aware = 0; this.sawOn = false; this.memory.forget();
+    this.lift = 0; this.rev = 0; this.shake = 0;
+    if (!this.met) { this.memory.saw(this.p.x, this.p.z, 0, 0); this.go('observe'); this.emit('spawn'); return; }
+    // once met she does not know where they are: only the area, as the director knows it (Alien: Isolation: the director sends the alien
+    // to a place near the player and leaves the finding to its senses)
+    const hint = this.hintNear(this.p.x, this.p.z); this.memory.told(hint.x, hint.z); this.yaw = Math.atan2(hint.x - at.x, hint.z - at.z);
+    this.route = [hint]; this.ri = 0; this.go('wander'); this.emit('spawn');
+  }
+
+  /** A free spot some metres from (x, z), in a random direction: the area, not the place. */
+  private hintNear(x: number, z: number): Point {
+    const c = this.cfg;
+    for (let i = 0; i < 12; i++) { const a = this.between(0, TAU), r = this.between(c.hintMin, c.hintMax), hx = x + Math.sin(a) * r, hz = z + Math.cos(a) * r; if (this.world.free(hx, hz)) return { x: hx, z: hz }; }
+    return { x, z };
   }
 
   /**
@@ -162,15 +216,119 @@ export class Hunt {
     this.speed = 0; this.wait = c.unmetReturn; this.go('dormant'); this.emit('despawn'); return true;
   }
 
+  /**
+   * What her eyes and ears give her this frame (Perception.ts). Sight builds `aware` over time and only a full sighting is contact; once she
+   * has contact, a wider cone keeps it (her head and eyes follow someone she is looking at). Sounds come from the world's record when there
+   * is one, each placed with an error; without one, running and close walking are heard by distance.
+   */
   private sense(dt: number): void {
     const c = this.cfg, p = this.p, dx = p.x - this.x, dz = p.z - this.z, d = Math.hypot(dx, dz), dark = clamp(this.world.darkness(), 0, 1);
     const range = (p.torch ? 55 - 10 * dark : 45 - 35 * dark) * c.sight;                                    // a lit torch gives the player away in the dark
-    const half = (this.state === 'charge' || this.state === 'attack' ? 110 : this.state === 'observe' || this.state === 'startSaw' ? 180 : 80) * DEG;
+    const hold = (this.state === 'charge' || this.state === 'attack' ? 110 : this.state === 'observe' || this.state === 'startSaw' ? 180 : 80) * DEG;
     const off = Math.abs(wrapAngle(Math.atan2(dx, dz) - this.yaw));
-    this.seeing = d < range && (d < 2.2 || off <= half) && this.world.lineOfSight(this.x, this.z, p.x, p.z);
-    this.hearing = (p.sprinting && d < c.hearRun) || (p.speed > 0.4 && d < c.hearWalk);
-    if (this.seeing) { this.seenAge = 0; this.lastSeen.x = p.x; this.lastSeen.z = p.z; const v = Math.hypot(p.vx, p.vz); if (v > 0.3) { this.lastSeen.dx = p.vx / v; this.lastSeen.dz = p.vz / v; } }
-    else { this.seenAge += dt; if (this.hearing) { this.lastSeen.x = p.x + this.between(-0.8, 0.8); this.lastSeen.z = p.z + this.between(-0.8, 0.8); } }
+    const los = d < range && this.world.lineOfSight(this.x, this.z, p.x, p.z);
+    this.glimpse = null;
+    if (this.seeing && los && (d < 2.2 || off <= hold)) this.aware = Math.max(this.aware, SIGHT.contact);
+    else {
+      const facing = Math.atan2(-Math.sin(p.yaw), -Math.cos(p.yaw)), torchAtHer = p.torch && dark > 0.3 && Math.abs(wrapAngle(Math.atan2(-dx, -dz) - facing)) < 35 * DEG;
+      const rate = los ? sightRate({ d, off, range, crouch: p.crouch ?? 0, speed: p.speed, sprinting: p.sprinting, torchAtHer, dark }) : 0;
+      this.aware = rate > 0 ? Math.min(1.2, this.aware + rate * dt) : Math.max(0, this.aware - SIGHT.drain * dt);
+      if (rate > 0 && this.aware >= SIGHT.suspicious) this.glimpse = { x: p.x, z: p.z };              // something there: she saw a shape move
+    }
+    this.seeing = los && this.aware >= SIGHT.contact;
+    this.heardNew = false; this.loud = Math.max(0, this.loud - dt * 0.5); this.hearing = false;
+    const hear = (x: number, z: number, level: number, walls: number, kind: string, byPlayer: boolean): void => {
+      const side = Math.abs(wrapAngle(Math.atan2(x - this.x, z - this.z) - this.yaw)) / Math.PI, err = hearingError(level, walls, side) * this.rnd(), a = this.between(0, TAU);
+      const at = { x: x + Math.sin(a) * err, z: z + Math.cos(a) * err };
+      this.memory.heard({ x: at.x, z: at.z, level, kind, byPlayer, at: this.memory.time });
+      this.focus = at; this.heardNew = true; this.loud = Math.max(this.loud, level);
+    };
+    if (this.world.listen) {
+      let newest = this.heardAt;
+      for (const h of this.world.listen(this.x, this.z)) {
+        if (h.level < 0.05) continue;
+        if (h.byPlayer && h.level > 0.08) this.hearing = true;
+        if (h.at > this.heardAt) { newest = Math.max(newest, h.at); if (h.byPlayer || h.kind !== 'step') hear(h.x, h.z, h.level, h.walls, h.kind, h.byPlayer); }
+      }
+      this.heardAt = newest;
+    } else {
+      this.hearing = (p.sprinting && d < c.hearRun) || (p.speed > 0.4 && d < c.hearWalk);
+      this.heardEvery -= dt;
+      if (this.hearing && this.heardEvery <= 0) { this.heardEvery = 0.4; hear(p.x, p.z, clamp(1 - d / (p.sprinting ? c.hearRun : c.hearWalk), 0.1, 1), 0, p.sprinting ? 'run' : 'step', true); }
+    }
+    if (this.seeing) { this.seenAge = 0; this.memory.saw(p.x, p.z, p.vx, p.vz); } else this.seenAge += dt;
+  }
+  private glimpse: Point | null = null; private focus: Point | null = null; private heardNew = false; private heardEvery = 0;
+
+  /** A sighting while she is not hunting yet: she watches and starts the saw, or, with it running, comes. True when it took over. */
+  private contact(): boolean {
+    if (!this.seeing) return false;
+    this.fromContact = true;
+    if (!this.sawOn) { this.seenBy = 0; this.announced = false; this.go('observe'); return true; }
+    if (this.armed && this.distance < this.cfg.chargeRunnerWithin) { this.burst = 0; this.go('charge'); this.emit('charge'); }
+    else { this.stalkSeen = 0; this.go('stalk'); }
+    return true;
+  }
+  /** In a calm state: a sighting, a glimpse or a sound changes what she does. */
+  private alerted(): boolean {
+    if (this.contact()) return true;
+    const at = this.glimpse ?? (this.heardNew ? this.focus : null);
+    if (!at) return false;
+    this.memory.target = { x: at.x, z: at.z }; this.go('suspicious'); this.emit(this.glimpse ? 'notice' : 'heard'); return true;
+  }
+
+  private quietSaw(dt: number): void { if (this.sawOn) { this.revBlips(dt); this.lift = 0.25; } else { this.rev = 0; this.shake = 0; this.lift = 0; } }
+
+  /** Wandering (after she comes back) and patrolling (after a trail went cold): from place to place around what she knows, looking. */
+  private roam(dt: number, walk: number, endAfter: number): void {
+    const c = this.cfg; this.quietSaw(dt); this.lean = 2;
+    if (this.alerted()) return;
+    if (this.t > endAfter) { this.beginLeave(); return; }
+    if (this.ri >= this.route.length) { this.route.push(this.nextPlace()); }
+    const g = this.route[this.ri]!;
+    if (this.looking >= 0) {
+      this.speed = 0; this.looking += dt; this.turn(this.lookBase + Math.sin((this.looking / c.lookFor) * TAU) * 1.1, 110, dt);
+      if (this.looking >= c.lookFor) { this.looking = -1; this.memory.looked(g.x, g.z); this.ri++; this.path = []; this.pathAge = 9; }
+      return;
+    }
+    const left = this.move(dt, g.x, g.z, walk, 2, 140);
+    if (left < 1.0 || (this.stuckT > 1.0 && this.speed < 0.1)) { this.looking = 0; this.lookBase = this.yaw; this.stuckT = 0; }
+  }
+  private wander(dt: number): void { this.roam(dt, this.cfg.wanderWalk, this.cfg.wanderFor); }
+  private patrol(dt: number): void { this.roam(dt, this.cfg.patrolWalk, this.cfg.patrolFor); }
+  /** The next place to look around what she knows: a hiding place she has not looked at yet, else a free spot nearby. */
+  private nextPlace(): Point {
+    const k = this.memory.known;
+    for (const q of this.world.cover(k.x, k.z, 16, this.x, this.z)) if (!this.memory.hasLooked(q.x, q.z)) return q;
+    for (let i = 0; i < 10; i++) { const a = this.between(0, TAU), r = this.between(6, 16), x = k.x + Math.sin(a) * r, z = k.z + Math.cos(a) * r; if (this.world.free(x, z) && !this.memory.hasLooked(x, z)) return { x, z }; }
+    return { x: k.x, z: k.z };
+  }
+  private beginPatrol(): void { this.route = []; this.ri = 0; this.go('patrol'); }
+
+  /** She saw or heard something: she stops, turns to it (never at once), and looks. */
+  private suspicious(dt: number): void {
+    const c = this.cfg; this.speed = 0; this.quietSaw(dt); this.lean = 0;
+    if (this.contact()) return;
+    if (this.glimpse) this.memory.target = { ...this.glimpse }; else if (this.heardNew && this.focus) this.memory.target = { ...this.focus };
+    const f = this.memory.target ?? this.memory.known; this.face(f.x, f.z, c.turnSuspicious, dt);
+    if (this.loud > 0.55 && this.t > 0.6) { this.beginInvestigate(true); return; }
+    if ((this.t > c.suspiciousFor && this.aware < SIGHT.suspicious) || this.t > c.suspiciousFor * 2) this.beginInvestigate(false);
+  }
+  private beginInvestigate(fast: boolean): void { this.fast = fast; this.go('investigate'); }
+  private fast = false; private doorCheck = 0;
+  /** Going to the place of the sound or the glimpse, then looking round it. */
+  private investigate(dt: number): void {
+    const c = this.cfg; this.quietSaw(dt); this.lean = 3;
+    if (this.contact()) return;
+    if (this.glimpse) { this.memory.target = { ...this.glimpse }; this.looking = -1; } else if (this.heardNew && this.focus) { this.memory.target = { ...this.focus }; this.looking = -1; }
+    const g = this.memory.target ?? this.memory.known;
+    if (this.looking >= 0) {
+      this.speed = 0; this.looking += dt; this.turn(this.lookBase + Math.sin((this.looking / c.lookFor) * TAU) * 1.25, 130, dt);
+      if (this.looking >= c.lookFor) { this.looking = -1; this.memory.looked(g.x, g.z); this.memory.known.x = g.x; this.memory.known.z = g.z; this.beginSearch(false); }
+      return;
+    }
+    const left = this.move(dt, g.x, g.z, this.fast ? c.investigateRun : c.investigateWalk, 2.5, 160);
+    if (left < 1.0 || (this.stuckT > 1.0 && this.speed < 0.1)) { this.looking = 0; this.lookBase = this.yaw; this.stuckT = 0; }
   }
 
   /** Turn toward a heading at most `rate` degrees a second. */
@@ -180,6 +338,13 @@ export class Hunt {
   /** Walk or run toward a goal along a path; returns the straight-line distance left. */
   private move(dt: number, goalX: number, goalZ: number, want: number, accel: number, turnRate: number): number {
     const left = Math.hypot(goalX - this.x, goalZ - this.z);
+    if (this.doorWait > 0) { this.doorWait -= dt; this.stuckT = 0; this.speed = Math.max(0, this.speed - 6 * dt); return left; }   // her hand on the handle: the door swings, then she goes on
+    this.doorCheck -= dt;
+    if (this.world.door && this.doorCheck <= 0 && this.speed > 0.2) {
+      this.doorCheck = 0.2; const r = this.world.door(this.x, this.z, this.yaw);
+      if (r === 'opening') { this.doorWait = this.cfg.doorPause; this.speed = 0; this.emit('door'); return left; }
+      if (r === 'locked') { this.path = []; this.pathAge = 0.3; }
+    }
     this.pathAge += dt; const moved = Math.hypot(goalX - this.pathGoal.x, goalZ - this.pathGoal.z);
     if (this.pathAge > 0.6 || (moved > 1.0 && this.pathAge > 0.2) || (!this.path.length && this.pathAge > 0.25)) { this.path = this.world.path(this.x, this.z, goalX, goalZ).points.slice(); this.pathAge = 0; this.pathGoal.x = goalX; this.pathGoal.z = goalZ; }
     while (this.path.length && Math.hypot(this.path[0]!.x - this.x, this.path[0]!.z - this.z) < 0.45) this.path.shift();
@@ -207,28 +372,28 @@ export class Hunt {
   }
 
   private observe(dt: number): void {
-    const c = this.cfg; this.speed = 0; this.lift = 0; this.rev = 0; this.shake = 0; this.face(this.p.x, this.p.z, 70, dt);
+    const c = this.cfg; this.speed = 0; this.lift = 0; this.rev = 0; this.shake = 0; this.face(this.lastSeen.x, this.lastSeen.z, 70, dt);
     const sees = this.world.playerSees(this.x, this.z); this.seenBy = sees ? this.seenBy + dt : Math.max(0, this.seenBy - dt * 0.5);
     if (!this.announced && this.seenBy > 0.35) { this.announced = true; this.emit('seen'); }
     if (this.seenBy >= c.seenToStart || (this.distance < c.startWhenWithin && this.seeing) || this.t > (this.met ? c.observeMax : c.unmetWatch)) this.go('startSaw');
   }
 
   private startSaw(dt: number): void {
-    this.speed = 0; this.face(this.p.x, this.p.z, 120, dt); const near = this.distance < 6;
+    this.speed = 0; this.face(this.lastSeen.x, this.lastSeen.z, 120, dt); const near = this.distance < 6;
     if (near && this.t < 1.9) this.t = 1.9;                                                    // you walked up to her: no time for three pulls
     const crossed = (at: number): boolean => this.was < at && this.t >= at;
     for (const at of [0.25, 1.05, 1.95]) { if (crossed(at)) this.emit('yank'); this.yank = Math.max(this.yank, bump((this.t - at) / 0.42)); }
     if (crossed(2.25)) this.emit('catch'); if (crossed(2.65) || crossed(3.2)) this.emit('rev');
     const on = this.t >= 2.25, revs = bump((this.t - 2.65) / 0.5) + bump((this.t - 3.2) / 0.5);
     this.rev = on ? 0.18 + 0.8 * revs : 0; this.shake = on ? 0.35 + 0.6 * revs : this.yank * 0.4; this.lift = this.t > 2.5 ? 0.45 + 0.25 * revs : 0;
-    if (this.t > 3.7) { this.stalkSeen = 0; this.blip = this.between(2.5, 4); this.go('stalk'); }
+    if (this.t > 3.7) { this.sawOn = true; this.stalkSeen = 0; this.blip = this.between(2.5, 4); this.go('stalk'); }
   }
 
   private stalk(dt: number): void {
     const c = this.cfg, p = this.p; this.revBlips(dt); this.lift = 0.3 + 0.2 * bump(this.blipT / 0.8); this.lean = 3;
     if (this.seeing) this.stalkSeen += dt;
     if (this.armed && this.seeing && (this.distance < c.chargeWithin || (p.sprinting && this.distance < c.chargeRunnerWithin) || this.stalkSeen > c.patience)) { this.burst = 0; this.go('charge'); this.emit('charge'); return; }
-    if (this.seenAge > 2.5 && !this.hearing && (this.seenAge > 8 || this.toLastSeen < 2)) { this.beginSearch(); return; }   // first she walks to where she last saw you
+    if (this.seenAge > 2.5 && !this.hearing && (this.seenAge > 8 || this.toLastSeen < 2)) { this.beginSearch(true); return; }   // first she walks to where she last saw you
     if (this.armed || this.distance > c.meetStandoff) this.move(dt, this.lastSeen.x, this.lastSeen.z, c.walk, 2.5, 150);
     else { this.speed = 0; this.face(p.x, p.z, 90, dt); }                                       // close behind you, waiting to be noticed
     this.tryAttack();
@@ -238,7 +403,7 @@ export class Hunt {
     const c = this.cfg; this.burst = (this.burst + dt) % (c.sprintFor + c.lurchFor); const running = this.burst < c.sprintFor;
     if (!running && this.burst - dt < c.sprintFor) this.emit('rev');
     this.lift = running ? 1 : 0.55; this.rev = running ? 1 : 0.55; this.shake = running ? 0.8 : 0.5; this.lean = running ? 11 : 5;
-    if (this.seenAge > c.loseSightAfter && !this.hearing && (this.seenAge > 4 || this.toLastSeen < 1.8)) { this.beginSearch(); return; }   // she runs on to the corner you went round
+    if (this.seenAge > c.loseSightAfter && !this.hearing && (this.seenAge > 4 || this.toLastSeen < 1.8)) { this.beginSearch(true); return; }   // she runs on to the corner you went round
     this.move(dt, this.lastSeen.x, this.lastSeen.z, running ? c.sprint : c.lurch, running ? 6.5 : 3, 260);
     this.tryAttack();
   }
@@ -277,28 +442,38 @@ export class Hunt {
   private stagger(dt: number): void {
     const u = clamp(this.t / this.woundFor, 0, 1); this.speed = 0; this.lift = -0.2 + 0.5 * u; this.twist = -20 * (1 - u); this.lean = 18 * (1 - u); this.rev = 0.3; this.shake = 0.45;
     if (u > 0.45) this.face(this.p.x, this.p.z, 90, dt);
-    if (this.t >= this.woundFor) { if (this.seenAge < 3 || this.hearing) { this.burst = 0; this.go('charge'); this.emit('charge'); } else this.beginSearch(); }
+    if (this.t >= this.woundFor) { if (this.seenAge < 3 || this.hearing) { this.burst = 0; this.go('charge'); this.emit('charge'); } else this.beginSearch(true); }
   }
 
-  private beginSearch(): void {
-    const s = this.lastSeen, ahead = { x: s.x + s.dx * 3.5, z: s.z + s.dz * 3.5 };
-    this.targets = [this.world.free(ahead.x, ahead.z) ? ahead : { x: s.x, z: s.z }, ...this.world.cover(s.x, s.z, 13, this.x, this.z).slice(0, 3)];
-    this.ti = 0; this.searched = 0; this.go('search'); this.emit('lost');
+  /**
+   * Looking for someone she lost (`lost`: she had them a moment ago) or round a place she investigated. First the way they were going, then
+   * where she last knew them, then the hiding places near it, or, in a house, its rooms: the one she believes they were in first, the others
+   * in the order she happens to choose, so that she may well look in the wrong room. Nowhere she has looked at lately.
+   */
+  private beginSearch(lost: boolean): void {
+    const s = this.lastSeen, ahead = { x: s.x + s.dx * 3.5, z: s.z + s.dz * 3.5 }, m = this.memory;
+    const rooms = this.world.rooms?.(s.x, s.z) ?? [];
+    const near = rooms.length ? [rooms[0]!, ...this.shuffle(rooms.slice(1))] : this.world.cover(s.x, s.z, lost ? 13 : 9, this.x, this.z).slice(0, lost ? 3 : 2);
+    const first = lost ? [this.world.free(ahead.x, ahead.z) ? ahead : { x: s.x, z: s.z }] : [];
+    this.targets = [...first, ...near.filter((q) => !m.hasLooked(q.x, q.z))];
+    if (!this.targets.length) this.targets = [{ x: s.x, z: s.z }];
+    this.fromContact = lost; this.ti = 0; this.searched = 0; this.go('search'); if (lost) this.emit('lost');
   }
+  private shuffle<T>(a: T[]): T[] { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.rnd() * (i + 1)); [a[i], a[j]] = [a[j]!, a[i]!]; } return a; }
 
   private search(dt: number): void {
     const c = this.cfg; this.searched += dt; this.revBlips(dt); this.lift = 0.3; this.lean = 4;
-    if (this.seeing) { this.burst = 0; this.go('charge'); this.emit('charge'); return; }
-    if (this.hearing) { const last = this.targets[0]; if (!last || Math.hypot(last.x - this.lastSeen.x, last.z - this.lastSeen.z) > 2) { this.targets = [{ x: this.lastSeen.x, z: this.lastSeen.z }, ...this.targets.slice(this.ti)]; this.ti = 0; this.looking = -1; } }
-    if (this.searched > c.searchFor || this.ti >= this.targets.length) { this.beginLeave(); return; }
+    if (this.contact()) return;
+    if (this.heardNew && this.focus) { const f = this.focus, last = this.targets[this.ti]; if (!last || Math.hypot(last.x - f.x, last.z - f.z) > 2) { this.targets = [{ x: f.x, z: f.z }, ...this.targets.slice(this.ti)]; this.ti = 0; this.looking = -1; } }
+    if (this.searched > c.searchFor || this.ti >= this.targets.length) { this.beginPatrol(); return; }
     const goal = this.targets[this.ti]!;
     if (this.looking >= 0) {                                                                    // standing, sweeping her head and body across the spot
       this.speed = 0; this.looking += dt; this.turn(this.lookBase + Math.sin((this.looking / c.lookFor) * TAU) * 1.25, 130, dt);
-      if (this.looking >= c.lookFor) { this.looking = -1; this.ti++; this.path = []; this.pathAge = 9; }
+      if (this.looking >= c.lookFor) { this.looking = -1; this.memory.looked(goal.x, goal.z); this.ti++; this.path = []; this.pathAge = 9; }
       return;
     }
     const left = this.move(dt, goal.x, goal.z, c.searchWalk, 2.5, 170);
-    if (left < 0.8 || (this.stuckT > 1.0 && this.speed < 0.1)) { this.looking = 0; this.lookBase = this.yaw; }
+    if (left < 0.8 || (this.stuckT > 1.0 && this.speed < 0.1)) { this.looking = 0; this.lookBase = this.yaw; this.stuckT = 0; }
     this.tryAttack();
   }
 
@@ -309,10 +484,11 @@ export class Hunt {
 
   private leave(dt: number): void {
     const c = this.cfg; this.lift = 0.15; this.rev = 0.12; this.shake = 0.3;
-    if (this.seeing && this.distance < 10) { this.burst = 0; this.go('charge'); this.emit('charge'); return; }
+    if (this.seeing && this.distance < 10 && this.sawOn) { this.burst = 0; this.go('charge'); this.emit('charge'); return; }
+    if (this.seeing && !this.sawOn && this.contact()) return;
     const g = this.targets[0]!; const left = this.move(dt, g.x, g.z, c.leaveWalk, 2, 150);
     if (!this.world.playerSees(this.x, this.z) && (this.distance > 18 || this.t > 25 || (left < 1 && this.distance > 10))) {
-      this.wounds = 0; this.speed = 0; this.wait = this.between(c.returnMin, c.returnMax); this.go('dormant'); this.emit('despawn');
+      this.wounds = 0; this.speed = 0; this.sawOn = false; this.wait = this.between(c.returnMin, c.returnMax); this.go('dormant'); this.emit('despawn');
     }
   }
 

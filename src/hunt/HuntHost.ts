@@ -15,6 +15,7 @@ import { level } from './difficulty';
 import { menuRequested } from '../menu/entry';
 import { makeContact } from '../physics/Collision2D';
 import { patchMaterial } from '../world/materials';
+import { roomAt } from '../world/interiors/plans';
 import { Hunt, wrapAngle, type HuntConfig, type HuntEvent, type HuntWorld } from './Hunt';
 import { HuntAudio, type SawSound } from './HuntAudio';
 import { HuntOverlay } from './HuntOverlay';
@@ -29,6 +30,7 @@ import type { SawBar } from './splitWelds';
 const FUSED = 'huntress_chainsaw', ARMED = 'huntress_armed';
 const RADIUS = 0.3;
 const AIM = 'Get to the house with every light on';
+const GAZE = new Set(['observe', 'startSaw', 'stalk', 'charge', 'attack', 'capture', 'stagger']);
 const HIDING = new Set(['tree', 'car', 'bush', 'house', 'garage', 'porch']);
 /** `?hunt=now`: close and quick, for trying it out. */
 const QUICK: Partial<HuntConfig> = { firstDelay: 1.5, spawnMin: 20, spawnMax: 32, meetMin: 20, meetMax: 32, afterDeath: 8, returnMin: 15, returnMax: 25 };
@@ -88,14 +90,29 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
 
   // ---------------------------------------------------------------------------------------------------------- the street, as she knows it
   const eye = new Vector3(), pm = new Matrix4(), frustum = new Frustum(), ball = new Sphere(new Vector3(), 1.15), vel = { x: 0, z: 0 }, contact = makeContact();
+  const gp = lab.gameplay, WALLS = new Set(['wall', 'house', 'door', 'garage']);
+  /** how many walls a sound came through on its way from (ax, az) to (bx, bz) (at most three are counted) */
+  const wallsBetween = (ax: number, az: number, bx: number, bz: number): number => {
+    let x = ax, z = az, n = 0; const d0 = Math.hypot(bx - ax, bz - az); if (d0 < 0.5) return 0; const ux = (bx - ax) / d0, uz = (bz - az) / d0; let left = d0;
+    while (n < 3 && left > 0.3) { const hit = col.raycast(x, z, ux, uz, left, WALLS); if (hit >= left) break; n++; const go = hit + 0.35; x += ux * go; z += uz * go; left -= go; }
+    return n;
+  };
   const blocked = (ax: number, az: number, bx: number, bz: number): boolean => { const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz); return d > 1 && col.raycast(ax, az, dx / d, dz / d, d, TALL) < d - 0.5; };
   const free = (x: number, z: number): boolean => { for (const c of col.query(x, z, 0.4)) if (distanceTo(c, x, z) < 0.34) return false; return true; };
   const route = (fx0: number, fz0: number, tx: number, tz: number): ReturnType<typeof findPath> => {
     const from = { x: fx0, z: fz0 }, to = { x: tx, z: tz }, half = Math.min(32, Math.max(18, Math.hypot(tx - fx0, tz - fz0) / 2 + 12));
-    return findPath(buildNav(col, from, to, { cell: 0.4, half, radius: 0.32 }), from, to);
+    return findPath(buildNav(col, from, to, { cell: 0.4, half, radius: 0.32, pass: (c) => gp.passable(c) }), from, to);   // a shut door is no wall to her: she opens it
   };
   const world: HuntWorld = {
-    player(out) { const p = play.player; out.x = p.x; out.z = p.z; out.vx = p.vx; out.vz = p.vz; out.yaw = p.yaw; out.speed = p.speed; out.sprinting = p.sprinting; out.torch = lab.flashlight.on; },
+    player(out) { const p = play.player; out.x = p.x; out.z = p.z; out.vx = p.vx; out.vz = p.vz; out.yaw = p.yaw; out.speed = p.speed; out.sprinting = p.sprinting; out.torch = lab.flashlight.on; out.crouch = Number.isFinite(p.height) ? Math.max(0, Math.min(1, (1.75 - p.height) / 0.55)) : 0; },
+    listen(x, z) { const s = gp.sounds; return s.list.filter((e) => e.source !== 'her').map((e) => { const walls = wallsBetween(e.x, e.z, x, z); return { x: e.x, z: e.z, level: s.heard(e, x, z, walls), walls, kind: e.kind, byPlayer: e.byPlayer, at: e.at }; }).filter((h) => h.level > 0); },
+    door: (x, z, heading) => gp.openAhead(x, z, heading),
+    rooms(x, z) {
+      const h = lab.furnisher?.houseAt(x, z), plan = h ? lab.city?.world.lib.open(h.variant)?.shell.plan : null; if (!h || !plan) return [];
+      const c = Math.cos(h.yaw), s = Math.sin(h.yaw), dx = x - h.x, dz = z - h.z, lx = dx * c - dz * s, lz = dx * s + dz * c, own = roomAt(plan, lx, lz);
+      const W = (q: { x0: number; x1: number; z0: number; z1: number }): Point => { const mx = (q.x0 + q.x1) / 2, mz = (q.z0 + q.z1) / 2; return { x: h.x + mx * c + mz * s, z: h.z - mx * s + mz * c }; };
+      return [...(own ? [own] : []), ...plan.rooms.filter((q) => q !== own)].map(W);
+    },
     lineOfSight: (ax, az, bx, bz) => !blocked(ax, az, bx, bz),
     playerSees(x, z) {
       cam.updateMatrixWorld(); eye.setFromMatrixPosition(cam.matrixWorld);
@@ -153,7 +170,13 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   let engine: AudioEngine | null = null, audio: HuntAudio | null = null, music: Music | null = null, levels = '';
   anim.onFootfall = (_foot, speed) => { if ((hunt.visible || scares?.herShown || app.story?.herShown) && !play.paused) audio?.step(speed); };       // her steps are only ever heard where she really is (a scare or the first meeting shows her too)
   const ownStep = play.player.onFootstep;
-  play.player.onFootstep = (foot, surface, speed, sprinting) => { ownStep?.(foot, surface, speed, sprinting); audio?.playerStep(sprinting); };
+  play.player.onFootstep = (foot, surface, speed, sprinting) => {
+    ownStep?.(foot, surface, speed, sprinting); audio?.playerStep(sprinting);
+    // and into the sound record, for her ears: running carries, crouching hardly at all, grass and carpet soften it (Thief: soft ground is quiet)
+    const p = play.player, crouched = Number.isFinite(p.height) && p.height < 1.5, soft = /grass|carpet|dirt|rug/.test(String(surface));
+    const loud = (sprinting ? 1 : crouched ? 0.22 : Math.min(0.7, 0.35 + speed * 0.2)) * (soft ? 0.6 : 1);
+    gp.sounds.emit(sprinting ? 'run' : 'step', p.x, p.z, loud, true, 0.15);
+  };
   // one sound engine to a page: under the main menu that is the menu's (made at "Click to begin"), which the hunt must never suspend, only fall silent in
   const borrowed = menuRequested(location.search);
   const wake = (): void => {
@@ -258,7 +281,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     for (const e of hunt.events) happen(e);
     const p = play.player, rev = hunt.visible ? hunt.rev : 0;
     if (hunt.visible) {
-      stage.setPose(hunt.x, lab.groundY(hunt.x, hunt.z), hunt.z, hunt.yaw); anim.speed = hunt.speed; stage.gaze = hunt.state !== 'search' && hunt.state !== 'leave';
+      stage.setPose(hunt.x, lab.groundY(hunt.x, hunt.z), hunt.z, hunt.yaw); anim.speed = hunt.speed; stage.gaze = GAZE.has(hunt.state);   // her eyes on the player only once she has them (Perception.ts: she does not know where they are before)
       want.lift = hunt.lift; want.shake = hunt.shake; want.yank = hunt.yank; want.twist = hunt.twist; want.lean = hunt.lean; want.headTilt = hunt.headTilt;
       easePose(live, want, dt);
     } else if (scares?.herShown || story?.herShown) {                                                   // a scare shows her: the saw hangs from her hands, the engine off
