@@ -183,13 +183,38 @@ object, so there is no sorting trouble with hair and skin, and her shadow stays 
 goes by how far the camera is from a capsule round her body (feet to head, 0.24 m round): all of her from 0.7 m off, none by 0.12 m, eased, so a camera
 sliding along a wall never pops her. The torch in her hand fades with her; its light does not. Pictures: `tools/perf/wall-fade-shots.mjs`.
 
+## 2f. Stage 3, first part: the clip layer (Dec 25)
+
+`characters/animation/ClipLayer.ts`: authored clips (Mixamo, or any mocap on the Mixamo skeleton) played over the procedural body. Her walk, turns, planted
+feet, crouch and the torch arm stay; a clip takes over the bones its mask gives it, by a weight that fades in and out, so a vault, a door or a startle comes
+in and hands back without a pop. The RE remakes and TLOU2 build their characters the same way: a locomotion base with authored clips layered and masked over it.
+
+- **Fitting a clip to her:** each bone's change from the clip skeleton's rest pose is taken as a world rotation and put over her own rest pose. That works
+  between skeletons exported differently (an FBX armature rotated -90 degrees and in centimetres fits a GLB in metres; tested), as long as both rest in a
+  T-pose facing the same way, which Mixamo gives. The hips' rise and fall is scaled to her hip height.
+- **Root motion:** the hips' travel over the ground is taken out of the pose and collected (`takeRootMotion`), so the collider moves her rather than the
+  clip sliding her through walls. It is not yet fed to the body; that comes with the first clip that travels (a vault, a stumble).
+- **Masks:** `full`, `keepTorch` (the default: everything but the torch arm), `upper`, `upperKeepTorch`, `lower`, or any per-bone weight.
+- **Fades and crossfades:** fade-in, fade-out before the end, `stop(fade)`; a new clip crossfades over the one playing. Looping clips wrap.
+- **Order in the frame:** after the legs, feet on the ground and the trunk, before the torch arm, the hands and the hair, so the torch and the hair follow the
+  clip's pose. A clip's legs do not yet adapt to uneven ground (they come after the ground pass); foot IK over clips comes with the first leg clips.
+- **No three.js AnimationMixer:** the tracks are sampled directly, so the clip blends over whatever the body has just posed, bone by bone.
+- **Tested** with clips made in code (7 tests), and in the browser with a startle made in code (`tools/perf/clip-layer-shots.mjs`). That clip is hand-keyed
+  and crude; real clips are what will make the movement look authored.
+
+**Adding a clip** (once downloaded, section 4 says which and with what settings):
+1. Put the file in `public/assets/clips/`, for example `public/assets/clips/vault-low.fbx` (FBX straight from Mixamo, or a GLB with an animation).
+2. In code: `const { clip, skeleton } = await loadClipFile('assets/clips/vault-low.fbx'); const vault = body.clips.fit('vault', clip, skeleton);`
+3. Play it: `body.clips.play(vault, { fadeIn: 0.15, fadeOut: 0.25, mask: MASKS.keepTorch })`.
+The FBX loader is only downloaded the first time a clip is loaded, so the game costs nothing extra until clips are used.
+
 ## 3. The plan from here (each stage run and checked in the browser before the next)
 
 | Stage | What | Needs from Ram |
 | --- | --- | --- |
 | 1 (done) | Locomotion, planted feet, foot locking, inertialization, orbit camera | Play it; say what feels wrong |
 | 2 (in progress) | Done: feet on the ground (2b), lean out (2c), the crouch system (2d), the camera fade near walls (2e). Left: stairs (none to test on yet), camera polish from Ram's notes (default distance, sensitivity) | His notes from playing |
-| 3 | Clip layer: an AnimationMixer layer for authored clips under the procedural body, a Mixamo-to-rig converter in `tools/characters/`; jump, fall, land, stumble, step over, vault, climb, drop; doors (approach, reach, push, pull, close); pick up and inspect | The clips in section 4 |
+| 3 (started) | Done: the clip layer (2f; loads Mixamo FBX directly, so no converter is needed). Left: root motion into the body, foot IK over clips; jump, fall, land, stumble, step over, vault, climb, drop; doors (approach, reach, push, pull, close); pick up and inspect | The clips in section 4 |
 | 4 | Horror reactions: flinch, startled, recoil, stumble back, fall and get up, injured walk, hesitate, nervous idle; secondary motion polish; cinematic camera for scares | The clips in section 4 |
 
 **Rapier:** not recommended yet. The person is kinematic in every game in the brief (RE, TLOU use capsule controllers), and the current collision already

@@ -13,6 +13,7 @@ import { attention, OrbitCamera } from '../camera/OrbitCamera';
 import { distanceToCapsule, fadeForDistance } from '../characters/DitherFade';
 import { Locomotion, wishFromKeys, type Drive, type Wish } from './locomotion/Locomotion';
 import { FootPlanter } from '../characters/animation/FootPlanter';
+import { ClipLayer } from '../characters/animation/ClipLayer';
 import { LocoDebug, locoDebugRequested } from './locomotion/LocoDebug';
 import { protagonist } from './protagonists';
 import { makeSpring, springStep } from '../camera/Spring';
@@ -67,6 +68,8 @@ export class PlayerBody {
   get shown(): boolean { return this.k > 0.5 && !!this.figure; }
   get loaded(): string { return this.figure ? this.who : ''; }
   get heading(): number { return this.loco.heading; }
+  /** authored clips over their body (characters/animation/ClipLayer.ts); null until the figure has loaded */
+  get clips(): ClipLayer | null { return this.figure?.animator.clips ?? null; }
   /** the body is on screen and moving by the third-person rules (free or focus) */
   private get driving(): boolean { return !!this.figure && this.who === this.app.settings.play.protagonist && this.k > 0; }
 
@@ -133,7 +136,7 @@ export class PlayerBody {
     this.took += ((taken ? 1 : 0) - this.took) * Math.min(1, dt * 3);
     // taken, the camera holds a level, slightly downward view (the first-person "look at her face" would send it climbing overhead from out here)
     const yaw = p.yaw + grab.yaw, pitch = p.pitch + (-0.45 - p.pitch) * this.took, cam = lab.camera;
-    if (this.fresh) { if (!this.loco.ready) this.loco.reset(wrap(p.yaw + Math.PI)); this.orbit.reset(); fig.animator.planter ??= new FootPlanter(); fig.animator.planter.active = false; fig.animator.ground ??= (x, z) => lab.groundY(x, z); }
+    if (this.fresh) { if (!this.loco.ready) this.loco.reset(wrap(p.yaw + Math.PI)); this.orbit.reset(); fig.animator.planter ??= new FootPlanter(); fig.animator.planter.active = false; fig.animator.ground ??= (x, z) => lab.groundY(x, z); fig.animator.clips ??= new ClipLayer(fig.animator.rig); }
     if (this.fresh) { this.lastHeading = this.loco.heading; this.turn = 0; }
     if (dt > 0) this.turn = wrap(this.loco.heading - this.lastHeading) / dt; this.lastHeading = this.loco.heading;
     const event = this.loco.take(); if (event === 'mode' || event === 'pivot' || event === 'pivotOut') fig.animator.inertialize(event === 'mode' ? 0.3 : 0.22);

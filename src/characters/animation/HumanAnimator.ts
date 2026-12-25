@@ -14,6 +14,7 @@ import { advancePhase, gaitTerms, legTiming, poseGait, RUN, styleFor, WALK, type
 import { SpringChain, type Collider } from './SecondaryMotion';
 import { FootPlanter, type FootPlace } from './FootPlanter';
 import { Inertializer } from './Inertializer';
+import type { ClipLayer } from './ClipLayer';
 
 export interface Style {
   /** breaths per second (resting adult ~0.22; frightened ~0.5) */
@@ -98,6 +99,8 @@ export class HumanAnimator {
   private elbowSwing = 0.7; private gaitElbow = 0;
   /** A last layer over the finished body, before the hair follows it (the hunt's chainsaw handling). Bones start from the bind pose every frame, so it only ever adds. */
   overlay: ((rig: RigBones, dt: number) => void) | null = null;
+  /** authored clips blended over the procedural body (ClipLayer), after the legs and trunk and before the arms, the torch and the hair */
+  clips: ClipLayer | null = null;
   /** Called as a foot strikes while she walks or runs (her footstep sounds are in time with her feet). */
   onFootfall: ((foot: 'Left' | 'Right', speed: number) => void) | null = null;
   /** Where she is looking, in world space (null = straight ahead, drifting a little). */
@@ -436,6 +439,8 @@ export class HumanAnimator {
     if (this.ground) this.groundFeet(dt);
     if (this.planter && !this.inertia) this.inertia = new Inertializer(this.rig);   // the one you play: it keeps the last frames from the start, so the first trigger has them
     if (this.inertia) { this.inertia.apply(dt); rig.update(); }
+    // ---- authored clips over all that (a vault, a door, a startle), each fading in and out over the bones its mask gives it
+    if (this.clips) this.clips.apply(dt);
     // ---- hands on the face: after everything that moves the head
     if (this.armIK) this.poseArms(t, heave);
     if (this.overlay) { rig.update(); this.overlay(rig, dt); }
