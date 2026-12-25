@@ -32,8 +32,8 @@ await withPage({ width: 1280, height: 720, query: '?world=city&play&nogui&nohud&
   const ready = await ev(async (h) => {
     const app = window.__lab.app, S = window.__shot, story = app.story.story, p = app.play.player;
     p.teleport(h.x + 7, h.z, Math.PI / 2, 0); app.play.body.fresh = true;
-    for (let i = 0; i < 600 && story.objects().size < 6; i++) { S.step(2); await new Promise((r) => setTimeout(r, 60)); }
-    return [...story.objects().entries()].map(([id, o]) => { const v = o.root.getWorldPosition(new o.root.position.constructor()); return { id, x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2), rest: o.rest }; });
+    for (let i = 0; i < 600 && [...story.objects().keys()].filter((k) => k.startsWith('A.')).length < 7; i++) { S.step(2); await new Promise((r) => setTimeout(r, 60)); }
+    return [...story.objects().entries()].filter(([id]) => id.startsWith('A.')).map(([id, o]) => { const v = o.root.getWorldPosition(new o.root.position.constructor()); return { id, x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2), rest: o.rest }; });
   }, her);
   console.log('evidence in the house:', ready);
   // each piece: stand 0.9 m away facing it, look down at it, picture it, check the prompt

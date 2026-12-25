@@ -233,6 +233,16 @@
       "license": "CC-BY-4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "text": "Evidence photograph (couple.jpg) rendered from \"Male Character in Suit\" (https://skfb.ly/pzrBP) by sthaarpit, licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/); changes: posed, lit and rendered, aged as a print."
+    },
+    {
+      "id": "derived/story-porch",
+      "title": "Evidence instant photograph (porch at night)",
+      "authors": [
+        "the project owner (her model)"
+      ],
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "text": "Evidence photograph (porch.jpg) rendered from the game's own street, whose models and textures are credited individually above; changes: rendered and aged as instant film."
     }
   ],
   "courtesy": [

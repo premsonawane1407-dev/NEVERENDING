@@ -13,7 +13,7 @@ games; the principles taken and the rules that follow from them are in `RE_REFER
 
 ## Stages (one branch and pull request each, tested in the browser)
 1. **Doors, houses you can walk into, using things** (this document's companion: `STAGE1_HOUSES.md`).
-2. Exploration and evidence (2a built 2026-12-25: her house, eight pieces of evidence, examining, the journal; `STAGE2_EVIDENCE.md`. 2b built 2026-12-25: no hunt for the first 8 to 12 minutes, the first meeting in her house with no chase; `STAGE2_ENCOUNTER.md`): the five story places, evidence objects, a small journal, more director events.
+2. Exploration and evidence (2a built 2026-12-25: her house, eight pieces of evidence, examining, the journal; `STAGE2_EVIDENCE.md`. 2b built 2026-12-25: no hunt for the first 8 to 12 minutes, the first meeting in her house with no chase; `STAGE2_ENCOUNTER.md`. 2c built 2026-12-25: the street corner, place C; `STAGE2_EVIDENCE.md`): the five story places, evidence objects, a small journal, more director events.
 3. Her perception: the 12 states (dormant, wandering, patrol, suspicious, investigating, searching, stalking, pursuing, lost target, recovering, attacking, cooldown), sight with light / distance / crouch / movement, hearing from `src/gameplay/SoundEvents.ts`, fading memory, doors, searching the wrong room.
 4. Survival: hiding places with their own rules, throwing, slamming and barricading doors, pushing furniture, short stuns, window escapes.
 5. Sound: music (done first, 2026-12-25: `RE_REFERENCES.md`, "Music in the game"), the chainsaw proximity system with occlusion and low-pass, recorded CC0 sounds, indoor / outdoor acoustics, surface footsteps.

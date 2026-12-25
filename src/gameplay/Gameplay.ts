@@ -28,6 +28,7 @@ export class Gameplay {
   /** every door loaded now, by id */ readonly doors = new Map<string, DoorRec>();
   /** a door made a noise (the audio side plays it): world position of the door's middle */
   onDoorSound: ((sound: DoorSound, loud: number, outer: boolean, x: number, y: number, z: number) => void) | null = null;
+  /** the player used a door (open, close or tried locked): its id and where its handle is (world), for a hand reaching to it */ onDoorUse: ((id: string, x: number, y: number, z: number, opening: boolean) => void) | null = null;
   /** a short caption for the player ("Locked") */ onNote: ((text: string) => void) | null = null;
   private readonly box = { cx: 0, cz: 0, hx: 0, hz: 0, rot: 0 }; private readonly c = { x: 0, z: 0 };
   /** something is held up to examine (src/gameplay/Examine): the player stands still while it is */
@@ -66,6 +67,7 @@ export class Gameplay {
 
   private place(r: DoorRec): void { if (r.col) this.collision.remove(r.col); const b = r.door.box(this.box); r.col = this.collision.addBox(b.cx, b.cz, b.hx, b.hz, b.rot, 'door'); }
   private useDoor(r: DoorRec): void {
+    const opening = r.door.target <= 0 && !r.door.locked, h = r.door.handle(this.c); this.onDoorUse?.(r.door.spec.id, h.x, r.door.spec.y + 1.0, h.z, opening);
     const e = r.door.use(); if (r.door.locked) this.onNote?.('Locked');
     if (e) this.noise(e);
     this.state.setDoor(r.door.spec.id, { angle: r.door.target, locked: r.door.locked });

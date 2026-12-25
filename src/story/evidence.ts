@@ -5,7 +5,7 @@
  * The story (the owner's ChatGPT plan, Acts III and IV): a woman who lived on this street got ready for a date one Friday night in October and
  * was never seen again; the man she was meeting was the killer. The player pieces this together from her belongings in five places:
  * A her house, B the meeting place, C a street intersection, D an abandoned house he used, E the final room. Her name is found, never told
- * (docs/EXPANSION/PLAN.md, Decisions). This file holds place A; B to E come with their places.
+ * (docs/EXPANSION/PLAN.md, Decisions). This file holds places A and C; B, D and E come with their places.
  *
  * Every name, date and place here is invented for the game. Objects are the everyday things Gone Home and Resident Evil 7 tell their stories
  * with (a letter left half-written, a calendar, photographs, a newspaper clipping), and several hide a second detail that only turning the
@@ -13,9 +13,9 @@
  */
 
 export type PlaceId = 'A' | 'B' | 'C' | 'D' | 'E';
-export type EvidenceKind = 'portrait' | 'photo' | 'letter' | 'invitation' | 'calendar' | 'clipping' | 'necklace' | 'diary';
-/** where in a house an object is left: the room kind it prefers, and whether it stands on a surface or hangs on a wall */
-export interface Spot { rooms: string[]; on: 'surface' | 'wall' }
+export type EvidenceKind = 'portrait' | 'photo' | 'letter' | 'invitation' | 'calendar' | 'clipping' | 'necklace' | 'diary' | 'phone' | 'polaroid';
+/** where an object is left: in a house, the room kind it prefers and whether it stands on a surface or hangs on a wall; out of doors, on the ground (StoryPlaces) */
+export interface Spot { rooms: string[]; on: 'surface' | 'wall' | 'ground' }
 
 export interface Evidence {
   id: string;
@@ -64,14 +64,25 @@ export const EVIDENCE: readonly Evidence[] = [
     backNote: 'The other side is cut off mid-story: a second woman missing in the county that year.',
   },
   {
-    id: 'A.necklace', place: 'A', kind: 'necklace', title: 'Broken necklace', major: false, takeable: true, spot: { rooms: ['bedroom', 'bath'], on: 'surface' },
-    face: ['C.W.'], back: ['always', '— D.'],
-    note: 'A thin chain, snapped, with a locket marked "C.W."', backNote: 'Engraved inside: "always, D." It is broken, not unclasped.',
-  },
-  {
     id: 'A.diary', place: 'A', kind: 'diary', title: 'Diary', major: true, takeable: true, spot: { rooms: ['bedroom', 'study'], on: 'surface' },
     face: ['Oct 9', 'He knew where I work before I told him.', 'I suppose someone mentioned it.', '', 'Oct 12', 'Saw his car on our street again.', 'He says he was just passing.', 'He is sweet about it. I think.'],
     note: 'Her diary. In the days before, he knew things she had not told him, and his car kept passing her street.',
+  },
+  // ---- C: the street corner on her way to Marlowe's. Something went wrong here (the owner's plan: "a broken necklace, a damaged phone, and a photograph").
+  {
+    id: 'C.necklace', place: 'C', kind: 'necklace', title: 'Broken necklace', major: true, takeable: true, spot: { rooms: [], on: 'ground' },
+    face: ['C.W.'], back: ['always', '— D.'],
+    note: 'In the gutter at the corner: a thin chain, snapped, with a locket marked "C.W."', backNote: 'Engraved inside: "always, D." It was broken, not unclasped. Pulled.',
+  },
+  {
+    id: 'C.phone', place: 'C', kind: 'phone', title: 'Broken phone', major: true, takeable: true, spot: { rooms: [], on: 'ground' },
+    face: [], back: ['IF FOUND PLEASE CALL', '555-0143  ELLIE'],
+    note: 'A cellular phone on the sidewalk, its flip snapped off at the hinge. The cracked screen is still lit with what she was dialling when it fell: 9 1.', backNote: 'A label on the back: "If found please call 555-0143, Ellie". Hers.',
+  },
+  {
+    id: 'C.polaroid', place: 'C', kind: 'polaroid', title: 'Instant photograph', major: true, takeable: true, spot: { rooms: [], on: 'ground' },
+    face: ['Fri. 8:41'],
+    note: 'A Polaroid that lay face down by the kerb: a house at night, porch light on, taken from across the street. Her house. On the strip, in the same hand as the card from "D.": "Fri. 8:41". He was outside, watching her leave.',
   },
 ];
 
