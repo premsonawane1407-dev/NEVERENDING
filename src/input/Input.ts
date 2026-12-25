@@ -34,7 +34,7 @@ export async function requestPointerLockSafe(el: HTMLElement): Promise<LockResul
 export class Input {
   private readonly down = new Set<string>();
   private readonly pressedQ: string[] = [];
-  private dx = 0; private dy = 0;
+  private dx = 0; private dy = 0; private wheelY = 0;
   locked = false;
   /** Called when pointer lock is gained/lost (Esc, alt-tab). */
   onLockChange: ((locked: boolean) => void) | null = null;
@@ -48,6 +48,11 @@ export class Input {
     target.addEventListener('keyup', (e) => { this.down.delete(e.code); });
     target.addEventListener('blur', () => { this.down.clear(); });             // never leave a key "stuck" after alt-tab
     target.addEventListener('mousemove', (e) => { if (this.locked) { this.dx += e.movementX; this.dy += e.movementY; } });
+    // the mouse buttons and wheel while the mouse is captured (third person: right button holds the facing on the view, the wheel draws the camera in and out)
+    target.addEventListener('mousedown', (e) => { if (this.locked) this.down.add(`Mouse${e.button}`); });
+    target.addEventListener('mouseup', (e) => { this.down.delete(`Mouse${e.button}`); });
+    target.addEventListener('wheel', (e) => { if (this.locked) this.wheelY += e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; }, { passive: true });
+    target.addEventListener('contextmenu', (e) => { if (this.locked) e.preventDefault(); });
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === this.el; if (!this.locked) this.down.clear(); this.onLockChange?.(this.locked); });
   }
 
@@ -63,6 +68,9 @@ export class Input {
   /** Raw mouse delta since the last call. */
   consumeMouse(out: { x: number; y: number }): void { out.x = this.dx; out.y = this.dy; this.dx = 0; this.dy = 0; }
 
+  /** Wheel movement since the last call, in notches (+ toward you: draw the camera out). */
+  consumeWheel(): number { const n = this.wheelY / 100; this.wheelY = 0; return n; }
+
   /** Movement axes from WASD: forward (+1 W, -1 S) and right (+1 D, -1 A). */
   axes(out: { fwd: number; right: number }): void {
     out.fwd = (this.down.has('KeyW') ? 1 : 0) - (this.down.has('KeyS') ? 1 : 0);
@@ -73,5 +81,6 @@ export class Input {
   // --- test / scripted-playback hooks (same state the real listeners write)
   injectKey(code: string, isDown: boolean): void { if (isDown) { if (!this.down.has(code)) this.pressedQ.push(code); this.down.add(code); } else this.down.delete(code); }
   injectMouse(dx: number, dy: number): void { this.dx += dx; this.dy += dy; }
+  injectWheel(notches: number): void { this.wheelY += notches * 100; }
   releaseAll(): void { this.down.clear(); }
 }
