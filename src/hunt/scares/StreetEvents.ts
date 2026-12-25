@@ -131,8 +131,9 @@ export class LampEvent implements Scare {
   /** A lamp that is simply on shares one lit lens with its street; give it its own, laid just under the shared one, so it alone can go dark. */
   private cover(l: Lamp): Mesh | null {
     if (l.lens) return null; const halo = l.halo!, root = halo.parent; if (!root) return null;
-    const lit = lampLensMaterial().clone(); patchMaterial(lit, { fog: 'normal' });                   // as the street's own flickering lamps are made (Furniture.ts)
-    const m = new Mesh(new PlaneGeometry(0.9, 0.3).rotateX(Math.PI / 2), lit); m.rotation.y = l.pool!.rotation.y; m.position.copy(halo.position); m.position.y += 0.1 + 0.01 - 0.012;
+    const lit = lampLensMaterial().clone(); patchMaterial(lit, { fog: 'normal' });
+    lit.polygonOffset = true; lit.polygonOffsetFactor = -4; lit.polygonOffsetUnits = -4;                        // drawn over the shared lens it covers, at any distance                   // as the street's own flickering lamps are made (Furniture.ts)
+    const m = new Mesh(new PlaneGeometry(0.94, 0.32).rotateX(Math.PI / 2), lit); m.rotation.y = l.pool!.rotation.y; m.position.copy(halo.position); m.position.y += 0.1 + 0.01 - 0.03;
     root.add(m); m.updateMatrix(); m.matrixWorld.multiplyMatrices(root.matrixWorld, m.matrix); m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false;   // (the street's units do not update their matrices each frame: CityStreamer.ts)
     l.lens = m; return m;
   }
@@ -178,7 +179,7 @@ export class BehindEvent implements Scare {
 }
 
 // ------------------------------------------------------------------------------------------------ fog
-export const FOG = { ahead: 9, radius: 20, gain: 2.3, height: 4.5, fadeIn: 11, hold: 14, fadeOut: 15 } as const;
+export const FOG = { ahead: 9, radius: 24, gain: 4.0, height: 4.5, fadeIn: 11, hold: 14, fadeOut: 15 } as const;
 export class FogEvent implements Scare {
   busy = false; readonly log: string[] = []; private t = 0; private n = 0; private readonly P = { x: 0, z: 0, yaw: 0 };
   constructor(private readonly w: EventWorld) {}
