@@ -13,7 +13,7 @@ import { applyCharacterLook, characterLookEnvironment, type LookHandle, type Loo
 import { patchMaterial } from '../world/materials';
 import type { Acting } from '../player/acting';
 import { bodyLook, paleness, type BodyLook } from '../player/look';
-import { GRIP, gripPoint, handFrame, wristTarget } from '../player/torchGrip';
+import { beamPitch, GRIP, gripPoint, handOnForearm, solveArm, wristFor } from '../player/torchGrip';
 import type { PreyState } from './Prey';
 
 export interface FigureState { x: number; y: number; z: number; yaw: number; speed: number; state: PreyState; t: number; torch: boolean; /** 0..1 how far under a lit streetlamp */ lamp?: number; /** where the torch arm points (default: straight ahead, a little down) */ aim?: { yaw: number; pitch: number }; backwards?: boolean; /** how they are carrying themselves (player/acting.ts): the one you play; without it they simply walk */ acting?: Acting }
@@ -46,6 +46,8 @@ export class SurvivorFigure {
   private readonly beam: AtmoLight | null = null; private readonly spill: AtmoLight | null = null;
   /** the lens of the torch in her hand, in the world, as of the last update */
   readonly torchHead = new Vector3();
+  /** which way the torch in their hand points, in the world, as of the last update */
+  readonly torchDir = new Vector3(0, 0, 1);
   private readonly own: Array<{ dispose(): void }> = [];
   private readonly shaded: Array<{ material: MeshStandardMaterial; base: Color; pale: number; look: LookHandle }> = []; private shade: BodyLook = { fill: -1, rim: -1, tint: -1 };
   private readonly calibrated: boolean;
@@ -55,7 +57,7 @@ export class SurvivorFigure {
   private crouch = 0; private fall = 0; private yaw = 0; private armYaw = 0; private armPitch = -0.12;
   private readonly at = new Vector3(); private readonly dir = new Vector3(); private readonly a = new Vector3(); private readonly b = new Vector3();
   /** the hand's bind rotation against the model's (so a world orientation built from the rig's T-pose axes can be given to the bone), its length to the knuckles, the arm's two lengths */
-  private readonly handBind = new Quaternion(); private knuckle = 0.09; private lower = 0.26; private readonly fingered: boolean;
+  private readonly handBind = new Quaternion(); private knuckle = 0.09; private lower = 0.26; private upper = 0.28; private twist = 0; private readonly fingered: boolean;
   /** set by the pose each frame the hand holds the torch: where its barrel's middle is and which way it points */
   private gripped = false; private readonly gripAt = new Vector3(); private readonly gripDir = new Vector3();
   private readonly q = new Quaternion(); private readonly q2 = new Quaternion(); private readonly m4 = new Matrix4(); private readonly c = new Vector3(); private readonly up = new Vector3(0, 1, 0);
@@ -83,7 +85,7 @@ export class SurvivorFigure {
       const p = (n: string): Vector3 => rig.worldPos(n, new Vector3());
       this.fingered = rig.has('RightHandMiddle1') && rig.has('RightHandThumb1');
       if (this.fingered) this.knuckle = p('RightHand').distanceTo(p('RightHandMiddle1'));
-      this.lower = p('RightForeArm').distanceTo(p('RightHand'));
+      this.upper = p('RightArm').distanceTo(p('RightForeArm')); this.lower = p('RightForeArm').distanceTo(p('RightHand'));
       [...rig.bones.values()].forEach((b, i) => b.quaternion.copy(keep[i]!)); rig.update(); }
     const metal = new MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.4, metalness: 0.6 }), glow = new MeshBasicMaterial({ color: new Color(6, 5.4, 4.2) });
     patchMaterial(metal, { feature: 'none', fog: 'normal' }); patchMaterial(glow, { feature: 'none', fog: 'normal' });
@@ -114,20 +116,27 @@ export class SurvivorFigure {
     if (f > 0) { rig.add('LeftArm', 0, 0, 60 * f); rig.add('RightArm', 0, 0, -60 * f); rig.add('Head', -18 * f, 0, 0); return; }
     // upper body into the run, the turn and the start and stop
     const m = this.acting; if (m) { rig.add('Spine', m.lean * 0.45, 0, -m.bank * 0.45); rig.add('Spine1', m.lean * 0.3, 0, -m.bank * 0.3); rig.add('Spine2', m.lean * 0.25, 0, -m.bank * 0.25); rig.update(); }
+    // the chest turns toward where the torch points, later and less than the arm (eyes, then head, then trunk); the feet come round only when it stays (chase.faceStep)
+    if (this.twist) { const t = (this.twist * 180) / Math.PI; rig.add('Spine', 0, t * 0.3, 0); rig.add('Spine1', 0, t * 0.35, 0); rig.add('Spine2', 0, t * 0.35, 0); rig.update(); }
     // the torch arm (player/torchGrip.ts): a hammer grip, the wrist bent toward the little finger, the elbow bent and the hand in front of the hip, the forearm angled
     // down from the beam. Running, the arm pumps with the stride and the light swings with it. (-cos, sin) is their right hand side.
     const t = this.anim.time, shake = 1 + 3 * (m?.tremble ?? 0), p = m?.pump ?? 0, stride = Math.sin((this.anim.armSwing('Right') * Math.PI) / 180);
     const wy = m ? (0.024 * Math.sin(t * 1.9) + 0.012 * Math.sin(t * 4.3 + 1)) * shake : 0, wp = m ? (0.018 * Math.sin(t * 2.6 + 2) + 0.009 * Math.sin(t * 5.1)) * shake : 0;   // a hand is never quite still
-    const yaw = this.armYaw + wy, pitch = Math.max(-0.7, Math.min(0.75, this.armPitch + wp + p * (0.28 * stride - 0.12)));
-    const aim = this.dir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)), right = this.b.set(-cos, 0, sin), flat = this.c.set(Math.sin(yaw), 0, Math.cos(yaw));
-    const hf = handFrame(aim, right, this.up);
+    const tr = m?.tremble ?? 0, tremor = tr > 0 ? (0.006 * Math.sin(t * 59.7) + 0.004 * Math.sin(t * 68.3 + 2)) * tr : 0;   // an 8 - 12 Hz shake on top when frightened (enhanced physiological tremor)
+    const raise = p > 0.001 ? 0.5 + 0.5 * (1 - p) * ((m?.raise ?? 0.5) - 0.5) * 2 : m?.raise ?? 0.5;
+    const yaw = this.armYaw + wy + tremor, pitch = Math.max(-0.7, Math.min(0.75, beamPitch(raise, this.armPitch) + wp + tremor * 0.8 + p * (0.28 * stride - 0.12)));
+    const aim = this.dir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)), right = this.b.set(-cos, 0, sin), flat = this.c.set(Math.sin(this.armYaw), 0, Math.cos(this.armYaw));
     rig.update(); const S = rig.worldPos('RightArm', this.here);
-    const W = wristTarget(S, flat, right, this.up, pitch);
+    const W = wristFor(raise, S, flat, right, this.up, this.armPitch);
     if (p > 0.001) { const k = p; W.x += flat.x * (0.1 + 0.12 * stride) * k; W.z += flat.z * (0.1 + 0.12 * stride) * k; W.y += (0.1 + 0.04 * stride) * k; }
-    // elbow = where the forearm must start to reach the wrist along its line; the upper arm points at it, the forearm takes its line
-    const E = this.there.set(W.x - hf.forearm.x * this.lower, W.y - hf.forearm.y * this.lower, W.z - hf.forearm.z * this.lower);
-    rig.aim('RightArm', 'RightForeArm', E.sub(S));
-    rig.aim('RightForeArm', 'RightHand', this.a.set(hf.forearm.x, hf.forearm.y, hf.forearm.z));
+    // the arm: a two-bone solve with the elbow down, out and a little back, then the hand turned on the forearm for the least wrist strain
+    const P = GRIP.pole, pole = { x: -this.up.x * P.down + right.x * P.out - flat.x * P.back, y: -P.down, z: right.z * P.out - flat.z * P.back };
+    const arm = solveArm(S, W, this.upper, this.lower, pole);
+    rig.aim('RightArm', 'RightForeArm', this.a.set(arm.elbow.x - S.x, arm.elbow.y - S.y, arm.elbow.z - S.z));
+    rig.update(); const E = rig.worldPos('RightForeArm', this.there);
+    rig.aim('RightForeArm', 'RightHand', this.a.set(arm.wrist.x - E.x, arm.wrist.y - E.y, arm.wrist.z - E.z));
+    rig.update(); rig.worldPos('RightHand', this.at);
+    const hf = handOnForearm(aim, { x: this.at.x - E.x, y: this.at.y - E.y, z: this.at.z - E.z }); aim.set(hf.barrel.x, hf.barrel.y, hf.barrel.z);
     // the hand: its world rotation from the frame (bind axes: fingers -x, back +y, thumb +z), then made local to the forearm
     const hand = rig.get('RightHand');
     this.m4.makeBasis(this.a.set(-hf.fingers.x, -hf.fingers.y, -hf.fingers.z), this.at.set(hf.back.x, hf.back.y, hf.back.z), this.eyes.set(hf.thumb.x, hf.thumb.y, hf.thumb.z));
@@ -167,6 +176,9 @@ export class SurvivorFigure {
     const f = this.fall * this.fall; this.tumble.rotation.x = -(Math.PI / 2) * f; this.tumble.position.y = 0.12 * f;      // over backwards
     this.root.updateMatrixWorld(true);
     this.anim.speed = m && s.speed < 0.05 ? m.step : s.speed;
+    // the trunk takes a share of a look aside, slower than the arm (Land 2004: eyes, then head, then trunk); falling or hiding, it squares up
+    const aside = Math.atan2(Math.sin(this.armYaw - s.yaw), Math.cos(this.armYaw - s.yaw)), twistTo = m && this.crouch < 0.5 ? Math.max(-0.6, Math.min(0.6, aside * 0.45)) : 0;
+    this.twist = ease(this.twist, twistTo, 4, dt);
     if (m) {
       // the head goes where the player looks, and off on its own now and then
       const rel = Math.max(-1.35, Math.min(1.35, Math.atan2(Math.sin(this.armYaw - s.yaw), Math.cos(this.armYaw - s.yaw)) + m.lookYaw)), up = this.armPitch + m.lookPitch;
@@ -181,7 +193,7 @@ export class SurvivorFigure {
       const lift = Math.max(-0.7, Math.min(0.75, this.armPitch));
       this.anim.rig.worldPos('RightHand', this.at); this.dir.set(Math.sin(this.armYaw) * Math.cos(lift), Math.sin(lift), Math.cos(this.armYaw) * Math.cos(lift)); this.at.addScaledVector(this.dir, 0.08);
     }
-    this.torchHead.copy(this.at).addScaledVector(this.dir, 0.0855);
+    this.torchHead.copy(this.at).addScaledVector(this.dir, 0.0855); this.torchDir.copy(this.dir);
     this.torch.position.copy(this.root.worldToLocal(this.a.copy(this.at)));
     this.root.getWorldQuaternion(this.q2).invert(); this.torch.quaternion.setFromUnitVectors(this.a.set(0, 0, 1), this.b.copy(this.dir).applyQuaternion(this.q2)); this.lens.visible = s.torch;
     if (!this.beam || !this.spill) return;

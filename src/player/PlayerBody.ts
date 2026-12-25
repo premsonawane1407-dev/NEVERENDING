@@ -10,12 +10,15 @@ import { Performer, type Acting } from './acting';
 import type { LabApp } from '../lab/LabApp';
 import { armYaw, CHASE, chasePosition, faceStep, wrap, type Facing, type Shot } from './chase';
 import { protagonist } from './protagonists';
+import { makeSpring, springStep } from '../camera/Spring';
 
 const FORWARD = new Vector3(0, 0, -1);
 /** the head joint of the person the camera heights in chase.ts were set for (the survivor) */
 const HEAD = 1.55;
 /** the torch's beam meets the middle of the picture this far off (m) */
 const CONVERGE = 9;
+/** how quickly the torch arm follows the view (rad/s of a critically damped spring): the hand trails the eyes by about a fifth of a second (Smeets et al. 1996: 170-240 ms) */
+const FOLLOW = 13;
 
 export class PlayerBody {
   private figure: SurvivorFigure | null = null;
@@ -26,7 +29,9 @@ export class PlayerBody {
   private run = 0; private took = 0; private fresh = true;
   private readonly face: Facing = { heading: 0, backwards: false, turning: false };
   private readonly shot: Shot = { back: 0, side: 0, height: 0 };
-  private readonly at = new Vector3(); private readonly aim = new Vector3(); private readonly dir = new Vector3(); private readonly q = new Quaternion();
+  private readonly at = new Vector3(); private readonly dir = new Vector3(); private readonly q = new Quaternion();
+  /** where the torch arm is pointing, as a view yaw / pitch, trailing the view; and how fast the view itself is being swung about */
+  private readonly ay = makeSpring(); private readonly ap = makeSpring(); private lastYaw = 0; private lastPitch = 0; private lookRate = 0; private readonly look = new Vector3();
 
   constructor(private readonly app: LabApp) {}
 
@@ -88,13 +93,22 @@ export class PlayerBody {
     cam.position.lerp(this.at, e); this.lens(e);
     cam.rotation.set(cam.rotation.x + (pitch + m.pitch * 0.3 - cam.rotation.x) * e, cam.rotation.y, cam.rotation.z + (grab.roll * 0.4 + m.roll * 0.3 - cam.rotation.z) * e);
 
-    const aimYaw = armYaw(this.face.heading, yaw), running = p.sprinting;
+    // the arm points at what the middle of the picture shows (from the torch, so the beam meets it CONVERGE ahead), a fifth of a second behind the view
+    cam.getWorldDirection(this.look).multiplyScalar(CONVERGE).add(cam.position);
+    const from = fig.torchHead.lengthSq() > 0 && !this.fresh ? fig.torchHead : cam.position;
+    this.look.sub(from); const wantYaw = Math.atan2(-this.look.x, -this.look.z), wantPitch = Math.atan2(this.look.y, Math.hypot(this.look.x, this.look.z));
+    if (this.fresh) { this.ay.x = wantYaw; this.ay.v = 0; this.ap.x = wantPitch; this.ap.v = 0; this.lastYaw = yaw; this.lastPitch = pitch; }
+    this.ay.x = wantYaw - wrap(wantYaw - this.ay.x);                                  // follow the short way round
+    if (!play.paused) { springStep(this.ay, wantYaw, FOLLOW, 1, dt); springStep(this.ap, wantPitch, FOLLOW, 1, dt); }
+    if (dt > 0 && !play.paused) { const rate = (Math.abs(wrap(yaw - this.lastYaw)) + Math.abs(pitch - this.lastPitch)) / dt; this.lookRate += (rate - this.lookRate) * Math.min(1, dt * 6); }
+    this.lastYaw = yaw; this.lastPitch = pitch;
+    const aimYaw = armYaw(this.face.heading, this.ay.x), aimPitch = this.ap.x, running = p.sprinting;
     if (!play.paused || this.fresh) {
       const on = !!hunt && hunt.state !== 'dormant' && hunt.state !== 'dead';
       let lamp = 0;
       if (lab.envName !== 'blackout') for (const l of lab.lamps) if (l.state !== 'dead') lamp = Math.max(lamp, Math.min(1, (9 - Math.hypot(l.head.x - p.x, l.head.z - p.z)) / 6));
-      this.acting = this.performer.update(this.fresh ? 1 / 60 : dt, { speed: p.speed, sprinting: running, turn: this.turn, wounded: !!hunt && hunt.wounds > 0, threat: on ? { distance: hunt.distance, bearing: wrap(Math.atan2(hunt.x - p.x, hunt.z - p.z) - this.face.heading) } : null });
-      fig.update(this.fresh ? 1 / 60 : dt, { x: p.x, y: ground, z: p.z, yaw: this.face.heading, speed: down ? 0 : p.speed, state: down ? 'down' : running ? 'run' : 'walk', t: 0, torch: lab.flashlight.on, lamp, aim: { yaw: aimYaw, pitch }, backwards: this.face.backwards, acting: this.acting });
+      this.acting = this.performer.update(this.fresh ? 1 / 60 : dt, { speed: p.speed, sprinting: running, turn: this.turn, wounded: !!hunt && hunt.wounds > 0, threat: on ? { distance: hunt.distance, bearing: wrap(Math.atan2(hunt.x - p.x, hunt.z - p.z) - this.face.heading) } : null, look: this.lookRate, pitch });
+      fig.update(this.fresh ? 1 / 60 : dt, { x: p.x, y: ground, z: p.z, yaw: this.face.heading, speed: down ? 0 : p.speed, state: down ? 'down' : running ? 'run' : 'walk', t: 0, torch: lab.flashlight.on, lamp, aim: { yaw: aimYaw, pitch: aimPitch }, backwards: this.face.backwards, acting: this.acting });
       this.fresh = false;
     }
     fig.root.visible = this.k > 0.25 && d > 0.35;                                    // with a wall at your back the camera would be inside them
@@ -104,8 +118,7 @@ export class PlayerBody {
   torch(cam: PerspectiveCamera): boolean {
     const fig = this.figure; if (!fig || !this.shown) return false;
     cam.updateMatrixWorld(true);
-    cam.getWorldDirection(this.aim).multiplyScalar(CONVERGE).add(cam.position);
-    this.dir.copy(this.aim).sub(fig.torchHead).normalize();
+    this.dir.copy(fig.torchDir);                                                      // the beam leaves the lens the way the torch points: it trails the view, shakes and drops with the hand
     const g = this.app.lab.flashlight.group;
     g.position.copy(this.at.copy(fig.torchHead).addScaledVector(this.dir, 0.06)); cam.worldToLocal(g.position);
     this.dir.applyQuaternion(this.q.copy(cam.quaternion).invert()); g.quaternion.setFromUnitVectors(FORWARD, this.dir);

@@ -18,6 +18,22 @@ export const GRIP = {
   pronation: 28,
   /** where the wrist sits from the shoulder joint, metres: forward (along where the torch points, flattened), down, and in toward the middle of the body (negative: out to the side, clear of the hip) */
   reach: 0.3, drop: 0.38, inward: -0.07,
+  /**
+   * The three carries, wrist from the shoulder joint in metres (forward along the flattened aim, down, out from the body), blended by `raise` 0 .. 0.5 .. 1:
+   * lowered = arm hanging nearly straight beside the thigh, the beam on the ground a couple of metres ahead (resting between searches);
+   * carry = hand in front of the hip, elbow bent, beam ahead (walking with it); raised = hand by the shoulder, elbow down and out, forearm up on a slant (searching).
+   */
+  poses: {
+    lowered: { reach: 0.12, drop: 0.5, out: 0.07 },
+    carry: { reach: 0.3, drop: 0.38, out: 0.07 },
+    raised: { reach: 0.21, drop: 0.05, out: 0.1 },
+  },
+  /** lowered, the torch points at the ground this far below level (radians), whatever the view's pitch */
+  loweredPitch: -0.6,
+  /** which way the elbow points while the arm reaches (a pole for the two-bone solve): down, out to their side, a little back */
+  pole: { down: 1, out: 0.7, back: 0.2 },
+  /** wrist bend beyond its grip-neutral line, degrees, that the hand will take before the torch has to give way and follow the forearm */
+  wristLimit: 30,
   /** aiming up lifts the whole arm (the shoulder does it); aiming down mostly the wrist, so the hand drops less than the beam */
   liftUp: 0.34, liftDown: 0.12,
   /** finger flexion, degrees, at the knuckle, the middle and the end joint, around a 4 to 5 cm barrel; the little finger closes a little more, the index a little less */
@@ -78,4 +94,63 @@ export function wristTarget(shoulder: V3, flat: V3, right: V3, up: V3, pitch: nu
 /** The middle of the grip (where the barrel's axis crosses the palm), from the wrist joint, the hand frame and the wrist-to-knuckle length. */
 export function gripPoint(wrist: V3, f: HandFrame, knuckle: number, g = GRIP): V3 {
   return add(add(wrist, f.fingers, knuckle * g.palm), f.back, -g.below);
+}
+
+const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
+const clamp = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
+
+/** The wrist target for a `raise` of 0 (lowered) .. 0.5 (carry) .. 1 (raised), lifted with the beam's pitch the way wristTarget does. */
+export function wristFor(raise: number, shoulder: V3, flat: V3, right: V3, up: V3, pitch: number, g = GRIP): V3 {
+  const r = clamp(raise, 0, 1), P = g.poses, lo = r < 0.5 ? P.lowered : P.carry, hi = r < 0.5 ? P.carry : P.raised, k = r < 0.5 ? r * 2 : (r - 0.5) * 2;
+  const reach = lerp(lo.reach, hi.reach, k), drop = lerp(lo.drop, hi.drop, k), out = lerp(lo.out, hi.out, k);
+  const held = clamp(r * 2, 0, 1);                                                   // a hanging arm does not lift with the view
+  const lift = (pitch > 0 ? Math.sin(pitch) * g.liftUp : Math.sin(pitch) * g.liftDown) * held;
+  return add(add(add(shoulder, flat, reach + Math.max(0, lift) * 0.4), up, -drop + lift), right, out);
+}
+
+/** How far the beam drops toward the ground for a given raise (0 lowered: all the way to GRIP.loweredPitch; 0.5 and up: not at all). */
+export function beamPitch(raise: number, pitch: number, g = GRIP): number { const w = clamp(1 - raise * 2, 0, 1); return lerp(pitch, Math.min(pitch, g.loweredPitch), w * w * (3 - 2 * w)); }
+
+/**
+ * Two-bone arm: shoulder `s`, wanted wrist `w`, upper and lower lengths. Returns the elbow, bent toward `pole` (unit), and the wrist actually reached
+ * (pulled in along the line when the target is out of reach, so the arm never snaps straight).
+ */
+export function solveArm(s: V3, w: V3, upper: number, lower: number, pole: V3): { elbow: V3; wrist: V3 } {
+  const d0 = { x: w.x - s.x, y: w.y - s.y, z: w.z - s.z }, len0 = Math.hypot(d0.x, d0.y, d0.z) || 1e-6, dir = scale(d0, 1 / len0);
+  const d = clamp(len0, Math.abs(upper - lower) + 1e-3, (upper + lower) * 0.985), wrist = add(s, dir, d);
+  const a = (upper * upper - lower * lower + d * d) / (2 * d), h = Math.sqrt(Math.max(0, upper * upper - a * a));
+  let bend = add(pole, dir, -dot(pole, dir)); if (Math.hypot(bend.x, bend.y, bend.z) < 1e-4) bend = { x: 0, y: -1, z: 0 }; bend = norm(bend);
+  return { elbow: add(add(s, dir, a), bend, h), wrist };
+}
+
+/**
+ * The hand on a forearm that is already placed: the barrel along `aim`, turned about the barrel so the forearm comes into the wrist where a hammer grip with its
+ * neutral bend wants it (least wrist strain). If that would need more than GRIP.wristLimit of extra bend, the torch gives way toward the forearm.
+ * Returns the frame and the barrel direction actually used.
+ */
+export function handOnForearm(aim: V3, forearm: V3, g = GRIP): HandFrame & { barrel: V3 } {
+  const o = g.oblique * D, u = g.ulnar * D, e = g.extension * D;
+  // hand-local axes as plain coefficients on (fingers, back, thumb)
+  const bl = { f: Math.cos(o), b: 0, t: Math.sin(o) };
+  const fl0 = { f: Math.cos(u) * Math.cos(e), b: -Math.sin(e), t: Math.sin(u) }, fn = Math.hypot(fl0.f, fl0.b, fl0.t), fl = { f: fl0.f / fn, b: fl0.b / fn, t: fl0.t / fn };
+  const want = Math.acos(clamp(bl.f * fl.f + bl.b * fl.b + bl.t * fl.t, -1, 1));       // angle between barrel and forearm in the neutral grip
+  const fa = norm(forearm); let a = norm(aim);
+  // the wrist takes up to wristLimit of difference; beyond that the barrel is swung toward (or away from) the forearm
+  const have = Math.acos(clamp(dot(a, fa), -1, 1)), lim = g.wristLimit * D;
+  if (Math.abs(have - want) > lim) {
+    const tgt = have > want ? want + lim : want - lim, perp = add(a, fa, -dot(a, fa)), pn = Math.hypot(perp.x, perp.y, perp.z);
+    if (pn > 1e-5) a = norm(add(scale(fa, Math.cos(tgt)), scale(perp, 1 / pn), Math.sin(tgt)));
+  }
+  // local: barrel, the forearm's part square to the barrel, and their cross; world: the same three
+  const pl0 = { f: fl.f - bl.f * Math.cos(want), b: fl.b - bl.b * Math.cos(want), t: fl.t - bl.t * Math.cos(want) }, pln = Math.hypot(pl0.f, pl0.b, pl0.t);
+  const pw0 = add(fa, a, -dot(fa, a)), pwn = Math.hypot(pw0.x, pw0.y, pw0.z);
+  if (pln < 1e-5 || pwn < 1e-5) { const h = handFrame(a, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, g); return { ...h, barrel: a }; }
+  const pl = { f: pl0.f / pln, b: pl0.b / pln, t: pl0.t / pln }, pw = scale(pw0, 1 / pwn);
+  // coordinates on (fingers, back, thumb); that basis is left-handed for a right hand (thumb = back x fingers), so the true barrel x p is minus the formula's cross
+  const L = (c: { f: number; b: number; t: number }): V3 => ({ x: c.f, y: c.b, z: c.t });
+  const lb = L(bl), lp = L(pl), lq = scale(cross(lb, lp), -1), wq = cross(a, pw);
+  // the rotation sends lb -> a, lp -> pw, lq -> wq; the world image of each local axis i is sum over the three of (its i-th coordinate) x (its image)
+  const col = (i: 0 | 1 | 2): V3 => { const k = (v: V3): number => (i === 0 ? v.x : i === 1 ? v.y : v.z); return add(add(scale(a, k(lb)), pw, k(lp)), wq, k(lq)); };
+  const fingers = norm(col(0)), back = norm(col(1)), thumb = norm(col(2));
+  return { fingers, back, thumb, forearm: fa, barrel: a };
 }

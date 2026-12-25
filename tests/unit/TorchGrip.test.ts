@@ -50,3 +50,34 @@ describe('torch grip (hammer grip, bent wrist)', () => {
     expect(dot(d, f.fingers)).toBeCloseTo(0.1 * GRIP.palm, 6); expect(dot(d, f.back)).toBeCloseTo(-GRIP.below, 6);
   });
 });
+
+import { beamPitch, handOnForearm, solveArm, wristFor } from '../../src/player/torchGrip';
+describe('torch carries (lowered, carry, raised) and the arm solve', () => {
+  const S = { x: -0.18, y: 1.4, z: 0 }, flat = { x: 0, y: 0, z: 1 };
+  it('the hand rises from beside the thigh to the hip to the shoulder as the raise goes 0 -> 0.5 -> 1', () => {
+    const lo = wristFor(0, S, flat, RIGHT, UP, 0), mid = wristFor(0.5, S, flat, RIGHT, UP, 0), hi = wristFor(1, S, flat, RIGHT, UP, 0);
+    expect(lo.y).toBeLessThan(mid.y); expect(mid.y).toBeLessThan(hi.y); expect(S.y - hi.y).toBeLessThan(0.12);
+  });
+  it('lowered, the beam goes to the ground; carried or raised it goes where you look', () => {
+    expect(beamPitch(0, 0)).toBeCloseTo(GRIP.loweredPitch, 6); expect(beamPitch(0.5, 0.1)).toBeCloseTo(0.1, 6); expect(beamPitch(1, 0.3)).toBeCloseTo(0.3, 6);
+  });
+  it('the elbow keeps both bone lengths and bends toward the pole; an out-of-reach wrist is pulled in', () => {
+    const pole = { x: 0, y: -1, z: 0 }, r = solveArm(S, { x: -0.2, y: 1.38, z: 0.25 }, 0.28, 0.26, pole);
+    const d = (a: V3, b: V3): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+    expect(d(S, r.elbow)).toBeCloseTo(0.28, 5); expect(d(r.elbow, r.wrist)).toBeCloseTo(0.26, 5); expect(r.elbow.y).toBeLessThan(1.38);
+    const far = solveArm(S, { x: -0.18, y: 1.4, z: 2 }, 0.28, 0.26, pole); expect(d(S, far.wrist)).toBeLessThan(0.54);
+  });
+  it('the hand on a placed forearm is a proper right hand, holds the barrel at the grip angle, and keeps the wrist within its limit', () => {
+    for (const fa of [{ x: 0, y: 0.8, z: 0.6 }, { x: 0.1, y: -0.5, z: 0.86 }, { x: -0.3, y: 0.2, z: 0.93 }]) {
+      const aim = { x: 0, y: 0, z: 1 }, h = handOnForearm(aim, fa);
+      expect(dot(h.fingers, h.back)).toBeCloseTo(0, 5); expect(dot(h.back, h.thumb)).toBeCloseTo(0, 5);
+      const c = { x: h.back.y * h.fingers.z - h.back.z * h.fingers.y, y: h.back.z * h.fingers.x - h.back.x * h.fingers.z, z: h.back.x * h.fingers.y - h.back.y * h.fingers.x };
+      expect(dot(c, h.thumb)).toBeCloseTo(1, 5);                                    // thumb = back x fingers: a right hand
+      expect(deg(h.barrel, h.fingers)).toBeCloseTo(GRIP.oblique, 3); expect(dot(h.barrel, h.thumb)).toBeGreaterThan(0);
+      expect(deg(h.barrel, aim)).toBeLessThan(90);
+    }
+  });
+  it('raised with the forearm slanting up, the torch can still point level ahead (the wrist takes it)', () => {
+    const h = handOnForearm({ x: 0, y: 0, z: 1 }, { x: 0, y: 0.6, z: 0.8 }); expect(deg(h.barrel, { x: 0, y: 0, z: 1 })).toBeLessThan(12);
+  });
+});

@@ -30,7 +30,9 @@ export class Flashlight {
   private reach = 26;
 
   constructor() {
-    this.light = new SpotLight(new Color(1.0, 0.95, 0.86), 150, 70, this.angle, 1.0, 1.2);
+    // penumbra 0.55: a bright hotspot over the inner ~18 degrees fading softly to the edge of the ~41 degree cone, the 'balanced' beam of an ordinary LED torch
+    // (hotspot + spill: goinggear.com beam patterns; ART_DIRECTION 'narrow cone, hotspot'). 1.0 had no hotspot at all, only a fade from the middle.
+    this.light = new SpotLight(new Color(1.0, 0.95, 0.86), 150, 70, this.angle, 0.55, 1.2);
     this.group.position.set(0.13, -0.12, -0.2);   // overwritten every frame by the view-model (beam follows the torch)
     this.light.position.set(0, 0, 0);             // three.js lights default to (0, 1, 0): without this the real light and the volumetric beam start 1 m above the torch
     this.light.target.position.set(0.0, 0.0, -10);
