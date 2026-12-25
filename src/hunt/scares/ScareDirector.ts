@@ -11,7 +11,7 @@
  */
 import type { Difficulty } from '../../core/Settings';
 
-export const APPEARANCES = ['peek', 'hide', 'doorway', 'silhouette'] as const;
+export const APPEARANCES = ['peek', 'hide', 'doorway', 'silhouette', 'window'] as const;
 export const EVENTS = ['lamp', 'door', 'behind', 'fog'] as const;
 export type AppearanceKind = (typeof APPEARANCES)[number];
 export type EventKind = (typeof EVENTS)[number];

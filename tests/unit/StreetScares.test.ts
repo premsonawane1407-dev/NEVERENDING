@@ -4,6 +4,8 @@ import type { Frame, SightingHost, StreetFrame } from '../../src/characters/enco
 import { Silhouette, SILHOUETTE } from '../../src/hunt/scares/Silhouette';
 import { BehindEvent, LAMP, LAMP_SPUTTER, LampEvent, worstFlashes, type EventWorld, type ScareSound } from '../../src/hunt/scares/StreetEvents';
 import type { Lamp } from '../../src/world/Props';
+import { buildHouse } from '../../src/world/House';
+import { WINDOW, WindowSighting, type WindowHost, type WindowSite } from '../../src/hunt/scares/WindowSighting';
 
 /** A straight street along +x (s = x, lat = z), flat, open; fog range `range`; a 110-degree view looking along +x. */
 function street(range = 58) {
@@ -85,5 +87,42 @@ describe('street scares: behind you', () => {
     const w: EventWorld = { player(o) { o.x = 0; o.z = 0; o.yaw = -Math.PI / 2; }, ground: () => 0, sees: (x) => x > 0, lamps: () => [], lampsOn: () => true, reducedFlashing: () => false, atmosphere: () => null, solids: () => [], sound: () => sound };
     for (let i = 0; i < 20; i++) { const e = new BehindEvent(w, Math.random); expect(e.start()).toBe(true); }
     for (const p of at) { expect(p.x).toBeLessThan(0); expect(Math.hypot(p.x, p.z)).toBeGreaterThanOrEqual(6); expect(Math.hypot(p.x, p.z)).toBeLessThanOrEqual(9); }
+  });
+});
+
+describe('street scares: the window', () => {
+  const site = (x: number, z: number, nx = -1, nz = 0): WindowSite => ({ x, y: 1.5, z, nx, nz, w: 1.0, h: 1.5, floor: -0.05, id: `${x}:${z}` });
+  function rig(sites: WindowSite[], seesFn: (w: WindowSite, P: { x: number; z: number; yaw: number }) => boolean) {
+    const P = { x: 0, z: 0, yaw: -Math.PI / 2 }, frames: Array<{ light: number; offset: number; seen: boolean }> = []; let shown = 0, disposed = 0, litWhileSeenAtStart = false;
+    const host: WindowHost = {
+      player(o) { o.x = P.x; o.z = P.z; o.yaw = P.yaw; }, windows: () => sites, sees: (w) => seesFn(w, P),
+      show(w) { shown++; litWhileSeenAtStart = seesFn(w, P); return { set: (light, offset) => frames.push({ light, offset, seen: seesFn(w, P) }), dispose: () => { disposed++; } }; },
+    };
+    return { P, host, frames, get shown() { return shown; }, get disposed() { return disposed; }, get litWhileSeen() { return litWhileSeenAtStart; } };
+  }
+  it('every procedural house records its windows', () => {
+    const parts = buildHouse({ kind: 'colonial', colorway: 0, seed: 3, garage: 'none', litWindows: 0 } as Parameters<typeof buildHouse>[0]);
+    expect(parts.windowList.length).toBeGreaterThan(4); for (const w of parts.windowList) { expect(w.w).toBeGreaterThan(0.5); expect(w.h).toBeGreaterThan(0.5); }
+  });
+  it('lights a window only while you cannot see it, facing you, within reach', () => {
+    const behind = site(-20, 0, -1, 0), ahead = site(24, 0), far = site(60, 0), away = site(20, 3, 1, 0);
+    let looking = false; const r = rig([behind, ahead, far, away], (w) => looking && w === ahead);
+    const s = new WindowSighting(r.host, () => 0.5); looking = true; expect(s.start()).toBe(false);       // the only window that fits is in view
+    looking = false; expect(s.start()).toBe(true); expect(s.site).toBe(ahead); expect(r.litWhileSeen).toBe(false);
+  });
+  it('she holds when seen, steps out of the frame at a walking step, then the light goes off', () => {
+    const ahead = site(24, 0); let looking = false; const r = rig([ahead], () => looking);
+    const s = new WindowSighting(r.host, () => 0.5); s.start(); looking = true; let t = 0;
+    for (; t < 20 && s.busy; t += 1 / 60) s.update(1 / 60);
+    expect(s.busy).toBe(false); expect(r.disposed).toBe(1);
+    const firstMove = r.frames.findIndex((f) => Math.abs(f.offset) > 0.01), out = r.frames.findIndex((f) => Math.abs(f.offset) >= 1);
+    expect(firstMove / 60).toBeGreaterThanOrEqual(WINDOW.look + WINDOW.hold - 0.05);                     // noticed, held, then moved
+    const metres = (out - firstMove) / 60 * WINDOW.step; expect(metres).toBeGreaterThan(0.6);               // she walked out of the frame rather than vanishing
+    const dark = r.frames.findIndex((f) => f.light < 1); expect(dark).toBeGreaterThan(out);               // the light goes only after she has left the frame
+  });
+  it('goes dark unseen if you never look', () => {
+    const r = rig([site(24, 0)], () => false); const s = new WindowSighting(r.host); s.start();
+    for (let t = 0; t < WINDOW.patience + 2 && s.busy; t += 1 / 60) s.update(1 / 60);
+    expect(s.busy).toBe(false); expect(r.frames.every((f) => !f.seen)).toBe(true);
   });
 });
