@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { EVIDENCE, evidenceAt } from '../../src/story/evidence';
+import { StoryState, STORY_KEY, validateStory } from '../../src/story/StoryState';
+import { furnish, type StoryItem } from '../../src/world/interiors/furnish';
+import { planFor } from '../../src/world/interiors/plans';
+import { houseShell } from '../../src/world/interiors/shell';
+import { buildHouse, type HouseKind } from '../../src/world/House';
+
+const mem = () => { const data: Record<string, string> = {}; return { data, getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => { data[k] = v; } }; };
+
+describe('evidence', () => {
+  it('ids are unique; every piece has a journal note; a back always has its own note', () => {
+    expect(new Set(EVIDENCE.map((e) => e.id)).size).toBe(EVIDENCE.length);
+    for (const e of EVIDENCE) { expect(e.note.length, e.id).toBeGreaterThan(20); if (e.back) expect(e.backNote, e.id).toBeTruthy(); }
+  });
+  it('her house holds the plan\u2019s objects: photographs, a letter, a necklace, a calendar, an invitation, a clipping, a diary', () => {
+    const kinds = new Set(evidenceAt('A').map((e) => e.kind));
+    for (const k of ['portrait', 'photo', 'letter', 'necklace', 'calendar', 'invitation', 'clipping', 'diary']) expect(kinds.has(k as never), k).toBe(true);
+  });
+});
+
+describe('story progress', () => {
+  it('finds, sees backs and keeps things, and remembers them on the next visit', () => {
+    const st = mem(), a = new StoryState(st, 7001);
+    expect(a.find('A.letter')).toBe(true); expect(a.find('A.letter')).toBe(false);
+    expect(a.seeBack('A.letter')).toBe(false);                                   // the letter has nothing on its back
+    a.find('A.photo'); expect(a.seeBack('A.photo')).toBe(true); expect(a.take('A.photo')).toBe(true);
+    expect(a.take('A.calendar')).toBe(false);                                     // not found yet, and stays on the wall anyway
+    const b = new StoryState(st, 7001); expect(b.has('A.letter')).toBe(true); expect(b.sawBack('A.photo')).toBe(true); expect(b.isTaken('A.photo')).toBe(true);
+    expect(b.journal().map((j) => j.id)).toEqual(['A.letter', 'A.photo']); expect(b.journal()[1]!.back).toContain('Lake Ferris');
+  });
+  it('another city starts with nothing; damaged storage is nothing found', () => {
+    const st = mem(); new StoryState(st, 7001).find('A.diary'); expect(new StoryState(st, 42).found.length).toBe(0);
+    st.data[STORY_KEY] = '{oops'; expect(new StoryState(st, 7001).found.length).toBe(0);
+    expect(validateStory({ version: 1, seed: 1, found: ['A.diary', 'nope', 5], backs: ['A.photo'], taken: ['A.calendar'] }, 1)).toEqual({ version: 1, seed: 1, found: ['A.diary'], backs: [], taken: [] });
+  });
+  it('counts the majors the Truth ending needs', () => {
+    const s = new StoryState(null, 1); for (const e of evidenceAt('A')) s.find(e.id);
+    const p = s.progress('A'); expect(p.found).toBe(p.total); expect(p.majors).toBe(p.majorTotal); expect(p.majorTotal).toBeGreaterThan(3);
+  });
+});
+
+describe('evidence placed in her house', () => {
+  const items: StoryItem[] = evidenceAt('A').map((e) => ({ model: `evidence:${e.id}`, w: e.kind === 'diary' ? 0.31 : 0.2, d: 0.2, h: e.spot.on === 'wall' ? 0.44 : 0.02, rooms: e.spot.rooms, on: e.spot.on }));
+  for (const kind of ['colonial', 'cottage', 'ranch'] as HouseKind[]) for (const key of [11, 12345, 987654]) {
+    it(`${kind} #${key}: every piece is placed, on a surface or a wall, none on top of another`, () => {
+      const parts = buildHouse({ kind, colorway: 0, seed: 101, garage: 'none', litWindows: 0 }, { hollow: true }), shell = houseShell(kind, parts.wallTop!, parts.windowList);
+      const out = furnish(planFor(kind), shell.glass, key, 0.1, items), ev = out.filter((o) => o.model.startsWith('evidence:'));
+      expect(ev.length).toBe(items.length);
+      for (const e of ev) expect(e.y, e.model).toBeGreaterThanOrEqual(-0.01);
+      for (let i = 0; i < ev.length; i++) for (let j = i + 1; j < ev.length; j++) { const a = ev[i]!, b = ev[j]!; if (Math.abs(a.y - b.y) < 0.05) expect(Math.hypot(a.x - b.x, a.z - b.z), `${a.model} / ${b.model}`).toBeGreaterThan(0.1); }
+    });
+  }
+});

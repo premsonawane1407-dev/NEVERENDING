@@ -1,0 +1,79 @@
+/**
+ * The evidence of her last night (stage 2 of docs/EXPANSION/PLAN.md): what each object is, where it belongs, what it shows when examined and what
+ * the player writes in the journal about it. Pure data and rules, no three.js.
+ *
+ * The story (the owner's ChatGPT plan, Acts III and IV): a woman who lived on this street got ready for a date one Friday night in October and
+ * was never seen again; the man she was meeting was the killer. The player pieces this together from her belongings in five places:
+ * A her house, B the meeting place, C a street intersection, D an abandoned house he used, E the final room. Her name is found, never told
+ * (docs/EXPANSION/PLAN.md, Decisions). This file holds place A; B to E come with their places.
+ *
+ * Every name, date and place here is invented for the game. Objects are the everyday things Gone Home and Resident Evil 7 tell their stories
+ * with (a letter left half-written, a calendar, photographs, a newspaper clipping), and several hide a second detail that only turning the
+ * object over shows (RE7's examine: the item is turned in the hands to find what is on its back).
+ */
+
+export type PlaceId = 'A' | 'B' | 'C' | 'D' | 'E';
+export type EvidenceKind = 'portrait' | 'photo' | 'letter' | 'invitation' | 'calendar' | 'clipping' | 'necklace' | 'diary';
+/** where in a house an object is left: the room kind it prefers, and whether it stands on a surface or hangs on a wall */
+export interface Spot { rooms: string[]; on: 'surface' | 'wall' }
+
+export interface Evidence {
+  id: string;
+  place: PlaceId;
+  kind: EvidenceKind;
+  /** what the prompt and the journal call it */ title: string;
+  /** a major piece is needed for the Truth ending (PLAN Act VII); the rest reward careful looking */ major: boolean;
+  /** the player keeps it (paper, small things); otherwise it goes back where it was and only the note is kept */ takeable: boolean;
+  spot: Spot;
+  /** what is written or printed on its face, drawn onto it (src/story/paper.ts) */ face: string[];
+  /** what is on the back: found only by turning the object over while examining it */ back?: string[];
+  /** the journal line once examined, and the extra line once its back has been seen */ note: string; backNote?: string;
+}
+
+export const HER = { first: 'Clara', last: 'Whitmore', initials: 'C.W.', him: 'D.', date: 'Friday, October 14', year: 1994, place: "Marlowe's", sister: 'Ellie' } as const;
+
+export const EVIDENCE: readonly Evidence[] = [
+  {
+    id: 'A.portrait', place: 'A', kind: 'portrait', title: 'Framed photograph', major: true, takeable: false, spot: { rooms: ['bedroom', 'living'], on: 'surface' },
+    face: [], note: 'A woman in a floral dress, smiling at whoever held the camera. Her house is full of her.',
+  },
+  {
+    id: 'A.photo', place: 'A', kind: 'photo', title: 'Torn photograph', major: true, takeable: true, spot: { rooms: ['living', 'bedroom'], on: 'surface' },
+    face: [], back: ['D. & me', 'Lake Ferris, August'],
+    note: 'Her and a man by a lake. His half has been torn away.', backNote: 'On the back: "D. & me, Lake Ferris, August". She never wrote his name.',
+  },
+  {
+    id: 'A.letter', place: 'A', kind: 'letter', title: 'Unfinished letter', major: true, takeable: true, spot: { rooms: ['dining', 'study', 'kitchen', 'living'], on: 'surface' },
+    face: ['Dear Ellie,', '', 'I finally said yes. Dinner on Friday,', "he's booked a table at Marlowe's.", "Don't laugh. I know I said I'd never", 'again, but he is different. He listens.', 'He remembers things I only said once.', '', "I'll tell you everything after. If"],
+    note: "A letter to her sister, Ellie, stopped mid-sentence. She was meeting him on Friday at Marlowe's.",
+  },
+  {
+    id: 'A.invitation', place: 'A', kind: 'invitation', title: 'Handwritten card', major: false, takeable: true, spot: { rooms: ['living', 'bedroom'], on: 'surface' },
+    face: ['Friday.', "Marlowe's, eight o'clock.", 'Wear the dress.', '— D.'], back: ["Don't tell anyone yet.", 'Let it be ours for a while.'],
+    note: 'A card from "D.": dinner at Marlowe\'s at eight on Friday. "Wear the dress."', backNote: 'On the back: "Don\'t tell anyone yet." He wanted no one to know.',
+  },
+  {
+    id: 'A.calendar', place: 'A', kind: 'calendar', title: 'Kitchen calendar', major: false, takeable: false, spot: { rooms: ['kitchen', 'dining'], on: 'wall' },
+    face: ['October 1994'], note: "October 1994. Friday the 14th is circled: \"Marlowe's 8\". Nothing is written after it.",
+  },
+  {
+    id: 'A.clipping', place: 'A', kind: 'clipping', title: 'Newspaper clipping', major: true, takeable: true, spot: { rooms: ['kitchen', 'dining', 'study'], on: 'surface' },
+    face: ['THE ASHGROVE HERALD', 'LOCAL WOMAN MISSING', 'Clara Whitmore, 29, was last seen on the', 'evening of Friday, October 14, leaving her', 'home on foot. Police ask anyone who saw', 'her that night to come forward. Friends', 'say she had plans for dinner but did not', 'name the man she was meeting.'],
+    back: ['...RAIN EXPECTED THROUGH THE WEEKEND...', 'Second woman reported missing in', 'Ferris County this year, after the'],
+    note: 'Clara Whitmore, 29, missing since Friday, October 14. She left on foot for a dinner with a man no one could name.',
+    backNote: 'The other side is cut off mid-story: a second woman missing in the county that year.',
+  },
+  {
+    id: 'A.necklace', place: 'A', kind: 'necklace', title: 'Broken necklace', major: false, takeable: true, spot: { rooms: ['bedroom', 'bath'], on: 'surface' },
+    face: ['C.W.'], back: ['always', '— D.'],
+    note: 'A thin chain, snapped, with a locket marked "C.W."', backNote: 'Engraved inside: "always, D." It is broken, not unclasped.',
+  },
+  {
+    id: 'A.diary', place: 'A', kind: 'diary', title: 'Diary', major: true, takeable: true, spot: { rooms: ['bedroom', 'study'], on: 'surface' },
+    face: ['Oct 9', 'He knew where I work before I told him.', 'I suppose someone mentioned it.', '', 'Oct 12', 'Saw his car on our street again.', 'He says he was just passing.', 'He is sweet about it. I think.'],
+    note: 'Her diary. In the days before, he knew things she had not told him, and his car kept passing her street.',
+  },
+];
+
+export const evidenceAt = (place: PlaceId): Evidence[] => EVIDENCE.filter((e) => e.place === place);
+export const evidenceById = (id: string): Evidence | undefined => EVIDENCE.find((e) => e.id === id);
