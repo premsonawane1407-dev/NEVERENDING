@@ -1,4 +1,4 @@
-import { Group, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3, type Bone, type SkinnedMesh } from 'three';
+import { CylinderGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3, type Bone, type SkinnedMesh } from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 /**
@@ -14,6 +14,7 @@ export interface HandSpec {
   /** last joint of each finger -> its end bone */ ends: Record<string, string>;
   /** first joint of index, middle, ring, pinky (the knuckle row) */ knuckles: string[];
   /** the bone the anchor leans back toward */ wrist: string;
+  /** the bone that the forearm's skin follows (for the sleeve); optional */ forearm?: string;
   /** bones whose skin counts as palm */ palmGroups: string[];
   thumbTip: string;
   /** wrist-to-middle-fingertip length in source units (null = measure it) */ lengthUnits: number | null;
@@ -26,7 +27,7 @@ export interface HandSpec {
 export const HANDS_SPEC: HandSpec = {
   fingers: { index: ['f_index01R_027', 'f_index02R_028', 'f_index03R_029'], middle: ['f_middle01R_016', 'f_middle02R_017', 'f_middle03R_018'], ring: ['f_ring01R_020', 'f_ring02R_021', 'f_ring03R_022'], pinky: ['f_pinky01R_012', 'f_pinky02R_013', 'f_pinky03R_014'], thumb: ['thumb01R_023', 'thumb02R_024', 'thumb03R_025'] },
   ends: { f_index03R_029: 'f_index03R_end_057', f_middle03R_018: 'f_middle03R_end_054', f_ring03R_022: 'f_ring03R_end_055', f_pinky03R_014: 'f_pinky03R_end_053', thumb03R_025: 'thumb03R_end_056' },
-  knuckles: ['f_index01R_027', 'f_middle01R_016', 'f_ring01R_020', 'f_pinky01R_012'], wrist: 'handR_010', palmGroups: ['handR_010', 'palm_indexR_026', 'palm_middleR_015', 'palm_ringR_019', 'palm_pinkyR_011'], thumbTip: 'thumb03R_end_056',
+  knuckles: ['f_index01R_027', 'f_middle01R_016', 'f_ring01R_020', 'f_pinky01R_012'], wrist: 'handR_010', forearm: 'forearmR_04', palmGroups: ['handR_010', 'palm_indexR_026', 'palm_middleR_015', 'palm_ringR_019', 'palm_pinkyR_011'], thumbTip: 'thumb03R_end_056',
   lengthUnits: null, canonicalise: true, dropBones: /(L(_end)?_\d+$|^upper_arm|^deltoid|^clavicle)/, skinColor: [0.31, 0.20, 0.145], minPalmTouch: 1,
 };
 export interface GripPose {
@@ -98,6 +99,54 @@ export class HandRig {
       this.distal.set(n, keep);
     });
     if (mirror) this.root.scale.x = -1;   // overwritten with the proper scale in place()
+  }
+
+  /** The pose `place` + `bendWrist` + the grip left, so that the forearm can be swung about the wrist each frame (setForearm) without the hand moving. */
+  private base: { pos: Vector3; q: Quaternion; hand: Quaternion; k: Quaternion; ki: Quaternion; pivot: Vector3 } | null = null;
+  private readonly rq = new Quaternion(); private readonly rv = new Vector3();
+  /** Remember the current pose as the one setForearm works from (call once the hand is placed, bent and fitted). */
+  captureBase(): void {
+    const hand = this.bones.get(this.spec.wrist)!, parent = this.root.parent; this.root.updateMatrixWorld(true);
+    const pw = parent ? parent.getWorldQuaternion(new Quaternion()) : new Quaternion();
+    const k = pw.clone().invert().multiply(hand.parent!.getWorldQuaternion(new Quaternion()));
+    const pivot = hand.getWorldPosition(new Vector3()); if (parent) parent.worldToLocal(pivot);
+    this.base = { pos: this.root.position.clone(), q: this.root.quaternion.clone(), hand: hand.quaternion.clone(), k, ki: k.clone().invert(), pivot };
+  }
+  /**
+   * Swing the forearm by `r` (a rotation in the parent's space) about the wrist while the hand, and so the grip and the torch, stay where they are: the wrist takes up
+   * the difference. Identity puts the arm back as captured. The hand's local rotation becomes k^-1 r^-1 k times its captured one, k being the hand parent's rotation.
+   */
+  setForearm(r: Quaternion): void {
+    const b = this.base; if (!b) return; const hand = this.bones.get(this.spec.wrist)!;
+    this.root.position.copy(this.rv.copy(b.pos).sub(b.pivot).applyQuaternion(r).add(b.pivot)); this.root.quaternion.copy(r).multiply(b.q);
+    hand.quaternion.copy(b.ki).multiply(this.rq.copy(r).invert()).multiply(b.k).multiply(b.hand);
+  }
+
+  private sleeveMeshes: Mesh[] = [];
+  /**
+   * Dress the forearm: a sleeve from a little above the wrist to past the elbow, fitted to this arm's own skin (a few millimetres off it), and optionally a shirt cuff
+   * showing at its wrist end. `null` takes it off (bare arms, as in a T-shirt). The sleeve is a child of the hand's root, so it goes wherever the forearm goes.
+   */
+  dress(sleeve: MeshStandardMaterial | null, cuff: MeshStandardMaterial | null = null): void {
+    for (const m of this.sleeveMeshes) { m.removeFromParent(); m.geometry.dispose(); } this.sleeveMeshes = [];
+    if (!sleeve) return;
+    const hand = this.bones.get(this.spec.wrist)!; this.root.updateMatrixWorld(true);
+    const inv = new Matrix4().copy(this.root.matrixWorld).invert(), W = hand.getWorldPosition(new Vector3()).applyMatrix4(inv);
+    // the forearm bone starts at the wrist, so its line comes from its skin: the middle of the forearm's vertices lies halfway to the elbow
+    const fv = this.groups.get(this.spec.forearm ?? hand.parent!.name) ?? [], mid = new Vector3(), p = new Vector3();
+    for (const i of fv) { this.skin.getVertexPosition(i, p); mid.add(p.applyMatrix4(this.skin.matrixWorld).applyMatrix4(inv)); }
+    if (!fv.length) return; mid.divideScalar(fv.length);
+    const axis = mid.clone().sub(W), len = axis.length() * 2; if (len < 1e-6) return; axis.normalize();
+    // the arm's own girth along its length, from the skin: the widest point within each band, measured square to the forearm's line
+    const v = new Vector3(), girth = (a: number, b: number): number => { let r = 0; for (let i = 0, n = this.skin.geometry.getAttribute('position').count; i < n; i++) { this.skin.getVertexPosition(i, v); v.applyMatrix4(this.skin.matrixWorld).applyMatrix4(inv).sub(W); const t = v.dot(axis) / len; if (t >= a && t <= b) r = Math.max(r, v.addScaledVector(axis, -v.dot(axis)).length()); } return r; };
+    const gap = 0.004 / this.scale, from = 0.05, to = 1.08, rNear = girth(from - 0.05, from + 0.08) + gap, rFar = Math.max(rNear, girth(0.7, 0.95) + gap * 1.5);
+    const mk = (mat: MeshStandardMaterial, a: number, b: number, ra: number, rb: number): void => {
+      const g = new CylinderGeometry(rb, ra, (b - a) * len, 28, 1, true); const m = new Mesh(g, mat);
+      m.position.copy(W).addScaledVector(axis, ((a + b) / 2) * len); m.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), axis);
+      m.frustumCulled = false; m.castShadow = false; this.root.add(m); this.sleeveMeshes.push(m);
+    };
+    mk(sleeve, from, to, rNear * 1.05, rFar);
+    if (cuff) mk(cuff, from - 0.045, from + 0.02, rNear * 0.96, rNear * 0.99);
   }
 
   /** Apply a grip. Each joint = bind rotation × flexion about the joint's own X axis. */

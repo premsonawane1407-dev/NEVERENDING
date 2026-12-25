@@ -78,3 +78,34 @@ The three models use Mixamo-style bone names (RightHandIndex1 and so on), so Mix
 
 - The game's torch light is a child of the camera and `PlayerBody.torch()` places it at the torch in the hand every frame. A camera that is moved after that call (an orbit
   camera, a capture tool) carries the light away with it and lights the character's shoulder from the wrong place, so call `torch()` after the camera's final placement.
+
+## First person, the full system (Ram, Dec 25, his first-person spec)
+
+| Behaviour | How it works here | Why (source) |
+|---|---|---|
+| Composition | The hand and forearm come in from the lower right with the wrist and the start of the forearm showing; the torch runs diagonally toward the middle (`ViewModel.REST` 0.135, -0.10, -0.42, rolled 6 degrees). | Ram's spec; RE7 / Village and most first-person torch games frame it this way. |
+| Wrist leads, forearm follows | Of the lag behind a turn and of the look up / down pose, the forearm takes only 45 % (`WRIST_SHARE` 0.55): `HandRig.setForearm` swings the forearm about the wrist each frame while the hand and torch stay put, so the wrist visibly does the aiming instead of the whole arm turning as one piece. | Eyes, then head, then hand (Smeets et al. 1996); the wrist's everyday range (Ryu et al. 1991). |
+| Looking up and down | Up: the hand sinks 3.5 cm in the picture and the forearm tips down (the head tips further than the arm follows). Down: it comes up 2 cm and forward 2 cm, the forearm flatter. The beam still goes where you look. (`fpTorch`) | Ram's spec G / H. |
+| Idle | Breathing (unchanged) and a physiological tremor of about a tenth of a degree, too small to notice but never frozen. | Physiological tremor is always present at 8-12 Hz and normally invisible ([Physiologic tremor](https://en.wikipedia.org/wiki/Physiologic_tremor)). |
+| Walk, fast walk, run, sprint | As before: bob and sway with the steps, scaled with speed; running lowers the arm and pumps it once per two steps; the torch has weight on starting and stopping. | |
+| Fear | The tremor grows about ten times (to about a degree), and more again while sprinting frightened (panic); the arm is held closer and a little higher. A sudden jump in fear jolts the hand in toward the body and up with the beam kicking up 5 degrees, the hand stiffens (half the bob), then it settles. Fear comes from the same reading of the hunt as in third person (`PlayerBody.feel`). | Enhanced physiological tremor under fear and adrenaline; the startle reflex pulls the arms in ([Physiologic tremor](https://en.wikipedia.org/wiki/Physiologic_tremor)). |
+| Crouch, looking closely | Crouched: the hand 3.5 cm lower and the beam 8 degrees down onto the ground near you. Looking closely: the torch reaches 6 cm toward the thing and the hand steadies (70 % less shake). Both are hooks (`ViewState.crouch`, `inspect`) waiting for the crouch control and an inspect interaction, which the game does not have yet. | Ram's spec F / K. |
+| Sleeves | The Survivor's T-shirt leaves the forearm bare. Daren's jacket and the suit's sleeve are fitted to the arm's own skin a few millimetres off it, from just above the wrist to past the edge of the picture, and the suit shows a white shirt cuff. | Ram's spec 6: consistent sleeve, no gap between hand, wrist and sleeve. |
+| The beam | From the lens, along the torch (unchanged: `ViewModel.headPos` / `aim`), bright centre with a soft edge, real distance falloff, shadows on High, fog scattering from the volumetric pass. | |
+
+Frame cost: one extra quaternion set on the hand rig and a few dozen multiplies a frame; the sleeve is two open cylinders (56 triangles) in the overlay pass.
+
+### How real the hand can look
+
+`hands_fp.glb` ("First Person hands rigged", David Fischer, CC BY 4.0) is 8,152 triangles for both arms, with no textures at all (one flat skin colour; no colour, normal, roughness or thickness maps) and three bones per finger. It cannot show knuckle creases, tendons, veins, nails or pores, so it cannot reach the RE7 / Village bar however it is posed or lit. What a replacement needs, for that bar:
+
+- a scanned or sculpted forearm and hand, about 20,000 to 40,000 triangles per arm, nails modelled separately;
+- 2K to 4K textures: colour, normal (creases, tendons, veins), roughness, and a thickness or subsurface map (the shader already fakes subsurface glow);
+- a skeleton with three joints per finger and the thumb, a separate wrist and a forearm twist bone, rest pose with straight fingers;
+- right arm to the elbow at least, cut off-screen; a licence that allows use in a game (CC BY or a bought licence, not editorial-only).
+
+Swapping it in is a new `HandSpec` (bone names) in `HandRig.ts`; the grip fit, wrist, sleeves and reactions all work from that.
+
+### Clips still needed in first person
+
+Door interaction (reach with the left hand, turn the handle, push / pull, the torch shifted aside and back), and picking up / inspecting an object, need clips for the left arm, which the first-person rig does not show yet. They are on the same Mixamo list as third person above (the first-person arms use their own rig, so the clips would be retargeted to it by bone name).
