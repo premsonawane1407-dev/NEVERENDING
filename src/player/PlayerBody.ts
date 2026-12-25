@@ -14,6 +14,7 @@ import { distanceToCapsule, fadeForDistance } from '../characters/DitherFade';
 import { Locomotion, wishFromKeys, type Drive, type Wish } from './locomotion/Locomotion';
 import { FootPlanter } from '../characters/animation/FootPlanter';
 import { ClipLayer } from '../characters/animation/ClipLayer';
+import { MocapClips } from './MocapClips';
 import { LocoDebug, locoDebugRequested } from './locomotion/LocoDebug';
 import { protagonist } from './protagonists';
 import { makeSpring, springStep } from '../camera/Spring';
@@ -73,6 +74,9 @@ export class PlayerBody {
   get heading(): number { return this.loco.heading; }
   /** authored clips over their body (characters/animation/ClipLayer.ts); null until the figure has loaded */
   get clips(): ClipLayer | null { return this.figure?.animator.clips ?? null; }
+  /** the motion-capture clips they can perform (MocapClips), once the figure has loaded */
+  get mocap(): MocapClips | null { const c = this.clips; if (!c) return null; if (this.mocapFor !== c) { this.mocapFor = c; this.mocapClips = new MocapClips(c); } return this.mocapClips; }
+  private mocapFor: ClipLayer | null = null; private mocapClips: MocapClips | null = null;
   /** the body is on screen and moving by the third-person rules (free or focus) */
   private get driving(): boolean { return !!this.figure && this.who === this.app.settings.play.protagonist && this.k > 0; }
 

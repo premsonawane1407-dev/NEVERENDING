@@ -124,3 +124,24 @@ describe('clips that move her', () => {
     const l = wp(a.rig, 'LeftFoot').y, r = wp(a.rig, 'RightFoot').y; expect(l - r).toBeGreaterThan(0.08); expect(l - r).toBeLessThan(0.12);
   });
 });
+
+describe('the baked motion-capture clips', () => {
+  it('every clip reads, fits her skeleton and plays without a broken bone; the forward jump leaves the ground and travels about a metre', async () => {
+    const { readFileSync, readdirSync } = await import('node:fs'), { readBakedClip } = await import('../../src/characters/animation/BakedClip');
+    const files = readdirSync('public/assets/clips').filter((f) => f.endsWith('.json'));
+    expect(files.length).toBeGreaterThanOrEqual(7);
+    for (const f of files) {
+      const { clip, skeleton: sk } = readBakedClip(JSON.parse(readFileSync(`public/assets/clips/${f}`, 'utf8')));
+      const dst = skeleton(), rig = new RigBones(dst.root), layer = new ClipLayer(rig), c = layer.fit(f, clip, sk);
+      layer.play(c, { fadeIn: 0, fadeOut: 0, mask: MASKS.full, drives: true }); let top = 0; const moved = new Vector3(), l1 = wp(rig, 'LeftUpLeg').distanceTo(wp(rig, 'LeftLeg'));
+      for (let i = 0; i < Math.ceil(clip.duration * 60); i++) {
+        layer.apply(1 / 60); moved.add(layer.takeRootMotion(new Vector3()));
+        for (const b of rig.bones.values()) { expect(Number.isFinite(b.quaternion.w)).toBe(true); }
+        expect(wp(rig, 'LeftUpLeg').distanceTo(wp(rig, 'LeftLeg'))).toBeCloseTo(l1, 3);
+        top = Math.max(top, Math.min(wp(rig, 'LeftFoot').y, wp(rig, 'RightFoot').y));
+      }
+      if (f === 'jump-forward.json') { expect(top).toBeGreaterThan(0.1); expect(moved.z).toBeGreaterThan(0.8); expect(moved.z).toBeLessThan(1.6); }
+      if (f === 'look-around.json') expect(Math.hypot(moved.x, moved.z)).toBeLessThan(0.3);
+    }
+  });
+});
