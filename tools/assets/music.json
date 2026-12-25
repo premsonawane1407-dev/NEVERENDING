@@ -1,0 +1,12 @@
+{
+  "_comment": "Music for THE NEVERENDING (stage 5 of docs/EXPANSION/PLAN.md, rules in RE_REFERENCES.md): all CC0 from OpenGameArt, chosen by description, tags and licence because the build machine cannot listen. The owner should listen and swap any he dislikes: change the page and file here and run `node tools/assets/music.mjs`.",
+  "items": [
+    { "id": "explore_searching", "page": "searching", "file": "Searching.ogg", "author": "yd", "role": "explore", "loop": true, "note": "short warm, noisy drone loop: the odd low bed while exploring" },
+    { "id": "explore_drone", "page": "dark-ambient-drone", "file": "dark_ambient_drone_loop.flac", "author": "Tsorthan Grove", "role": "explore", "loop": true, "note": "evolving dark ambient texture, loop version" },
+    { "id": "safe_end_of_hope", "page": "at-the-end-of-hope", "file": "at_the_end_of_hope_loop.wav", "author": "Emma_MA", "role": "safe", "loop": true, "note": "mildly depressing electric piano loop: the lit house's safe-room theme (RE save-room music is a simple piano line over held chords)" },
+    { "id": "tension_insistent", "page": "insistent-background-loop", "file": "Insistent.ogg", "author": "yd", "role": "tension", "loop": true, "note": "dark, quiet insistent loop: rises as she gets close" },
+    { "id": "hunt_wastelands", "page": "horror-atmosphere", "file": "Juhani Junkala - Post Apocalyptic Wastelands [Loop Ready].ogg", "author": "Juhani Junkala (SubspaceAudio)", "role": "hunt", "loop": true, "note": "sparse horror atmosphere, seamless 5:23 loop: while she is searching for you" },
+    { "id": "story_haunting_piano", "page": "haunting-piano", "file": "haunting piano_0.mp3", "author": "Emma_MA", "role": "story", "loop": false, "note": "short ghostly piano piece: finding the key evidence" },
+    { "id": "prologue_amb", "page": "ps2-horror-mystery-ambient-theme", "file": "amb.mp3", "author": "Tarush Singhal", "role": "prologue", "loop": false, "note": "foggy mystery ambient theme: the arrival and the title" }
+  ]
+}

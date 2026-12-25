@@ -4463,7 +4463,287 @@
         }
       ],
       "shippedBytes": 2092381
+    },
+    {
+      "id": "opengameart/searching",
+      "name": "Searching",
+      "source": "opengameart",
+      "role": "music (explore): short warm, noisy drone loop: the odd low bed while exploring",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-25T18:26:09.090Z",
+      "pageUrl": "https://opengameart.org/content/searching",
+      "authors": [
+        "yd"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the OpenGameArt page; credit given anyway.",
+      "files": [
+        {
+          "path": "Searching.ogg",
+          "bytes": 2113188,
+          "sha256": "add2ee7931fd0c53f2804220e7355b10b38dbf5ab2b4dfdd415b61d8e14e51c8"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/Searching.ogg"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-25T18:26:09.111Z",
+          "step": "ffmpeg: silence trimmed, two-pass loudnorm to -24 LUFS (measured -14.80 LUFS), 48 kHz stereo, Opus 96 kb/s VBR (tools/assets/music.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/music/explore_searching.ogg",
+          "bytes": 1522300
+        }
+      ],
+      "totalBytes": 2113188,
+      "shippedBytes": 1522300
+    },
+    {
+      "id": "opengameart/dark-ambient-drone",
+      "name": "Dark Ambient Drone",
+      "source": "opengameart",
+      "role": "music (explore): evolving dark ambient texture, loop version",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-25T18:28:13.370Z",
+      "pageUrl": "https://opengameart.org/content/dark-ambient-drone",
+      "authors": [
+        "Tsorthan Grove"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the OpenGameArt page; credit given anyway.",
+      "files": [
+        {
+          "path": "dark_ambient_drone_loop.flac",
+          "bytes": 32102532,
+          "sha256": "61f75d1632478be934d9af3a8cbcca4ac27ac23b8780b2f9a776ab3a64ad0f1c"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/dark_ambient_drone_loop.flac"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-25T18:28:13.434Z",
+          "step": "ffmpeg: silence trimmed, two-pass loudnorm to -24 LUFS (measured -21.59 LUFS), 48 kHz stereo, Opus 96 kb/s VBR (tools/assets/music.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/music/explore_drone.ogg",
+          "bytes": 3794463
+        }
+      ],
+      "totalBytes": 32102532,
+      "shippedBytes": 3794463
+    },
+    {
+      "id": "opengameart/at-the-end-of-hope",
+      "name": "At the end of hope",
+      "source": "opengameart",
+      "role": "music (safe): mildly depressing electric piano loop: the lit house's safe-room theme (RE save-room music is a simple piano line over held chords)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-25T18:28:41.542Z",
+      "pageUrl": "https://opengameart.org/content/at-the-end-of-hope",
+      "authors": [
+        "Emma_MA"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the OpenGameArt page; credit given anyway.",
+      "files": [
+        {
+          "path": "at_the_end_of_hope_loop.wav",
+          "bytes": 12702430,
+          "sha256": "561d33dcf69e2071a0fdfdfa361d94a1b5d9cbc7ad28c2388e638fcd8d6aa240"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/at_the_end_of_hope_loop.wav"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-25T18:28:41.581Z",
+          "step": "ffmpeg: silence trimmed, two-pass loudnorm to -24 LUFS (measured -15.63 LUFS), 48 kHz stereo, Opus 96 kb/s VBR (tools/assets/music.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/music/safe_end_of_hope.ogg",
+          "bytes": 1101365
+        }
+      ],
+      "totalBytes": 12702430,
+      "shippedBytes": 1101365
+    },
+    {
+      "id": "opengameart/insistent-background-loop",
+      "name": "Insistent: background loop",
+      "source": "opengameart",
+      "role": "music (tension): dark, quiet insistent loop: rises as she gets close",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-25T18:28:54.420Z",
+      "pageUrl": "https://opengameart.org/content/insistent-background-loop",
+      "authors": [
+        "yd"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the OpenGameArt page; credit given anyway.",
+      "files": [
+        {
+          "path": "Insistent.ogg",
+          "bytes": 1767874,
+          "sha256": "c5e0eccb09379301c56e95c6b6586e842be0ef363938b8d1062518280da99cfb"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/Insistent.ogg"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-25T18:28:54.426Z",
+          "step": "ffmpeg: silence trimmed, two-pass loudnorm to -24 LUFS (measured -19.60 LUFS), 48 kHz stereo, Opus 96 kb/s VBR (tools/assets/music.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/music/tension_insistent.ogg",
+          "bytes": 1480997
+        }
+      ],
+      "totalBytes": 1767874,
+      "shippedBytes": 1480997
+    },
+    {
+      "id": "opengameart/horror-atmosphere",
+      "name": "Horror Atmosphere",
+      "source": "opengameart",
+      "role": "music (hunt): sparse horror atmosphere, seamless 5:23 loop: while she is searching for you",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-25T18:30:00.585Z",
+      "pageUrl": "https://opengameart.org/content/horror-atmosphere",
+      "authors": [
+        "Juhani Junkala (SubspaceAudio)"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the OpenGameArt page; credit given anyway.",
+      "files": [
+        {
+          "path": "Juhani Junkala - Post Apocalyptic Wastelands [Loop Ready].ogg",
+          "bytes": 14246543,
+          "sha256": "4145080f1a0ba45c3d1b6988c1d26ec3529ee8d8196eb3fa0045b49c86dd20ad"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/Juhani%20Junkala%20-%20Post%20Apocalyptic%20Wastelands%20%5BLoop%20Ready%5D.ogg"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-25T18:30:00.612Z",
+          "step": "ffmpeg: silence trimmed, two-pass loudnorm to -24 LUFS (measured -18.58 LUFS), 48 kHz stereo, Opus 96 kb/s VBR (tools/assets/music.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/music/hunt_wastelands.ogg",
+          "bytes": 3894021
+        }
+      ],
+      "totalBytes": 14246543,
+      "shippedBytes": 3894021
+    },
+    {
+      "id": "opengameart/haunting-piano",
+      "name": "Haunting piano",
+      "source": "opengameart",
+      "role": "music (story): short ghostly piano piece: finding the key evidence",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-25T18:30:10.234Z",
+      "pageUrl": "https://opengameart.org/content/haunting-piano",
+      "authors": [
+        "Emma_MA"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the OpenGameArt page; credit given anyway.",
+      "files": [
+        {
+          "path": "haunting piano_0.mp3",
+          "bytes": 2336600,
+          "sha256": "54721bfb4515ac0d50eb6f29e9176aff58e19f900b52b7cdd52dd422177e7685"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/haunting%20piano_0.mp3"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-25T18:30:10.240Z",
+          "step": "ffmpeg: two-pass loudnorm to -24 LUFS (measured -16.07 LUFS), 48 kHz stereo, Opus 96 kb/s VBR (tools/assets/music.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/music/story_haunting_piano.ogg",
+          "bytes": 873416
+        }
+      ],
+      "totalBytes": 2336600,
+      "shippedBytes": 873416
+    },
+    {
+      "id": "opengameart/ps2-horror-mystery-ambient-theme",
+      "name": "PS2 horror / mystery ambient theme",
+      "source": "opengameart",
+      "role": "music (prologue): foggy mystery ambient theme: the arrival and the title",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-25T18:30:21.251Z",
+      "pageUrl": "https://opengameart.org/content/ps2-horror-mystery-ambient-theme",
+      "authors": [
+        "Tarush Singhal"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the OpenGameArt page; credit given anyway.",
+      "files": [
+        {
+          "path": "amb.mp3",
+          "bytes": 2359354,
+          "sha256": "3fdde74b4e22762c3ef3108aa7df1d9401de4bbec20a9452cf922d7125fe5903"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/amb.mp3"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-25T18:30:21.256Z",
+          "step": "ffmpeg: two-pass loudnorm to -24 LUFS (measured -16.58 LUFS), 48 kHz stereo, Opus 96 kb/s VBR (tools/assets/music.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/music/prologue_amb.ogg",
+          "bytes": 1204062
+        }
+      ],
+      "totalBytes": 2359354,
+      "shippedBytes": 1204062
     }
   ],
-  "updated": "2026-12-25T17:56:54.718Z"
+  "updated": "2026-12-25T18:30:21.256Z"
 }

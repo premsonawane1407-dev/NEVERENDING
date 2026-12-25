@@ -64,7 +64,7 @@ export interface CameraSettings {
 }
 export interface AccessibilitySettings { reducedFlashing: boolean; /** what is said, shown as text */ captions: boolean }
 /** Loudness, 0-100 %: the master, the menu / interface sounds, and the ambience (wind, lamp hum, room tone). */
-export interface AudioSettings { master: number; ui: number; ambience: number }
+export interface AudioSettings { master: number; ui: number; ambience: number; /** the score (src/audio/Music.ts) */ music: number }
 export interface Settings {
   version: 1;
   graphics: GraphicsSettings;
@@ -89,7 +89,7 @@ export function defaultSettings(): Settings {
     graphics: { preset: 'high', postProcessIntensity: 100, ...GRAPHICS_PRESETS.high },
     camera: { view: 'first', preset: 'documentary', motion: { master: 100, bob: 100, sway: 100, roll: 100, breathing: 100, impacts: 100, reduceMotion: false }, intensity: 60, circularMask: false, letterbox: false, fisheye: 100, timestampOverlay: false },
     accessibility: { reducedFlashing: false, captions: true },
-    audio: { master: 90, ui: 85, ambience: 80 },   // measured balance: a choice peaks about -9 dBFS, the street sits about -33 dBFS RMS
+    audio: { master: 90, ui: 85, ambience: 80, music: 70 },   // measured balance: a choice peaks about -9 dBFS, the street sits about -33 dBFS RMS
     play: { protagonist: 'survivor', difficulty: 'normal' },
   };
 }
@@ -136,7 +136,7 @@ export function validateSettings(raw: unknown): Settings {
       timestampOverlay: bool(c['timestampOverlay'], d.camera.timestampOverlay),
     },
     accessibility: { reducedFlashing: bool(a['reducedFlashing'], d.accessibility.reducedFlashing), captions: bool(a['captions'], d.accessibility.captions) },
-    audio: { master: num(au['master'], 0, 100, d.audio.master), ui: num(au['ui'], 0, 100, d.audio.ui), ambience: num(au['ambience'], 0, 100, d.audio.ambience) },
+    audio: { master: num(au['master'], 0, 100, d.audio.master), ui: num(au['ui'], 0, 100, d.audio.ui), ambience: num(au['ambience'], 0, 100, d.audio.ambience), music: num(au['music'], 0, 100, d.audio.music) },
     play: { protagonist: typeof pl['protagonist'] === 'string' ? pl['protagonist'] : d.play.protagonist, difficulty: oneOf(pl['difficulty'], ['easy', 'normal', 'difficult', 'extreme'] as const, d.play.difficulty) },
   };
 }

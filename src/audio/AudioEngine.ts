@@ -1,5 +1,5 @@
 /**
- * The one Web Audio context of the game: buses (interface, ambience), a shared fog reverb, a master compressor, and the loudness levels from Settings.
+ * The one Web Audio context of the game: buses (interface, ambience, music), a shared fog reverb, a master compressor, and the loudness levels from Settings.
  *
  *   sounds -> bus.dry ------------------------------> master -> compressor -> speakers
  *          -> bus.wet -> reverb (convolver) -> return -> master
@@ -17,7 +17,7 @@ export const PAUSE_STREET_DUCK = { k: 0.3, down: 0.12, up: 0.3 } as const;
 export const toGain = (pct: number): number => { const p = Math.min(100, Math.max(0, pct)) / 100; return p * p; };
 
 export interface Bus extends Out { readonly dry: GainNode; readonly wet: GainNode }
-export type BusName = 'ui' | 'ambience';
+export type BusName = 'ui' | 'ambience' | 'music';
 /** What the ambience and the lamp voices need from an audio engine: the live one (AudioEngine) or an offline one built for measuring (offline.ts). */
 export interface AudioHost { readonly ctx: BaseAudioContext; readonly buses: Record<BusName, Out>; readonly now: number; readonly running: boolean }
 
@@ -26,7 +26,7 @@ export class AudioEngine implements AudioHost {
   readonly master: GainNode;
   readonly buses: Record<BusName, Bus>;
   private readonly compressor: DynamicsCompressorNode; private readonly reverb: ConvolverNode;
-  private levels: AudioSettings; private duck = 1; private readonly busDuck: Record<BusName, number> = { ui: 1, ambience: 1 };
+  private levels: AudioSettings; private duck = 1; private readonly busDuck: Record<BusName, number> = { ui: 1, ambience: 1, music: 1 };
   private hidden = false; private wantRunning = true; private readonly onVis: () => void;
 
   constructor(levels: AudioSettings, ctx: AudioContext = new AudioContext({ latencyHint: 'interactive' })) {
@@ -36,7 +36,7 @@ export class AudioEngine implements AudioHost {
     this.master.connect(this.compressor); this.compressor.connect(ctx.destination);
     this.reverb = ctx.createConvolver(); this.reverb.buffer = buildReverbIR(ctx); const ret = ctx.createGain(); ret.gain.value = 0.9; this.reverb.connect(ret); ret.connect(this.master);
     const bus = (level: number): Bus => { const dry = ctx.createGain(), wet = ctx.createGain(); dry.gain.value = wet.gain.value = toGain(level); dry.connect(this.master); wet.connect(this.reverb); return { dry, wet }; };
-    this.buses = { ui: bus(levels.ui), ambience: bus(levels.ambience) };
+    this.buses = { ui: bus(levels.ui), ambience: bus(levels.ambience), music: bus(levels.music ?? 70) };
     this.onVis = () => { this.hidden = document.hidden; void this.sync(); };
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.onVis);
   }

@@ -103,7 +103,7 @@ export class PlayMode {
   setPaused(p: boolean): void { if (this.paused === p) return; this.paused = p; if (p) this.input.releaseAll(); this.syncMenu(); this.onPauseChange?.(p); }
   private syncMenu(): void { if (this.active && this.paused) { this.menu.timeOfDay = this.app.lab.envName === 'night' || this.app.lab.envName === 'blackout' ? this.app.lab.envName : 'dusk'; this.menu.cycleMode = this.app.cycle.mode; this.menu.cycleText = this.app.cycleLabel(); this.menu.sync(); this.menu.show(!this.everLocked); this.duckStreet(true); } else { this.menu.hide(); this.duckStreet(false); } }
   /** While the pause card is up the street (wind, hum, the distant noises) dips to about half on its own bus; the card's sounds are on another bus and stay as they are. Nothing without a sound engine (no ?menu). */
-  private duckStreet(on: boolean): void { const e = this.app.menu?.audioEngine; if (e) e.setBusDuck('ambience', on ? PAUSE_STREET_DUCK.k : 1, on ? PAUSE_STREET_DUCK.down : PAUSE_STREET_DUCK.up); }
+  private duckStreet(on: boolean): void { const e = this.app.menu?.audioEngine; if (e) for (const b of ['ambience', 'music'] as const) e.setBusDuck(b, on ? PAUSE_STREET_DUCK.k : 1, on ? PAUSE_STREET_DUCK.down : PAUSE_STREET_DUCK.up); }
 
   enter(): void {
     this.app.cam.suspended = true;
