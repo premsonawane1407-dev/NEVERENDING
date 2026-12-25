@@ -43,3 +43,38 @@ games is copied (no models, animations or art), they were studied only for how a
 - Tests: `tests/unit/TorchGrip.test.ts` checks the hand frame, the grip angle, that the wrist stays in its everyday range and where the wrist goes.
 
 Screenshots (before and after, first and third person, standing, walking, running, turning and at night): `/mnt/project-files/neverending/screens/torch/` in the project folder.
+
+## The torch system (Ram, Dec 25, after the first fix)
+
+Ram's brief: the beam follows where you look with a slight delay, the torso catches up if you keep looking, procedural arm IK, raised and lowered poses with a smooth
+change, a real spotlight, then walk / run / crouch blending and a fear tremble, for every playable character. His reference pictures: a raised hold at shoulder height
+(the main one), a relaxed hold beside the leg, a torch lifted high, a sheet of four poses (raised, lowered, crouching, running). Only the posture in them was used.
+
+| Behaviour | How it works here | Why (source) |
+|---|---|---|
+| Beam trails the view | The arm aims at what the middle of the picture shows, through a critically damped spring (13 rad/s): settled about a fifth of a second after the view. The beam leaves along the torch, so it trails, shakes and drops with the hand. (`PlayerBody`, `FOLLOW`) | Turning to look, the eyes go first, the head 10-50 ms later, the hand 170-240 ms after the eyes ([Smeets et al. 1996](https://personal.fbw.vu.nl/~jsmeets/1996/Eye_head_hand-EBR96.pdf)). |
+| Torso catches up | The chest takes 45 % of a look aside (up to 34 degrees, over the three spine joints) on a slower ease (rate 4/s); the feet come round only when the look stays (existing `chase.faceStep`, 55 degrees). | In natural turns the eyes lead, then the head, then the trunk, then the feet ([Land 2004, Exp Brain Res](https://sussex.figshare.com/articles/journal_contribution/The_coordination_of_rotations_of_the_eyes_head_and_trunk_in_saccadic_turns_produced_in_natural_situations/23334146/1)). |
+| Arm IK | Two-bone solve from the shoulder to a wanted wrist, elbow down, out and a little back; the hand is then turned on the forearm for the least wrist strain, and if the wrist would need more than 30 degrees beyond its grip-neutral bend the torch gives way toward the forearm. (`torchGrip.solveArm`, `handOnForearm`) | Wrist functional range about 40 degrees each way ([Ryu et al. 1991](https://mayoclinic.elsevierpure.com/en/publications/functional-ranges-of-motion-of-the-wrist-joint/)). |
+| Three holds | Lowered (arm nearly straight by the thigh, beam on the ground ahead), carry (hand at the hip, beam ahead), raised (hand by the shoulder, elbow down and out, forearm up on a slant). One `raise` value 0 / 0.5 / 1 blends them, easing at rate 3/s (about 0.4 s). | Ram's references; police training lists raised and lowered carries for searching and moving ([Guns & Ammo](https://www.gunsandammo.com/editorial/handheld-flashlight-techniques-are-essential-skills-for-personal-defense/247820)). |
+| When it rises and falls | Raised when you sweep the view, look up, stand to look, or are frightened; carried when you walk on with the view still; lowered after about 12 s of quiet. Held at the shoulder for a minute with nothing happening, it comes down to the hip; a new look round raises it again. (`acting.raiseTarget`) | Holding the arm up at the shoulder tires the shoulder within minutes (sustained shoulder-flexion endurance studies, e.g. [CDC/NIOSH shoulder endurance](https://stacks.cdc.gov/view/cdc/188634)). |
+| Walk, fast walk, run | The existing gait, lean and pump carry on: faster walking shortens the reach and steadies the hand, running pumps the arm with the stride with the torch still in the fist and the beam bobbing. | |
+| Fear | The torch comes up to the shoulder, the free hand to the chest (existing guard), and an 8-12 Hz shake rides on the slower hand drift. | Enhanced physiological tremor: 8-12 Hz, made larger by fear and adrenaline ([Physiologic tremor](https://en.wikipedia.org/wiki/Physiologic_tremor)). |
+| The light | Already a real three.js spotlight with shadows on High and the volumetric haze reading the same light. Its penumbra went from 1.0 to 0.55: a bright centre about 18 degrees across fading to the 41 degree edge. | An ordinary LED torch throws a hotspot inside a dimmer spill; "balanced" beams are 20-60 degrees ([beam patterns](https://goinggear.com/blogs/knowledge-base/flashlight-beam-patterns-explained-choosing-the-right-light-distribution)); ART_DIRECTION asks for a narrow cone with a hotspot. |
+
+Frame cost: a handful of bone aims and a few dozen multiplies per frame for the one figure; no extra lights, passes or allocations.
+
+### What needs animation clips the repo does not have
+
+The characters have no animation clips at all (every movement is procedural, `HumanAnimator`), so these cannot be made convincing from code alone:
+
+- **Crouch and crouch walk** (sneaking, searching under things): a crouched idle, crouch walk forward / back / sideways, enter and exit.
+- **Investigation lean**: a lean in toward something with the light held close, and back.
+- **Door interaction**: reach, turn the handle, push and pull open, and the torch moved to the other hand and back (the hand-over needs both hands animated together).
+- **Startled reaction / flinch**, looking behind.
+
+The three models use Mixamo-style bone names (RightHandIndex1 and so on), so Mixamo clips retarget by name once the `mixamorig:` prefix is stripped. They come as FBX "without skin" at 30 fps, one file each, downloaded with a free Adobe account (which is Ram's to open). The torch layer then sits on top of them as an upper-body layer.
+
+### For the camera work
+
+- The game's torch light is a child of the camera and `PlayerBody.torch()` places it at the torch in the hand every frame. A camera that is moved after that call (an orbit
+  camera, a capture tool) carries the light away with it and lights the character's shoulder from the wrong place, so call `torch()` after the camera's final placement.

@@ -26,7 +26,7 @@ export const GRIP = {
   poses: {
     lowered: { reach: 0.12, drop: 0.5, out: 0.07 },
     carry: { reach: 0.3, drop: 0.38, out: 0.07 },
-    raised: { reach: 0.21, drop: 0.05, out: 0.1 },
+    raised: { reach: 0.2, drop: -0.01, out: 0.12 },
   },
   /** lowered, the torch points at the ground this far below level (radians), whatever the view's pitch */
   loweredPitch: -0.6,
