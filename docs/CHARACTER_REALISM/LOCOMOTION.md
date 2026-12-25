@@ -175,12 +175,20 @@ point, or Mixamo clips: "Crouch Idle", "Crouched Walking", "Crouch Walk Left / R
 Right 90", "Sneaking Forward". With the stage 3 clip layer they would carry the authored weight shifts and hand contacts; the procedural posture here would then
 stay as the layer that adapts them to the ground and overhangs. Tools: `tools/perf/crouch-system-shots.mjs` (pictures and the foot-slide figure).
 
+## 2e. Stage 2, fourth part: the camera fade near walls (Dec 25)
+
+When a wall behind the camera pushes it in close, she no longer drops out of the picture at once. She thins out instead, the way the RE remakes and TLOU2 do
+it: a screen-door dither (`characters/DitherFade.ts`), where each pixel of her is kept or dropped against a fixed 4x4 ordered pattern. She stays an opaque
+object, so there is no sorting trouble with hair and skin, and her shadow stays on the ground because the shadow pass is not patched. How much of her is drawn
+goes by how far the camera is from a capsule round her body (feet to head, 0.24 m round): all of her from 0.7 m off, none by 0.12 m, eased, so a camera
+sliding along a wall never pops her. The torch in her hand fades with her; its light does not. Pictures: `tools/perf/wall-fade-shots.mjs`.
+
 ## 3. The plan from here (each stage run and checked in the browser before the next)
 
 | Stage | What | Needs from Ram |
 | --- | --- | --- |
 | 1 (done) | Locomotion, planted feet, foot locking, inertialization, orbit camera | Play it; say what feels wrong |
-| 2 (in progress) | Done: feet on the ground (2b), lean out (2c), the crouch system (2d). Left: stairs (none to test on yet), camera polish from Ram's notes (default distance, sensitivity, collision fade instead of hiding her) | His notes from playing |
+| 2 (in progress) | Done: feet on the ground (2b), lean out (2c), the crouch system (2d), the camera fade near walls (2e). Left: stairs (none to test on yet), camera polish from Ram's notes (default distance, sensitivity) | His notes from playing |
 | 3 | Clip layer: an AnimationMixer layer for authored clips under the procedural body, a Mixamo-to-rig converter in `tools/characters/`; jump, fall, land, stumble, step over, vault, climb, drop; doors (approach, reach, push, pull, close); pick up and inspect | The clips in section 4 |
 | 4 | Horror reactions: flinch, startled, recoil, stumble back, fall and get up, injured walk, hesitate, nervous idle; secondary motion polish; cinematic camera for scares | The clips in section 4 |
 

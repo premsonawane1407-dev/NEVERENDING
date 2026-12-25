@@ -10,6 +10,7 @@ import { Performer, type Acting } from './acting';
 import type { LabApp } from '../lab/LabApp';
 import { armYaw, CHASE, wrap, type Shot } from './chase';
 import { attention, OrbitCamera } from '../camera/OrbitCamera';
+import { distanceToCapsule, fadeForDistance } from '../characters/DitherFade';
 import { Locomotion, wishFromKeys, type Drive, type Wish } from './locomotion/Locomotion';
 import { FootPlanter } from '../characters/animation/FootPlanter';
 import { LocoDebug, locoDebugRequested } from './locomotion/LocoDebug';
@@ -180,7 +181,11 @@ export class PlayerBody {
       this.crouchK += (low - this.crouchK) * (this.fresh ? 1 : Math.min(1, dt * 8));
       this.fresh = false;
     }
-    fig.root.visible = this.k > 0.25 && d > 0.35;                                    // with a wall at your back the camera would be inside them
+    // with a wall at your back the camera comes in close: she thins out (a screen-door dither, her shadow stays) rather than vanishing, and is all gone only once
+    // the camera is all but inside her (the RE remakes, TLOU2)
+    const head = fig.animator.rig.worldPos('Head', this.dir), near = distanceToCapsule(cam.position.x, cam.position.y, cam.position.z, p.x, ground + 0.3, p.z, head.x, head.y, head.z, 0.24);
+    const shown = d > 0.12 ? fadeForDistance(near) : 0; fig.fade.value += (shown - fig.fade.value) * (this.fresh || play.paused ? 1 : Math.min(1, dt * 14));
+    fig.root.visible = this.k > 0.25;                                                 // (drawn even when fully faded, for her shadow)
     if (this.debugAsked && !this.debug) this.debug = new LocoDebug(lab.scene);
     this.debug?.update(this.loco.crouch, p.x, ground, p.z, p.cfg.radius, p.speed, lab.collision, (x, z) => lab.groundY(x, z));
   }
