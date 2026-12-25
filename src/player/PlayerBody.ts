@@ -16,6 +16,7 @@ import { FootPlanter } from '../characters/animation/FootPlanter';
 import { ClipLayer, MASKS } from '../characters/animation/ClipLayer';
 import { MocapClips } from './MocapClips';
 import { chooseMove, Reactions, type Move } from './locomotion/Moves';
+import { approachPath, DOOR_REACH, DoorReach, standPoint, type DoorLike } from './locomotion/DoorReach';
 import { LocoDebug, locoDebugRequested } from './locomotion/LocoDebug';
 import { protagonist } from './protagonists';
 import { makeSpring, springStep } from '../camera/Spring';
@@ -87,7 +88,7 @@ export class PlayerBody {
    */
   drive(dt: number, wanted: boolean, fwd: number, right: number, sprint: boolean, focus: boolean): Drive | null {
     const p = this.app.play.player, hunt = this.app.hunt?.hunt;
-    if (!wanted || !this.driving || (!!hunt && (hunt.state === 'dead' || hunt.state === 'capture'))) { if (!wanted) this.loco.ready = false; p.height = Infinity; this.reactions.clear(); return null; }
+    if (!wanted || !this.driving || (!!hunt && (hunt.state === 'dead' || hunt.state === 'capture'))) { if (!wanted) this.loco.ready = false; p.height = Infinity; this.reactions.clear(); this.flushDoor(); return null; }
     if (!this.loco.ready) this.loco.reset(wrap(p.yaw + Math.PI));
     const w = this.wish; wishFromKeys(fwd, right, p.yaw, w); w.sprint = sprint; w.focus = focus; w.viewYaw = p.yaw;
     const m = this.moved; m.vx = p.vx; m.vz = p.vz; m.speed = p.speed; m.sprinting = p.sprinting;
@@ -102,12 +103,39 @@ export class PlayerBody {
       if (r === 'break') clips.stop(0.25); else if (r) this.mocap?.playNow(r, r === 'look-around' ? { mask: MASKS.upperKeepTorch } : {}); }   // (the look round from the waist up: her feet keep her own stance)
     if (this.clipDriving) { this.pushed.x = this.rootVel.x * dt; this.pushed.z = this.rootVel.z * dt; this.pushing = true; p.height = Math.min(this.loco.crouch.height, this.move?.height ?? Infinity); return this.still; }   // a clip has the body
     this.pushing = false;
+    const U = this.pendingUse; if (U) { U.t -= dt; if (U.t <= 0 || Math.abs(fwd) + Math.abs(right) > 0.1) { this.pendingUse = null; U.use(); } }
+    // walking up to a door she was told to use from further than an arm's length (`approachDoor`): she steps to it, then uses it; a key cancels the walk and uses it at once
+    const A = this.approach; if (A) {
+      A.t += dt; let pt = A.pts[0]!, dx = pt.x - p.x, dz = pt.z - p.z, dist = Math.hypot(dx, dz);
+      if (dist < 0.12 && A.pts.length > 1) { A.pts.shift(); pt = A.pts[0]!; dx = pt.x - p.x; dz = pt.z - p.z; dist = Math.hypot(dx, dz); }
+      if (Math.abs(fwd) + Math.abs(right) > 0.1 || (dist < 0.1 && A.pts.length === 1) || A.t > DOOR_REACH.walkMax || this.loco.crouching) { this.approach = null; this.handThenUse(A.door, A.locked, A.then); }
+      else { const k = DOOR_REACH.walk * Math.min(1, dist / 0.25 + 0.35) / dist; w.x = dx * k; w.z = dz * k; }
+    }
     const d = this.loco.step(dt, w, m); p.height = this.loco.crouch.height; return d;
   }
   /** Space was pressed (PlayMode): jump, or vault what is ahead, at the next fixed step */
   jumpQueued = false;
   /** the hunt's 'seen' (the first sight of her): she flinches at the next step (third person); standing still a while, she looks round */
   readonly reactions = new Reactions();
+  /** her free hand on a door she uses from behind the shoulder (gameplay/GameplayHost.ts calls `reachDoor`) */
+  readonly doorReach = new DoorReach(); private readonly _sh = new Vector3();
+  /** she used a door: reach for it if she is seen (third person) */
+  reachDoor(door: DoorLike, locked: boolean): void { if (!this.shown || (this.doorReach.active && this.doorReach.door === door)) return; const p = this.app.play.player; this.doorReach.start(door, p.x, p.z, locked); }
+  /**
+   * She was told to use a door (F, from behind the shoulder): from further than an arm's length she first steps up to it, the way you walk up to a door before
+   * you put a hand on it, and `use` runs once she is there (at once when she is near enough, unseen, or in first person). False: used at once.
+   */
+  approachDoor(door: DoorLike, closedAt: number, locked: boolean, use: () => void): boolean {
+    const p = this.app.play.player; if (!this.shown || !this.loco.ready || this.loco.crouching) { use(); return false; }
+    const at = standPoint(door, p.x, p.z, closedAt); if (Math.hypot(at.x - p.x, at.z - p.z) < DOOR_REACH.close) { this.handThenUse(door, locked, use); return true; }
+    this.approach?.then(); this.approach = { pts: approachPath(door, p.x, p.z, closedAt), t: 0, then: use, door, locked }; return true;
+  }
+  private approach: { pts: Array<{ x: number; z: number }>; t: number; then: () => void; door: DoorLike; locked: boolean } | null = null;
+  /** the hand goes out first; the door is used (and starts to swing, or rattles) as the hand gets to it, the way a hand turns a knob before the door moves */
+  private handThenUse(door: DoorLike, locked: boolean, use: () => void): void { const p = this.app.play.player; this.doorReach.start(door, p.x, p.z, locked); this.pendingUse = { t: DOOR_REACH.reach * 0.85, use }; }
+  private pendingUse: { t: number; use: () => void } | null = null;
+  /** out of the third-person view mid-way: use the door now */
+  private flushDoor(): void { const a = this.approach, u = this.pendingUse; this.approach = this.pendingUse = null; a?.then(); u?.use(); }
   /** the move playing now (a jump, a vault, a duck), until its clip has faded out */
   private move: Move | null = null; private preloaded: MocapClips | null = null;
   /** this fixed step, a clip's own travel to move the body by (world metres), while a clip that moves her has it (PlayMode passes it to the controller) */
@@ -205,6 +233,7 @@ export class PlayerBody {
       if (lab.envName !== 'blackout') for (const l of lab.lamps) if (l.state !== 'dead') lamp = Math.max(lamp, Math.min(1, (9 - Math.hypot(l.head.x - p.x, l.head.z - p.z)) / 6));
       this.acting = this.performer.update(this.fresh ? 1 / 60 : dt, { speed: p.speed, sprinting: running, turn: this.turn, wounded: !!hunt && hunt.wounds > 0, threat: on ? { distance: hunt.distance, bearing: wrap(Math.atan2(hunt.x - p.x, hunt.z - p.z) - heading) } : null, look: this.lookRate, pitch });
       this.acting.step = 0;                                                            // turning on the spot is stepped by the planted feet (FootPlanter), not by a walk in place
+      { const R = this.doorReach, sh = fig.animator.rig.worldPos('LeftArm', this._sh); R.update(play.paused ? 0 : dt, sh, ground); fig.reach.weight = R.weight; fig.reach.x = R.target.x; fig.reach.y = R.target.y; fig.reach.z = R.target.z; }   // her free hand on a door (locomotion/DoorReach.ts)
       fig.update(this.fresh ? 1 / 60 : dt, { x: p.x, y: ground, z: p.z, yaw: heading, speed: down ? 0 : p.speed, state: down ? 'down' : running ? 'run' : 'walk', t: 0, torch: lab.flashlight.on, lamp, aim: { yaw: aimYaw, pitch: aimPitch }, backwards: this.loco.backwards, acting: this.acting });
       // a clip's travel this frame (her model space), turned to the world by the way she faces, as a velocity for the next fixed steps
       const clips = fig.animator.clips;

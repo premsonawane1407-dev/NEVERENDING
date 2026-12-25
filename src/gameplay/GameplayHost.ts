@@ -15,6 +15,7 @@ export function attachGameplay(app: LabApp): void {
   const sound = (): DoorAudio | null => { const e = app.menu?.audioEngine ?? null; if (e !== engine) { engine = e; audio = e ? new DoorAudio(e) : null; } return audio; };
   g.onDoorSound = (s, loud, outer, x, y, z) => sound()?.play(s, loud, outer, x, y, z);
   g.onNote = (t) => prompt?.say(t);
+  g.onDoorUse = (id) => { const r = g.doors.get(id); if (r) play.body.reachDoor(r.door, r.door.locked); };   // her free hand on it, from behind the shoulder (player/locomotion/DoorReach.ts)
   const me: Actor = { x: 0, y: 0, z: 0, look: 0, r: 0.3 };
   let last = -1, inside = 0, lockedByUs = false;
   const story = attachStory(app); app.story = story;                                         // her house, its evidence, examining, the journal (src/story)
@@ -28,7 +29,11 @@ export function attachGameplay(app: LabApp): void {
     // indoors (a house floor under the camera) the characters lose most of the sky's light, as the walls do (interiors/daylight.ts), over about half a second
     const cam = app.lab.camera.position, under = g.floors.at(cam.x, cam.z, cam.y - 1.0, 1.2), want = under && under.surface !== 'concrete' ? 1 : 0; inside += (want - inside) * Math.min(1, dt * 4); setCharacterIndoorLight(1 - 0.7 * inside);
     const key = third ? 'KeyF' : 'KeyE';
-    if (!busy) for (let i = 0; i < n; i++) if (pressed[i] === key && !held) g.use();
+    if (!busy) for (let i = 0; i < n; i++) if (pressed[i] === key && !held) {
+      // from behind the shoulder, a door further than an arm's length: she steps up to it first, then uses it with her free hand (player/locomotion/DoorReach.ts)
+      const f = g.interactions.focus, r = third && f ? g.doors.get(f.id) : undefined;
+      if (r && r.item === f) play.body.approachDoor(r.door, r.door.spec.closedAt, r.door.locked, () => r.item.use()); else g.use();
+    }
     const f = busy ? null : g.interactions.focus, label = f?.label() ?? null; prompt?.set(f && label ? (third ? 'F' : 'E') : null, label); prompt?.frame(dt);
   };
   // doors keep swinging (and the prompt goes) while the game is paused or the opening has the camera
