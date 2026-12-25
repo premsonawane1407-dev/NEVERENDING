@@ -47,6 +47,8 @@ export interface MotionSettings {
   /** Strongly reduces bob/roll, removes sway and the sprint lens modulation (accessibility). */
   reduceMotion: boolean;
 }
+/** The fish-eye slider's top (% of the default Bodycam curve). Past this the frame has to be rendered over 3x larger to fill the corners. */
+export const FISHEYE_MAX = 150;
 export interface CameraSettings {
   view: ViewMode;
   preset: CameraPreset;
@@ -55,6 +57,8 @@ export interface CameraSettings {
   intensity: number;
   circularMask: boolean;
   letterbox: boolean;
+  /** Bodycam fish-eye curve, % of the matched look (100 = the default curve, 0 = a straight lens, max FISHEYE_MAX). Older saves have none: 100. */
+  fisheye?: number;
   /** Original-design timestamp / REC overlay. Off by default. */
   timestampOverlay: boolean;
 }
@@ -83,7 +87,7 @@ export function defaultSettings(): Settings {
   return {
     version: 1,
     graphics: { preset: 'high', postProcessIntensity: 100, ...GRAPHICS_PRESETS.high },
-    camera: { view: 'first', preset: 'documentary', motion: { master: 100, bob: 100, sway: 100, roll: 100, breathing: 100, impacts: 100, reduceMotion: false }, intensity: 60, circularMask: false, letterbox: false, timestampOverlay: false },
+    camera: { view: 'first', preset: 'documentary', motion: { master: 100, bob: 100, sway: 100, roll: 100, breathing: 100, impacts: 100, reduceMotion: false }, intensity: 60, circularMask: false, letterbox: false, fisheye: 100, timestampOverlay: false },
     accessibility: { reducedFlashing: false, captions: true },
     audio: { master: 90, ui: 85, ambience: 80 },   // measured balance: a choice peaks about -9 dBFS, the street sits about -33 dBFS RMS
     play: { protagonist: 'survivor', difficulty: 'normal' },
@@ -128,6 +132,7 @@ export function validateSettings(raw: unknown): Settings {
       intensity: num(c['intensity'], 0, 100, d.camera.intensity),
       circularMask: bool(c['circularMask'], d.camera.circularMask),
       letterbox: bool(c['letterbox'], d.camera.letterbox),
+      fisheye: Math.round(num(c['fisheye'], 0, FISHEYE_MAX, 100)),
       timestampOverlay: bool(c['timestampOverlay'], d.camera.timestampOverlay),
     },
     accessibility: { reducedFlashing: bool(a['reducedFlashing'], d.accessibility.reducedFlashing), captions: bool(a['captions'], d.accessibility.captions) },
