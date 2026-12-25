@@ -249,6 +249,38 @@ export class HandRig {
     }
     return { curl };
   }
+  /**
+   * Close the four fingers round the barrel as a fist does, for a power grip: each finger is searched over its knuckle and middle-joint flexion
+   * (the tip joint follows the middle one at 0.6, the ratio measured on real fingers, Rijpkema & Girard 1991) for the pose that carries its tip
+   * furthest round the barrel without any of its skin sinking more than 1.5 mm into it, then pressed onto the surface.
+   * The contact fit (fitGrip) stops a finger as soon as any part touches, which on an oblique grip leaves the index straight; this one lets a finger
+   * that grazes the barrel keep wrapping, so the fingers meet the thumb's side and close the cylinder.
+   */
+  wrapFist(toRig: Matrix4, r: number, grip: GripPose, o: { halfLen?: number; maxBase?: number; maxMid?: number; step?: number; ratio?: number; press?: number } = {}): GripPose {
+    const halfLen = o.halfLen ?? 0.1, maxA = o.maxBase ?? 1.6, maxB = o.maxMid ?? 1.75, st = o.step ?? 0.05, tol = 0.0015;
+    const tv = new Vector3();
+    for (const f of ['index', 'middle', 'ring', 'pinky'] as FingerName[]) {
+      const names = this.spec.fingers[f]; const tipName = this.spec.ends[names[2]!]!; const tip = this.bones.get(tipName)!; const all = names.flatMap((n) => this.groups.get(n) ?? []);
+      const spread = grip.spread?.[f] ?? 0;
+      const set = (a: number, b: number): void => { const ang = [a, b, b * 0.6]; names.forEach((n, i) => { const q = this.bones.get(n)!.quaternion.copy(this.bind.get(n)!).multiply(this.qa.setFromAxisAngle(this.ax, this.sign * ang[i]!)); if (i === 0 && spread) q.multiply(this.qa.setFromAxisAngle(this.az, (this.mirror ? -1 : 1) * spread)); }); this.update(); };
+      const theta = (): number => { tip.getWorldPosition(tv).applyMatrix4(toRig); return Math.atan2(tv.y, tv.x); };
+      set(0, 0); const t0 = theta(); set(0.3, 0.3); const dirn = Math.sign(Math.atan2(Math.sin(theta() - t0), Math.cos(theta() - t0))) || 1;
+      let best = -Infinity, ba = grip.curl[f][0], bb = grip.curl[f][1];
+      const tryAt = (a: number, b: number): void => {
+        if (a < 0 || b < 0 || a > maxA + 1e-6 || b > maxB + 1e-6) return;
+        set(a, b); if (this.minRadial(all, toRig, halfLen) < r - tol) return;
+        let tr = (theta() - t0) * dirn; tr = ((tr % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); if (tr > 4.2) tr -= 2 * Math.PI;   // travel round the barrel, unwrapped (a finger can't go further than about 240 degrees)
+        const gap = Math.max(0, this.minRadial(this.distal.get(names[2]!) ?? [], toRig, halfLen) - r);
+        const score = tr - gap * (o.press ?? 400) - (o.ratio ?? 0.5) * Math.abs(b - 1.15 * a);   // further round, pad on the surface, joints in a natural ratio
+        if (score > best) { best = score; ba = a; bb = b; }
+      };
+      // coarse, then fine round the best (a few hundred poses per finger: it runs once, when the hand is built)
+      for (let a = 0; a <= maxA + 1e-6; a += st * 2) for (let b = 0; b <= maxB + 1e-6; b += st * 2) tryAt(a, b);
+      const ca = ba, cb = bb; for (let da = -2; da <= 2; da++) for (let db = -2; db <= 2; db++) tryAt(ca + da * st, cb + db * st);
+      grip.curl[f] = [ba, bb, bb * 0.6];
+    }
+    return grip;
+  }
   thumbAxis: 'x' | 'z' | 'y' = 'x'; thumbSign = 1;
   /** filled in by ViewModel after fitting (for tools/tests) */
   stats: ReturnType<HandRig['contactStats']> | null = null;

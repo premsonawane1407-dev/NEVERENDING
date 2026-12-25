@@ -43,4 +43,10 @@ export class RigBones {
     _sw.setFromUnitVectors(_d0, _d1); bone.parent!.getWorldQuaternion(_pq); _pqi.copy(_pq).invert();
     bone.quaternion.premultiply(_pq).premultiply(_sw).premultiply(_pqi); this.update();
   }
+  /** Swing `boneName` (the smallest rotation) so that a world direction `from` on it points along `to` instead: for an end bone with no child to aim at. */
+  swing(boneName: string, from: Vector3, to: Vector3): void {
+    const bone = this.get(boneName); if (from.lengthSq() < 1e-12 || to.lengthSq() < 1e-12) return;
+    this.update(); _sw.setFromUnitVectors(_d0.copy(from).normalize(), _d1.copy(to).normalize()); bone.parent!.getWorldQuaternion(_pq); _pqi.copy(_pq).invert();
+    bone.quaternion.premultiply(_pq).premultiply(_sw).premultiply(_pqi); this.update();
+  }
 }

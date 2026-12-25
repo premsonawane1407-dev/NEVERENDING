@@ -109,3 +109,59 @@ Swapping it in is a new `HandSpec` (bone names) in `HandRig.ts`; the grip fit, w
 ### Clips still needed in first person
 
 Door interaction (reach with the left hand, turn the handle, push / pull, the torch shifted aside and back), and picking up / inspecting an object, need clips for the left arm, which the first-person rig does not show yet. They are on the same Mixamo list as third person above (the first-person arms use their own rig, so the clips would be retargeted to it by bone name).
+
+## The closed fist (Ram, Dec 25: "the thumb should be above and fingers below")
+
+Ram's correction, with three reference photographs (a first-person hand in a dark warehouse, a side view of a hand pointing a torch, a large torch held from above):
+the thumb lies along the top of the barrel, the four fingers wrap underneath, and together they make a closed tube the torch sits in. The wrist runs nearly in
+line with the torch, and the lens sticks out past the index finger.
+
+What was wrong: the first-person hand sat on top of the torch with the fingers curling down over it from above (an overhand hold) and the thumb underneath,
+and the third-person thumb was tucked out of sight beside the index finger.
+
+What changed:
+
+- **First person** (`ViewModel.GRIP.main`): the hand turns over so the palm is on the barrel's outer side and the fingers go underneath (`dir -1`, palm 10°
+  below the side), the thumb along the top. The wrist bends 35° toward the little finger and 30° back, so the forearm runs almost along the torch, within
+  5° up and 16° out, as in the references. 35° is the end of the comfortable range of ulnar deviation (Ryu et al. 1991, functional range about 30-40°).
+- **The barrel sits in the palm, not on it**: the palm pad is allowed to take the barrel 6 mm deep (`sink`), as soft tissue does under a grip (fingertip
+  pulp measurements give several millimetres at grip forces, Serina, Mote & Rempel 1997; the thicker palm pad gives at least as much), and the barrel lies
+  toward the heel of the hand (`slide`), where the palm's crease runs in a power grip (Napier 1956).
+- **The fingers close round it** (`HandRig.wrapFist`): the old contact fit stopped a finger the moment any part of it touched, which on a slanted barrel left
+  the index straight. Now each finger is searched over its knuckle and middle joint (the tip joint follows the middle at 0.6, the coupling measured on real
+  fingers, Rijpkema & Girard 1991) for the pose that carries its tip furthest round the barrel with none of its skin more than 1.5 mm inside it.
+  Result: middle and ring tips reach the far side of the barrel (about 160-175° round from the palm), the index and little finger about 120°, the thumb on
+  top; nothing passes through the torch. It runs once when the hand is built (about 0.1 s in software rendering).
+- **Third person**: see "Third person, wrapped onto the torch" below (the first attempt, fixed joint angles, did not look right to Ram).
+
+Honest limits: the first-person model's fingers are long and thin and its palm is flat, so the fist is less chunky than in the photographs, and the
+index finger still curls less than the others. A better hand model (see "How real the hand can look") is what closes the rest of the gap.
+
+Pictures: `screens/torch/fist/` in the project files (before and after from five sides in first person and four in third, and the references beside the result).
+
+## Third person, wrapped onto the torch (Ram, Dec 25: "still doesn't suit well")
+
+What was wrong, measured: with the old fixed finger angles the torch's axis ran 5-28 mm from the knuckle joints, so the barrel sat inside the knuckles and the
+fingers hung outside it instead of round it. Turning the joints further could not fix that; the barrel was in the wrong place.
+
+How games and grip research do it, and what was taken from each:
+
+- **Conform the fingers to the held object's shape**, rather than playing a fixed pose: VR hand-grab systems close each finger joint by joint until it
+  meets the object's collider (Meta Interaction SDK, "Touch Hand Grab": per-joint overlap spheres, fingers conformed to the object's colliders, open-hand
+  limits; https://developers.meta.com/horizon/documentation/unity/unity-isdk-touch-hand-grab-interaction/). Here the torch is a known cylinder, so the same
+  result is reached exactly: each finger's middle joint, end joint and tip are put on a circle half a finger's thickness outside the barrel, going round the
+  way the finger points (`wrapFinger`), and the bones are swung to them. Each phalanx keeps its length; no joint bends past its range (knuckle 90°,
+  middle 110°, end 80°, Hume et al. 1990).
+- **Seat the handle in the palm first**: in a power grip the handle lies across the palm just short of the knuckles (Napier 1956), so the barrel's axis is
+  now placed from the real knuckle joints, one knuckle-to-palm depth plus the barrel's radius below them (`seatBarrel`), and the torch is drawn there.
+- **Check the angles against measured fists**: CT measurements of fingers gripping cylinders (Applied Bionics and Biomechanics 2019,
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC6339738) give, for a 10 mm and a 60 mm cylinder, knuckle 64-77° and 35-46°, middle joint 93-111° and 33-49°,
+  end joint 48-66° and 27-35°. The wrap gives angles inside that band for this 42 mm torch, because they come from the geometry, not a table.
+- **The thumb on top**: the study left the thumb out ("its place varies greatly"); Ram's references put it along the top toward the lens, so `layThumb` lays
+  its joints on the barrel's upper surface, each as far toward the lens as its own length reaches.
+- The torch itself was a 12-sided tube, visibly faceted at this distance; it is now 24-sided.
+
+The first-person hand keeps its own search (`HandRig.wrapFist`), because that model's fingers have no clean joint chain to aim; both now end with the fingers
+on the barrel and nothing passing through it.
+
+Pictures: `screens/torch/fist/` (06-09 third person before and after, 12-13 beside the references, 14-15 Daren and the man in the suit, 16 the game camera).

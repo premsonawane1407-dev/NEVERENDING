@@ -37,15 +37,25 @@ export const GRIP = {
   /** aiming up lifts the whole arm (the shoulder does it); aiming down mostly the wrist, so the hand drops less than the beam */
   liftUp: 0.34, liftDown: 0.12,
   /** finger flexion, degrees, at the knuckle, the middle and the end joint, around a 4 to 5 cm barrel; the little finger closes a little more, the index a little less */
-  curl: { index: [62, 78, 38], middle: [68, 84, 42], ring: [72, 86, 44], pinky: [76, 86, 44] } as Record<'index' | 'middle' | 'ring' | 'pinky', [number, number, number]>,
+  curl: { index: [72, 98, 55], middle: [76, 102, 55], ring: [80, 102, 55], pinky: [82, 98, 50] } as Record<'index' | 'middle' | 'ring' | 'pinky', [number, number, number]>,
   /** the axis (bind frame) a right finger bends about toward the palm: measured on the survivor, Daren and the man in the suit (same rig) */
   fingerAxis: [0, 0, -1] as [number, number, number],
-  /** thumb: its base joint turned (bind-frame degrees) so it crosses over the top of the barrel, then bent at its two outer joints so it lies on the index finger */
-  thumb: { base: [40, 0, 0] as [number, number, number], bendAxis: [0, 0, -1] as [number, number, number], bend: [20, 30] as [number, number] },
+  /** thumb: its base joint turned (bind-frame degrees) so it lies along the top of the barrel, toward the lens (Ram's reference pictures: thumb on top, fingers under) */
+  thumb: { base: [40, 0, -40] as [number, number, number], bendAxis: [0, 0, -1] as [number, number, number], bend: [20, 30] as [number, number] },
   /** from the wrist joint to the middle of the grip, as a share of wrist-to-knuckle, and how far below the palm the barrel's axis runs (m) */
   palm: 0.55, below: 0.034,
   /** the barrel's middle sits this far ahead of the grip (m): more of the torch shows in front of the fist than behind it */
   ahead: 0.03,
+  /**
+   * Seating the barrel against the real knuckles (seatBarrel) and wrapping each finger onto its surface (wrapFinger), as VR hand-grab systems conform the
+   * fingers to the held object's collider (Meta Interaction SDK "Touch Hand Grab"): the barrel runs under the knuckle row, `under` (m) below the knuckle
+   * joints' centres (the joint centre to the palm's skin), `back` (m) toward the wrist (the handle lies across the distal palm crease, Napier 1956);
+   * `finger` (m) is half a finger's thickness, so the joints sit on a circle that far outside the barrel; `tip` = the end phalanx's length as a share of
+   * the middle one's (about 0.8, Buryanov & Kotiuk 2010); `limits` = the most each joint bends (degrees: knuckle, middle, end; Hume et al. 1990).
+   */
+  seat: { under: 0.014, back: 0.008, finger: 0.0085, tip: 0.8, limits: [90, 110, 80] as [number, number, number] },
+  /** the thumb along the top of the barrel toward the lens (Ram's references): angle round the barrel from the palm toward the top, and how far along it each joint sits (m) */
+  thumbLay: { angle: [55, 80, 90] as [number, number, number], along: [0.01, 0.032, 0.054] as [number, number, number], lift: 0.0095 },
 };
 
 const D = Math.PI / 180;
@@ -153,4 +163,65 @@ export function handOnForearm(aim: V3, forearm: V3, g = GRIP): HandFrame & { bar
   const col = (i: 0 | 1 | 2): V3 => { const k = (v: V3): number => (i === 0 ? v.x : i === 1 ? v.y : v.z); return add(add(scale(a, k(lb)), pw, k(lp)), wq, k(lq)); };
   const fingers = norm(col(0)), back = norm(col(1)), thumb = norm(col(2));
   return { fingers, back, thumb, forearm: fa, barrel: a };
+}
+
+/** radius (m) of the torch at a point along it: the third-person torch tapers from 19 mm at the tail to 26 mm at the head over 17 cm */
+export function barrelRadius(along: number, g = { mid: 0.0225, taper: 0.007 / 0.17 }): number { return g.mid + along * g.taper; }
+
+/**
+ * Where the barrel's axis runs so it lies in the palm under the knuckles: `knuckles` = the four knuckle joints (world), `f` = the hand frame, `axis` = the barrel
+ * direction. Returns a point on the axis level with the knuckle row.
+ */
+export function seatBarrel(knuckles: V3[], f: HandFrame, r: number, g = GRIP): V3 {
+  const k = knuckles.reduce((a, b) => add(a, b, 1 / knuckles.length), { x: 0, y: 0, z: 0 });
+  return add(add(k, f.back, -(r + g.seat.under)), f.fingers, -g.seat.back);
+}
+
+/**
+ * Wrap one finger round a barrel: the knuckle stays, and its middle joint, end joint and tip are put on a circle `r + finger` from the axis (the finger's middle
+ * resting on the surface), going round the way the finger points, each joint bent no more than its limit. Works in the plane square to the barrel through the
+ * knuckle (fingers close nearly square to a handle; the slant of a power grip is in the knuckle row). Returns [middle joint, end joint, tip].
+ */
+export function wrapFinger(knuckle: V3, axisAt: V3, axis: V3, along: V3, lens: [number, number, number], r: number, g = GRIP): [V3, V3, V3] {
+  const a = norm(axis), rf = r + g.seat.finger;
+  const C = add(axisAt, a, dot({ x: knuckle.x - axisAt.x, y: knuckle.y - axisAt.y, z: knuckle.z - axisAt.z }, a));
+  const ru = { x: knuckle.x - C.x, y: knuckle.y - C.y, z: knuckle.z - C.z }; const d0 = Math.hypot(ru.x, ru.y, ru.z) || 1e-6; const u = scale(ru, 1 / d0);
+  let v = add(add(along, a, -dot(along, a)), u, -dot(along, u)); if (Math.hypot(v.x, v.y, v.z) < 1e-6) v = cross(a, u); v = norm(v);
+  const at = (t: number, R: number): V3 => add(C, add(scale(u, Math.cos(t) * R), v, Math.sin(t) * R));
+  const [l0, l1, l2] = lens;
+  // the middle joint: where a circle of the first phalanx's length round the knuckle meets the wrap circle (if the knuckle is too far out, straight at the axis)
+  let p1: V3; const c = (d0 * d0 + rf * rf - l0 * l0) / (2 * d0 * rf);
+  if (d0 <= rf) p1 = add(knuckle, v, l0); else if (c > 1) p1 = add(knuckle, u, -l0); else p1 = at(Math.acos(Math.max(-1, c)), rf);
+  const t1 = Math.atan2(dot({ x: p1.x - C.x, y: p1.y - C.y, z: p1.z - C.z }, v), dot({ x: p1.x - C.x, y: p1.y - C.y, z: p1.z - C.z }, u));
+  const t2 = t1 + 2 * Math.asin(Math.min(1, l1 / (2 * rf))), t3 = t2 + 2 * Math.asin(Math.min(1, l2 / (2 * rf)));
+  const pts: V3[] = [knuckle, p1, at(t2, rf), at(t3, rf)];
+  // joint limits: a joint that would bend too far stops there (the finger then stands off the surface a little rather than folding through it)
+  const segs = [0, 1, 2].map((i) => norm({ x: pts[i + 1]!.x - pts[i]!.x, y: pts[i + 1]!.y - pts[i]!.y, z: pts[i + 1]!.z - pts[i]!.z }));
+  const len = [l0, l1, l2];
+  for (let i = 1; i < 3; i++) {
+    const prev = segs[i - 1]!, cur = segs[i]!; const ang = Math.acos(Math.max(-1, Math.min(1, dot(prev, cur)))), lim = g.seat.limits[i]! * D;
+    if (ang > lim) { const n = norm(cross(prev, cur)); const w = cross(n, prev); segs[i] = norm(add(scale(prev, Math.cos(lim)), w, Math.sin(lim))); }
+    pts[i + 1] = add(pts[i]!, segs[i]!, len[i]!);
+    if (i === 1) { const nx = norm({ x: pts[3]!.x - pts[2]!.x, y: pts[3]!.y - pts[2]!.y, z: pts[3]!.z - pts[2]!.z }); segs[2] = dot(nx, nx) > 0 ? nx : segs[2]!; }
+  }
+  return [pts[1]!, pts[2]!, pts[3]!];
+}
+
+/**
+ * The thumb's middle joint, end joint and tip laid along the top of the barrel toward the lens: `fromPalm` = the direction from the axis to the palm, `top` = round
+ * toward the top, `lens` = the thumb's three segment lengths. Each joint goes on the surface (lift above it) at its angle round the barrel, as far toward the lens as
+ * its segment reaches from the joint before, so the thumb keeps its own length and never dips into the torch.
+ */
+export function layThumb(base: V3, axisAt: V3, axis: V3, fromPalm: V3, top: V3, r: number, lens: [number, number, number], g = GRIP): [V3, V3, V3] {
+  const a = norm(axis); const u = norm(add(fromPalm, a, -dot(fromPalm, a))); const w = norm(add(add(top, a, -dot(top, a)), u, -dot(top, u)));
+  const T = g.thumbLay, R = r + T.lift; const out: V3[] = []; let prev = base;
+  const rel = (p: V3): V3 => ({ x: p.x - axisAt.x, y: p.y - axisAt.y, z: p.z - axisAt.z });
+  for (let i = 0; i < 3; i++) {
+    const t = T.angle[i]! * D, ring = add(scale(u, Math.cos(t) * R), w, Math.sin(t) * R);    // the point round the barrel, at axial 0
+    const q = rel(prev), sp = dot(q, a), perp = add(q, a, -sp);                              // |ring + a s - q|^2 = l^2, solved for s
+    const dx = { x: ring.x - perp.x, y: ring.y - perp.y, z: ring.z - perp.z }; const disc = lens[i]! * lens[i]! - dot(dx, dx);
+    const sAx = disc >= 0 ? sp + Math.sqrt(disc) : sp + T.along[i]! - (i ? T.along[i - 1]! : 0);
+    const p = add(add(axisAt, ring), a, sAx); out.push(p); prev = p;
+  }
+  return out as [V3, V3, V3];
 }
