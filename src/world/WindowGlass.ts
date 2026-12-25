@@ -17,13 +17,13 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { patchMaterial } from './materials';
 
 /** Shared by every window: 0..1 brightness of lit rooms (0 = the power is out) and 1 = no television flicker (reduced flashing). */
-export const windowUniforms = { uWinGlow: { value: 1 }, uWinCalm: { value: 0 }, uWinDbg: { value: 0 } };
+export const windowUniforms = { uWinGlow: { value: 1 }, uWinCalm: { value: 0 } };
 
 /** Cover in the window: 0 = chosen per window from its seed, 1 sheer curtain, 2 heavy curtain, 3 blind, 4 nothing (bare glass). */
 export type WindowCover = 0 | 1 | 2 | 3 | 4;
 
 const COMMON = /* glsl */ `
-uniform float uWinGlow, uWinCalm, uWinDbg;
+uniform float uWinGlow, uWinCalm;
 // hashes without sin(), which loses precision on large arguments on some GPUs and in software renderers (Dave Hoskins, "Hash without Sine")
 float wH(float n){ n = fract(n*0.1031); n *= n + 33.33; n *= n + n; return fract(n); }
 float wH2(vec2 p){ vec3 p3 = fract(vec3(p.xyx)*0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y)*p3.z); }
@@ -41,16 +41,17 @@ WinRoom winRoom(float s, float w, float h, float coverIn, float lit, float light
   float c = coverIn; if (c < 0.5) { float q = wH(s*5.71); c = q < 0.45 ? 1.0 : q < 0.62 ? 3.0 : q < 0.77 ? 2.0 : 4.0; } r.cover = c;
   float side = wH(s*6.7) < 0.5 ? -1.0 : 1.0;
   r.lamp = r.cold ? vec3(side*(r.rw*0.5 - 0.35), r.fl + 0.75, -r.rd*0.45) : vec3(side*r.rw*0.3, r.fl + 1.15, -r.rd*0.75);   // room coordinates
-  r.lc = (r.cold ? vec3(0.45, 0.65, 1.0)*2.0*wTv(s) : vec3(1.0, 0.55, 0.22)*2.2) * lit;                                          // ~6000 K screen, ~2700 K bulb
+  r.lc = (r.cold ? vec3(0.42, 0.62, 1.0)*1.5*wTv(s) : vec3(1.0, 0.50, 0.18)*1.55) * lit;                                          // ~6000 K screen, ~2700 K bulb
   r.trans = c > 3.5 ? 1.0 : c > 2.5 ? 0.35 : c > 1.5 ? 0.05 : 0.6;                                                                  // how much of the lamp gets out through the cover
   return r; }
 // glazing bars: 0 glass, 1 bar
 float winBars(vec2 uv, float s, float w, float h){
   float cols = 2.0 + floor(wH(s*15.1)*2.0), rows = h > 1.3 ? 4.0 : 2.0, plain = step(wH(s*15.9), 0.35);
   float dx = abs(fract(uv.x*cols + 0.5) - 0.5)/cols*w, dy = abs(fract(uv.y*rows + 0.5) - 0.5)/rows*h, rail = abs(uv.y - 0.5)*h;
-  float m = min(dx, dy), am = max(fwidth(m), 0.004), ar = max(fwidth(rail), 0.004);                                    // widened by a pixel at a distance, so the bars do not shimmer
-  float b = 1.0 - smoothstep(0.018, 0.018 + ar, rail);
-  b = max(b, (1.0 - plain)*(1.0 - smoothstep(0.012, 0.012 + am, m)));
+  vec2 px = max(fwidth(uv*vec2(w, h)), vec2(0.002));                                                                    // one pixel, in metres: a bar thinner than that fades instead of breaking up
+  float bx = 1.0 - smoothstep(0.012 - px.x*0.5, 0.012 + px.x*0.5, dx), by = 1.0 - smoothstep(0.012 - px.y*0.5, 0.012 + px.y*0.5, dy);
+  float b = 1.0 - smoothstep(0.018 - px.y*0.5, 0.018 + px.y*0.5, rail);
+  b = max(b, (1.0 - plain)*max(bx, by));
   return b; }
 `;
 
@@ -101,9 +102,9 @@ vec3 windowShade(out float fres){
   vec3 fabric = mix(vec3(0.92, 0.88, 0.80), vec3(0.80, 0.84, 0.86), wH(s*11.1));
   if (r.cover < 1.5) {                                                                                                     // sheer curtain
     float parted = step(wH(s*12.7), 0.45)*(1.0 - uWinMode.w), gap = 0.13*w*parted, ax = abs(o.x - r.ox);
-    float fold = 0.62 + 0.38*sin(o.x*26.0 + wN(vec2(o.x*5.0, s*30.0))*3.5)*(1.0 - clamp(fwidth(o.x*26.0) - 0.5, 0.0, 1.0)), bunch = parted*smoothstep(gap + 0.35, gap, ax);
-    float op = clamp(0.62 + 0.3*bunch, 0.0, 0.95)*step(gap, ax)*step(-h*0.5 + 0.05, o.y);
-    vec3 lightThrough = glow*fabric*fold*(1.0 - 0.88*herSoft)*0.85 + fabric*street*1.4;
+    float fold = 0.55 + 0.45*sin(o.x*26.0 + wN(vec2(o.x*5.0, s*30.0))*3.5)*(1.0 - clamp(fwidth(o.x*26.0) - 0.5, 0.0, 1.0)), bunch = parted*smoothstep(gap + 0.35, gap, ax);
+    float op = clamp(0.52 + 0.35*bunch, 0.0, 0.95)*step(gap, ax)*step(-h*0.5 + 0.05, o.y);
+    vec3 lightThrough = glow*fabric*fold*(1.0 - 0.95*herSoft)*0.85 + fabric*street*1.4;
     col = mix(room, mix(room*0.5 + glow*0.35*(1.0 - 0.9*herSoft), lightThrough, 0.75), op);
   } else if (r.cover < 2.5) {                                                                                              // heavy curtain: light only at its edges
     float ax = abs(o.x - r.ox), leak = (1.0 - smoothstep(0.0, 0.012, ax)) + (1.0 - smoothstep(0.0, 0.03, abs(o.y - h*0.5)))*0.6;
@@ -128,7 +129,6 @@ vec3 windowShade(out float fres){
   float e = min(min(uv.x, 1.0 - uv.x)*w, min(uv.y, 1.0 - uv.y)*h);
   col *= mix(0.55, 1.0, smoothstep(0.0, 0.07, e)) * (0.92 + 0.08*wN(o.xy*3.0 + s*40.0));
   col = mix(col, vec3(0.012, 0.012, 0.011) + street*0.6 + glow*0.012, winBars(uv, s, w, h));
-  if (uWinDbg > 0.5) { fres = 0.0; return uWinDbg < 1.5 ? vec3(pow(1.0 - clamp(abs(dot(V, n)), 0.0, 1.0), 5.0)) : uWinDbg < 2.5 ? abs(n) : uWinDbg < 3.5 ? vec3(r.cover/4.0, lit, F) : col*8.0; }
   return col; }
 `;
 
@@ -140,7 +140,7 @@ vec3 spillShade(){
   vec3 c = r.lc*r.trans;
   if (vWin.w < 1.5) {                                                                                                     // haze: the fog lit around the window
     vec2 q = (vWinUv - 0.5)*vec2(vSpill.z, vSpill.w) - vec2(0.0, 0.1*h); vec2 e = max(abs(q) - vec2(w, h)*0.5, 0.0); float dist = length(e);
-    float k = 0.07*exp(-dist/0.3) + 0.025*exp(-dist/1.0); k *= smoothstep(0.5, 0.3, length(vWinUv - 0.5));
+    float k = 0.10*exp(-dist/0.3) + 0.035*exp(-dist/1.0); k *= smoothstep(0.5, 0.3, length(vWinUv - 0.5));
     return c*k*clamp(uFogDensity*45.0, 0.35, 1.6); }
   // the pool on the ground: is the lamp seen through the opening from this point on the ground?
   float gx = (vWinUv.x - 0.5)*vSpill.z, gz = vWinUv.y*vSpill.w, wy = vSpill.y;
@@ -150,7 +150,7 @@ vec3 spillShade(){
   float soft = smoothstep(0.0, 0.04, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
   vec3 G = vec3(gx, 0.0, gz) - Lw; float dd = dot(G, G), cosg = -G.y/sqrt(dd);
   float E = inside*soft*(1.0 - winBars(uv, s, w, h))*cosg/(1.0 + dd*0.18);
-  return c*E*1.6*smoothstep(1.0, 0.8, vWinUv.y)*smoothstep(0.0, 0.05, vWinUv.y); }
+  return c*E*2.2*smoothstep(1.0, 0.8, vWinUv.y)*smoothstep(0.0, 0.05, vWinUv.y); }
 `;
 
 interface ShaderLike { vertexShader: string; fragmentShader: string; uniforms: Record<string, { value: unknown }> }
