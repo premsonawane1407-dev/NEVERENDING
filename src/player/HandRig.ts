@@ -128,6 +128,27 @@ export class HandRig {
     this.root.position.copy(at).sub(off);
   }
 
+  /**
+   * Bend the wrist without moving the hand: the forearm swings about the wrist joint and the hand keeps where it is (so the grip, which is fitted to the hand, stays put).
+   * `ulnar` = degrees the hand is bent toward the little finger (the forearm then comes in from the thumb's side), `extension` = degrees bent back toward the back of the hand.
+   * A torch in a hammer grip sits obliquely across the palm, so with a straight wrist it would point up out of the thumb side; people bend the wrist toward the little finger
+   * (and a little back) to bring it level, which is why a real forearm never lines up with the torch. Call after `place` and before `fitGrip`.
+   */
+  bendWrist(ulnar: number, extension: number): void {
+    if (!ulnar && !extension) return;
+    const hand = this.bones.get(this.spec.wrist)!; this.root.updateMatrixWorld(true);
+    const handWorld = hand.getWorldQuaternion(new Quaternion()), pivot = hand.getWorldPosition(new Vector3());
+    const pivotLocal = this.root.parent ? this.root.parent.worldToLocal(pivot.clone()) : pivot.clone();
+    // in the hand's own frame (fingers +Y, palm -Z, thumb -X; X flips with the mirror): elbow->wrist turns toward the thumb by `ulnar` and toward the palm by `extension`
+    const m = this.mirror ? -1 : 1, D = Math.PI / 180;
+    const local = new Quaternion().setFromAxisAngle(this.az, m * ulnar * D).multiply(new Quaternion().setFromAxisAngle(this.ax, -extension * D));
+    const r = this.root.quaternion.clone().multiply(local).multiply(this.root.quaternion.clone().invert());
+    this.root.position.sub(pivotLocal).applyQuaternion(r).add(pivotLocal); this.root.quaternion.premultiply(r); this.root.updateMatrixWorld(true);
+    // put the hand back: its new local rotation undoes the swing of everything above it
+    const parentWorld = hand.parent!.getWorldQuaternion(new Quaternion());
+    hand.quaternion.copy(parentWorld.invert().multiply(handWorld)); this.bind.set(hand.name, hand.quaternion.clone()); this.update();
+  }
+
   private readonly tmp = new Vector3();
   /** min radial distance (about the rig's Z axis) of the given skin vertices, only counting the barrel's length; Infinity if none in range */
   private minRadial(idx: number[], toRig: Matrix4, halfLen: number): number {

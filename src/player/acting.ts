@@ -8,6 +8,8 @@ export interface Moment {
   /** how fast the body is turning (radians a second, + to their left) */ turn: number;
   /** while the hunt is on: how far the Huntress is and where, against the way they face */ threat: { distance: number; bearing: number } | null;
   wounded: boolean;
+  /** how fast the view is being swung about (radians a second, yaw and pitch together) and where it points up or down (radians): a searching look raises the torch */
+  look?: number; pitch?: number;
 }
 export interface Acting {
   /** head turn on top of where the player looks */ lookYaw: number; lookPitch: number;
@@ -16,6 +18,7 @@ export interface Acting {
   /** 0..1: the free hand drawn up to the chest; held against the side that hurts */ guard: number; clutch: number;
   /** 0..1: the torch arm pumping with the stride instead of held out */ pump: number;
   /** m/s of stepping on the spot, to turn round without sliding */ step: number;
+  /** 0 torch lowered beside the leg, 0.5 carried at the hip, 1 raised to the shoulder to search (player/torchGrip.ts) */ raise: number;
 }
 
 const clamp = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
@@ -27,7 +30,7 @@ export class Performer {
   /** 0..1 frightened: rises quickly, leaves slowly */ fear = 0;
   private readonly rnd: () => number;
   private next = 2; private hold = 0; private yaw = 0; private pitch = 0;
-  private speed = 0; private accel = 0; private guard = 0; private clutch = 0; private pump = 0; private lean = 0; private bank = 0;
+  private speed = 0; private accel = 0; private raise = 0.5; private searched = 0; private calm = 0; private held = 0; private guard = 0; private clutch = 0; private pump = 0; private lean = 0; private bank = 0;
 
   constructor(seed = 7) { this.rnd = mulberry(seed); }
   private between(a: number, b: number): number { return a + (b - a) * this.rnd(); }
@@ -47,6 +50,7 @@ export class Performer {
     this.pump = toward(this.pump, m.sprinting && m.speed > 2.2 ? 1 : 0, 5, dt);
 
     const winded = Math.max(this.exertion, this.fear * 0.7), still = m.speed < 0.3;
+    this.raise = toward(this.raise, this.raiseTarget(dt, m, still), 3, dt);
     return {
       lookYaw: this.yaw, lookPitch: this.pitch,
       breathHz: 0.24 + 0.3 * winded, breathDepth: 1 + 1.1 * this.exertion + 0.3 * this.fear,
@@ -55,7 +59,25 @@ export class Performer {
       elbow: 14 + 14 * this.fear, sway: still ? 1 - 0.5 * this.fear : 0.5, limp: m.wounded ? 0.7 : 0,
       lean: this.lean, bank: this.bank, guard: this.guard, clutch: this.clutch, pump: this.pump,
       step: m.speed < 0.25 && Math.abs(m.turn) > 0.5 ? Math.min(0.55, Math.abs(m.turn) * 0.22) : 0,
+      raise: this.raise,
     };
+  }
+
+  /**
+   * Where the torch wants to be. Searching (sweeping the view, standing to look, aiming up, or frightened) brings it up to the shoulder; walking on with the view
+   * still lets it settle to the hip, and after a long quiet spell it hangs beside the leg. Held up at the shoulder it tires the arm: after about a minute with
+   * nothing happening it comes down to the hip again (sustained shoulder flexion fatigues within minutes).
+   */
+  private raiseTarget(dt: number, m: Moment, still: boolean): number {
+    const look = m.look ?? 0;
+    this.searched = look > 0.6 || (m.pitch ?? 0) > 0.25 ? 2.5 : Math.max(0, this.searched - dt);          // a look round keeps it up for a couple of seconds after
+    if (look > 0.6) this.held = 0;                                                                        // a fresh search: the arm finds the strength again
+    const quiet = this.fear < 0.15 && this.searched <= 0 && look < 0.25;
+    this.calm = quiet ? this.calm + dt : 0;
+    if (this.fear > 0.3) { this.held = 0; return 1; }
+    const want = this.searched > 0 || (still && this.calm < 4) ? 1 : this.calm > 12 ? 0 : 0.5;
+    this.held = want >= 1 && this.fear < 0.15 ? this.held + dt : 0;
+    return want >= 1 && this.held > 60 ? 0.5 : want;
   }
 
   /** every few seconds they look somewhere else: idly aside, or, when she is behind them, over that shoulder */

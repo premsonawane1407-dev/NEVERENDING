@@ -1,0 +1,80 @@
+# How the protagonists hold the torch
+
+Ram's ask (Dec 25, 2026): make the way the protagonists hold the torch look natural and real, taking reference from Resident Evil and The Last of Us. Every number below is
+backed by a source, in line with the project rule that animation and mechanics follow real behaviour. The references are summarised in our own words; nothing from the
+games is copied (no models, animations or art), they were studied only for how a light is carried and moved.
+
+## What was wrong
+
+- **First person:** the hand came over the top of the torch with the fingers draped down its side, like picking it up rather than holding it; the forearm left the frame
+  sideways, and the torch sat almost in line with the forearm.
+- **Third person:** the forearm pointed stiffly at whatever the beam lit (the whole aim was taken by the elbow), the hand stayed open, and the torch floated next to the
+  fingers instead of being in the fist.
+
+## What real people and the reference games do
+
+| Source | What it shows | What we took |
+|---|---|---|
+| The Last of Us (Joel, Ellie) | The player's light is taped to the backpack strap; companions carry theirs in the hand. ([TV Tropes, Hands-Free Handlamp](https://tvtropes.org/pmwiki/pmwiki.php/Main/HandsFreeHandlamp)) | Our people have no strap light, so we follow the companions: one hand, carried low, the beam leading. |
+| Resident Evil 2 (2019) | With a pistol, Leon and Claire hold the light by the shoulder or in a Harries-style grip under the gun; Claire also aims one-handed beside the light. ([IMFDB](https://imfdb.org/wiki/Resident_Evil_2_%282019%29)) | Those grips are for shooting. Unarmed, the natural carry is the hammer grip below, not a tactical hold. |
+| Resident Evil 7 | Ethan's and Mia's lights are hands-free, switching on by themselves. ([TV Tropes](https://tvtropes.org/pmwiki/pmwiki.php/Main/HandsFreeHandlamp)) | Not used: our torch is a thing in the hand. |
+| Police low-light training | FBI hold (up and away from the body, angled down), neck index (fist against the jaw), Harries (back of the hands together under a gun). ([Guns & Ammo](https://www.gunsandammo.com/editorial/handheld-flashlight-techniques-are-essential-skills-for-personal-defense/247820)) | All are for searching or shooting. Walking a dark street with nothing else in the hand, people use a plain power grip at hip height, beam a few metres ahead. |
+| Hand anatomy (power grip) | A cylinder held with force lies diagonally across the palm, from the heel of the hand to the base of the index finger; the fingers wrap it and the thumb closes over them. | `torchGrip.GRIP.oblique` = 50 degrees between the finger line and the barrel; finger curls 62-76 / 78-86 / 38-44 degrees; thumb over the top. |
+| Wrist motion (Ryu, Cooney et al., J Hand Surg 1991, [abstract](https://mayoclinic.elsevierpure.com/en/publications/functional-ranges-of-motion-of-the-wrist-joint/)) | Most daily tasks need about 40 degrees of wrist flexion and extension and about 40 degrees of side-to-side movement together. | The wrist is bent 22 degrees toward the little finger and 10 back: enough to bring the diagonal barrel level, inside the everyday range. This is why the forearm never lines up with the torch. |
+| Eye, head and hand timing (Smeets, Hayhoe and Ballard, Exp Brain Res 1996, [PDF](https://personal.fbw.vu.nl/~jsmeets/1996/Eye_head_hand-EBR96.pdf)) | Turning toward something, the eyes go first, the head about 10-50 ms later, the hand about 170-240 ms after the eyes. | The first-person hand keeps trailing the view by a spring of about a tenth to a fifth of a second (unchanged), and the wrist now rolls a few degrees into a turn. |
+
+## The pose, first person (`src/player/ViewModel.ts`, `HandRig.bendWrist`)
+
+- Hammer grip, back of the hand turned up and out (forearm turned over about 30 degrees from a handshake), fingers round the barrel near its tail, thumb across the top.
+- Wrist bent 25 degrees toward the little finger and 10 back (`GRIP.main.ulnar`, `ext`): the forearm now comes in from the bottom right corner of the screen.
+- Resting place moved a little up, out and forward (`ViewModel.REST`), rolled 4 degrees, so the wrist and the start of the forearm show.
+- Weight: speeding up leaves the hand slightly behind, stopping carries it on and it settles back with a small overshoot (an under-damped spring, as a held 200 g load does).
+- Running: the torch arm pumps with the stride (one swing per two steps), so the light swings instead of floating level.
+- Turning: the wrist rolls a few degrees into the turn as the arm sweeps across.
+
+## The pose, third person (`src/player/torchGrip.ts`, `src/hunt/SurvivorFigure.ts`)
+
+- The hand's orientation is built from the aim: barrel along the beam, back of the hand out to the right and 28 degrees up, the same 50 degree diagonal grip.
+- The forearm's line follows from a 22 degree ulnar and 10 degree back bend of the wrist; the elbow is placed where that forearm must start to reach the wrist.
+- The wrist sits 30 cm in front of the shoulder, 38 cm below it and 7 cm out from the body (in front of the hip, clear of it). Aiming up lifts the arm, aiming down
+  is mostly the wrist.
+- Fingers and thumb close round the barrel (all three protagonists share the rig, so one set of joint angles fits them all); the torch model sits in the fist.
+- Running keeps the old pump with the stride, now with the hand still gripping.
+- Tests: `tests/unit/TorchGrip.test.ts` checks the hand frame, the grip angle, that the wrist stays in its everyday range and where the wrist goes.
+
+Screenshots (before and after, first and third person, standing, walking, running, turning and at night): `/mnt/project-files/neverending/screens/torch/` in the project folder.
+
+## The torch system (Ram, Dec 25, after the first fix)
+
+Ram's brief: the beam follows where you look with a slight delay, the torso catches up if you keep looking, procedural arm IK, raised and lowered poses with a smooth
+change, a real spotlight, then walk / run / crouch blending and a fear tremble, for every playable character. His reference pictures: a raised hold at shoulder height
+(the main one), a relaxed hold beside the leg, a torch lifted high, a sheet of four poses (raised, lowered, crouching, running). Only the posture in them was used.
+
+| Behaviour | How it works here | Why (source) |
+|---|---|---|
+| Beam trails the view | The arm aims at what the middle of the picture shows, through a critically damped spring (13 rad/s): settled about a fifth of a second after the view. The beam leaves along the torch, so it trails, shakes and drops with the hand. (`PlayerBody`, `FOLLOW`) | Turning to look, the eyes go first, the head 10-50 ms later, the hand 170-240 ms after the eyes ([Smeets et al. 1996](https://personal.fbw.vu.nl/~jsmeets/1996/Eye_head_hand-EBR96.pdf)). |
+| Torso catches up | The chest takes 45 % of a look aside (up to 34 degrees, over the three spine joints) on a slower ease (rate 4/s); the feet come round only when the look stays (existing `chase.faceStep`, 55 degrees). | In natural turns the eyes lead, then the head, then the trunk, then the feet ([Land 2004, Exp Brain Res](https://sussex.figshare.com/articles/journal_contribution/The_coordination_of_rotations_of_the_eyes_head_and_trunk_in_saccadic_turns_produced_in_natural_situations/23334146/1)). |
+| Arm IK | Two-bone solve from the shoulder to a wanted wrist, elbow down, out and a little back; the hand is then turned on the forearm for the least wrist strain, and if the wrist would need more than 30 degrees beyond its grip-neutral bend the torch gives way toward the forearm. (`torchGrip.solveArm`, `handOnForearm`) | Wrist functional range about 40 degrees each way ([Ryu et al. 1991](https://mayoclinic.elsevierpure.com/en/publications/functional-ranges-of-motion-of-the-wrist-joint/)). |
+| Three holds | Lowered (arm nearly straight by the thigh, beam on the ground ahead), carry (hand at the hip, beam ahead), raised (hand by the shoulder, elbow down and out, forearm up on a slant). One `raise` value 0 / 0.5 / 1 blends them, easing at rate 3/s (about 0.4 s). | Ram's references; police training lists raised and lowered carries for searching and moving ([Guns & Ammo](https://www.gunsandammo.com/editorial/handheld-flashlight-techniques-are-essential-skills-for-personal-defense/247820)). |
+| When it rises and falls | Raised when you sweep the view, look up, stand to look, or are frightened; carried when you walk on with the view still; lowered after about 12 s of quiet. Held at the shoulder for a minute with nothing happening, it comes down to the hip; a new look round raises it again. (`acting.raiseTarget`) | Holding the arm up at the shoulder tires the shoulder within minutes (sustained shoulder-flexion endurance studies, e.g. [CDC/NIOSH shoulder endurance](https://stacks.cdc.gov/view/cdc/188634)). |
+| Walk, fast walk, run | The existing gait, lean and pump carry on: faster walking shortens the reach and steadies the hand, running pumps the arm with the stride with the torch still in the fist and the beam bobbing. | |
+| Fear | The torch comes up to the shoulder, the free hand to the chest (existing guard), and an 8-12 Hz shake rides on the slower hand drift. | Enhanced physiological tremor: 8-12 Hz, made larger by fear and adrenaline ([Physiologic tremor](https://en.wikipedia.org/wiki/Physiologic_tremor)). |
+| The light | Already a real three.js spotlight with shadows on High and the volumetric haze reading the same light. Its penumbra went from 1.0 to 0.55: a bright centre about 18 degrees across fading to the 41 degree edge. | An ordinary LED torch throws a hotspot inside a dimmer spill; "balanced" beams are 20-60 degrees ([beam patterns](https://goinggear.com/blogs/knowledge-base/flashlight-beam-patterns-explained-choosing-the-right-light-distribution)); ART_DIRECTION asks for a narrow cone with a hotspot. |
+
+Frame cost: a handful of bone aims and a few dozen multiplies per frame for the one figure; no extra lights, passes or allocations.
+
+### What needs animation clips the repo does not have
+
+The characters have no animation clips at all (every movement is procedural, `HumanAnimator`), so these cannot be made convincing from code alone:
+
+- **Crouch and crouch walk** (sneaking, searching under things): a crouched idle, crouch walk forward / back / sideways, enter and exit.
+- **Investigation lean**: a lean in toward something with the light held close, and back.
+- **Door interaction**: reach, turn the handle, push and pull open, and the torch moved to the other hand and back (the hand-over needs both hands animated together).
+- **Startled reaction / flinch**, looking behind.
+
+The three models use Mixamo-style bone names (RightHandIndex1 and so on), so Mixamo clips retarget by name once the `mixamorig:` prefix is stripped. They come as FBX "without skin" at 30 fps, one file each, downloaded with a free Adobe account (which is Ram's to open). The torch layer then sits on top of them as an upper-body layer.
+
+### For the camera work
+
+- The game's torch light is a child of the camera and `PlayerBody.torch()` places it at the torch in the hand every frame. A camera that is moved after that call (an orbit
+  camera, a capture tool) carries the light away with it and lights the character's shoulder from the wrong place, so call `torch()` after the camera's final placement.
