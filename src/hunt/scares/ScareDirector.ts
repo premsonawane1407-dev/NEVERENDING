@@ -12,7 +12,7 @@
 import type { Difficulty } from '../../core/Settings';
 
 export const APPEARANCES = ['peek', 'hide', 'doorway', 'silhouette', 'window'] as const;
-export const EVENTS = ['lamp', 'door', 'behind', 'fog'] as const;
+export const EVENTS = ['lamp', 'door', 'behind', 'fog', 'phone'] as const;
 export type AppearanceKind = (typeof APPEARANCES)[number];
 export type EventKind = (typeof EVENTS)[number];
 export type ScareKind = AppearanceKind | EventKind;
@@ -48,6 +48,16 @@ export const PACING: Record<Difficulty, ScarePacing> = {
   extreme:   { ...BASE, breather: 6,  gap: [22, 28], appearanceEvery: 75,  kindCooldown: 75,  quietAfter: 4, quietFor: 40, dueSoon: 6 },
 };
 
+/**
+ * The quiet at the start of a run (src/story/Exploration.ts; the owner's plan, Act II "Something is wrong"): before she has hunted, only the
+ * subtle things happen ("a curtain moves", "a distant door slowly closes", "a streetlight turns off behind the player", "a telephone rings",
+ * "a female silhouette briefly appears at an upstairs window", "a distant figure disappears when the player turns toward it"), far apart,
+ * and "sometimes nothing happens for several minutes. That silence is important." Not her in the street close by (peek, tree, doorway):
+ * the first time the player sees her near is the first meeting in her house.
+ */
+export const QUIET_KINDS: readonly ScareKind[] = ['lamp', 'door', 'behind', 'fog', 'phone', 'window', 'silhouette'];
+export const QUIET_PACING: ScarePacing = { ...BASE, breather: 45, gap: [60, 120], appearanceEvery: 240, kindCooldown: 200, quietAfter: 2, quietFor: 150, dueSoon: 0, eventWeight: 2.5 };
+
 /** What the director needs to know each frame. */
 export interface ScareSituation {
   /** the hunt is dormant (she is not out there); false in any other state, and on the death or the "got inside" card */
@@ -59,6 +69,8 @@ export interface ScareSituation {
   paused: boolean;
   /** metres to the lit house (Infinity when there is none) */
   goalDistance: number;
+  /** the quiet at the start of a run: she has not hunted yet; only the subtle kinds, far apart (QUIET_KINDS, QUIET_PACING), and no need to have met her */
+  quiet?: boolean;
 }
 
 export interface ScareLogEntry { t: number; kind: ScareKind | null; note: string }
@@ -71,6 +83,9 @@ export class ScareDirector {
   /** scares started so far */ count = 0;
   private cfg: ScarePacing;
   private time = 0; private idleFor = 0; private sinceEnd = 1e9; private nextGap: number; private quietLeft = 0; private sinceQuiet = 0; private retry = 0; private force = false; private wasIdle = false;
+  private quietNow = false;
+  /** the pacing in the quiet (QUIET_PACING; the quick pacing for `?scares=now`) */ quietPacing: ScarePacing = QUIET_PACING;
+  private get pace(): ScarePacing { return this.quietNow ? this.quietPacing : this.cfg; }
   private last: ScareKind | null = null; private lastAppearance = -1e9; private readonly lastOf = new Map<ScareKind, number>();
 
   constructor(private readonly scares: Partial<Record<ScareKind, Scare>>, pacing: ScarePacing = PACING.normal, private readonly rnd: () => number = Math.random) {
@@ -87,12 +102,13 @@ export class ScareDirector {
   /** Skip the waits (not the safety rules): the next scare is tried as soon as the hunt is idle and the player has met her. `?scares=now` and the tests. */
   trigger(): void { this.force = true; this.retry = 0; }
   /** True while a scare runs, or has just ended: the host keeps her return waiting (rule 4). */
-  get holdHunt(): boolean { return this.active !== null || this.sinceEnd < this.cfg.holdAfter; }
+  get holdHunt(): boolean { return this.active !== null || this.sinceEnd < this.pace.holdAfter; }
   get busy(): boolean { return this.active !== null; }
 
   update(dt: number, s: ScareSituation): void {
     if (dt <= 0) return;
     if (s.paused) return;                                                                 // paused: nothing moves, nothing starts
+    const q = !!s.quiet; if (q !== this.quietNow) { this.quietNow = q; this.nextGap = this.between(this.pace.gap); }
     this.time += dt; this.sinceEnd += dt;
     if (this.active) {
       const sc = this.scares[this.active]!;
@@ -103,18 +119,19 @@ export class ScareDirector {
     }
     this.idleFor = s.idle ? (this.wasIdle ? this.idleFor + dt : 0) : 0; this.wasIdle = s.idle;   // (counted from the frame she was gone)
     if (this.quietLeft > 0) { this.quietLeft -= dt; return; }
-    if (!this.enabled || !s.idle || !s.met) return;
-    if (s.goalDistance < this.cfg.goalClear || s.returnIn < this.cfg.dueSoon) return;
-    if (!this.force && (this.idleFor < this.cfg.breather || this.sinceEnd < this.nextGap)) return;
+    if (!this.enabled || !s.idle || !(s.met || this.quietNow)) return;
+    if (s.goalDistance < this.pace.goalClear || s.returnIn < this.pace.dueSoon) return;
+    if (!this.force && (this.idleFor < this.pace.breather || this.sinceEnd < this.nextGap)) return;
     this.retry -= dt; if (this.retry > 0) return; this.retry = 1;                            // a failed try (no place for anything here) is retried a second later
     this.tryStart();
   }
 
   /** The kinds allowed now, in the order they will be tried: weighted at random, street events `eventWeight` times as likely as her. */
   candidates(): ScareKind[] {
-    const c = this.cfg, out: Array<{ k: ScareKind; w: number }> = [];
+    const c = this.pace, out: Array<{ k: ScareKind; w: number }> = [];
     for (const k of ALL_KINDS) {
-      if (!this.scares[k] || k === this.last) continue;                                  // rule 6: never twice in a row
+      if (!this.scares[k] || k === this.last) continue;
+      if (this.quietNow && !QUIET_KINDS.includes(k)) continue;                                  // rule 6: never twice in a row
       if (this.time - (this.lastOf.get(k) ?? -1e9) < c.kindCooldown) continue;
       if (isAppearance(k) && this.time - this.lastAppearance < c.appearanceEvery) continue;
       out.push({ k, w: (isAppearance(k) ? 1 : c.eventWeight) * (0.05 + this.rnd()) });
@@ -126,7 +143,7 @@ export class ScareDirector {
     for (const k of this.candidates()) {
       if (!this.scares[k]!.start()) continue;
       this.active = k; this.last = k; this.lastOf.set(k, this.time); if (isAppearance(k)) this.lastAppearance = this.time;
-      this.count++; this.sinceQuiet++; this.force = false; this.nextGap = this.between(this.cfg.gap);
+      this.count++; this.sinceQuiet++; this.force = false; this.nextGap = this.between(this.pace.gap);
       this.log.push({ t: this.r(this.time), kind: k, note: 'started' });
       return;
     }
@@ -134,7 +151,7 @@ export class ScareDirector {
   /** A scare has ended: the gap starts now, and after every `quietAfter` scares a quiet stretch comes first (rule 7). */
   private ended(): void {
     this.active = null; this.sinceEnd = 0;
-    if (this.sinceQuiet >= this.cfg.quietAfter) { this.sinceQuiet = 0; this.quietLeft = this.cfg.quietFor; this.log.push({ t: this.r(this.time), kind: null, note: `quiet for ${this.cfg.quietFor} s` }); }
+    const c = this.pace; if (this.sinceQuiet >= c.quietAfter) { this.sinceQuiet = 0; this.quietLeft = c.quietFor; this.log.push({ t: this.r(this.time), kind: null, note: `quiet for ${c.quietFor} s` }); }
   }
   private stopActive(note: string): void {
     if (!this.active) return; this.scares[this.active]!.stop(); this.log.push({ t: this.r(this.time), kind: this.active, note: `stopped: ${note}` }); this.ended();
