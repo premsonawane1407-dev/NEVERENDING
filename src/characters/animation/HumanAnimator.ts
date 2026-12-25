@@ -95,6 +95,13 @@ export class HumanAnimator {
    * feet are solved in the character's own frame, as for everyone else.
    */
   planter: FootPlanter | null = null;
+  /**
+   * The height of the ground at (x, z), world (the one you play): each foot is put on the ground under it, not on the plane she stands on, and the pelvis drops to
+   * let the lower foot reach (a curb, a slope, a step). Null: the feet stay on the plane of the root, as for everyone else.
+   */
+  ground: ((x: number, z: number) => number) | null = null;
+  private readonly pelvis = { x: 0, v: 0, rootY: NaN }; private readonly onGround = { Left: 0, Right: 0 };
+  private readonly _fq = new Quaternion(); private readonly _q2 = new Quaternion(); private readonly _kp = new Vector3(); private readonly _hp = new Vector3();
   /** blends out of a sudden change of pose source in the legs, pelvis and spine (call `inertialize`) */
   private inertia: Inertializer | null = null;
   private planted = false; private readonly lastFoot: Record<'Left' | 'Right', FootPlace> = { Left: { x: 0, y: 0, z: 0, yaw: 0 }, Right: { x: 0, y: 0, z: 0, yaw: 0 } }; private readonly lock = { Left: { on: false, x: 0, y: 0, z: 0, yaw: 0 }, Right: { on: false, x: 0, y: 0, z: 0, yaw: 0 } }; private spin = 0; private lastYaw = 0; private spinGate = 0;
@@ -196,6 +203,44 @@ export class HumanAnimator {
       const fy = yaw + Math.atan2(Math.sin(L.yaw - yaw), Math.cos(L.yaw - yaw)) * w, rel = Math.atan2(Math.sin(fy - yaw), Math.cos(fy - yaw)) / DEG;
       solveLeg(rig, S, this._v, this._w.set(Math.sin(fy), 0, Math.cos(fy)), rel, f.pitch * this.gaitW); last.x = this._v.x; last.z = this._v.z; last.yaw = fy;
     }
+  }
+
+  /**
+   * Feet on the real ground (Ram's stage 2; docs/CHARACTER_REALISM/LOCOMOTION.md): after the legs are posed on the plane of the root, each ankle is moved up or down
+   * by the height of the ground under it, and the pelvis drops by however much the lower foot needs, so the legs never stretch past their length (the leg IK of
+   * the RE remakes and TLOU2: pelvis to the lower foot, then the two-bone legs). A foot keeps the turn it had and is tipped to the slope along it. The pelvis
+   * eases (a curb under one foot is not a jolt) and carries through the instant height steps of the body itself.
+   */
+  private groundFeet(dt: number): void {
+    const rig = this.rig, root = rig.root, g = this.ground!, e = root.matrixWorld.elements, ry = e[13]!, DEG = Math.PI / 180;
+    rig.update();
+    const P = this.pelvis; if (Number.isNaN(P.rootY)) P.rootY = ry;
+    if (Math.abs(ry - P.rootY) > 0.02) P.x -= ry - P.rootY; P.rootY = ry;             // the body stepped up or down a curb at once: keep the pelvis where it was and let it ease
+    let low = 0;
+    for (const S of ['Left', 'Right'] as const) {
+      const a = rig.worldPos(`${S}Foot`, this._v), d = Math.max(-0.35, Math.min(0.35, g(a.x, a.z) - ry));
+      this.onGround[S] += (d - this.onGround[S]) * (1 - Math.exp(-dt * 30)); low = Math.min(low, this.onGround[S]);
+    }
+    // critically damped toward the drop the lower foot needs (12 rad/s: a fifth of a second)
+    if (dt > 0) { const w = 12, x0 = P.x - low, c = P.v + w * x0, k = Math.exp(-w * dt); P.x = low + (x0 + c * dt) * k; P.v = (P.v - w * c * dt) * k; }
+    if (Math.abs(P.x) < 1e-4 && Math.abs(this.onGround.Left) < 1e-4 && Math.abs(this.onGround.Right) < 1e-4) return;
+    // ankles where they were, before the pelvis moves
+    const ank = { Left: rig.worldPos('LeftFoot', new Vector3()), Right: rig.worldPos('RightFoot', new Vector3()) };
+    const sx = root.matrixWorld.elements[5]!; rig.get('Hips').position.y += P.x / (sx || 1); rig.update();
+    for (const S of ['Left', 'Right'] as const) {
+      const foot = rig.get(`${S}Foot`); foot.getWorldQuaternion(this._fq);
+      const t = ank[S]; t.y += this.onGround[S];
+      // the knee keeps bending the way it was (its offset from the hip-ankle line)
+      rig.worldPos(`${S}UpLeg`, this._hp); rig.worldPos(`${S}Leg`, this._kp); const mx = (this._hp.x + t.x) / 2, mz = (this._hp.z + t.z) / 2;
+      const pole = this._w.set(this._kp.x - mx, 0, this._kp.z - mz); if (pole.lengthSq() < 1e-8) pole.set(Math.sin(Math.atan2(e[8]!, e[10]!)), 0, Math.cos(Math.atan2(e[8]!, e[10]!))); pole.normalize();
+      solveTwoBone(rig, `${S}UpLeg`, `${S}Leg`, `${S}Foot`, t, pole, true);
+      // the foot as it was in the world, tipped to the slope along it
+      const fx = this._v.set(0, 0, 1).applyQuaternion(this._fq); fx.y = 0; const fl = fx.length();
+      if (fl > 1e-3) { fx.multiplyScalar(1 / fl); const ahead = g(t.x + fx.x * 0.1, t.z + fx.z * 0.1), behind = g(t.x - fx.x * 0.1, t.z - fx.z * 0.1), slope = Math.atan2(ahead - behind, 0.2);
+        if (Math.abs(slope) > 0.5 * DEG && Math.abs(slope) < 25 * DEG) this._fq.premultiply(this._q2.setFromAxisAngle(this._kp.set(fx.z, 0, -fx.x), -slope)); }
+      foot.parent!.getWorldQuaternion(this._q2).invert(); foot.quaternion.copy(this._q2.multiply(this._fq));
+    }
+    rig.update();
   }
 
   /** the standing legs on world-planted feet (FootPlanter): the stance says where they should be, the planter where they are */
@@ -335,6 +380,7 @@ export class HumanAnimator {
     }
     }
     // ---- a change of source in the legs and trunk is blended out before the arms (and the torch) are laid over them
+    if (this.ground) this.groundFeet(dt);
     if (this.planter && !this.inertia) this.inertia = new Inertializer(this.rig);   // the one you play: it keeps the last frames from the start, so the first trigger has them
     if (this.inertia) { this.inertia.apply(dt); rig.update(); }
     // ---- hands on the face: after everything that moves the head
