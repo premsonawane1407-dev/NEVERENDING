@@ -139,3 +139,41 @@ export async function diaryPages(lines: readonly string[]): Promise<Sheet> {
   return { map: tex(c), back: tex(cb), w: 0.30, h: 0.205 };
 }
 export { PX };
+
+/**
+ * An instant photograph (integral film of the period: 88 x 107 mm overall, a 79 x 79 mm picture, white borders 4.5 mm at the sides, 6 mm at
+ * the top and 22 mm at the bottom, where people wrote on it). `img` is the picture; `strip` is written on the bottom border in his hand (the
+ * card's). The back is the film pack's black backing with the faint batch print.
+ */
+export async function polaroid(img: string, strip: readonly string[]): Promise<Sheet> {
+  await loadFonts(); const S = 12, W = 88 * S, H = 107 * S; const [c, g] = canvas(W, H);
+  g.fillStyle = '#efece3'; g.fillRect(0, 0, W, H);
+  const r = mulberry32(91); for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '120,110,90'},${r() * 0.05})`; g.fillRect(r() * W, r() * H, 1 + r() * 3, 1 + r() * 3); }   // the plastic frame's texture and dirt
+  const p = await image(img), x0 = 4.5 * S, y0 = 6 * S, side = 79 * S; g.drawImage(p, x0, y0, side, side);
+  g.strokeStyle = 'rgba(40,35,30,0.35)'; g.lineWidth = 2; g.strokeRect(x0, y0, side, side);                                   // the edge of the picture under the frame
+  const dirt = g.createRadialGradient(W * 0.7, H * 0.85, 10, W * 0.7, H * 0.85, W * 0.7); dirt.addColorStop(0, 'rgba(90,80,60,0.10)'); dirt.addColorStop(1, 'rgba(90,80,60,0)'); g.fillStyle = dirt; g.fillRect(0, 0, W, H);   // a wet stain from the pavement
+  hand(g, strip, 14 * S, 98 * S, 9 * S, 9 * S, '#1c1d2e', 97, 'NE Hand');
+  const [cb, gb] = canvas(W, H); gb.fillStyle = '#141312'; gb.fillRect(0, 0, W, H);
+  for (let i = 0; i < 900; i++) { gb.fillStyle = `rgba(255,255,255,${r() * 0.035})`; gb.fillRect(r() * W, r() * H, 1 + r() * 2, 1 + r() * 2); }
+  gb.font = `${3 * S}px "NE Type"`; gb.fillStyle = 'rgba(200,200,200,0.22)'; gb.fillText('INSTANT FILM   0294 4L', 10 * S, 100 * S);
+  return { map: tex(c), back: tex(cb), w: 0.088, h: 0.107 };
+}
+
+/** The phone's faces as textures: its keypad (printed keys), its cracked display, and the label on the battery (the back). */
+export async function phoneFaces(back: readonly string[]): Promise<{ keys: CanvasTexture; screen: CanvasTexture; label: CanvasTexture }> {
+  await loadFonts(); const r = mulberry32(131);
+  const [ck, gk] = canvas(512, 768); gk.fillStyle = '#26282a'; gk.fillRect(0, 0, 512, 768);
+  const labels = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'], sub = ['', 'ABC', 'DEF', 'GHI', 'JKL', 'MNO', 'PRS', 'TUV', 'WXY', '', 'OPER', ''];
+  labels.forEach((t, i) => { const cx = 96 + (i % 3) * 160, cy = 260 + Math.floor(i / 3) * 128; gk.fillStyle = '#4a4d50'; gk.beginPath(); gk.ellipse(cx, cy, 58, 40, 0, 0, 7); gk.fill(); gk.fillStyle = '#e8e6df'; gk.font = '700 46px Arial, sans-serif'; gk.textAlign = 'center'; gk.fillText(t, cx, cy + 10); gk.font = '400 18px Arial, sans-serif'; gk.fillStyle = '#c8c2b0'; gk.fillText(sub[i]!, cx, cy + 32); });
+  [['SND', '#3d8a4a'], ['CLR', '#d4d0c4'], ['END', '#b03a32']].forEach(([t, col], i) => { const cx = 96 + i * 160, cy = 120; gk.fillStyle = '#4a4d50'; gk.beginPath(); gk.ellipse(cx, cy, 58, 36, 0, 0, 7); gk.fill(); gk.fillStyle = col!; gk.font = '700 30px Arial, sans-serif'; gk.textAlign = 'center'; gk.fillText(t!, cx, cy + 10); });
+  for (let i = 0; i < 2500; i++) { gk.fillStyle = `rgba(255,255,255,${r() * 0.04})`; gk.fillRect(r() * 512, r() * 768, 1, 1); }      // wear on the plastic
+  // the display, still lit (the period's yellow-green LED backlight behind dark segments): what it was dialling when it fell
+  const [cs, gs] = canvas(512, 256); const bl = gs.createRadialGradient(256, 128, 20, 256, 128, 300); bl.addColorStop(0, '#a9c46a'); bl.addColorStop(1, '#6f8a3c'); gs.fillStyle = bl; gs.fillRect(0, 0, 512, 256);
+  gs.font = '400 96px "NE Type"'; gs.fillStyle = 'rgba(22,32,14,0.92)'; gs.fillText('9 1', 250, 175); gs.fillRect(400, 160, 40, 10);
+  gs.strokeStyle = 'rgba(25,30,20,0.7)'; gs.lineWidth = 3;                                                                          // the crack: from one impact point, branching
+  const ox = 140, oy = 90; for (let k = 0; k < 9; k++) { let x = ox, y = oy, a = r() * Math.PI * 2; gs.beginPath(); gs.moveTo(x, y); for (let j = 0; j < 7; j++) { a += (r() - 0.5) * 0.9; const l = 20 + r() * 50; x += Math.cos(a) * l; y += Math.sin(a) * l; gs.lineTo(x, y); } gs.stroke(); }
+  const [cl, gl] = canvas(512, 256); gl.fillStyle = '#d9d4c3'; gl.fillRect(0, 0, 512, 256); gl.fillStyle = '#1b1b1b'; gl.fillRect(0, 0, 512, 10); gl.fillRect(0, 246, 512, 10);
+  gl.font = '400 34px "NE Type"'; gl.fillStyle = '#1b1b1b'; back.forEach((t, i) => gl.fillText(t, 26, 92 + i * 64));                  // a label printed on a label maker, stuck on the battery
+  for (let i = 0; i < 600; i++) { gl.fillStyle = `rgba(80,70,50,${r() * 0.06})`; gl.fillRect(r() * 512, r() * 256, 2 + r() * 6, 1 + r() * 2); }
+  const t = (c: HTMLCanvasElement): CanvasTexture => tex(c); return { keys: t(ck), screen: t(cs), label: t(cl) };
+}

@@ -27,6 +27,7 @@
 * "Male Character in Suit" (https://skfb.ly/pzrBP) by sthaarpit is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
   Adapted for this game (new skeleton, fewer triangles, smaller textures).
 * Evidence photograph (couple.jpg) rendered from "Male Character in Suit" (https://skfb.ly/pzrBP) by sthaarpit, licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/); changes: posed, lit and rendered, aged as a print.
+* Evidence photograph (porch.jpg) rendered from the game's own street, whose models and textures are credited individually above; changes: rendered and aged as instant film.
 
 ## Courtesy credits (CC0 / public domain — credit not required)
 * beach_parking — Greg Zaal, Rico Cilliers — https://polyhaven.com/a/beach_parking — CC0-1.0

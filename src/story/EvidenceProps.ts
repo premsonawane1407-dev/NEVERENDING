@@ -9,13 +9,14 @@
 import { BoxGeometry, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, FrontSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry, TubeGeometry, Vector3, type Material, type Object3D, type Texture } from 'three';
 import { patchMaterial } from '../world/materials';
 import { mulberry32 } from '../core/Rng';
-import { calendar, card, clipping, diaryPages, letter, loadFonts, photo, storyTexture, type Sheet } from './paper';
+import { calendar, card, clipping, diaryPages, letter, loadFonts, phoneFaces, photo, polaroid, storyTexture, type Sheet } from './paper';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Evidence } from './evidence';
 
 export interface EvidenceObject {
   root: Group;
   /** the size of its face (m): the examine view frames this */ w: number; h: number;
-  /** lies on a surface (paper, jewellery), stands (the frame), or hangs on a wall (the calendar) */ rest: 'flat' | 'stand' | 'wall';
+  /** lies on a surface face up (paper, jewellery), face down (the instant photograph at the corner), stands (the frame), or hangs on a wall (the calendar) */ rest: 'flat' | 'down' | 'stand' | 'wall';
   dispose(): void;
 }
 
@@ -50,6 +51,32 @@ function necklace(e: Evidence): { group: Group; mats: Material[]; w: number; h: 
   // cylinder groups: 0 side, 1 top (+y before the turn: now +z, the face), 2 bottom (the back)
   return { group: g, mats, w: 0.09, h: 0.07 };
 }
+/**
+ * A cellular phone of the period (the flip phones of 1989 to 1995: about 6 x 15 x 2.3 cm closed, a hinged flip over the keypad that carried the
+ * microphone, a stub antenna, a small segment display, a battery pack clipped on the back), unbranded. Lying on its back with the flip snapped
+ * off at the hinge and lying beside it, the display cracked and still lit, showing what it was dialling. Its back is the battery with a label-maker label on it.
+ */
+async function phone(e: Evidence): Promise<{ group: Group; mats: Material[]; tex: Texture[]; w: number; h: number }> {
+  const g = new Group(), f = await phoneFaces(e.back ?? []);
+  const shell = fogged(new MeshStandardMaterial({ color: new Color(0.055, 0.058, 0.062), roughness: 0.46, metalness: 0, envMapIntensity: 0.7 }));
+  const scuffed = fogged(new MeshStandardMaterial({ color: new Color(0.075, 0.078, 0.08), roughness: 0.62, metalness: 0 }));
+  const keys = fogged(new MeshStandardMaterial({ map: f.keys, roughness: 0.55, metalness: 0 }));
+  const glass = fogged(new MeshStandardMaterial({ map: f.screen, emissiveMap: f.screen, emissive: new Color(0.55, 0.62, 0.4), emissiveIntensity: 0.9, roughness: 0.12, metalness: 0, envMapIntensity: 1.1 }));   // still lit: the one light at the corner that is not a street lamp
+  const label = fogged(new MeshStandardMaterial({ map: f.label, roughness: 0.7, metalness: 0 }));
+  const W = 0.056, H = 0.148, D = 0.021;
+  const body = new Mesh(new RoundedBoxGeometry(W, H, D, 4, 0.006), shell); body.position.set(0, 0, D / 2); g.add(body);
+  const kp = new Mesh(new PlaneGeometry(W * 0.86, H * 0.5), keys); kp.position.set(0, -H * 0.19, D + 0.0004); g.add(kp);
+  const sc = new Mesh(new PlaneGeometry(W * 0.72, W * 0.36), glass); sc.position.set(0, H * 0.2, D + 0.0006); g.add(sc);
+  for (let i = 0; i < 5; i++) { const slot = new Mesh(new BoxGeometry(W * 0.4, 0.0012, 0.0008), scuffed); slot.position.set(0, H * 0.4 - i * 0.0026, D + 0.0002); g.add(slot); }   // the earpiece grille
+  const ant = new Mesh(new CylinderGeometry(0.0035, 0.0042, 0.03, 16), scuffed); ant.position.set(W * 0.32, H / 2 + 0.013, D * 0.62); g.add(ant);
+  const bat = new Mesh(new RoundedBoxGeometry(W * 0.9, H * 0.62, 0.006, 3, 0.002), shell); bat.position.set(0, -H * 0.12, -0.0025); g.add(bat);
+  const lab = new Mesh(new PlaneGeometry(W * 0.7, W * 0.35), label); lab.rotation.y = Math.PI; lab.position.set(0, -H * 0.1, -0.0056); g.add(lab);
+  // the flip, snapped off at its hinge, lying by the phone at an angle (the broken hinge pins showing)
+  const flip = new Mesh(new RoundedBoxGeometry(W * 0.96, H * 0.42, 0.005, 3, 0.002), shell); flip.position.set(W * 0.95, -H * 0.3, 0.0025); flip.rotation.z = 0.5; g.add(flip);
+  for (const sx of [-1, 1]) { const pin = new Mesh(new CylinderGeometry(0.0016, 0.0016, 0.006, 10), scuffed); pin.rotation.z = Math.PI / 2; pin.position.set(sx * W * 0.38, -H / 2 + 0.002, D * 0.3); g.add(pin); }
+  g.position.z = 0.0056;                                                    // lying on its battery: the lowest point at the ground
+  return { group: g, mats: [shell, scuffed, keys, glass, label], tex: [f.keys, f.screen, f.label], w: 0.11, h: 0.17 };
+}
 async function framed(load: (name: string) => Promise<Object3D | null>): Promise<{ group: Group; w: number; h: number }> {
   const g = new Group(), frame = await load('standing_picture_frame_01'), pic = await storyTexture('portrait.jpg');
   if (frame) { frame.traverse((o) => { const m = o as Mesh; if (!m.isMesh) return; const mat = m.material as MeshStandardMaterial; if (mat.name?.includes('artwork')) { mat.map = pic; pic.flipY = false; mat.needsUpdate = true; } }); frame.rotation.y = 0; g.add(frame); }
@@ -75,6 +102,8 @@ export async function buildEvidence(e: Evidence, load: (name: string) => Promise
     }
     case 'necklace': { const n = necklace(e); root.add(n.group); mats.push(...n.mats); w = n.w; h = n.h; break; }
     case 'portrait': { const f = await framed(load); root.add(f.group); w = f.w; h = f.h; rest = 'stand'; break; }
+    case 'phone': { const p = await phone(e); root.add(p.group); mats.push(...p.mats); tex.push(...p.tex); w = p.w; h = p.h; break; }
+    case 'polaroid': sheet(await polaroid('porch.jpg', e.face), true); rest = 'down'; break;
   }
   root.traverse((o) => { const m = o as Mesh; if (m.isMesh) { m.receiveShadow = true; } });
   return { root, w, h, rest, dispose: () => { for (const m of mats) m.dispose(); for (const t of tex) t.dispose(); root.traverse((o) => (o as Mesh).geometry?.dispose()); } };

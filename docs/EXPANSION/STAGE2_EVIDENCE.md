@@ -36,6 +36,29 @@ minimal: photographs, letters, keys, small evidence objects, audio recordings, p
 * Print ageing: Wilhelm & Brower, "The Permanence and Care of Color Photographs" (1993): chromogenic prints fade unevenly, cyan dye first,
   shifting toward yellow-red.
 
-## Next (stage 2b)
-The first encounter in her house (footsteps, a door, her standing at the end of the hall, gone when approached), the meeting place (B) and
-the intersection (C), more director events, and the 8 to 12 minutes with no hunt.
+## Stage 2c: the street corner (place C, 2026-12-25)
+From the owner's plan: "Location C: The street intersection. A broken necklace, a damaged phone, and a photograph. This location provides
+evidence that something went wrong."
+* **Where** (`src/story/Corner.ts`): the nearest crossroads to her house, 35 m or more from it (she left on foot for Marlowe's: the first
+  corner on her way), from the city's own street network, so the same corner on every visit to the same city. On the street leading off it
+  toward her house, 13 to 16 m from the crossing: the necklace in the gutter against the kerb, the phone on the sidewalk, the instant
+  photograph face down by the kerb. They are put down when the player comes within 70 m and taken up past 95 m. No tape and no markers:
+  nobody has found them yet.
+* **The necklace** moved here from her house (it was "broken, not unclasped": it belongs where she was grabbed). Her house now holds seven pieces.
+* **Her phone** (`EvidenceProps.ts`): a flip phone of 1989 to 1995 (about 6 x 15 x 2.3 cm, a flip over the keypad, a stub antenna, a battery
+  pack on the back), unbranded; the flip snapped off and lying beside it, the display cracked and still lit in the period's yellow-green
+  backlight, showing what she was dialling: "9 1". The glow is the one light at the corner that is not a street lamp: it is how the corner is
+  noticed at night. On the back, a label-maker strip: "If found please call 555-0143, Ellie" (555-01xx numbers are reserved for fiction).
+  The US had about 24 million cellular subscribers by the end of 1994 (CTIA wireless industry survey), so a phone of her own is plausible.
+* **The instant photograph** (`paper.ts` polaroid, `tools/story/bake-porch.mjs`): integral film of the period at its real size (88 x 107 mm, a
+  79 mm square picture, the wide bottom strip people wrote on); the picture is her house at night from across the street, porch light on, her
+  small at the door, rendered from the game's own street and her model, then given the look of instant film shot at night without flash
+  (soft, low contrast, cyan shadows and warm lights, heavy grain). On the strip, in the same hand as his card: "Fri. 8:41". He dropped it.
+* Also fixed: the pieces in her house now take the turn the furnishing chose for them (it was being dropped).
+* A hook for the locomotion work: `Gameplay.onDoorUse(id, x, y, z, opening)` when the player uses a door, with its handle's position.
+* Checked: unit tests (`tests/unit/Corner.test.ts`: four cities; the gutter is asphalt, the sidewalk concrete, all within 20 m of the
+  crossing, the same every time) and in a browser (`node tools/story/corner-shots.mjs`, night: all three put down, each offered from beside
+  it, each examined and kept, the phone turned over to its label; pictures in the project folder `neverending/screens/expansion/stage2c/`).
+
+## Next
+The meeting place (B, Marlowe's), more director events.

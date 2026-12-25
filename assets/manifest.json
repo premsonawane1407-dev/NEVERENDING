@@ -5108,7 +5108,38 @@
         "sthaarpit (suit model)",
         "the project owner (her model)"
       ]
+    },
+    {
+      "id": "derived/story-porch",
+      "name": "Evidence instant photograph (porch at night)",
+      "source": "rendered in this project",
+      "role": "evidence: the instant photograph at the street corner (src/story, place C)",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "downloadedAt": "2026-12-25T19:41:17.271Z",
+      "licenseNote": "Rendered by tools/story/bake-porch.mjs from the game itself: the city at night (its models and textures are credited individually in this file) and huntress_calm (owner-generated, owner confirmed publishing on 2026-12-24).",
+      "derivedFrom": [
+        "owner/huntress_calm"
+      ],
+      "authors": [
+        "the project owner (her model)"
+      ],
+      "files": [],
+      "creditText": "Evidence photograph (porch.jpg) rendered from the game's own street, whose models and textures are credited individually above; changes: rendered and aged as instant film.",
+      "processing": [
+        {
+          "at": "2026-12-25T19:41:17.271Z",
+          "step": "night render from across the street, aged as 1990s instant film (tools/story/age.mjs agePolaroid)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/textures/story/porch.jpg",
+          "bytes": 187894
+        }
+      ],
+      "shippedBytes": 187894
     }
   ],
-  "updated": "2026-12-25T18:59:36.794Z"
+  "updated": "2026-12-25T19:41:17.271Z"
 }

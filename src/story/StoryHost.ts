@@ -8,7 +8,7 @@
 import type { LabApp } from '../lab/LabApp';
 import { Examine } from '../gameplay/Examine';
 import { StoryUI } from '../ui/StoryUI';
-import { evidenceAt } from './evidence';
+import { evidenceById } from './evidence';
 import { Story } from './Story';
 import { encounterHost } from '../characters/encounter/SightingHost';
 import { FIRST, FirstEncounter, stagesOf, type FirstHost, type Stage } from './FirstEncounter';
@@ -36,13 +36,14 @@ export function attachStory(app: LabApp): StoryController | null {
     load: (name) => furnisher.piece(name),
     add: (i) => lab.gameplay.interactions.add(i), remove: (id) => lab.gameplay.interactions.remove(id),
     inside: () => { const p = app.play.player, f = lab.gameplay.floors.at(p.x, p.z, p.y + 0.3, 1.0); return !!f && f.surface !== 'concrete'; },     // (the front step is concrete: outside)
+    place: (o) => { lab.scene.add(o); }, unplace: (o) => { lab.scene.remove(o); },
     examine: (id, obj, e) => {
       examine.begin({ id, root: obj.root, w: obj.w, h: obj.h, hasBack: !!e.back, takeable: e.takeable });
       if (story.state.find(id)) { ui?.say('Added to the journal'); if (e.major && !cued) { cued = true; app.hunt?.music?.cue('story', 0.5); } }         // the first piece of her: the story's piano
     },
   });
   examine.onBack = (id) => { if (story.state.seeBack(id)) ui?.say('Something is written on the back'); };
-  examine.onDone = (id, kept) => { if (kept && story.state.take(id)) { lab.gameplay.interactions.remove(id); const e = evidenceAt('A').find((x) => x.id === id); ui?.say(`Kept: ${e?.title ?? 'it'}`); } };
+  examine.onDone = (id, kept) => { if (kept && story.state.take(id)) { lab.gameplay.interactions.remove(id); const e = evidenceById(id); ui?.say(`Kept: ${e?.title ?? 'it'}`); } };
   if (lab.spawn) story.choose(city.world, lab.spawn);
   furnisher.story = story;
   let journal = false; const mouse = { x: 0, y: 0 };
@@ -96,6 +97,7 @@ export function attachStory(app: LabApp): StoryController | null {
       first?.reset(); if (first && story.state.happened('A.encounter')) first.finish();
     },
     frame(dt, pressed, n, third) {
+      story.update(app.play.player.x, app.play.player.z);                       // the corner's pieces (place C) come and go with the player
       exploration.update(dt); if (exploration.over && !story.state.happened('explore.done')) story.state.happen('explore.done');
       if (!first) first = build();
       first?.update(dt);
@@ -109,7 +111,7 @@ export function attachStory(app: LabApp): StoryController | null {
         return true;
       }
       ui?.holding(false, '', false);
-      for (let i = 0; i < n; i++) if (pressed[i] === 'KeyJ') { journal = !journal; const p = story.state.progress('A'); ui?.journal(journal, story.state.journal(), p.found, p.total); }
+      for (let i = 0; i < n; i++) if (pressed[i] === 'KeyJ') { journal = !journal; const p = story.state.progress(); ui?.journal(journal, story.state.journal(), p.found, p.total); }
       ui?.frame(dt);
       return journal;
     },

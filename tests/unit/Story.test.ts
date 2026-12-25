@@ -13,9 +13,12 @@ describe('evidence', () => {
     expect(new Set(EVIDENCE.map((e) => e.id)).size).toBe(EVIDENCE.length);
     for (const e of EVIDENCE) { expect(e.note.length, e.id).toBeGreaterThan(20); if (e.back) expect(e.backNote, e.id).toBeTruthy(); }
   });
-  it('her house holds the plan\u2019s objects: photographs, a letter, a necklace, a calendar, an invitation, a clipping, a diary', () => {
+  it('her house holds the plan\u2019s objects: photographs, a letter, a calendar, an invitation, a clipping, a diary', () => {
     const kinds = new Set(evidenceAt('A').map((e) => e.kind));
-    for (const k of ['portrait', 'photo', 'letter', 'necklace', 'calendar', 'invitation', 'clipping', 'diary']) expect(kinds.has(k as never), k).toBe(true);
+    for (const k of ['portrait', 'photo', 'letter', 'calendar', 'invitation', 'clipping', 'diary']) expect(kinds.has(k as never), k).toBe(true);
+  });
+  it('the corner holds the plan\u2019s three: a broken necklace, a damaged phone, a photograph; all lie on the ground', () => {
+    const c = evidenceAt('C'); expect(c.map((e) => e.kind).sort()).toEqual(['necklace', 'phone', 'polaroid']); for (const e of c) expect(e.spot.on).toBe('ground');
   });
 });
 
@@ -41,7 +44,7 @@ describe('story progress', () => {
 });
 
 describe('evidence placed in her house', () => {
-  const items: StoryItem[] = evidenceAt('A').map((e) => ({ model: `evidence:${e.id}`, w: e.kind === 'diary' ? 0.31 : 0.2, d: 0.2, h: e.spot.on === 'wall' ? 0.44 : 0.02, rooms: e.spot.rooms, on: e.spot.on }));
+  const items: StoryItem[] = evidenceAt('A').map((e) => ({ model: `evidence:${e.id}`, w: e.kind === 'diary' ? 0.31 : 0.2, d: 0.2, h: e.spot.on === 'wall' ? 0.44 : 0.02, rooms: e.spot.rooms, on: e.spot.on === 'wall' ? 'wall' as const : 'surface' as const }));
   for (const kind of ['colonial', 'cottage', 'ranch'] as HouseKind[]) for (const key of [11, 12345, 987654]) {
     it(`${kind} #${key}: every piece is placed, on a surface or a wall, none on top of another`, () => {
       const parts = buildHouse({ kind, colorway: 0, seed: 101, garage: 'none', litWindows: 0 }, { hollow: true }), shell = houseShell(kind, parts.wallTop!, parts.windowList);
