@@ -11,6 +11,7 @@ import { PauseMenu } from '../ui/PauseMenu';
 import { UiSounds } from '../audio/UiSounds';
 import { PAUSE_STREET_DUCK, type AudioEngine } from '../audio/AudioEngine';
 import type { LabApp } from './LabApp';
+import { clipsGalleryRequested, MOCAP } from '../player/MocapClips';
 
 /**
  * First-person play layer over the Lab street (Phase 2). Per rendered frame:
@@ -134,7 +135,7 @@ export class PlayMode {
     const n = this.input.drainPressed(this.pressed);
     for (let i = 0; i < n; i++) if (this.pressed[i] === 'KeyF' && !this.thirdPerson && !this.paused && !this.intro.on && !this.grab.lock) { this.app.lab.flashlight.setOn(!this.app.lab.flashlight.on); this.view.setLightOn(this.app.lab.flashlight.on); }
     // third person: V the other shoulder, a middle click the camera back behind them, C crouch, Q / E held lean out, the wheel nearer or further
-    if (this.thirdWanted && !this.paused) { for (let i = 0; i < n; i++) { const k = this.pressed[i]; if (k === 'KeyV') this.body.orbit.swapShoulder(); else if (k === 'Mouse1') this.body.orbit.recenter(); else if (k === 'KeyC' && !this.grab.lock) this.body.loco.crouch.toggle(); else if (k === 'F8') this.body.toggleDebug(); } const w = this.input.consumeWheel(); if (w) this.body.orbit.zoomBy(w); } else this.input.consumeWheel();
+    if (this.thirdWanted && !this.paused) { for (let i = 0; i < n; i++) { const k = this.pressed[i]; if (k === 'KeyV') this.body.orbit.swapShoulder(); else if (k === 'Mouse1') this.body.orbit.recenter(); else if (k === 'KeyC' && !this.grab.lock) this.body.loco.crouch.toggle(); else if (k === 'F8') this.body.toggleDebug(); else if (this.clipKeys && k && /^Digit[1-7]$/.test(k)) { const m = MOCAP[Number(k.slice(5)) - 1]; if (m) void this.body.mocap?.play(m.name); } } const w = this.input.consumeWheel(); if (w) this.body.orbit.zoomBy(w); } else this.input.consumeWheel();
     this.body.leanKeys = this.thirdWanted && !this.paused && !this.grab.lock ? (this.input.isDown('KeyE') ? 1 : 0) - (this.input.isDown('KeyQ') ? 1 : 0) : 0;
     if (!this.paused && !this.intro.on) this.onPlayFrame?.(frameDt, this.pressed, n, this.thirdWanted, this.grab.lock);
     if (this.paused) { this.applyCamera(this.loop.alpha); this.updateView(0); this.voice.frame(0); return; }
@@ -166,6 +167,8 @@ export class PlayMode {
   }
 
   private frameDt = 0;
+  /** `?clips`: keys 1 to 7 play the motion-capture clips (player/MocapClips) */
+  private readonly clipKeys = clipsGalleryRequested();
   /** the third-person view is chosen, and nothing else (the menu's camera, playing as the Huntress) owns the picture */
   private get thirdWanted(): boolean { return this.app.settings.camera.view === 'third' && !this.thirdPerson && !this.intro.on; }
 
