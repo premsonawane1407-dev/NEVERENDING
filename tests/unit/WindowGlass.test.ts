@@ -16,14 +16,14 @@ describe('window glass', () => {
     const a = g.getAttribute('aWin'); for (let i = 0; i < a.count; i++) { expect(a.getX(i)).toBeCloseTo(0.25, 5); expect(a.getY(i)).toBe(1); expect(a.getZ(i)).toBeCloseTo(1.4, 5); }
     expect(windowSeed(101, 2)).not.toBe(windowSeed(101, 3));
   });
-  it('throws a haze card at the window and a pool on the ground out in front of it', () => {
+  it('throws a pool of light on the ground out in front of the window, and no glow on the wall around it', () => {
     const w = { x: 2, y: 1.6, z: 4, w: 0.9, h: 1.3, ry: 0, seed: 0.3 }, g = windowSpillGeometry([w])!, p = g.getAttribute('position'), k = g.getAttribute('aWin');
     let pool = 0, haze = 0;
     for (let i = 0; i < p.count; i++) {
       if (k.getW(i) === 2) { pool++; expect(p.getY(i)).toBeCloseTo(0.03, 5); expect(p.getZ(i)).toBeGreaterThanOrEqual(4 - 1e-6); }      // on the ground, from the wall outward
       else { haze++; expect(p.getZ(i)).toBeCloseTo(4.06, 5); }                                                                  // just off the wall
     }
-    expect(pool).toBeGreaterThan(0); expect(haze).toBeGreaterThan(0);
+    expect(pool).toBeGreaterThan(0); expect(haze).toBe(0);
     expect(windowSpillGeometry([])).toBeNull();
   });
 });

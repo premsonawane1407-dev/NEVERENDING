@@ -41,7 +41,7 @@ WinRoom winRoom(float s, float w, float h, float coverIn, float lit, float light
   float c = coverIn; if (c < 0.5) { float q = wH(s*5.71); c = q < 0.45 ? 1.0 : q < 0.62 ? 3.0 : q < 0.77 ? 2.0 : 4.0; } r.cover = c;
   float side = wH(s*6.7) < 0.5 ? -1.0 : 1.0;
   r.lamp = r.cold ? vec3(side*(r.rw*0.5 - 0.35), r.fl + 0.75, -r.rd*0.45) : vec3(side*r.rw*0.3, r.fl + 1.15, -r.rd*0.75);   // room coordinates
-  r.lc = (r.cold ? vec3(0.42, 0.62, 1.0)*1.5*wTv(s) : vec3(1.0, 0.50, 0.18)*1.55) * lit;                                          // ~6000 K screen, ~2700 K bulb
+  r.lc = (r.cold ? vec3(0.40, 0.60, 1.0)*1.0*wTv(s) : vec3(1.0, 0.46, 0.14)*0.95) * lit;                                          // ~6000 K screen, ~2700 K bulb
   r.trans = c > 3.5 ? 1.0 : c > 2.5 ? 0.35 : c > 1.5 ? 0.05 : 0.6;                                                                  // how much of the lamp gets out through the cover
   return r; }
 // glazing bars: 0 glass, 1 bar
@@ -140,7 +140,7 @@ vec3 spillShade(){
   vec3 c = r.lc*r.trans;
   if (vWin.w < 1.5) {                                                                                                     // haze: the fog lit around the window
     vec2 q = (vWinUv - 0.5)*vec2(vSpill.z, vSpill.w) - vec2(0.0, 0.1*h); vec2 e = max(abs(q) - vec2(w, h)*0.5, 0.0); float dist = length(e);
-    float k = 0.10*exp(-dist/0.3) + 0.035*exp(-dist/1.0); k *= smoothstep(0.5, 0.3, length(vWinUv - 0.5));
+    float k = 0.16*exp(-dist/0.3) + 0.055*exp(-dist/1.0); k *= smoothstep(0.5, 0.3, length(vWinUv - 0.5));
     return c*k*clamp(uFogDensity*45.0, 0.35, 1.6); }
   // the pool on the ground: is the lamp seen through the opening from this point on the ground?
   float gx = (vWinUv.x - 0.5)*vSpill.z, gz = vWinUv.y*vSpill.w, wy = vSpill.y;
@@ -150,7 +150,7 @@ vec3 spillShade(){
   float soft = smoothstep(0.0, 0.04, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
   vec3 G = vec3(gx, 0.0, gz) - Lw; float dd = dot(G, G), cosg = -G.y/sqrt(dd);
   float E = inside*soft*(1.0 - winBars(uv, s, w, h))*cosg/(1.0 + dd*0.18);
-  return c*E*2.2*smoothstep(1.0, 0.8, vWinUv.y)*smoothstep(0.0, 0.05, vWinUv.y); }
+  return c*E*3.4*smoothstep(1.0, 0.8, vWinUv.y)*smoothstep(0.0, 0.05, vWinUv.y); }
 `;
 
 interface ShaderLike { vertexShader: string; fragmentShader: string; uniforms: Record<string, { value: unknown }> }
@@ -205,7 +205,7 @@ export function tagPane(g: BufferGeometry, seed: number, w: number, h: number): 
 export function reseed(g: BufferGeometry, by: number): void { const a = g.getAttribute('aWin'); if (!a) return; for (let i = 0; i < a.count; i++) { const v = a.getX(i) + by; a.setX(i, v - Math.floor(v)); } }
 
 export interface SpillWindow { x: number; y: number; z: number; w: number; h: number; ry: number; seed: number }
-/** The haze card and the ground pool of each lit window, in the house's own frame (ground at y = 0 there). */
+/** The pool of light on the ground in front of each lit window, in the house's own frame (ground at y = 0 there). (A haze card around the window was taken out: it read as a glow painted on the wall.) */
 export function windowSpillGeometry(list: SpillWindow[]): BufferGeometry | null {
   const parts: BufferGeometry[] = [], m = new Matrix4(), out = new Vector3();
   for (const w of list) {
@@ -216,7 +216,6 @@ export function windowSpillGeometry(list: SpillWindow[]): BufferGeometry | null 
       if (ground) { g.rotateX(Math.PI / 2); g.translate(0, 0.03, Z / 2); } else g.translate(0, -0.1 * w.h, 0.06);   // the pool lies on the ground out from the wall; the haze hangs just off it
       m.makeRotationY(w.ry); g.applyMatrix4(m); out.set(w.x, ground ? 0 : w.y, w.z); g.translate(out.x, out.y, out.z); parts.push(g);
     };
-    const hx = w.w * 3.2, hy = w.h * 3.0; put(new PlaneGeometry(hx, hy).toNonIndexed(), 1, hx, hy, false);
     const X = w.w * 2.6 + 1.2, Z = Math.min(7, 2.2 + w.y * 1.2); put(new PlaneGeometry(X, Z).toNonIndexed(), 2, X, Z, true);
   }
   if (!parts.length) return null; const g = mergeGeometries(parts, false); for (const p of parts) p.dispose(); return g;
