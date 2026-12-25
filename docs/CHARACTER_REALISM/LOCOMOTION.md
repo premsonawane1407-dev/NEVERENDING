@@ -206,11 +206,39 @@ in and hands back without a pop. The RE remakes and TLOU2 build their characters
 - **Travel, tested** in the browser with a stumble made in code (`tools/perf/clip-travel-shots.mjs`): 0.8 m in the open (the fades take a little of its
   0.9 m), stopped at a wall 0.5 m ahead exactly where her collider meets it, and down off the curb with both feet on the gutter at the same height.
 
-**Adding a clip** (once downloaded, section 4 says which and with what settings):
-1. Put the file in `public/assets/clips/`, for example `public/assets/clips/vault-low.fbx` (FBX straight from Mixamo, or a GLB with an animation).
-2. In code: `const { clip, skeleton } = await loadClipFile('assets/clips/vault-low.fbx'); const vault = body.clips.fit('vault', clip, skeleton);`
-3. Play it: `body.clips.play(vault, { fadeIn: 0.15, fadeOut: 0.25, mask: MASKS.keepTorch })`.
-The FBX loader is only downloaded the first time a clip is loaded, so the game costs nothing extra until clips are used.
+**Where the clips come from (Dec 25):** Mixamo cannot be used from here (it needs WebGL in the browser, and Adobe's FAQ allows its clips inside a game
+but not sharing the raw files, so raw Mixamo files must never go into this public repository). The clips are real motion capture from the **CMU Graphics Lab
+Motion Capture Database**, whose terms say it "may be copied, modified, or redistributed without permission" (credits in `public/assets/clips/CREDITS.md`):
+a forward jump, a small stumble, a run and jump over, a run over a low obstacle, a run and duck under, ducking from something thrown, and looking around with
+a flashlight (CMU subject 77, "careful actions").
+
+- **Baking:** `node tools/characters/bake-bvh.mjs <bvh dir>` cuts the part wanted from each CMU BVH file (the MotionBuilder-friendly conversion by
+  B. Hahne, whose first frame is a T-pose facing +z), resamples it to 30 frames a second, turns it to face +z at its start, renames the joints to hers and
+  writes a small JSON file (31 to 72 KB) to `public/assets/clips/`. The BVH files are fetched from a public copy of that conversion
+  (`https://raw.githubusercontent.com/meshula/cmu-mocap/master/data/<subject>/<motion>.bvh`); only the baked files are kept in the repo.
+- **In the game:** `player/MocapClips.ts` loads each clip the first time it is wanted and fits it to her (`characters/animation/BakedClip.ts`). `?clips` in
+  the address lets keys 1 to 7 play them in third person; nothing in play starts them yet (a jump key, and spotting a low wall to vault or a beam to duck
+  under, are the next step).
+- **Doors:** CMU has no door clips. Opening a door is better done with the arm IK from the torch work reaching for the real handle, or with Mixamo clips
+  downloaded by Ram and baked the same way, never committed raw.
+
+## 2g. Stage 3, second part: the clips in play (Dec 25)
+
+`src/player/locomotion/Moves.ts` picks a move from what she is doing and what is just ahead of her, the way The Last of Us Part II gives one button a jump,
+a vault or a climb by what is in front of you, and the Resident Evil remakes do with their context actions:
+
+| What happens | The clip (CMU) | Rule |
+|---|---|---|
+| Space, still or walking | jump-forward (13_11) | a standing two-footed jump forward, about 1.2 m |
+| Space, running (over 2.2 m/s) | run-jump-over (127_25) | a running leap, about 5 m |
+| Space with a picket or chain-link fence within 1.2 m | run-jump-over, started so the top of the leap comes over the fence | the fence's collider does not stop her while she is higher than its top plus 0.1 m |
+| Running (over 2 m/s) at a beam 0.95 to 1.75 m up | duck-under (127_29), by itself | her collider is 1.1 m tall while it plays; walking, she crouches with C instead |
+
+- Fences carry their height on the collider (`top`, Collision2D): picket 1.2 m, chain-link 1.24 m, privacy 1.88 m. Only up to 1.3 m is vaulted, so a privacy
+  fence, a wall or a house is not: right in front of one, Space does nothing (she would need a climb, which has no clip yet).
+- No jump from a crouch. The clips are loaded when she first appears, so a move starts on the same frame as the key.
+- Checked in the browser (`tools/perf/moves-shots.mjs`): standing jump moved her 1.2 m; the running leap, the vault over a real picket fence at z 13 and the duck
+  under a 1.45 m beam all carried her through at running speed. Tests in `tests/unit/Moves.test.ts`.
 
 ## 3. The plan from here (each stage run and checked in the browser before the next)
 
@@ -218,7 +246,7 @@ The FBX loader is only downloaded the first time a clip is loaded, so the game c
 | --- | --- | --- |
 | 1 (done) | Locomotion, planted feet, foot locking, inertialization, orbit camera | Play it; say what feels wrong |
 | 2 (in progress) | Done: feet on the ground (2b), lean out (2c), the crouch system (2d), the camera fade near walls (2e). Left: stairs (none to test on yet), camera polish from Ram's notes (default distance, sensitivity) | His notes from playing |
-| 3 (started) | Done: the clip layer (2f; loads Mixamo FBX directly, so no converter is needed). Done too: root motion into the body, feet on the ground under clips. Left: jump, fall, land, stumble, step over, vault, climb, drop; doors (approach, reach, push, pull, close); pick up and inspect | The clips in section 4 |
+| 3 (started) | Done: the clip layer (2f; loads Mixamo FBX directly, so no converter is needed). Done too: root motion into the body, feet on the ground under clips, 7 CMU mocap clips baked in. Left: starting them in play (jump key, vault and duck triggers); jump, fall, land, stumble, step over, vault, climb, drop; doors (approach, reach, push, pull, close); pick up and inspect | The clips in section 4 |
 | 4 | Horror reactions: flinch, startled, recoil, stumble back, fall and get up, injured walk, hesitate, nervous idle; secondary motion polish; cinematic camera for scares | The clips in section 4 |
 
 **Rapier:** not recommended yet. The person is kinematic in every game in the brief (RE, TLOU use capsule controllers), and the current collision already
@@ -229,7 +257,10 @@ real geometry, physical doors and props, or a ragdoll when she falls. I suggest 
 
 ## 4. Animation clips that would take it further (none exist in the project)
 
-All from Mixamo (free, standard skeleton) or any mocap set on the Mixamo skeleton, so they fit all three people without retargeting maths:
+**Licences first:** raw Mixamo files must not be committed to this public repository (Adobe's Mixamo FAQ allows the clips inside a game, not sharing the
+files). Bake any Mixamo clip into the game's own clip format and commit only that, or prefer free motion capture with an open licence, as in 2f (CMU).
+
+From Mixamo (free, standard skeleton) or any mocap set on the Mixamo skeleton, so they fit all three people without retargeting maths:
 - **Rig:** Mixamo standard skeleton, bone names `mixamorig:Hips`, `mixamorig:Spine` ... (the converter strips the prefix); T-pose or A-pose is fine.
 - **Download:** FBX Binary or glTF, **Without Skin**, 30 fps, **In Place off** for moves that travel (vault, climb, stumble), on for cycles; one file per clip.
 - **Character for the preview:** any female for the survivor (a female clip set where Mixamo has one), male for Daren and the suit.

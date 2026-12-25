@@ -48,6 +48,8 @@ export class PlayerController {
   speed = 0; sprinting = false; moving = false;
   /** how tall she stands now (m): an overhang lower than this stops her, one higher she goes under (Collision2D ceilings) */
   height = Infinity;
+  /** how high she is clearing now (m; a vault): a low obstacle (Collision2D `top`) at or below this does not stop her */
+  over = 0;
   /** Continuous count of steps taken (fraction = progress through the current step). */
   stepPhase = 0;
   totalDistance = 0;
@@ -101,7 +103,7 @@ export class PlayerController {
     else if (dl <= maxd) { this.vx = tvx; this.vz = tvz; } else { this.vx += (ddx / dl) * maxd; this.vz += (ddz / dl) * maxd; }
     // collide + slide
     this.pos.x = this.x; this.pos.z = this.z; this.vel.x = this.vx; this.vel.z = this.vz;
-    this.world.moveAndSlide(this.pos, this.vel, dt, c.radius, this.contact, this.height);
+    this.world.moveAndSlide(this.pos, this.vel, dt, c.radius, this.contact, this.height, this.over);
     const moved = Math.hypot(this.pos.x - this.x, this.pos.z - this.z);
     this.x = this.pos.x; this.z = this.pos.z; this.vx = this.vel.x; this.vz = this.vel.z;
     this.bumpImpact = this.contact.impact > 0.6 ? this.contact.impact : 0;

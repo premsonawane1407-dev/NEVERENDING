@@ -1,0 +1,45 @@
+/**
+ * Moves that play a motion-capture clip (player/MocapClips.ts) instead of the walk: a jump, a vault over a low fence, a duck under a low beam. Chosen from
+ * what she is doing and what is just ahead of her, the way TLOU2 picks a vault or a climb from one button by what is in front (and the RE remakes their
+ * context actions): Space by a low fence (picket, chain-link: up to 1.3 m) vaults it; Space in the open jumps (a standing jump, or a running leap); running
+ * at a beam lower than she stands ducks under it on its own. A privacy fence (1.9 m) or a wall is not vaulted: she would need to climb it.
+ */
+import type { Collider, CollisionWorld } from '../../physics/Collision2D';
+
+export const MOVES = {
+  /** the highest obstacle top she vaults (m): a hand-on vault over a waist-to-chest high fence */ vaultMax: 1.3,
+  /** how far ahead (m) a fence can be to vault it, and the width of her path checked */ reach: 1.2, path: 0.25,
+  /** a beam she ducks under: its underside between these heights (m), when she runs at it faster than duckSpeed (m/s) within duckReach (m) */ duckMin: 0.95, duckMax: 1.75, duckSpeed: 2.0, duckReach: 1.2,
+  /** Space faster than this (m/s) is a running leap, slower a standing jump */ runningJump: 2.2,
+  /** how much higher than the fence she is taken to clear it (m) */ clearance: 0.1,
+  /** how tall she is while ducking (m) */ duckHeight: 1.1,
+};
+
+export interface Move { /** for a vault: how far ahead the fence is (m), so the clip's leap can be lined up on it */ at?: number; clip: 'jump-forward' | 'run-jump-over' | 'duck-under'; /** the obstacle top she clears (PlayerController.over) */ over: number; /** how tall she is during it (PlayerController.height) */ height: number; why: 'jump' | 'leap' | 'vault' | 'duck' }
+
+/** what is along her path ahead: the nearest low obstacle (with a top) and the lowest overhang, within `reach` */
+export function ahead(world: CollisionWorld, x: number, z: number, heading: number, reach: number, r: number): { low: Collider | null; lowAt: number; tall: number; beam: number; beamAt: number } {
+  const sx = Math.sin(heading), sz = Math.cos(heading); let low: Collider | null = null, lowAt = Infinity, tall = Infinity, beam = Infinity, beamAt = Infinity;
+  for (let d = 0.3; d <= reach + 1e-6; d += 0.15) {
+    for (const c of world.overlapping(x + sx * d, z + sz * d, r)) {
+      if (c.ceiling !== undefined) { if (c.ceiling < beam) { beam = c.ceiling; beamAt = d; } continue; }
+      if (c.top !== undefined && c.top <= MOVES.vaultMax) { if (!low || d < lowAt) { low = c; lowAt = d; } continue; }
+      tall = Math.min(tall, d);                                                          // something she cannot go over (a wall, a house, a tree)
+    }
+  }
+  return { low, lowAt, tall, beam, beamAt };
+}
+
+/** the move to make now, if any: `jump` = Space was pressed this step; `speed` m/s; `crouched`: no jumps from a crouch */
+export function chooseMove(world: CollisionWorld, x: number, z: number, heading: number, speed: number, jump: boolean, crouched: boolean): Move | null {
+  if (crouched) return null;
+  const a = ahead(world, x, z, heading, Math.max(MOVES.reach, MOVES.duckReach), MOVES.path);
+  if (jump) {
+    // a low fence ahead, nothing taller in front of it: vault it
+    if (a.low && a.lowAt <= MOVES.reach && a.tall > a.lowAt + 0.6) return { clip: 'run-jump-over', over: a.low.top! + MOVES.clearance, height: Infinity, why: 'vault', at: a.lowAt };
+    if (a.tall <= 0.6) return null;                                                      // facing a wall: nowhere to jump
+    return speed > MOVES.runningJump ? { clip: 'run-jump-over', over: 0, height: Infinity, why: 'leap' } : { clip: 'jump-forward', over: 0, height: Infinity, why: 'jump' };
+  }
+  if (speed > MOVES.duckSpeed && a.beam >= MOVES.duckMin && a.beam <= MOVES.duckMax && a.beamAt <= MOVES.duckReach) return { clip: 'duck-under', over: 0, height: MOVES.duckHeight, why: 'duck' };
+  return null;
+}
