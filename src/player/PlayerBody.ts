@@ -1,6 +1,6 @@
 /**
  * You, seen from behind (the third-person view): the chosen protagonist walks where you walk, holds the torch where you look, and the camera rides over their
- * shoulder (chase.ts). The light is the game's own flashlight moved into their hand, so the shadows, the haze and what the Huntress can see all follow it.
+ * shoulder (camera/OrbitCamera.ts, all the way round them). Which way they face and how they start, stop and turn is player/locomotion. The light is the game's own flashlight moved into their hand, so the shadows, the haze and what the Huntress can see all follow it.
  * The change from first person eases, except while the pause card is up, where it shows at once.
  */
 import { Quaternion, Vector3, type PerspectiveCamera } from 'three';
@@ -8,7 +8,10 @@ import { TALL } from '../characters/encounter/SightingHost';
 import { SurvivorFigure } from '../hunt/SurvivorFigure';
 import { Performer, type Acting } from './acting';
 import type { LabApp } from '../lab/LabApp';
-import { armYaw, CHASE, chasePosition, faceStep, wrap, type Facing, type Shot } from './chase';
+import { armYaw, CHASE, wrap, type Shot } from './chase';
+import { attention, OrbitCamera } from '../camera/OrbitCamera';
+import { Locomotion, wishFromKeys, type Drive, type Wish } from './locomotion/Locomotion';
+import { FootPlanter } from '../characters/animation/FootPlanter';
 import { protagonist } from './protagonists';
 import { makeSpring, springStep } from '../camera/Spring';
 
@@ -29,7 +32,17 @@ export class PlayerBody {
   /** 0 your own eyes .. 1 over the shoulder */
   private k = 0;
   private run = 0; private took = 0; private fresh = true;
-  private readonly face: Facing = { heading: 0, backwards: false, turning: false };
+  /** which way they face and how they get about (stepped with the body, PlayMode's fixed steps) */
+  readonly loco = new Locomotion();
+  /** the camera round them */
+  readonly orbit = new OrbitCamera();
+  /**
+   * For the torch's own system (and the head): where to look, as a view yaw / pitch, and how much (1 = where the camera looks; 0 = straight ahead where they
+   * are going, once the camera has been swung round in front of them). Updated each frame before the figure is posed.
+   */
+  readonly lookTarget = { yaw: 0, pitch: 0, weight: 1 };
+  private readonly wish: Wish = { x: 0, z: 0, sprint: false, focus: false, viewYaw: 0 };
+  private readonly moved = { vx: 0, vz: 0, speed: 0, sprinting: false };
   private readonly shot: Shot = { back: 0, side: 0, height: 0 };
   private readonly at = new Vector3(); private readonly dir = new Vector3(); private readonly q = new Quaternion();
   /** where the torch arm is pointing, as a view yaw / pitch, trailing the view; and how fast the view itself is being swung about */
@@ -40,7 +53,27 @@ export class PlayerBody {
   /** the camera is out of your head: the first-person hand and torch are not drawn */
   get shown(): boolean { return this.k > 0.5 && !!this.figure; }
   get loaded(): string { return this.figure ? this.who : ''; }
-  get heading(): number { return this.face.heading; }
+  get heading(): number { return this.loco.heading; }
+  /** the body is on screen and moving by the third-person rules (free or focus) */
+  private get driving(): boolean { return !!this.figure && this.who === this.app.settings.play.protagonist && this.k > 0; }
+
+  /**
+   * One fixed step, BEFORE the body moves: in the third-person view the body's own turning decides where it goes (null: move it the first-person way, by the keys
+   * against the view, and call `after`). `wanted` as for frame().
+   */
+  drive(dt: number, wanted: boolean, fwd: number, right: number, sprint: boolean, focus: boolean): Drive | null {
+    const p = this.app.play.player, hunt = this.app.hunt?.hunt;
+    if (!wanted || !this.driving || (!!hunt && (hunt.state === 'dead' || hunt.state === 'capture'))) { if (!wanted) this.loco.ready = false; return null; }
+    if (!this.loco.ready) this.loco.reset(wrap(p.yaw + Math.PI));
+    const w = this.wish; wishFromKeys(fwd, right, p.yaw, w); w.sprint = sprint; w.focus = focus; w.viewYaw = p.yaw;
+    const m = this.moved; m.vx = p.vx; m.vz = p.vz; m.speed = p.speed; m.sprinting = p.sprinting;
+    return this.loco.step(dt, w, m);
+  }
+  /** after the body has moved, in the focus mode: face the view and back away from it */
+  after(dt: number): void {
+    if (!this.driving || !this.loco.ready || this.loco.mode !== 'focus') return;
+    const p = this.app.play.player, m = this.moved; m.vx = p.vx; m.vz = p.vz; m.speed = p.speed; m.sprinting = p.sprinting; this.loco.afterFocus(dt, p.yaw, m);
+  }
 
   private async load(id: string): Promise<void> {
     const p = protagonist(id); this.loading = id;
@@ -86,16 +119,17 @@ export class PlayerBody {
     this.took += ((taken ? 1 : 0) - this.took) * Math.min(1, dt * 3);
     // taken, the camera holds a level, slightly downward view (the first-person "look at her face" would send it climbing overhead from out here)
     const yaw = p.yaw + grab.yaw, pitch = p.pitch + (-0.45 - p.pitch) * this.took, cam = lab.camera;
-    if (this.fresh) this.face.heading = wrap(p.yaw + Math.PI);
-    if (this.fresh) { this.lastHeading = this.face.heading; this.turn = 0; }
-    if (!play.paused && !down) faceStep(this.face, yaw, p.vx, p.vz, p.speed, p.sprinting, dt);
-    if (dt > 0) this.turn = wrap(this.face.heading - this.lastHeading) / dt; this.lastHeading = this.face.heading;
+    if (this.fresh) { if (!this.loco.ready) this.loco.reset(wrap(p.yaw + Math.PI)); this.orbit.reset(); fig.animator.planter ??= new FootPlanter(); fig.animator.planter.active = false; }
+    if (this.fresh) { this.lastHeading = this.loco.heading; this.turn = 0; }
+    if (dt > 0) this.turn = wrap(this.loco.heading - this.lastHeading) / dt; this.lastHeading = this.loco.heading;
+    const event = this.loco.take(); if (event === 'mode' || event === 'pivot' || event === 'pivotOut') fig.animator.inertialize(event === 'mode' ? 0.3 : 0.22);
     this.run += ((p.sprinting ? 1 : 0) - this.run) * Math.min(1, dt * 4);
 
     const ground = lab.groundY(p.x, p.z);
     for (const key of ['back', 'side', 'height'] as const) { const moving = CHASE.walk[key] + (CHASE.run[key] - CHASE.walk[key]) * this.run; this.shot[key] = moving + (CHASE.taken[key] - moving) * this.took; }
     this.shot.height += this.taller;
-    const d = chasePosition(this.at, p.x, p.z, ground, yaw, pitch, this.shot, (x, z, dx, dz, max) => lab.collision.raycast(x, z, dx, dz, max, TALL));
+    const o = this.orbit.update(dt, p.x, p.z, ground, yaw, pitch, this.shot, (x, z, dx, dz, max) => lab.collision.raycast(x, z, dx, dz, max, TALL), (x, z) => lab.groundY(x, z)), d = o.d;
+    this.at.set(o.x, o.y, o.z);
     const m = play.motion, e = this.k * this.k * (3 - 2 * this.k);
     // the body's own movement reaches the camera only faintly from out here; a blow still jolts it
     this.at.x += grab.ox; this.at.y += m.offY * 0.3 + grab.oy * 0.25; this.at.z += grab.oz;
@@ -111,13 +145,17 @@ export class PlayerBody {
     if (!play.paused) { springStep(this.ay, wantYaw, FOLLOW, 1, dt); springStep(this.ap, wantPitch, FOLLOW, 1, dt); }
     if (dt > 0 && !play.paused) { const rate = (Math.abs(wrap(yaw - this.lastYaw)) + Math.abs(pitch - this.lastPitch)) / dt; this.lookRate += (rate - this.lookRate) * Math.min(1, dt * 6); }
     this.lastYaw = yaw; this.lastPitch = pitch;
-    const aimYaw = armYaw(this.face.heading, this.ay.x), aimPitch = this.ap.x, running = p.sprinting;
+    // camera swung round in front of them: the torch and the head go back to where they are going (camera/OrbitCamera.attention)
+    const heading = this.loco.heading, ahead = wrap(heading + Math.PI), want = attention(heading, yaw, p.speed), att = this.fresh ? want : this.lookTarget.weight + (want - this.lookTarget.weight) * Math.min(1, dt * 4);
+    const L = this.lookTarget; L.weight = att; L.yaw = wrap(ahead + wrap(this.ay.x - ahead) * att); L.pitch = this.ap.x * att - 0.12 * (1 - att);
+    const aimYaw = armYaw(heading, L.yaw), aimPitch = L.pitch, running = p.sprinting;
     if (!play.paused || this.fresh) {
       const on = !!hunt && hunt.state !== 'dormant' && hunt.state !== 'dead';
       let lamp = 0;
       if (lab.envName !== 'blackout') for (const l of lab.lamps) if (l.state !== 'dead') lamp = Math.max(lamp, Math.min(1, (9 - Math.hypot(l.head.x - p.x, l.head.z - p.z)) / 6));
-      this.acting = this.performer.update(this.fresh ? 1 / 60 : dt, { speed: p.speed, sprinting: running, turn: this.turn, wounded: !!hunt && hunt.wounds > 0, threat: on ? { distance: hunt.distance, bearing: wrap(Math.atan2(hunt.x - p.x, hunt.z - p.z) - this.face.heading) } : null, look: this.lookRate, pitch });
-      fig.update(this.fresh ? 1 / 60 : dt, { x: p.x, y: ground, z: p.z, yaw: this.face.heading, speed: down ? 0 : p.speed, state: down ? 'down' : running ? 'run' : 'walk', t: 0, torch: lab.flashlight.on, lamp, aim: { yaw: aimYaw, pitch: aimPitch }, backwards: this.face.backwards, acting: this.acting });
+      this.acting = this.performer.update(this.fresh ? 1 / 60 : dt, { speed: p.speed, sprinting: running, turn: this.turn, wounded: !!hunt && hunt.wounds > 0, threat: on ? { distance: hunt.distance, bearing: wrap(Math.atan2(hunt.x - p.x, hunt.z - p.z) - heading) } : null, look: this.lookRate, pitch });
+      this.acting.step = 0;                                                            // turning on the spot is stepped by the planted feet (FootPlanter), not by a walk in place
+      fig.update(this.fresh ? 1 / 60 : dt, { x: p.x, y: ground, z: p.z, yaw: heading, speed: down ? 0 : p.speed, state: down ? 'down' : running ? 'run' : 'walk', t: 0, torch: lab.flashlight.on, lamp, aim: { yaw: aimYaw, pitch: aimPitch }, backwards: this.loco.backwards, acting: this.acting });
       this.fresh = false;
     }
     fig.root.visible = this.k > 0.25 && d > 0.35;                                    // with a wall at your back the camera would be inside them

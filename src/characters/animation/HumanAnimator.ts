@@ -10,8 +10,10 @@ import { Quaternion, Vector3 } from 'three';
 import { clamp, damp, Noise, smoothstep } from './Noise';
 import { RigBones } from './RigBones';
 import { solveLeg, solveTwoBone } from './LegIK';
-import { advancePhase, legTiming, poseGait, RUN, styleFor, WALK, type GaitStyle } from './Gait';
+import { advancePhase, gaitTerms, legTiming, poseGait, RUN, styleFor, WALK, type GaitStyle } from './Gait';
 import { SpringChain, type Collider } from './SecondaryMotion';
+import { FootPlanter, type FootPlace } from './FootPlanter';
+import { Inertializer } from './Inertializer';
 
 export interface Style {
   /** breaths per second (resting adult ~0.22; frightened ~0.5) */
@@ -88,6 +90,17 @@ export class HumanAnimator {
   armSwing(side: 'Left' | 'Right'): number { return this.swing[side]; }
   /** walking backwards: the same stride run the other way (`speed` stays positive) */
   backwards = false;
+  /**
+   * Standing feet that stay put in the world while the body turns over them and step when left behind (the one you play: player/PlayerBody). Null: the standing
+   * feet are solved in the character's own frame, as for everyone else.
+   */
+  planter: FootPlanter | null = null;
+  /** blends out of a sudden change of pose source in the legs, pelvis and spine (call `inertialize`) */
+  private inertia: Inertializer | null = null;
+  private planted = false; private readonly lastFoot: Record<'Left' | 'Right', FootPlace> = { Left: { x: 0, y: 0, z: 0, yaw: 0 }, Right: { x: 0, y: 0, z: 0, yaw: 0 } }; private readonly lock = { Left: { on: false, x: 0, y: 0, z: 0, yaw: 0 }, Right: { on: false, x: 0, y: 0, z: 0, yaw: 0 } }; private spin = 0; private lastYaw = 0; private spinGate = 0;
+  private readonly want: Record<'Left' | 'Right', FootPlace> = { Left: { x: 0, y: 0, z: 0, yaw: 0 }, Right: { x: 0, y: 0, z: 0, yaw: 0 } };
+  /** The legs, pelvis and spine are about to change source at once (a start, a stop, a turn on the spot, a change of facing mode): carry the old pose's motion over and decay it out over `seconds`. */
+  inertialize(seconds = 0.3): void { (this.inertia ??= new Inertializer(this.rig)).trigger(seconds); }
   private gaitW = 0; private gaitV = 0; private gaitPhase = 0;
   /** Ankle targets, in the character's own frame (planted feet); the frame moves with the character root. */
   readonly footTarget = { Left: new Vector3(), Right: new Vector3() };
@@ -163,6 +176,43 @@ export class HumanAnimator {
       }
     }
     r.update();
+  }
+
+  /**
+   * Foot locking on the move (the one you play): while a foot carries her weight it stays where it came down in the world, however the speed, the stride or the
+   * way she faces changes under it (a stop, a start, a turn). The stride is a function of the speed, so without this a foot on the ground drifts whenever the
+   * speed changes. The lock is weighted by how much of her weight the foot carries (the gait's own stance window), so it takes hold after the heel strike and
+   * lets go through the toe-off without a jump.
+   */
+  private lockFeet(gs: GaitStyle, toeOut: number): void {
+    const rig = this.rig, root = rig.root, e = root.matrixWorld.elements, yaw = Math.atan2(e[8]!, e[10]!), DEG = Math.PI / 180, terms = gaitTerms(this.gaitPhase, this.gaitV, this.gaitW, gs);
+    for (const [S, sg] of [['Left', 1], ['Right', -1]] as const) {
+      const f = S === 'Left' ? terms.left : terms.right, L = this.lock[S], w = f.sup, last = this.lastFoot[S];
+      rig.worldPos(`${S}Foot`, this._v); last.x = this._v.x; last.y = this._v.y; last.z = this._v.z; last.yaw = yaw + sg * toeOut * DEG;
+      if (w <= 0.001 || f.lift * this.gaitW > 0.01) { L.on = false; continue; }
+      if (!L.on) { L.on = true; L.x = this._v.x; L.y = this._v.y; L.z = this._v.z; L.yaw = yaw + sg * toeOut * DEG; continue; }
+      if (Math.hypot(L.x - this._v.x, L.z - this._v.z) > 0.3) { L.x = this._v.x; L.y = this._v.y; L.z = this._v.z; continue; }   // a teleport: start again
+      this._v.set(this._v.x + (L.x - this._v.x) * w, this._v.y, this._v.z + (L.z - this._v.z) * w);
+      const fy = yaw + Math.atan2(Math.sin(L.yaw - yaw), Math.cos(L.yaw - yaw)) * w, rel = Math.atan2(Math.sin(fy - yaw), Math.cos(fy - yaw)) / DEG;
+      solveLeg(rig, S, this._v, this._w.set(Math.sin(fy), 0, Math.cos(fy)), rel, f.pitch * this.gaitW); last.x = this._v.x; last.z = this._v.z; last.yaw = fy;
+    }
+  }
+
+  /** the standing legs on world-planted feet (FootPlanter): the stance says where they should be, the planter where they are */
+  private plantedLegs(dt: number, stance: number, toeOut: number): void {
+    const rig = this.rig, root = rig.root, pl = this.planter!, e = root.matrixWorld.elements, yaw = Math.atan2(e[8]!, e[10]!), DEG = Math.PI / 180, w = this.want;
+    for (const [S, sg] of [['Left', 1], ['Right', -1]] as const) {
+      this._v.copy(this.footTarget[S]); this._v.x += sg * stance; root.localToWorld(this._v);
+      w[S].x = this._v.x; w[S].y = this._v.y; w[S].z = this._v.z; w[S].yaw = yaw + sg * toeOut * DEG;
+    }
+    root.getWorldPosition(this._w); pl.update(dt, w, this._w.x, this._w.z, yaw);
+    if (pl.shift !== 0) { rig.get('Hips').position.x += pl.shift; rig.update(); }
+    for (const S of ['Left', 'Right'] as const) {
+      const f = pl.feet[S], rel = Math.atan2(Math.sin(f.yaw - yaw), Math.cos(f.yaw - yaw)) / DEG;
+      this._v.set(f.x, f.y + f.lift, f.z);
+      const pole = this._w.set(Math.sin(f.yaw), 0, Math.cos(f.yaw));                                                // the knee over the foot, wherever it has been left
+      solveLeg(rig, S, this._v, pole, rel, f.lift > 0.005 ? -8 * (f.lift / 0.055) : 0);                       // a stepping foot leads with the toes a little up
+    }
   }
 
   private buildHair(): void {
@@ -258,12 +308,24 @@ export class HumanAnimator {
     // ---- legs: feet stay planted, the pelvis moves over them (or, once she moves, the gait takes the whole body)
     rig.update();
     const root = rig.root; const pole = this._w;
-    this.gaitV += (this.speed - this.gaitV) * (1 - Math.exp(-dt / 0.18)); this.gaitW += (smoothstep(0.03, 0.4, this.gaitV) - this.gaitW) * (1 - Math.exp(-dt / 0.12));
-    if (this.gaitW > 0.002) {
-      const before = this.gaitPhase; this.gaitPhase = advancePhase(this.gaitPhase, this.backwards ? -dt : dt, this.gaitV); if (this.gaitPhase < 0) this.gaitPhase += 1; const gs = styleFor(this.gaitV, { ...WALK, ...st.gait }, { ...RUN, ...st.runGait }); this.elbowSwing = gs.elbowSwing; this.gaitElbow = gs.elbow;
+    // (the one you play follows its real speed closely: a stride that lags the body's speed makes the planted foot skate at every start and stop)
+    this.gaitV += (this.speed - this.gaitV) * (1 - Math.exp(-dt / (this.planter ? 0.05 : 0.18)));
+    // the one you play (planted feet): turning fast while hardly moving is done on stepping feet, not on a stride that swings round with the body (it would skate)
+    let gaitTo = smoothstep(0.03, 0.4, this.gaitV);
+    if (this.planter) { const e = root.matrixWorld.elements, yaw = Math.atan2(e[8]!, e[10]!); if (dt > 0) this.spin += (Math.abs(Math.atan2(Math.sin(yaw - this.lastYaw), Math.cos(yaw - this.lastYaw))) / dt - this.spin) * Math.min(1, dt * 15); this.lastYaw = yaw;
+      const spun = smoothstep(1.6, 3.2, this.spin) * (1 - smoothstep(0.9, 1.8, this.gaitV)); gaitTo *= 1 - spun; this.spinGate = spun; }
+    this.gaitW += (gaitTo - this.gaitW) * (1 - Math.exp(-dt / (this.spinGate > 0.5 && gaitTo < this.gaitW ? 0.05 : this.planter ? 0.07 : 0.12)));   // (handed to the feet quickly once it spins)
+    if (this.gaitW > (this.planter ? 0.06 : 0.002)) {                                     // (the planted feet take over a little earlier: their own steps carry the end of a stop)
+      // (the one you play: a stride fading in is shorter, so it is stepped quicker and the foot on the ground still keeps pace with the ground)
+      const before = this.gaitPhase; this.gaitPhase = advancePhase(this.gaitPhase, (this.backwards ? -dt : dt) / (this.planter ? Math.max(this.gaitW, 0.35) : 1), this.gaitV); if (this.gaitPhase < 0) this.gaitPhase += 1; const gs = styleFor(this.gaitV, { ...WALK, ...st.gait }, { ...RUN, ...st.runGait }); this.elbowSwing = gs.elbowSwing; this.gaitElbow = gs.elbow;
       const foot = { Left: this.footTarget.Left.clone(), Right: this.footTarget.Right.clone() }; foot.Left.x += st.stance; foot.Right.x -= st.stance;
       if (this.onFootfall && !this.backwards && this.gaitW > 0.5) { const off = legTiming(gs, this.gaitW, this.gaitV).offset; if (this.gaitPhase < before) this.onFootfall('Left', this.gaitV); else if (before < off && this.gaitPhase >= off) this.onFootfall('Right', this.gaitV); }
       poseGait({ rig, root, foot, armBind: this.armBind, noArms: !!(st.grip || this.armIK), swingOut: this.swing, toeOut: st.toeOut ?? this.toeOutDeg, layer: true, elbowBase: st.elbow }, this.gaitPhase, this.gaitV, { weight: this.gaitW, style: gs });
+      if (this.planter) this.lockFeet(gs, st.toeOut ?? this.toeOutDeg);
+      if (this.planted) { this.planted = false; this.planter!.active = false; this.inertialize(0.28); }   // planted feet handed to the walk: no pop where they were left
+    } else if (this.planter) {
+      this.swing.Left = this.swing.Right = 0; this.gaitElbow = 0; if (!this.planted) { this.planter!.reset(this.lastFoot, Math.atan2(root.matrixWorld.elements[8]!, root.matrixWorld.elements[10]!)); this.lock.Left.on = this.lock.Right.on = false; } this.planted = true;   // the feet stay where the walk left them
+      this.plantedLegs(dt, st.stance, st.toeOut ?? this.toeOutDeg);
     } else {
     this.swing.Left = this.swing.Right = 0; this.gaitElbow = 0;
     for (const [S, sg] of [['Left', 1], ['Right', -1]] as const) {
@@ -272,6 +334,9 @@ export class HumanAnimator {
       solveLeg(rig, S, tgt, pole, sg * (st.toeOut ?? this.toeOutDeg));
     }
     }
+    // ---- a change of source in the legs and trunk is blended out before the arms (and the torch) are laid over them
+    if (this.planter && !this.inertia) this.inertia = new Inertializer(this.rig);   // the one you play: it keeps the last frames from the start, so the first trigger has them
+    if (this.inertia) { this.inertia.apply(dt); rig.update(); }
     // ---- hands on the face: after everything that moves the head
     if (this.armIK) this.poseArms(t, heave);
     if (this.overlay) { rig.update(); this.overlay(rig, dt); }

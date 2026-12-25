@@ -26,7 +26,11 @@ export const DEFAULT_PLAYER: PlayerConfig = {
 export type Surface = 'asphalt' | 'concrete' | 'grass' | 'dirt';
 export interface GroundSample { y: number; surface: Surface }
 export interface GroundSampler { sample(x: number, z: number, out: GroundSample): void }
-export interface MoveInput { fwd: number; right: number; sprint: boolean }
+export interface MoveInput {
+  fwd: number; right: number; sprint: boolean;
+  /** third person (player/locomotion): the world direction and share of full speed to move at, chosen by the body's own turning; replaces fwd/right */
+  world?: { x: number; z: number; decel?: number } | null;
+}
 
 export class PlayerController {
   readonly cfg: PlayerConfig;
@@ -77,14 +81,15 @@ export class PlayerController {
     this.prevX = this.x; this.prevZ = this.z; this.prevY = this.y; this.stepDelta = 0; this.bumpImpact = 0;
     // desired velocity in world space
     let fwd = inp.fwd, right = inp.right; const mag = Math.hypot(fwd, right); if (mag > 1) { fwd /= mag; right /= mag; }
-    const sinY = Math.sin(this.yaw), cosY = Math.cos(this.yaw);
-    const wantsSprint = inp.sprint && fwd > 0.5;                       // sprint only while moving mostly forward
+    const sinY = Math.sin(this.yaw), cosY = Math.cos(this.yaw), w = inp.world;
+    const wantsSprint = w ? inp.sprint && Math.hypot(w.x, w.z) > 0.5 : inp.sprint && fwd > 0.5;   // sprint only while moving mostly forward (third person: the way she faces)
     const fFac = fwd >= 0 ? 1 : c.backwardFactor;
-    let dirX = -sinY * fwd * fFac + cosY * right * c.strafeFactor, dirZ = -cosY * fwd * fFac - sinY * right * c.strafeFactor;
+    const dirX = w ? w.x : -sinY * fwd * fFac + cosY * right * c.strafeFactor, dirZ = w ? w.z : -cosY * fwd * fFac - sinY * right * c.strafeFactor;
     const base = c.walkSpeed * (wantsSprint ? c.sprintMultiplier : 1);
     const tvx = dirX * base, tvz = dirZ * base;
     const targetMag = Math.hypot(tvx, tvz), curMag = Math.hypot(this.vx, this.vz);
-    const rate = targetMag > curMag ? (wantsSprint ? c.sprintAccel : c.accel) : c.decel;
+    // (third person: holding speed through a turn swings the velocity round at the acceleration the legs have, not at the braking rate)
+    const rate = (w ? targetMag >= curMag - 0.05 : targetMag > curMag) ? (wantsSprint ? c.sprintAccel : c.accel) : w?.decel ?? c.decel;
     let ddx = tvx - this.vx, ddz = tvz - this.vz; const dl = Math.hypot(ddx, ddz), maxd = rate * dt;
     if (dl <= maxd) { this.vx = tvx; this.vz = tvz; } else { this.vx += (ddx / dl) * maxd; this.vz += (ddz / dl) * maxd; }
     // collide + slide

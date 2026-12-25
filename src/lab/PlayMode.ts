@@ -131,15 +131,22 @@ export class PlayMode {
     // discrete keys (edge): F = flashlight; Esc is handled by pointer-lock loss
     const n = this.input.drainPressed(this.pressed);
     for (let i = 0; i < n; i++) if (this.pressed[i] === 'KeyF' && !this.thirdPerson && !this.paused && !this.intro.on && !this.grab.lock) { this.app.lab.flashlight.setOn(!this.app.lab.flashlight.on); this.view.setLightOn(this.app.lab.flashlight.on); }
+    // third person: Q the other shoulder, C the camera back behind them, the wheel nearer or further
+    if (this.thirdWanted && !this.paused) { for (let i = 0; i < n; i++) { if (this.pressed[i] === 'KeyQ') this.body.orbit.swapShoulder(); else if (this.pressed[i] === 'KeyC') this.body.orbit.recenter(); } const w = this.input.consumeWheel(); if (w) this.body.orbit.zoomBy(w); } else this.input.consumeWheel();
     if (this.paused) { this.applyCamera(this.loop.alpha); this.updateView(0); this.voice.frame(0); return; }
     // 1. aim: raw delta, immediately
-    this.input.consumeMouse(this.mouse); if (!this.intro.on && !this.grab.lock && (this.mouse.x !== 0 || this.mouse.y !== 0)) p.look(this.mouse.x, this.mouse.y);
+    this.input.consumeMouse(this.mouse); if (!this.intro.on && !this.grab.lock && (this.mouse.x !== 0 || this.mouse.y !== 0)) { p.look(this.mouse.x, this.mouse.y); this.body.orbit.recentering = false; }
+    if (this.thirdWanted && this.body.orbit.recentering) p.yaw = this.body.orbit.steer(p.yaw, this.body.heading, frameDt);
     const yr = frameDt > 0 ? (p.yaw - this.lastYaw) / frameDt : 0; this.lastYaw = p.yaw; this.yawRate += (yr - this.yawRate) * Math.min(1, frameDt * 18);
     const pr = frameDt > 0 ? (p.pitch - this.lastPitch) / frameDt : 0; this.lastPitch = p.pitch; this.pitchRate += (pr - this.pitchRate) * Math.min(1, frameDt * 18);
     // 2. fixed steps
     this.input.axes(this.axes); const lead = this.intro.on ? 0 : this.intro.moveGain, sprint = this.input.sprintHeld && lead >= 1 && !this.grab.lock, gain = lead * (this.grab.lock ? 0 : this.grab.slow); const t0 = performance.now();
+    const third = this.thirdWanted, focus = this.input.isDown('Mouse2');
     this.loop.advance(frameDt, (dt) => {
-      p.step(dt, { fwd: this.axes.fwd * gain, right: this.axes.right * gain, sprint });
+      // third person: the body's own turning says where it goes (player/locomotion); otherwise the keys move it against the view
+      const world = this.body.drive(dt, third, this.axes.fwd * gain, this.axes.right * gain, sprint, focus);
+      p.step(dt, { fwd: this.axes.fwd * gain, right: this.axes.right * gain, sprint, world });
+      this.body.after(dt);
       const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw); const mi = this.mi;
       mi.dt = dt; mi.speed = p.speed; mi.walkSpeed = p.cfg.walkSpeed; mi.sprintFactor = p.sprintFactor; mi.stepPhase = p.stepPhase; mi.moving = p.moving;
       mi.fwdSpeed = -p.vx * sin - p.vz * cos; mi.lateralSpeed = p.vx * cos - p.vz * sin; mi.yawRate = this.yawRate; mi.stepDelta = p.stepDelta; mi.bumpImpact = p.bumpImpact;
