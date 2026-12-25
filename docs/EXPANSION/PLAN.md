@@ -16,7 +16,7 @@ games; the principles taken and the rules that follow from them are in `RE_REFER
 2. Exploration and evidence: the five story places, evidence objects, a small journal, more director events, no hunt for the first 8 to 12 minutes.
 3. Her perception: the 12 states (dormant, wandering, patrol, suspicious, investigating, searching, stalking, pursuing, lost target, recovering, attacking, cooldown), sight with light / distance / crouch / movement, hearing from `src/gameplay/SoundEvents.ts`, fading memory, doors, searching the wrong room.
 4. Survival: hiding places with their own rules, throwing, slamming and barricading doors, pushing furniture, short stuns, window escapes.
-5. Sound: the chainsaw proximity system with occlusion and low-pass, recorded CC0 sounds, indoor / outdoor acoustics, surface footsteps.
+5. Sound: music (done first, 2026-12-25: `RE_REFERENCES.md`, "Music in the game"), the chainsaw proximity system with occlusion and low-pass, recorded CC0 sounds, indoor / outdoor acoustics, surface footsteps.
 6. Look and weather: rain that builds, wet reflections, window light, framing.
 7. Story and the three endings.
 8. Polish and frame rate.

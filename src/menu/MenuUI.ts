@@ -341,12 +341,12 @@ export class MenuUI {
     const slider = (id: string, label: string, v: number): string => `<div class="nv-row"><label for="nv-${id}">${label}</label><input id="nv-${id}" type="range" min="0" max="100" step="1" value="${v}"><span class="v" id="nv-${id}-v">${v}</span></div>`;
     const toggle = (id: string, label: string, hint: string, on: boolean): string => `<div class="nv-row toggle"><label for="nv-${id}">${label}<small>${hint}</small></label><button type="button" class="nv-sw" id="nv-${id}" role="switch" aria-checked="${on}"><i></i></button></div>`;
     p.innerHTML = `<h2>Settings</h2>
-      <div class="nv-sec">Sound</div>${slider('master', 'Master', s.audio.master)}${slider('ui', 'Interface', s.audio.ui)}${slider('ambience', 'Ambience', s.audio.ambience)}
+      <div class="nv-sec">Sound</div>${slider('master', 'Master', s.audio.master)}${slider('ui', 'Interface', s.audio.ui)}${slider('ambience', 'Ambience', s.audio.ambience)}${slider('music', 'Music', s.audio.music)}
       <div class="nv-sec">Comfort</div>${toggle('motion', 'Reduce camera motion', 'a calmer opening, no sway', s.camera.motion.reduceMotion)}${toggle('flash', 'Reduced flashing', 'no flicker in the lights', s.accessibility.reducedFlashing)}${toggle('captions', 'Captions', 'what is said, as text', s.accessibility.captions)}
       <div class="nv-sec">Graphics</div><div class="nv-row"><span>View</span><div class="nv-seg wide" id="nv-view">${([['first', 'First person'], ['third', 'Third person']] as const).map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="false">${t}</button>`).join('')}</div></div>
       <div class="nv-row"><span>Quality</span><div class="nv-seg" id="nv-preset">${(['low', 'medium', 'high'] as const).map((q) => `<button type="button" data-q="${q}" aria-pressed="false">${q}</button>`).join('')}</div></div>
       ${this.backButton()}`;
-    for (const k of ['master', 'ui', 'ambience'] as const) {
+    for (const k of ['master', 'ui', 'ambience', 'music'] as const) {
       const input = p.querySelector<HTMLInputElement>(`#nv-${k}`)!, out = p.querySelector<HTMLElement>(`#nv-${k}-v`)!;
       const paint = (): void => { input.style.setProperty('--p', input.value + '%'); out.textContent = input.value; };
       paint(); input.addEventListener('input', () => { s.audio[k] = Number(input.value); paint(); this.hooks.sound('detent', Number(input.value) / 100); this.hooks.settingsChanged('audio'); });
@@ -363,7 +363,7 @@ export class MenuUI {
   /** Show the stored settings in the panel's controls. */
   syncSettings(): void {
     const s = this.settings, p = this.el['settings']!;
-    for (const k of ['master', 'ui', 'ambience'] as const) { const i = p.querySelector<HTMLInputElement>(`#nv-${k}`)!; i.value = String(s.audio[k]); i.style.setProperty('--p', i.value + '%'); p.querySelector<HTMLElement>(`#nv-${k}-v`)!.textContent = i.value; }
+    for (const k of ['master', 'ui', 'ambience', 'music'] as const) { const i = p.querySelector<HTMLInputElement>(`#nv-${k}`)!; i.value = String(s.audio[k]); i.style.setProperty('--p', i.value + '%'); p.querySelector<HTMLElement>(`#nv-${k}-v`)!.textContent = i.value; }
     p.querySelector('#nv-motion')!.setAttribute('aria-checked', String(s.camera.motion.reduceMotion)); p.querySelector('#nv-flash')!.setAttribute('aria-checked', String(s.accessibility.reducedFlashing)); p.querySelector('#nv-captions')!.setAttribute('aria-checked', String(s.accessibility.captions));
     p.querySelectorAll<HTMLElement>('#nv-preset button').forEach((b) => b.setAttribute('aria-pressed', String(s.graphics.preset === b.dataset['q'])));
     p.querySelectorAll<HTMLElement>('#nv-view button').forEach((b) => b.setAttribute('aria-pressed', String(s.camera.view === b.dataset['v'])));

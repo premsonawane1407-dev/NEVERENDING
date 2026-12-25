@@ -47,13 +47,26 @@ our own code and CC0 / CC BY assets.
 4. Stingers only for real events (the first sight of her, finding the body), never for false alarms.
 5. Licence: CC0 or CC BY only, credited in `assets/manifest.json` and CREDITS; no CC BY-SA, no NC, no store licences.
 
-## Music: candidates to listen to
+## Music in the game (built 2026-12-25)
 
-I can't hear audio, so the owner chooses by ear. Found so far on OpenGameArt (the site has to be allowed for downloads from this machine):
-* **Horror Loop**, TinyWorlds, CC0: exploration drone.
-* **Haunting piano**, Emma_MA, CC0: a short ghostly piano piece; candidate for the safe room or the evidence moments.
-* **Dark Ambience Loop**, Iwan Gabovitch (qubodup), mixed from CC0 sounds; licence to be confirmed on the download page.
-* Not usable: *Distant Screams* (CC BY-SA 4.0), *Ambient Horror Track 01* and *Piano room* (no licence stated).
+`src/audio/MusicPlan.ts` decides what plays (pure, tested in `tests/unit/MusicPlan.test.ts`); `src/audio/Music.ts` streams it on a new music
+bus with its own slider (Settings > Sound > Music, default 70). The tracks are all CC0 from OpenGameArt, chosen from 295 pages read by
+`tools/assets/music.mjs`'s rules (licence on the page must be CC0 or CC BY; CC BY-SA, GPL and unstated licences refused), normalised to
+-24 LUFS so they sit under the street's ambience, Opus 96 kb/s. Chosen by description and tags, because the build machine cannot listen:
+**the owner should listen and swap any he dislikes** (edit `tools/assets/music.json`, run `node tools/assets/music.mjs`).
+
+| Role | Track | Author | When |
+|---|---|---|---|
+| prologue | PS2 horror / mystery ambient theme | Tarush Singhal | once at the start of a new game; gives way at once if she appears |
+| explore | Searching | yd | a drone after 2.5 to 5.5 minutes of calm, for 1 to 2 minutes, then silence again |
+| explore | Dark Ambient Drone (loop) | Tsorthan Grove | the next drone, alternating |
+| safe | At the end of hope (loop) | Emma_MA | at the lit house, only when she is not about |
+| tension | Insistent: background loop | yd | while she is about, louder as she gets closer; steps back in the charge |
+| hunt | Horror Atmosphere (Post Apocalyptic Wastelands) | Juhani Junkala (SubspaceAudio) | while she searches for you; silence when she gives up |
+| story | Haunting piano | Emma_MA | finding key evidence (stage 2 cues it) |
+
+Not used: *Distant Screams* (CC BY-SA 4.0), *Ambient Horror Track 01* and *Piano room* (no licence stated).
+Checked in a browser with `tools/perf/music-check.mjs` (each track loads and plays; the layers follow her state).
 
 ## Sources
 * PC Gamer, "How a dirty house turns Resident Evil 7's Jack Baker into a true monster": https://www.pcgamer.com/how-a-dirty-house-turns-resident-evil-7s-jack-baker-in-a-true-monster
@@ -62,4 +75,4 @@ I can't hear audio, so the owner chooses by ear. Found so far on OpenGameArt (th
 * PC Gamer, "The making of Resident Evil 2 Remake's Raccoon City Police Department": https://www.pcgamer.com/the-making-of-resident-evil-2-remakes-raccoon-city-police-department/
 * Game Developer, "A design examination on Resident Evil 2 Remake": https://www.gamedeveloper.com/design/a-design-examination-on-resident-evil-2-remake
 * Laced Records, "VGM Subgenres: the anxious calm of Resident Evil save room music": https://www.lacedrecords.com/blogs/blog/vgm-subgenres-the-anxious-calm-of-resident-evil-save-room-music
-* OpenGameArt pages: https://opengameart.org/content/horror-loop, https://opengameart.org/content/haunting-piano, https://opengameart.org/content/dark-ambience-loop
+* OpenGameArt track pages: https://opengameart.org/content/ps2-horror-mystery-ambient-theme, https://opengameart.org/content/searching, https://opengameart.org/content/dark-ambient-drone, https://opengameart.org/content/at-the-end-of-hope, https://opengameart.org/content/insistent-background-loop, https://opengameart.org/content/horror-atmosphere, https://opengameart.org/content/haunting-piano

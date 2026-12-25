@@ -18,7 +18,7 @@ export function offlineHost(seconds: number, sampleRate = SR): { ctx: OfflineAud
   const master = ctx.createGain(); master.connect(ctx.destination);
   const reverb = ctx.createConvolver(); reverb.buffer = buildReverbIR(ctx); const ret = ctx.createGain(); ret.gain.value = 0.9; reverb.connect(ret); ret.connect(master);
   const bus = (): { dry: AudioNode; wet: AudioNode } => { const dry = ctx.createGain(), wet = ctx.createGain(); dry.connect(master); wet.connect(reverb); return { dry, wet }; };
-  return { ctx, host: { ctx, buses: { ui: bus(), ambience: bus() }, get now() { return ctx.currentTime; }, running: true } };
+  return { ctx, host: { ctx, buses: { ui: bus(), ambience: bus(), music: bus() }, get now() { return ctx.currentTime; }, running: true } };
 }
 export const take = (b: AudioBuffer): Rendered => ({ sampleRate: b.sampleRate, channels: Array.from({ length: b.numberOfChannels }, (_, c) => b.getChannelData(c).slice()) });
 

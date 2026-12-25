@@ -85,3 +85,10 @@
 * Tiles012 —  — https://ambientcg.com/view?id=Tiles012 — CC0-1.0
 * PaintedPlaster017 —  — https://ambientcg.com/view?id=PaintedPlaster017 — CC0-1.0
 * Plaster001 —  — https://ambientcg.com/view?id=Plaster001 — CC0-1.0
+* Searching — yd — https://opengameart.org/content/searching — CC0-1.0
+* Dark Ambient Drone — Tsorthan Grove — https://opengameart.org/content/dark-ambient-drone — CC0-1.0
+* At the end of hope — Emma_MA — https://opengameart.org/content/at-the-end-of-hope — CC0-1.0
+* Insistent: background loop — yd — https://opengameart.org/content/insistent-background-loop — CC0-1.0
+* Horror Atmosphere — Juhani Junkala (SubspaceAudio) — https://opengameart.org/content/horror-atmosphere — CC0-1.0
+* Haunting piano — Emma_MA — https://opengameart.org/content/haunting-piano — CC0-1.0
+* PS2 horror / mystery ambient theme — Tarush Singhal — https://opengameart.org/content/ps2-horror-mystery-ambient-theme — CC0-1.0

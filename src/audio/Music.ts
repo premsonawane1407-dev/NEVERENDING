@@ -1,0 +1,71 @@
+/**
+ * Plays the music MusicPlan asks for, on the engine's music bus (its own slider in Settings > Sound). The tracks are the CC0 recordings in
+ * public/assets/audio/music/ (tools/assets/music.mjs; credits in assets/manifest.json and CREDITS).
+ *
+ * Each layer streams from an <audio> element through a MediaElementAudioSourceNode into its own gain: long ambient loops would take over 100 MB
+ * each decoded into memory, and streaming starts at once. A layer's element is only created when it is first wanted, plays while its gain is
+ * above silence and pauses a few seconds after it reaches silence (keeping its place, so a drone that comes back carries on).
+ * One-shot cues (the arrival, finding evidence) play over the loops, which duck while they last.
+ */
+import type { AudioEngine } from './AudioEngine';
+import { MUSIC_TRACKS, type MusicRole } from './music.data';
+import { MusicPlan, type LoopRole, type MusicInput } from './MusicPlan';
+
+const BASE = import.meta.env.BASE_URL;
+const trackIds = (role: MusicRole): string[] => Object.entries(MUSIC_TRACKS).filter(([, t]) => t.role === role).map(([id]) => id);
+
+interface Voice { el: HTMLAudioElement; gain: GainNode; idle: number; playing: boolean }
+
+export class Music {
+  readonly plan: MusicPlan;
+  private readonly voices = new Map<string, Voice>();
+  private readonly explore = trackIds('explore');
+  private readonly loops: Record<Exclude<LoopRole, 'explore'>, string | undefined> = { safe: trackIds('safe')[0], tension: trackIds('tension')[0], hunt: trackIds('hunt')[0] };
+  private cueLeft = 0; private cue_: { id: string; role: 'prologue' | 'story' } | null = null; private muted = false;
+
+  constructor(private readonly engine: AudioEngine, rand: () => number = Math.random) { this.plan = new MusicPlan(rand, this.explore.length); }
+
+  private voice(id: string, loop: boolean): Voice | null {
+    let v = this.voices.get(id); if (v) return v;
+    if (typeof Audio === 'undefined') return null;
+    const el = new Audio(`${BASE}assets/audio/music/${id}.ogg`); el.loop = loop; el.preload = 'auto'; el.crossOrigin = 'anonymous';
+    const ctx = this.engine.ctx, src = ctx.createMediaElementSource(el), gain = ctx.createGain(); gain.gain.value = 0;
+    const bus = this.engine.buses.music; src.connect(gain); gain.connect(bus.dry);
+    const send = ctx.createGain(); send.gain.value = 0.12; gain.connect(send); send.connect(bus.wet);               // a touch of the street's fog reverb, so it sits in the same space
+    v = { el, gain, idle: 0, playing: false }; this.voices.set(id, v); return v;
+  }
+
+  private drive(id: string | undefined, loop: boolean, level: number, dt: number): void {
+    if (!id) return; const v = level > 0.001 ? this.voice(id, loop) : this.voices.get(id); if (!v) return;
+    v.gain.gain.setTargetAtTime(this.muted ? 0 : level, this.engine.ctx.currentTime, 0.08);
+    if (level > 0.001 && !this.muted) { v.idle = 0; if (!v.playing) { v.playing = true; void v.el.play().catch(() => { v.playing = false; }); } }
+    else if (v.playing && (v.idle += dt) > 3) { v.el.pause(); v.playing = false; }
+  }
+
+  /** Per frame while playing. */
+  frame(dt: number, i: MusicInput): void {
+    // the arrival theme gives way the moment she appears: danger is not ducked under a title
+    const about = i.state !== 'none' && i.state !== 'dormant' && i.state !== 'dead';
+    if (this.cue_?.role === 'prologue' && about && this.cueLeft > 0) { const v = this.voices.get(this.cue_.id); v?.gain.gain.setTargetAtTime(0, this.engine.ctx.currentTime, 0.8); this.cueLeft = 0; this.plan.cueOn = false; const was = this.cue_; if (v) setTimeout(() => { if (this.cue_ === was) { v.el.pause(); v.playing = false; } }, 4000); }
+    if (this.cueLeft > 0) { this.cueLeft -= dt; this.plan.cueOn = this.cueLeft > 0; }
+    const m = this.plan.update(i, dt);
+    this.explore.forEach((id, n) => this.drive(id, true, n === m.exploreTrack ? m.explore : 0, dt));
+    this.drive(this.loops.safe, true, m.safe, dt); this.drive(this.loops.tension, true, m.tension, dt); this.drive(this.loops.hunt, true, m.hunt, dt);
+  }
+
+  /** A one-shot cue ('prologue' on arrival, 'story' on finding evidence): plays once from the start; the loops duck while it lasts. */
+  cue(role: 'prologue' | 'story', level = 0.7): void {
+    const id = trackIds(role)[0]; if (!id || this.muted) return; const v = this.voice(id, false); if (!v) return;
+    v.el.currentTime = 0; v.gain.gain.setValueAtTime(level, this.engine.ctx.currentTime); v.playing = true; void v.el.play().catch(() => { v.playing = false; });
+    this.cueLeft = MUSIC_TRACKS[id]!.duration; this.plan.cueOn = true; this.cue_ = { id, role };
+    v.el.onended = () => { v.playing = false; this.cueLeft = 0; this.plan.cueOn = false; };
+  }
+
+  /** Silence everything at once (the pause card under the menu's engine, which must not be suspended). */
+  mute(on: boolean): void {
+    this.muted = on; const t = this.engine.ctx.currentTime;
+    for (const v of this.voices.values()) { v.gain.gain.setTargetAtTime(0, t, 0.05); if (on && v.playing) { v.el.pause(); v.playing = false; } }
+  }
+
+  dispose(): void { for (const v of this.voices.values()) { v.el.pause(); v.el.src = ''; v.gain.disconnect(); } this.voices.clear(); }
+}
