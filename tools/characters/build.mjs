@@ -1,5 +1,5 @@
 /**
- * Build a game-ready Huntress state from the owner's original GLB: retopology + bake, then rig.
+ * Build a game-ready Huntress state from the owner's original GLB: retopology + bake, then rig, then free the hair that rests on her body (hairfree.mjs).
  *   node tools/characters/build.mjs calm|hunter|chainsaw|crying [--shoulder 0.018] [--skip-bake]
  * Output: public/assets/characters/huntress_<state>.glb (+ _masks.png). The baked, unrigged intermediate is kept in captures/char/baked/.
  */
@@ -15,4 +15,5 @@ const baked = resolve(root, 'captures/char/baked', `huntress_${state}`), out = r
 const run = (args) => { const r = spawnSync('node', ['--max-old-space-size=6144', ...args], { cwd: root, stdio: 'inherit' }); if (r.status) process.exit(r.status); };
 if (!a.includes('--skip-bake') || !existsSync(`${baked}.glb`)) run(['tools/characters/retopo.mjs', resolve(root, 'assets from user/horror character/the Huntress', SRC[state]), baked, '--name', `huntress_${state}`]);
 run(['tools/characters/rig.mjs', `${baked}.glb`, out, ...(opt('--shoulder', null) != null ? ['--shoulder', opt('--shoulder')] : []), ...(opt('--fit', null) ? ['--fit', opt('--fit')] : state !== 'calm' && existsSync(resolve(root, `tools/characters/rigs/${state}.fit.json`)) ? ['--fit', resolve(root, `tools/characters/rigs/${state}.fit.json`)] : [])]);
+run(['tools/characters/hairfree.mjs', out, out, ...(existsSync(resolve(root, `tools/characters/rigs/${state}.fit.json`)) ? ['--fit', resolve(root, `tools/characters/rigs/${state}.fit.json`)] : [])]);   // free the hair that rests on her body from the body's skin
 copyFileSync(`${baked}_masks.png`, out.replace('.glb', '_masks.png'));

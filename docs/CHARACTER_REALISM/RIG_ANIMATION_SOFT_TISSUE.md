@@ -76,6 +76,27 @@ Owner: "the walk refinements next (run, stalking limp, dress and hair motion) an
 * **Hair** (`SecondaryMotion.ts`): the tips are softer than the roots, so they trail and whip; a faint stir while she stands, turbulence that builds with speed. Deterministic (same inputs, same frames).
 * Capture real motion with `node tools/characters/motionshots.mjs --model hunter --speed 0.95 --views side,front` (`--limp 0` for an A/B).
 
+### Hair that rests on her body (2026-12-25, `tools/characters/hairfree.mjs`, after the owner's note that the front hair is stuck to her body and the skin stretches when she turns her head)
+
+**Cause.** The generated model is one closed surface: the locks that hang over her chest and collarbones are fused to the chest and the dress. `rig.mjs` gives the hair to the head and the hair chains, then diffuses every weight over the surface, so head and hair-chain weight leaked across the seam into the chest and dress (568 body vertices in the hunter, 999 in the crying state). Turning the head dragged that skin: the dress tore open in pale stretched triangles under the locks.
+
+**What real hair does, and how game rigs copy it.** The root is fixed to the scalp; the length lies on the chest, held by friction, so a head turn swings the upper part and the strands bend and slide over the chest while the skin under them stays put. Character pipelines do the same with weights: hair roots pinned to the skin, hair that rests on the body follows the body, only free hair is dynamic (Reallusion Character Creator hair weight maps: roots pinned to the skin weights, chest-length hair noted as a part that "can easily behave erratically" if left fully dynamic, https://wiki.reallusion.com/Content_Dev:CC_3.4_Hair_Soft-Cloth_Settings), and the body skin carries no hair weight.
+
+**The pass** (run by `build.mjs` after `rig.mjs`; per welded vertex, so seams stay closed and the LODs match):
+1. body skin and cloth: no hair-chain weight anywhere; the head's weight tapers out from the throat to the collarbones (10 cm below the neck joint), so the chin keeps its own;
+2. hair below the jaw that touches her trunk is pinned to the skin it touches (its weights and soft-tissue region); hair lying on an arm, a hand or the saw is not, so it is not dragged when they move (`tests/unit/SawPose.test.ts` lifts the saw over her head and still passes); hair from the jaw up stays as rigged (head and spring chains); a harmonic blend over the hair surface joins the two, so the strands bend.
+
+**Measured** (CPU skinning, head yawed 33° on Head and 22° on Neck, every edge compared with the bind pose; the tool prints this table):
+
+| state | chest/dress edges stretched >10 % | worst chest/dress edge | hair-to-body seam, 99th pct |
+|---|---|---|---|
+| hunter (also the chainsaw form in the studio) | 403 -> 0 | 445 % -> 0 % | 924 % -> 76 % |
+| calm | 39 -> 0 | 265 % -> 0 % | 2993 % -> 51 % |
+| crying | 1072 -> 0 | 693 % -> 0 % | 988 % -> 43 % |
+| chainsaw (fused) | 330 -> 0 | 643 % -> 0 % | 756 % -> 16 % |
+
+What remains is the strands bending between the jaw and the chest (hair edges, 99th percentile, 46 to 172 % depending on the state, about what the hair already did before) and the natural twist of the neck skin. The ponytail follows the same rule where it lies on her back: it still swings where it hangs free. The original files are in git history; `node tools/characters/hairfree.mjs <in> <out> --fit tools/characters/rigs/<state>.fit.json --dry` prints the numbers without writing.
+
 ### The crying state: hands pressed to the face (2026-12-22, fourth state, `huntress_crying`)
 Source: the owner's `crying/crying character 2.glb` (a 397 MB, 4.5 M-vertex unwelded export). The same pipeline took it to 24 k / 6 k / 1.5 k triangles in 24 s (`build.mjs crying`; median distance to the sculpt 0.9 mm, p99 2.1 mm); the normal map is read with the same convention as the other three states (skin bumps and knuckle veins read correctly under the torch, no inversion). She is 1.68 m like the others.
 * *Rig*: `rigs/crying.fit.json`, joints measured from gridded renders of the baked mesh (`tools/characters/fitjoints.mjs` writes them for the rig viewer overlay): bent elbows low in front of the ribs, wrists beside the nose, head bowed, 36 body + hair-chain bones, no finger bones (a pressed hand is one rigid block; `handTip` gives the hand bone its length). **The one new skin rule**: the face rule pins everything above the jaw line to the Head bone, which would have glued both hands to the head and stretched the forearms. `fit.handCapsules` (per side `{a, b, r, zScale}`, an ellipsoidal capsule over the wrist and palm) un-pins the skin inside it and binds it to the Hand bone (511 vertices); the capsule stops below the brow so the forehead stays with the head. The mesh is one connected shell (the hands touch the face), so connectivity cannot separate them (`tools/characters/components.mjs` shows one component); geometry does.
