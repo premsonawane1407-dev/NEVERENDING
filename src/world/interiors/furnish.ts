@@ -31,7 +31,7 @@ const size = (m: string): { w: number; h: number; d: number; y0: number } => STO
 /** Something the story leaves in a house (src/story/evidence.ts): its size, the rooms it belongs in (first is likeliest), on a surface or a wall. */
 export interface StoryItem { model: string; w: number; h: number; d: number; rooms: string[]; on: 'surface' | 'wall' }
 /** Pieces whose tops things are left on (tables, chests, desks, counters). */
-export const SURFACES = new Set(['CoffeeTable_01', 'coffee_table_round_01', 'side_table_01', 'dining_table', 'WoodenTable_01', 'ClassicConsole_01', 'ClassicNightstand_01', 'painted_wooden_nightstand', 'metal_office_desk', 'painted_wooden_cabinet', 'painted_wooden_bench']);
+export const SURFACES = new Set(['round_wooden_table_02', 'CoffeeTable_01', 'coffee_table_round_01', 'side_table_01', 'dining_table', 'WoodenTable_01', 'ClassicConsole_01', 'ClassicNightstand_01', 'painted_wooden_nightstand', 'metal_office_desk', 'painted_wooden_cabinet', 'painted_wooden_bench']);
 const overlap = (p: Rect, q: Rect, m = 0): boolean => p.x0 < q.x1 + m && p.x1 > q.x0 - m && p.z0 < q.z1 + m && p.z1 > q.z0 - m;
 
 /** The footprint of a model placed at (x, z) turned by ry (only quarter turns are used for wall pieces; others use the bounding square). */
@@ -40,7 +40,12 @@ function foot(m: string, x: number, z: number, ry: number): Rect {
   return off ? { x0: x - off, x1: x + off, z0: z - off, z1: z + off } : { x0: x - hw, x1: x + hw, z0: z - hd, z1: z + hd };
 }
 
-export function furnish(p: Plan, windows: WindowRect[], key: number, neglect: number, story: readonly StoryItem[] = []): Placed[] {
+/**
+ * `use` 'restaurant': the house is Marlowe's (src/story, place B), a restaurant in a converted house as small towns have them: its front rooms
+ * are a dining room of tables for two (80 cm rounds, the usual two-top, about 1.2 m between them for the waiters, a candle on each), the hall
+ * has the host stand with the reservation book and the wine, the kitchen and the back rooms are as they were.
+ */
+export function furnish(p: Plan, windows: WindowRect[], key: number, neglect: number, story: readonly StoryItem[] = [], use: 'home' | 'restaurant' = 'home'): Placed[] {
   const rnd = mulberry32((key ^ 0x5bd1e995) >>> 0), out: Placed[] = [], taken: Rect[] = [], half = PART / 2 + 0.01;
   const pick = <T,>(a: T[]): T => a[Math.floor(rnd() * a.length)]!;
   // keep-out: in front of and behind every doorway (a metre deep, a door's width plus a hand each side), so no piece blocks a way through or a swing
@@ -116,8 +121,34 @@ export function furnish(p: Plan, windows: WindowRect[], key: number, neglect: nu
   };
   const skip = (base: number): boolean => rnd() < base + neglect * 0.35;      // abandoned houses: things gone
 
+  /** A table for two with its two chairs facing across it and a candle on it; false if the set does not fit at (x, z). */
+  const twoTop = (x: number, z: number, ry: number, room: Room): boolean => {
+    const t = 'round_wooden_table_02', ch = 'dining_chair_02', ts = size(t), cs = size(ch), off = ts.d / 2 + cs.d / 2 - 0.14, fx = Math.sin(ry), fz = Math.cos(ry);
+    const set = { x0: x - Math.abs(fx) * (off + cs.d / 2) - Math.abs(fz) * ts.w / 2, x1: x + Math.abs(fx) * (off + cs.d / 2) + Math.abs(fz) * ts.w / 2, z0: z - Math.abs(fz) * (off + cs.d / 2) - Math.abs(fx) * ts.w / 2, z1: z + Math.abs(fz) * (off + cs.d / 2) + Math.abs(fx) * ts.w / 2 };
+    if (!fits(set, room)) return false;
+    const table = put(t, x, z, ry, room); taken.pop(); taken.push(set);
+    for (const side of [-1, 1]) put(ch, x + fx * off * side, z + fz * off * side, ry + (side > 0 ? Math.PI : 0) + (rnd() - 0.5) * 0.12, room, { collide: true });
+    for (let i = 0; i < 2; i++) taken.pop();                                         // (the chairs are inside the set's footprint, already taken)
+    onTop('wooden_candlestick', table, room, (rnd() - 0.5) * 0.1); return true;
+  };
   for (const room of p.rooms) {
     const r = inner(room), cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
+    if (use === 'restaurant' && (room.kind === 'living' || room.kind === 'dining')) {
+      // tables for two in rows, 1.2 m apart (a waiter passes between the chairs), the chairs across the room's short way
+      const long = r.x1 - r.x0 >= r.z1 - r.z0, ry = long ? 0 : Math.PI / 2, stepA = 1.95, stepB = 2.1;
+      const nA = Math.max(1, Math.floor(((long ? r.x1 - r.x0 : r.z1 - r.z0) - 0.6) / stepA)), nB = Math.max(1, Math.floor(((long ? r.z1 - r.z0 : r.x1 - r.x0) - 0.4) / stepB));
+      for (let a = 0; a < nA; a++) for (let b = 0; b < nB; b++) {
+        const ua = (a - (nA - 1) / 2) * stepA, ub = (b - (nB - 1) / 2) * stepB, x = cx + (long ? ua : ub), z = cz + (long ? ub : ua);
+        twoTop(x, z, ry + Math.PI / 2, room) || twoTop(x, z, ry, room);
+      }
+      if (!skip(0.3)) onWall(pick(['hanging_picture_frame_01', 'hanging_picture_frame_02']), room, 1.6);
+      continue;
+    }
+    if (use === 'restaurant' && room.kind === 'hall') {
+      const stand = againstWall('ClassicConsole_01', room, { tries: 7 }); if (stand) onTop('wine_bottles_01', stand, room, 0.42);   // the host stand: the book on it, the wine at one end
+      onWall(pick(['hanging_picture_frame_01', 'hanging_picture_frame_02']), room, 1.6);
+      continue;
+    }
     if (room.kind === 'living') {
       const sofa = againstWall(pick(['Sofa_01', 'sofa_02']), room);
       if (sofa) { inFront(pick(['CoffeeTable_01', 'coffee_table_round_01']), sofa, 0.42, room); if (!skip(0.1)) { const ch = pick(['ArmChair_01', 'Rockingchair_01']); beside(ch, sofa, room, -0.5, 0.35) ?? beside(ch, sofa, room, 0, 0) ?? againstWall(ch, room); } if (!skip(0.3)) beside('side_table_01', sofa, room); }

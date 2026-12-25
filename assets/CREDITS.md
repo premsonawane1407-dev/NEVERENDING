@@ -100,3 +100,6 @@
 * Great Vibes — TypeSETit — https://fontsource.org/fonts/great-vibes — OFL-1.1
 * Old Standard TT — Alexey Kryukov — https://fontsource.org/fonts/old-standard-tt — OFL-1.1
 * Special Elite — Astigmatic — https://fontsource.org/fonts/special-elite — Apache-2.0
+* Round Wooden Table 02 — Ulan Cabanilla — https://polyhaven.com/a/round_wooden_table_02 — CC0-1.0
+* Wooden Candlestick — Josh Dean — https://polyhaven.com/a/wooden_candlestick — CC0-1.0
+* Wine Bottles 01 — Rico Cilliers, Jurita Burger — https://polyhaven.com/a/wine_bottles_01 — CC0-1.0

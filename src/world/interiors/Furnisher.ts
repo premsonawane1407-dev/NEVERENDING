@@ -29,7 +29,7 @@ export function cloneMaterial<T extends Material>(m: T): T { const c = m.clone()
 export type House = NonNullable<Unit['indoors']>[number];
 interface Live { group: Group; colliders: Collider[]; mats: Material[] }
 /** The story's say in a house (src/story/Story.ts): what it leaves there, and its objects placed and taken away with the house. */
-export interface FurnishStory { itemsFor(key: number): StoryItem[]; isHers(key: number): boolean; placed(houseId: string, group: Group, items: readonly Placed[]): void | Promise<void>; dropped(houseId: string): void }
+export interface FurnishStory { itemsFor(key: number): StoryItem[]; isHers(key: number): boolean; /** the restaurant of the story (place B): furnished as one */ isRestaurant?(key: number): boolean; placed(houseId: string, group: Group, items: readonly Placed[]): void | Promise<void>; dropped(houseId: string): void }
 
 export class Furnisher {
   private readonly houses = new Map<string, House>();
@@ -76,7 +76,7 @@ export class Furnisher {
   private fill(h: House): void {
     const ov = this.lib.open(h.variant); if (!ov) return;
     // her house (the story's place A) is furnished as lived in until recently: little neglect, nothing knocked over
-    const hers = this.story?.isHers(h.key) ?? false, all = furnish(ov.shell.plan, ov.shell.glass, h.key, hers ? Math.min(h.neglect, 0.12) : h.neglect, this.story?.itemsFor(h.key) ?? []);
+    const hers = this.story?.isHers(h.key) ?? false, inn = this.story?.isRestaurant?.(h.key) ?? false, all = furnish(ov.shell.plan, ov.shell.glass, h.key, hers ? Math.min(h.neglect, 0.12) : inn ? Math.min(h.neglect, 0.04) : h.neglect, this.story?.itemsFor(h.key) ?? [], inn ? 'restaurant' : 'home');
     const items = all.filter((i) => !i.model.startsWith('evidence:')), story = all.filter((i) => i.model.startsWith('evidence:')), names = [...new Set(items.map((i) => i.model))];
     const missing = names.filter((n) => !this.ready.has(n)); if (missing.length) { for (const n of missing) void this.model(n); return; }   // try again once they have loaded
     const g = new Group(), c = Math.cos(h.yaw), s = Math.sin(h.yaw), walls = interiorWalls(ov.shell.plan), colliders: Collider[] = [], mats: Material[] = [];
