@@ -55,7 +55,7 @@ function rig(cfg: Partial<HuntConfig> = {}, spawn = { x: 0, z: -40 }) {
   const col = new CollisionWorld(8);
   const p: PlayerSense = { x: 0, z: 0, vx: 0, vz: 0, yaw: 0, speed: 0, sprinting: false, torch: true, crouch: 0 };
   const sounds: Array<{ x: number; z: number; level: number; walls: number; kind: string; byPlayer: boolean; at: number }> = [];
-  let time = 0, doorAt: Point | null = null, opened = 0, rooms: Point[] = [];
+  let time = 0, doorAt: Point | null = null, opened = 0, rooms: Point[] = []; const spots: Array<{ id: string; x: number; z: number; cx: number; cz: number }> = [];
   const los = (ax: number, az: number, bx: number, bz: number): boolean => { const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz); return d < 1 || col.raycast(ax, az, dx / d, dz / d, d, new Set(['house', 'wall'])) >= d - 0.3; };
   const world: HuntWorld = {
     player(out) { Object.assign(out, p); },
@@ -67,6 +67,7 @@ function rig(cfg: Partial<HuntConfig> = {}, spawn = { x: 0, z: -40 }) {
     listen: () => sounds.filter((s) => time - s.at < 1),
     door(x, z) { if (doorAt && Math.hypot(doorAt.x - x, doorAt.z - z) < 1.2) { doorAt = null; opened++; return 'opening'; } return 'none'; },
     rooms: () => rooms,
+    hideSpots: (x, z, r) => spots.filter((q) => Math.hypot(q.cx - x, q.cz - z) < r),
   };
   const hunt = new Hunt(world, { firstDelay: 0.5, ...cfg }, 11); hunt.met = true;
   const minds = new Set<Mind>(); let fastest = 0;
@@ -78,7 +79,7 @@ function rig(cfg: Partial<HuntConfig> = {}, spawn = { x: 0, z: -40 }) {
     }
     return false;
   };
-  return { col, p, hunt, step, minds, sound: (x: number, z: number, level: number, kind = 'fall', byPlayer = true) => sounds.push({ x, z, level, walls: 0, kind, byPlayer, at: time }), setDoor: (q: Point) => { doorAt = q; }, get opened() { return opened; }, setRooms: (r: Point[]) => { rooms = r; }, get fastest() { return fastest; } };
+  return { col, p, hunt, step, minds, sound: (x: number, z: number, level: number, kind = 'fall', byPlayer = true) => sounds.push({ x, z, level, walls: 0, kind, byPlayer, at: time }), setDoor: (q: Point) => { doorAt = q; }, get opened() { return opened; }, setRooms: (r: Point[]) => { rooms = r; }, get fastest() { return fastest; }, spots, events: () => hunt.events };
 }
 
 describe('her mind once met', () => {
@@ -111,5 +112,29 @@ describe('her mind once met', () => {
     r.col.addBox(0, -8, 12, 0.3, 0, 'wall'); r.p.speed = 0; r.step(12, () => r.hunt.state === 'search');
     expect(r.hunt.state).toBe('search'); const t = (r.hunt as unknown as { targets: Point[] }).targets;
     expect(t.length).toBeGreaterThanOrEqual(4); expect(t.slice(1).map((q) => `${q.x},${q.z}`)).toContain('0,-2'); expect(t[1]).toEqual(rooms[0]);
+  });
+});
+
+describe('hiding', () => {
+  const spot = { id: 'cupboard', x: 0, z: -0.8, cx: 0, cz: 0 };
+  it('nobody is seen inside a hiding place, even from right in front of it', () => {
+    const r = rig({}, { x: 0, z: -3 }); r.spots.push(spot); r.p.hidden = 'cupboard'; r.step(6);
+    expect(r.hunt.seeing).toBe(false); expect(r.minds.has('stalking')).toBe(false);
+  });
+  it('she looks into the one she saw them get into, and finds them', () => {
+    const r = rig({}, { x: 0, z: -14 }); r.spots.push(spot); r.p.speed = 1.3; let found = 0;
+    expect(r.step(20, () => r.hunt.state === 'stalk' || r.hunt.state === 'charge')).toBe(true);
+    r.p.hidden = 'cupboard'; r.p.speed = 0;
+    r.step(40, () => { if (r.events().includes('found')) found++; return found > 0; }); expect(found).toBe(1);
+  });
+  it('one she did not see them get into, with nothing heard there, she can walk past', () => {
+    const r = rig({ checkChance: 0, checkHeard: 0 }, { x: 0, z: -14 }); r.spots.push(spot); r.p.hidden = 'cupboard'; let found = 0;
+    r.sound(0, 0, 0.5, 'fall', false); r.step(60, () => { if (r.events().includes('found')) found++; return false; });
+    expect(found).toBe(0); expect(r.minds.has('searching') || r.minds.has('investigating')).toBe(true);
+  });
+  it('where she heard something, she is likely to look in, and finds them', () => {
+    const r = rig({ checkChance: 0, checkHeard: 1 }, { x: 0, z: -14 }); r.spots.push(spot); r.p.hidden = 'cupboard'; let found = 0;
+    r.sound(0, 0, 0.5, 'disturb', true); r.step(60, () => { if (r.events().includes('found')) found++; return found > 0; });
+    expect(found).toBe(1);
   });
 });

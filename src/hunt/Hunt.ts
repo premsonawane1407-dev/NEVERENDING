@@ -7,9 +7,9 @@ import type { Path, Point } from './NavGrid';
 import { Memory, SIGHT, hearingError, sightRate, type Mind } from './Perception';
 
 export type HuntState = 'dormant' | 'wander' | 'patrol' | 'suspicious' | 'investigate' | 'observe' | 'startSaw' | 'stalk' | 'charge' | 'attack' | 'stagger' | 'search' | 'leave' | 'capture' | 'dead';
-export type HuntEvent = 'spawn' | 'seen' | 'yank' | 'catch' | 'rev' | 'charge' | 'windup' | 'strike' | 'wound' | 'miss' | 'kill' | 'lost' | 'giveUp' | 'despawn' | 'dead' | 'notice' | 'heard' | 'door';
+export type HuntEvent = 'spawn' | 'seen' | 'yank' | 'catch' | 'rev' | 'charge' | 'windup' | 'strike' | 'wound' | 'miss' | 'kill' | 'lost' | 'giveUp' | 'despawn' | 'dead' | 'notice' | 'heard' | 'door' | 'found';
 
-export interface PlayerSense { x: number; z: number; vx: number; vz: number; yaw: number; speed: number; sprinting: boolean; torch: boolean; /** 0 standing .. 1 crouched */ crouch?: number }
+export interface PlayerSense { x: number; z: number; vx: number; vz: number; yaw: number; speed: number; sprinting: boolean; torch: boolean; /** 0 standing .. 1 crouched */ crouch?: number; /** the hiding place they are in (Hiding.ts), if any */ hidden?: string | null }
 export interface HuntWorld {
   player(out: PlayerSense): void;
   /** true when nothing tall (house, garage, wall, trunk) is between the two points */
@@ -36,6 +36,8 @@ export interface HuntWorld {
   door?(x: number, z: number, heading: number): 'none' | 'opening' | 'locked';
   /** The middles of the rooms of the house at (x, z), the room that holds (x, z) first; empty outside a house. */
   rooms?(x: number, z: number): Point[];
+  /** Hiding places near (x, z): where she would stand to look in (`x, z`) and the place itself (`cx, cz`). Optional. */
+  hideSpots?(x: number, z: number, r: number): Array<{ id: string; x: number; z: number; cx: number; cz: number }>;
 }
 
 export const HUNT_DEFAULTS = {
@@ -54,6 +56,9 @@ export const HUNT_DEFAULTS = {
   // stage 3, her perception (Perception.ts): once met she comes back not knowing where the player is, only the area (the director's hint)
   hintMin: 5, hintMax: 14, wanderWalk: 1.05, wanderFor: 45, patrolFor: 35, patrolWalk: 1.0, investigateWalk: 1.45, investigateRun: 2.3,
   suspiciousFor: 3.2, turnSuspicious: 75, doorPause: 0.75,
+  // stage 4, hiding (Hiding.ts): how likely she is to look into a hiding place near where she searches, when she did not see anyone go in
+  // (and when she heard something there), and how long looking in takes
+  checkChance: 0.25, checkHeard: 0.7, checkFor: 1.6, checkMax: 2,
   /** how far she sees, against what the light allows (difficulty.ts) */
   sight: 1,
 };
@@ -87,6 +92,7 @@ export class Hunt {
   aware = 0;
   /** the saw is running (started this visit) */
   sawOn = false;
+  private sawHide: { id: string; x: number; z: number; cx: number; cz: number; at: number } | null = null; private wasHidden: string | null = null;
   private heardAt = -1e9; private loud = 0; private doorWait = 0; private fromContact = false; private route: Point[] = []; private ri = 0;
   /** where the player was when she appeared: a retry puts them back there */
   readonly checkpoint = { x: 0, z: 0, yaw: 0 };
@@ -94,7 +100,7 @@ export class Hunt {
   private readonly p: PlayerSense = { x: 0, z: 0, vx: 0, vz: 0, yaw: 0, speed: 0, sprinting: false, torch: true };
   private wait: number; private seenBy = 0; private announced = false; private stalkSeen = 0; private sinceAttack = 9; private burst = 0; private blip = 3; private blipT = 9; private tiltNext = 1.5; private tiltGoal = 0;
   private path: Point[] = []; private pathAge = 9; private readonly pathGoal = { x: 0, z: 0 }; private stuckT = 0; private readonly stuckAt = { x: 0, z: 0 };
-  private targets: Point[] = []; private ti = 0; private looking = -1; private lookBase = 0; private searched = 0;
+  private targets: Array<Point & { check?: string; cx?: number; cz?: number }> = []; private ti = 0; private looking = -1; private lookBase = 0; private searched = 0;
   private was = 0; private struck = false; private readonly grabFrom = { x: 0, z: 0 };
   private seed: number;
 
@@ -140,7 +146,7 @@ export class Hunt {
   private emit(e: HuntEvent): void { this.events.push(e); }
 
   /** After a death: everything is quiet again for a while. */
-  retry(): void { this.wounds = 0; this.speed = 0; this.lift = this.rev = this.shake = this.yank = this.twist = this.lean = this.headTilt = 0; this.grace = 0; this.wait = this.cfg.afterDeath; this.aware = 0; this.sawOn = false; this.memory.forget(); this.go('dormant'); }
+  retry(): void { this.wounds = 0; this.speed = 0; this.lift = this.rev = this.shake = this.yank = this.twist = this.lean = this.headTilt = 0; this.grace = 0; this.wait = this.cfg.afterDeath; this.aware = 0; this.sawOn = false; this.sawHide = null; this.memory.forget(); this.go('dormant'); }
   /** The player got away: she is gone and stays gone until `restart`. */
   stop(): void { this.retry(); this.enabled = false; this.events.length = 0; }
   /** A new run. */
@@ -226,9 +232,15 @@ export class Hunt {
     const range = (p.torch ? 55 - 10 * dark : 45 - 35 * dark) * c.sight;                                    // a lit torch gives the player away in the dark
     const hold = (this.state === 'charge' || this.state === 'attack' ? 110 : this.state === 'observe' || this.state === 'startSaw' ? 180 : 80) * DEG;
     const off = Math.abs(wrapAngle(Math.atan2(dx, dz) - this.yaw));
-    const los = d < range && this.world.lineOfSight(this.x, this.z, p.x, p.z);
+    const hid = p.hidden ?? null;
+    if (hid && hid !== this.wasHidden && (this.seeing || this.seenAge < 1.5)) {                       // she saw them go in (or lost them a moment before, right there)
+      const s = this.world.hideSpots?.(p.x, p.z, 2.5).find((q) => q.id === hid); if (s) { this.sawHide = { ...s, at: this.memory.time }; this.memory.known.x = s.x; this.memory.known.z = s.z; }
+    }
+    this.wasHidden = hid;
+    const los = !hid && d < range && this.world.lineOfSight(this.x, this.z, p.x, p.z);              // inside a cupboard or under a bed nobody is seen from outside
     this.glimpse = null;
-    if (this.seeing && los && (d < 2.2 || off <= hold)) this.aware = Math.max(this.aware, SIGHT.contact);
+    if (!los && hid) this.aware = Math.max(0, this.aware - SIGHT.drain * dt);
+    else if (this.seeing && los && (d < 2.2 || off <= hold)) this.aware = Math.max(this.aware, SIGHT.contact);
     else {
       const facing = Math.atan2(-Math.sin(p.yaw), -Math.cos(p.yaw)), torchAtHer = p.torch && dark > 0.3 && Math.abs(wrapAngle(Math.atan2(-dx, -dz) - facing)) < 35 * DEG;
       const rate = los ? sightRate({ d, off, range, crouch: p.crouch ?? 0, speed: p.speed, sprinting: p.sprinting, torchAtHer, dark }) : 0;
@@ -455,9 +467,24 @@ export class Hunt {
     const rooms = this.world.rooms?.(s.x, s.z) ?? [];
     const near = rooms.length ? [rooms[0]!, ...this.shuffle(rooms.slice(1))] : this.world.cover(s.x, s.z, lost ? 13 : 9, this.x, this.z).slice(0, lost ? 3 : 2);
     const first = lost ? [this.world.free(ahead.x, ahead.z) ? ahead : { x: s.x, z: s.z }] : [];
-    this.targets = [...first, ...near.filter((q) => !m.hasLooked(q.x, q.z))];
+    const checks = this.hideChecks(s.x, s.z), straight = !!this.sawHide;                       // she saw them get in: there first
+    this.targets = straight ? [...checks, ...first, ...near] : [...first, ...checks, ...near.filter((q) => !m.hasLooked(q.x, q.z))];
     if (!this.targets.length) this.targets = [{ x: s.x, z: s.z }];
     this.fromContact = lost; this.ti = 0; this.searched = 0; this.go('search'); if (lost) this.emit('lost');
+  }
+  /**
+   * Which hiding places near (x, z) she will look into (Alien: Isolation, Outlast: a hunter checks the locker or the bed she saw someone get
+   * into; otherwise now and then one, more often where she heard something). Not every one: she can walk past the one they are in.
+   */
+  private hideChecks(x: number, z: number): Array<Point & { check: string; cx: number; cz: number }> {
+    const c = this.cfg, m = this.memory, out: Array<Point & { check: string; cx: number; cz: number }> = [];
+    if (this.sawHide && m.time - this.sawHide.at < 45) { const h = this.sawHide; return [{ x: h.x, z: h.z, check: h.id, cx: h.cx, cz: h.cz }]; }
+    for (const q of this.world.hideSpots?.(x, z, 9) ?? []) {
+      if (out.length >= c.checkMax || m.hasLooked(q.x, q.z, 0.6)) continue;
+      const heard = m.time - m.sound.at < 30 && Math.hypot(m.sound.x - q.cx, m.sound.z - q.cz) < 3.5;   // she heard something about there, lately
+      if (this.rnd() < (heard ? c.checkHeard : c.checkChance * (0.5 + 0.5 * m.suspicion))) out.push({ x: q.x, z: q.z, check: q.id, cx: q.cx, cz: q.cz });
+    }
+    return out;
   }
   private shuffle<T>(a: T[]): T[] { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.rnd() * (i + 1)); [a[i], a[j]] = [a[j]!, a[i]!]; } return a; }
 
@@ -469,11 +496,17 @@ export class Hunt {
     const goal = this.targets[this.ti]!;
     if (this.looking >= 0) {                                                                    // standing, sweeping her head and body across the spot
       this.speed = 0; this.looking += dt; this.turn(this.lookBase + Math.sin((this.looking / c.lookFor) * TAU) * 1.25, 130, dt);
+      if (goal.check) {                                                                       // looking in: the cupboard door pulled open, a look under the bed
+        if (goal.cx !== undefined && goal.cz !== undefined) this.face(goal.cx, goal.cz, 160, dt);
+        if (this.looking >= c.checkFor) { this.looking = -1; this.memory.looked(goal.x, goal.z); this.ti++; this.path = []; this.pathAge = 9; if (this.p.hidden === goal.check) { this.sawHide = null; this.emit('found'); this.seeing = true; this.aware = SIGHT.contact; this.memory.saw(this.p.x, this.p.z, 0, 0); this.contact(); } else if (this.sawHide?.id === goal.check) this.sawHide = null; }
+        return;
+      }
       if (this.looking >= c.lookFor) { this.looking = -1; this.memory.looked(goal.x, goal.z); this.ti++; this.path = []; this.pathAge = 9; }
       return;
     }
     const left = this.move(dt, goal.x, goal.z, c.searchWalk, 2.5, 170);
-    if (left < 0.8 || (this.stuckT > 1.0 && this.speed < 0.1)) { this.looking = 0; this.lookBase = this.yaw; this.stuckT = 0; }
+    if (goal.check && this.stuckT > 1.0 && this.speed < 0.1 && left > 1.3) { this.ti++; this.path = []; this.pathAge = 9; this.stuckT = 0; return; }   // she cannot get to it: no looking in from across the room
+    if (left < (goal.check ? 0.45 : 0.8) || (this.stuckT > 1.0 && this.speed < 0.1)) { this.looking = 0; this.lookBase = this.yaw; this.stuckT = 0; }
     this.tryAttack();
   }
 

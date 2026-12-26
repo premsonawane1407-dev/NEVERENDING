@@ -22,6 +22,7 @@ import { HuntOverlay } from './HuntOverlay';
 import { ARRIVE, findSafeHouse, SafeHouseView, type SafeHouse } from './SafeHouse';
 import { buildNav, distanceTo, findPath, type Point } from './NavGrid';
 import { SawFx } from './SawFx';
+import { createHiding, HIDE, type Hiding } from './Hiding';
 import { createStreetScares, type StreetScares } from './scares/StreetScares';
 import { applySawPose, easePose, restPose } from './sawPose';
 import type { SawBar } from './splitWelds';
@@ -58,6 +59,8 @@ export interface HuntController {
   readonly scares: StreetScares | null;
   /** the score (null until the first click or key starts sound) */
   readonly music: Music | null;
+  /** hiding in cupboards and under beds (Hiding.ts) */
+  readonly hiding: Hiding | null;
   /** Another run after getting inside; false unless the card is up. */
   again(): boolean;
   /** Start over from where the player stood when she appeared; false unless they are dead and the card is up. */
@@ -90,6 +93,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
 
   // ---------------------------------------------------------------------------------------------------------- the street, as she knows it
   const eye = new Vector3(), pm = new Matrix4(), frustum = new Frustum(), ball = new Sphere(new Vector3(), 1.15), vel = { x: 0, z: 0 }, contact = makeContact();
+  const hiding = createHiding(app);
   const gp = lab.gameplay, WALLS = new Set(['wall', 'house', 'door', 'garage']);
   /** how many walls a sound came through on its way from (ax, az) to (bx, bz) (at most three are counted) */
   const wallsBetween = (ax: number, az: number, bx: number, bz: number): number => {
@@ -104,7 +108,8 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     return findPath(buildNav(col, from, to, { cell: 0.4, half, radius: 0.32, pass: (c) => gp.passable(c) }), from, to);   // a shut door is no wall to her: she opens it
   };
   const world: HuntWorld = {
-    player(out) { const p = play.player; out.x = p.x; out.z = p.z; out.vx = p.vx; out.vz = p.vz; out.yaw = p.yaw; out.speed = p.speed; out.sprinting = p.sprinting; out.torch = lab.flashlight.on; out.crouch = Number.isFinite(p.height) ? Math.max(0, Math.min(1, (1.75 - p.height) / 0.55)) : 0; },
+    player(out) { const p = play.player; out.x = p.x; out.z = p.z; out.vx = p.vx; out.vz = p.vz; out.yaw = p.yaw; out.speed = p.speed; out.sprinting = p.sprinting; out.torch = lab.flashlight.on; out.crouch = Number.isFinite(p.height) ? Math.max(0, Math.min(1, (1.75 - p.height) / 0.55)) : 0; out.hidden = hiding?.current?.id ?? null; },
+    hideSpots: (x, z, r) => hiding?.spots(x, z, r) ?? [],
     listen(x, z) { const s = gp.sounds; return s.list.filter((e) => e.source !== 'her').map((e) => { const walls = wallsBetween(e.x, e.z, x, z); return { x: e.x, z: e.z, level: s.heard(e, x, z, walls), walls, kind: e.kind, byPlayer: e.byPlayer, at: e.at }; }).filter((h) => h.level > 0); },
     door: (x, z, heading) => gp.openAhead(x, z, heading),
     rooms(x, z) {
@@ -201,6 +206,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     switch (e) {
       case 'spawn': void stage.show(name); stage.current?.setStyle('chainsaw'); Object.assign(live, restPose()); release(); overlay.clear(); break;
       case 'seen': audio?.sting(); play.body.reactions.happen('seen'); break;
+      case 'found': hiding?.out(); audio?.sting(); break;                                     // she pulled the door open, or looked under: out you come
       case 'yank': audio?.yank(); break;
       case 'catch': audio?.catches(); break;
       case 'windup': audio?.swing(); break;
@@ -278,6 +284,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     scares?.frame(dt, { idle: hunt.enabled && hunt.state === 'dormant' && winT < 0 && !(story?.meeting ?? false), met: hunt.met, returnIn: Math.max(hunt.returnIn, story?.quietLeft ?? 0), paused: false, goalDistance: safe ? Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) : Infinity, quiet: !hunt.met && (story?.quietLeft ?? 0) > 0 });
     if (safe && winT < 0 && hunt.state !== 'capture' && hunt.state !== 'dead' && Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) < ARRIVE) win();
     if (winT >= 0) { if (winT < 2.8 && winT + dt >= 2.8) audio?.farRev(); winT += dt; }                  // and out there, she is still looking
+    hiding?.frame(dt);
     for (const e of hunt.events) happen(e);
     const p = play.player, rev = hunt.visible ? hunt.rev : 0;
     if (hunt.visible) {
@@ -303,6 +310,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     g.lock = taken || winT >= 0 || lab.gameplay.examining;                              // (examining something: gameplay/Examine)
     g.slow = winT >= 0 ? 0 : hunt.visible && hunt.wounds > 0 ? 0.86 - 0.36 * hurt : 1;
     g.ox = jolt * Math.sin(time * 53) * 0.035; g.oy = -0.95 * fall - 0.06 * jolt; g.roll = 0.5 * fall + jolt * Math.sin(time * 41) * 0.055 + hurt * 0.07 * hurtSide;
+    if (hiding?.current) { g.slow = 0; if (hiding.current.kind === 'bed') g.oy -= HIDE.underBed; }   // hidden: still, and under a bed the eye near the floor (hidden is always first person, where oy is metres)
     if (taken) {
       if (rig.has('Head')) rig.get('Head').getWorldPosition(head); else head.set(hunt.x, lab.groundY(hunt.x, hunt.z) + 1.55, hunt.z);
       const dx = head.x - cam.position.x, dz = head.z - cam.position.z, k = held * held * (3 - 2 * held);
@@ -324,5 +332,5 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     overlay.update(dt, hunt.fear, audio?.pulse ?? 0, hunt.visible && hunt.wounds > 0);
   });
 
-  return { hunt, world, overlay, retry, again, her: { name, fx }, get scares() { return scares; }, get audio() { return audio; }, get music() { return music; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; }, get home() { return started ? { ...home } : null; } };
+  return { hunt, world, overlay, retry, again, hiding, her: { name, fx }, get scares() { return scares; }, get audio() { return audio; }, get music() { return music; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; }, get home() { return started ? { ...home } : null; } };
 }
