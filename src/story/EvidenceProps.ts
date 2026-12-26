@@ -6,12 +6,15 @@
  * with an oval locket, its initials and the inscription inside cut into the metal (drawn as a bump map); the diary an open book.
  * Materials take the game's fog and the house's daylight like everything indoors (patchMaterial).
  */
-import { BoxGeometry, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, FrontSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry, TubeGeometry, Vector3, type Material, type Object3D, type Texture } from 'three';
+import { Box3, BoxGeometry, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, FrontSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry, TubeGeometry, Vector3, type Material, type Object3D, type Texture } from 'three';
 import { patchMaterial } from '../world/materials';
 import { mulberry32 } from '../core/Rng';
-import { calendar, card, clipping, diaryPages, guestCheck, ledger, letter, loadFonts, matchbook, phoneFaces, photo, polaroid, storyTexture, type Sheet } from './paper';
+import { calendar, card, cartridgeBox, clipping, diaryPages, guestCheck, ledger, letter, loadFonts, matchbook, phoneFaces, photo, polaroid, storyTexture, type Sheet } from './paper';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Evidence } from './evidence';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { Revolver } from '../gun/Revolver';
+import { Cylinder } from '../gun/cylinder';
 
 export interface EvidenceObject {
   root: Group;
@@ -83,8 +86,32 @@ async function framed(load: (name: string) => Promise<Object3D | null>): Promise
   return { group: g, w: 0.17, h: 0.22 };
 }
 
-/** Build one piece. `load` gives a prepared furniture model (Furnisher.piece). */
-export async function buildEvidence(e: Evidence, load: (name: string) => Promise<Object3D | null>): Promise<EvidenceObject> {
+/**
+ * The detective's revolver as he left it (GUN_PLAN G6): the same model the player's hands hold (public/assets/models/revolver.glb, its own copy,
+ * the materials taking the house's fog), hammer down, cylinder shut, its chambers as found (Cylinder.found: the fired cases and `live` rounds).
+ * Lying on its left side, as a revolver put down on a table does (it cannot rest on its grip or its cylinder): its right side, the side the
+ * cylinder swings away from, faces up. Built with the barrel along +x, so it lies beside the page with its grip toward it (Story.ts PAIR_AT).
+ */
+async function revolver(load: (name: string) => Promise<Object3D | null>, live: number): Promise<{ group: Group; mats: Material[]; w: number; h: number }> {
+  const g = new Group(), mats: Material[] = [], src = await load('revolver'); if (!src) return { group: g, mats, w: 0.18, h: 0.12 };
+  const m = cloneSkinned(src); m.traverse((o) => { const me = o as Mesh; if (!me.isMesh) return; const mat = fogged((me.material as MeshStandardMaterial).clone()); me.material = mat; mats.push(mat); me.castShadow = true; me.receiveShadow = true; });
+  const rev = new Revolver(m), cyl = Cylinder.found(live); rev.pose(0, 0, 0, 0, 0, cyl.chambers);
+  for (const r of rev.rounds) if (r && r.material && !mats.includes(r.material as Material)) { const mat = fogged((r.material as MeshStandardMaterial)); mats.push(mat); }   // (the live and fired cases' own materials)
+  m.traverse((o) => { const me = o as Mesh; if (me.isMesh) { me.castShadow = true; me.receiveShadow = true; } });
+  const turn = new Group(); turn.rotation.y = -Math.PI / 2; turn.add(m); g.add(turn); g.updateMatrixWorld(true);   // gun +x (its right side) to +z, the barrel (-z) to +x
+  const b = new Box3().setFromObject(turn), c = b.getCenter(new Vector3()); turn.position.set(-c.x, -c.y, -b.min.z);   // its middle at the origin, its lowest point on the surface
+  return { group: g, mats, w: b.max.x - b.min.x, h: b.max.y - b.min.y };
+}
+/** The box of the detective's rounds: printed board, lid up, its bottom with his name on it. */
+async function roundsBox(e: Evidence): Promise<{ group: Group; mats: Material[]; tex: Texture[]; w: number; h: number }> {
+  const s = await cartridgeBox(e.face, e.back ?? []), g = new Group(), D = 0.04;
+  const side = fogged(new MeshStandardMaterial({ color: new Color(0.62, 0.45, 0.13), roughness: 0.85 })), top = fogged(new MeshStandardMaterial({ map: s.map, roughness: 0.8 })), bot = fogged(new MeshStandardMaterial({ map: s.back, roughness: 0.9 }));
+  const box = new Mesh(new BoxGeometry(s.w, s.h, D), [side, side, side, side, top, bot]); box.position.z = D / 2; g.add(box);   // box faces: +x -x +y -y +z (the lid, up) -z (the bottom)
+  return { group: g, mats: [side, top, bot], tex: [s.map, s.back], w: s.w, h: s.h };
+}
+
+/** Build one piece. `load` gives a prepared furniture model (Furnisher.piece), or the revolver's model by the name 'revolver'; `gunLive` is how many live rounds the revolver shows. */
+export async function buildEvidence(e: Evidence, load: (name: string) => Promise<Object3D | null>, gunLive = 2): Promise<EvidenceObject> {
   await loadFonts(); const root = new Group(); root.name = `evidence:${e.id}`; const mats: Material[] = []; const tex: Texture[] = [];
   let w = 0.2, h = 0.2, rest: EvidenceObject['rest'] = 'flat';
   const sheet = (s: Sheet, gloss = false): void => { const p = paperSheet(s, 0.85, gloss); root.add(p.group); mats.push(...p.mats); tex.push(s.map, s.back, ...(s.alpha ? [s.alpha] : [])); w = s.w; h = s.h; };
@@ -116,6 +143,8 @@ export async function buildEvidence(e: Evidence, load: (name: string) => Promise
       const board = fogged(new MeshStandardMaterial({ color: new Color(0.30, 0.07, 0.07), roughness: 0.8 })); mats.push(board);
       const b = new Mesh(new BoxGeometry(s.w, s.h, 0.005), board); b.position.z = -0.0029; root.add(b); break;   // the folded board and the comb of matches inside
     }
+    case 'revolver': { const r = await revolver(load, gunLive); root.add(r.group); mats.push(...r.mats); w = r.w; h = r.h; break; }
+    case 'rounds': { const b = await roundsBox(e); root.add(b.group); mats.push(...b.mats); tex.push(...b.tex); w = b.w; h = b.h; break; }
   }
   root.traverse((o) => { const m = o as Mesh; if (m.isMesh) { m.receiveShadow = true; } });
   return { root, w, h, rest, dispose: () => { for (const m of mats) m.dispose(); for (const t of tex) t.dispose(); root.traverse((o) => (o as Mesh).geometry?.dispose()); } };

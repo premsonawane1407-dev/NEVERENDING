@@ -228,3 +228,20 @@ export async function matchbook(face: readonly string[], inside: readonly string
   hand(gb, inside, 70, 330, 74, 96, '#1a1a2a', 163);
   return { map: tex(c), back: tex(cb), w: 0.038, h: 0.05 };
 }
+/**
+ * A 50-round cardboard box of .38 Special as sold in the 1980s and 90s, unbranded: a yellow lid with a red band, the calibre big, the load and
+ * count under it, worn at the corners (the period's boxes from the big ammunition makers were printed board like this, about 8 x 6 x 4 cm).
+ * Its bottom is plain board with a name written on it in pen.
+ */
+export async function cartridgeBox(face: readonly string[], bottom: readonly string[]): Promise<Sheet> {
+  await loadFonts(); const W = 1000, H = 800; const [c, g] = canvas(W, H); g.fillStyle = '#d9a72a'; g.fillRect(0, 0, W, H);
+  const r = mulberry32(171); g.fillStyle = '#9e1f17'; g.fillRect(0, 250, W, 230);
+  g.fillStyle = '#f2e7c9'; g.textAlign = 'center'; g.font = '700 150px "NE News"'; g.fillText(face[0] ?? '', W / 2, 420);
+  g.fillStyle = '#1b130c'; g.font = '700 54px "NE News"'; g.fillText(face[1] ?? '', W / 2, 590); g.font = '400 46px "NE News"'; g.fillText(face[2] ?? '', W / 2, 670);
+  g.fillStyle = '#1b130c'; g.fillRect(60, 160, W - 120, 6); g.fillRect(60, 710, W - 120, 4); g.textAlign = 'left';
+  for (let i = 0; i < 5200; i++) { g.fillStyle = `rgba(${r() < 0.6 ? '60,40,20' : '255,250,230'},${r() * 0.07})`; g.fillRect(r() * W, r() * H, 1 + r() * 4, 1 + r() * 3); }   // handling and dust
+  for (const [x, y] of [[0, 0], [W, 0], [0, H], [W, H]] as const) { const gr = g.createRadialGradient(x, y, 0, x, y, 140); gr.addColorStop(0, 'rgba(120,96,60,0.75)'); gr.addColorStop(1, 'rgba(120,96,60,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }   // the corners worn through to grey board
+  const [cb, gb] = canvas(W, H); gb.fillStyle = '#b9a98a'; gb.fillRect(0, 0, W, H); for (let i = 0; i < 2400; i++) { gb.fillStyle = `rgba(70,55,35,${r() * 0.07})`; gb.fillRect(r() * W, r() * H, 1 + r() * 4, 1 + r() * 2); }
+  hand(gb, bottom, 330, 440, 120, 120, '#141428', 173);
+  return { map: tex(c), back: tex(cb), w: 0.08, h: 0.064 };
+}

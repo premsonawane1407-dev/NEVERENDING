@@ -21,7 +21,7 @@ games; the principles taken and the rules that follow from them are in `RE_REFER
 7. Story and the three endings (7a place D, the empty house he rented, built 2026-12-26, `STAGE7_STORY.md`; 7b place E and the memory sequence; 7c the three endings).
 8. Polish and frame rate.
 
-Approved 2026-12-26, being built in stages G1 to G6: one revolver late in the story, a stun and never a kill (`GUN_PLAN.md`; G1 the gun in the hands, G2 the shot, G3 her side, G4 checking and reloading and G5 its sounds built 2026-12-26; G6, its place in the story, can now be built: place D is in, 2026-12-26).
+Approved 2026-12-26, being built in stages G1 to G6: one revolver late in the story, a stun and never a kill (`GUN_PLAN.md`; G1 the gun in the hands, G2 the shot, G3 her side, G4 checking and reloading, G5 its sounds and G6 its place in the story, beside the detective's page in place D, all built 2026-12-26).
 
 ## Her three faces (owner, 2026-12-26: "Add them to the plan")
 The game has four Huntress models: the armed hunter (her body with the separate chainsaw), the older all-in-one chainsaw model, a calm one

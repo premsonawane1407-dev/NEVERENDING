@@ -13,7 +13,7 @@
  */
 
 export type PlaceId = 'A' | 'B' | 'C' | 'D' | 'E';
-export type EvidenceKind = 'portrait' | 'photo' | 'letter' | 'invitation' | 'calendar' | 'clipping' | 'necklace' | 'diary' | 'phone' | 'polaroid' | 'ledger' | 'check' | 'matchbook';
+export type EvidenceKind = 'portrait' | 'photo' | 'letter' | 'invitation' | 'calendar' | 'clipping' | 'necklace' | 'diary' | 'phone' | 'polaroid' | 'ledger' | 'check' | 'matchbook' | 'revolver' | 'rounds';
 /** where an object is left: in a house, the room kind it prefers and whether it stands on a surface or hangs on a wall; out of doors, on the ground (StoryPlaces) */
 export interface Spot { rooms: string[]; on: 'surface' | 'wall' | 'ground' }
 
@@ -29,6 +29,7 @@ export interface Evidence {
   /** what is on the back: found only by turning the object over while examining it */ back?: string[];
   /** the journal line once examined, and the extra line once its back has been seen */ note: string; backNote?: string;
   /** a clipping: the date printed under the masthead (default her story's), and whether it ran with her photograph (default yes) */ dated?: string; portrait?: boolean;
+  /** something that works and is not evidence (the revolver, its rounds: GEAR below): in the journal, never counted for the endings */ gear?: true;
 }
 
 export const HER = { first: 'Clara', last: 'Whitmore', initials: 'C.W.', him: 'D.', date: 'Friday, October 14', year: 1994, place: "Marlowe's", sister: 'Ellie' } as const;
@@ -129,5 +130,27 @@ export const EVIDENCE: readonly Evidence[] = [
   },
 ];
 
+/**
+ * What can be found that works (docs/EXPANSION/GUN_PLAN.md, G6): the detective's revolver, left beside his page in the empty house (D.detective,
+ * placed together, Story.itemsFor), and a box with the last of his rounds, left in one of a few places chosen once per city (StoryHost:
+ * Amnesia: The Bunker's randomised placement, so a replay cannot walk straight to it), only on the levels that have a loose round
+ * (hunt/difficulty.ts GUN_BY_LEVEL). They go in the journal but never count toward a place's pieces or the Truth ending.
+ */
+export const GEAR: readonly Evidence[] = [
+  {
+    id: 'D.revolver', place: 'D', kind: 'revolver', title: 'Revolver (.38)', major: false, takeable: true, gear: true, spot: { rooms: ['hall', 'living', 'kitchen'], on: 'surface' },
+    face: [],
+    note: "The detective's revolver, a snub-nosed .38, lying by his page. Most of its chambers hold fired cases: he fired again and again at something here, and never came back for it.",
+  },
+  {
+    id: 'D.rounds', place: 'D', kind: 'rounds', title: 'Box of .38 rounds', major: false, takeable: true, gear: true, spot: { rooms: ['bedroom', 'kitchen'], on: 'surface' },
+    face: ['.38 SPECIAL', '158 GR. LEAD ROUND NOSE', '50 CENTER FIRE CARTRIDGES'], back: ['Hollis'],
+    note: 'A box of .38 Special rounds, nearly empty: the last of them rattle in it. The same calibre as the detective\'s revolver.',
+    backNote: 'On the bottom, in pen: "Hollis". The detective\'s own box.',
+  },
+];
+/** Where the box of rounds can be (the plan's short list): Marlowe's back rooms, where he asked about her, or a back room of the house he went into alone. */
+export const ROUNDS_SPOTS: ReadonlyArray<{ place: PlaceId; rooms: string[] }> = [{ place: 'B', rooms: ['kitchen', 'hall', 'dining'] }, { place: 'D', rooms: ['bedroom', 'kitchen', 'study'] }];
+
 export const evidenceAt = (place: PlaceId): Evidence[] => EVIDENCE.filter((e) => e.place === place);
-export const evidenceById = (id: string): Evidence | undefined => EVIDENCE.find((e) => e.id === id);
+export const evidenceById = (id: string): Evidence | undefined => EVIDENCE.find((e) => e.id === id) ?? GEAR.find((e) => e.id === id);

@@ -8,7 +8,9 @@
 import type { LabApp } from '../lab/LabApp';
 import { Examine } from '../gameplay/Examine';
 import { StoryUI } from '../ui/StoryUI';
-import { evidenceById } from './evidence';
+import { evidenceById, ROUNDS_SPOTS } from './evidence';
+import { GUN_BY_LEVEL } from '../hunt/difficulty';
+import { gunRequested } from '../gun/GunHost';
 import { Story } from './Story';
 import { encounterHost } from '../characters/encounter/SightingHost';
 import { FIRST, FirstEncounter, stagesOf, type FirstHost, type Stage } from './FirstEncounter';
@@ -36,8 +38,10 @@ export function attachStory(app: LabApp): StoryController | null {
   const storage = typeof localStorage !== 'undefined' && !new URLSearchParams(location.search).has('fresh') ? localStorage : null;
   const examine = new Examine(lab.camera, lab.scene), ui = typeof document !== 'undefined' ? new StoryUI() : null;
   let cued = false;
+  const gunLevel = () => GUN_BY_LEVEL[app.settings.play.difficulty] ?? GUN_BY_LEVEL.normal;
   const story = new Story(storage, city.world.seed, {
-    load: (name) => furnisher.piece(name),
+    load: (name) => (name === 'revolver' ? app.loader.model('revolver').catch(() => null) : furnisher.piece(name)),
+    gunLive: () => gunLevel().inGun,
     add: (i) => lab.gameplay.interactions.add(i), remove: (id) => lab.gameplay.interactions.remove(id),
     inside: () => { const p = app.play.player, f = lab.gameplay.floors.at(p.x, p.z, p.y + 0.3, 1.0); return !!f && f.surface !== 'concrete'; },     // (the front step is concrete: outside)
     place: (o) => { lab.scene.add(o); }, unplace: (o) => { lab.scene.remove(o); },
@@ -47,8 +51,30 @@ export function attachStory(app: LabApp): StoryController | null {
     },
   });
   examine.onBack = (id) => { if (story.state.seeBack(id)) ui?.say('Something is written on the back'); };
-  examine.onDone = (id, kept) => { if (kept && story.state.take(id)) { lab.gameplay.interactions.remove(id); const e = evidenceById(id); ui?.say(`Kept: ${e?.title ?? 'it'}`); } };
+  examine.onDone = (id, kept) => {
+    if (!kept || !story.state.take(id)) return; lab.gameplay.interactions.remove(id); const e = evidenceById(id);
+    if (id === 'D.revolver') { void takeGun(); return; }
+    if (id === 'D.rounds') { const g = app.play.gun; g.loose += gunLevel().loose; if (g.state.owned) keepGun(); ui?.say(gunLevel().loose > 1 ? `Kept: ${gunLevel().loose} loose rounds` : 'Kept: one loose round'); return; }
+    ui?.say(`Kept: ${e?.title ?? 'it'}`);
+  };
+  // ---- the detective's revolver (docs/EXPANSION/GUN_PLAN.md, G6): taken in place D, it is in the coat from then on, with what is left in it
+  const keepGun = (): void => { const g = app.play.gun; if (g.state.owned && story.state.isTaken('D.revolver')) story.state.keepGun(g.saved()); };
+  const takeGun = async (): Promise<void> => {
+    const g = app.play.gun; if (!(await app.armGun())) return;
+    if (!g.state.owned) { const L = gunLevel(); g.swayK = L.sway; g.give(L.inGun); }        // (any loose round already found stays in the pocket)
+    keepGun(); ui?.say('Kept: the revolver. 1 or H to draw it');
+  };
+  if (!gunRequested() && !story.state.isTaken('D.revolver') && story.state.isTaken('D.rounds')) app.play.gun.loose = gunLevel().loose;   // the box found first: its rounds are in the coat
+  if (!gunRequested() && story.state.isTaken('D.revolver')) {
+    const k = story.state.gun; void app.armGun().then((ok) => { if (!ok) return; const g = app.play.gun; g.swayK = gunLevel().sway; if (k) g.restore(k); else g.give(gunLevel().inGun); keepGun(); });
+  }
+  let gunSig = '';
   if (lab.spawn) story.choose(city.world, lab.spawn);
+  // the box of the detective's last rounds: one of the plan's places, chosen once for this city and kept (a replay cannot walk straight to it), and only on a level with a loose round
+  { const ev = (i: number) => `rounds.${i}`; let at = ROUNDS_SPOTS.findIndex((_, i) => story.state.happened(ev(i)));
+    if (at < 0) { at = Math.floor(Math.random() * ROUNDS_SPOTS.length); story.state.happen(ev(at)); }
+    const spot = ROUNDS_SPOTS[at]!, where = spot.place === 'B' ? story.marlowes : story.hideout;
+    story.rounds = gunLevel().loose > 0 && where ? spot : gunLevel().loose > 0 && story.hideout ? ROUNDS_SPOTS.find((r) => r.place === 'D')! : null; }
   // place D's front door stands ajar (Hideout.ts): a house left open in a dead street, until the player shuts it
   { const d = story.hideout, gs = lab.gameplay.state, id = d ? `${d.key}:x0` : ''; if (d && !gs.door(id)) gs.setDoor(id, { angle: 0.55, locked: false }); }
   furnisher.story = story;
@@ -103,6 +129,7 @@ export function attachStory(app: LabApp): StoryController | null {
       first?.reset(); if (first && story.state.happened('A.encounter')) first.finish();
     },
     frame(dt, pressed, n, third) {
+      { const g = app.play.gun; if (g.state.owned) { const k = g.saved(), sig = `${k.chambers}${k.top}${k.loose}`; if (sig !== gunSig) { gunSig = sig; keepGun(); } } }   // what is in the gun, kept as it changes
       story.update(app.play.player.x, app.play.player.z);                       // the corner's pieces (place C) come and go with the player
       exploration.update(dt); if (exploration.over && !story.state.happened('explore.done')) story.state.happen('explore.done');
       if (!first) first = build();

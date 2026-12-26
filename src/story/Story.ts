@@ -23,7 +23,7 @@ import { accessOf } from '../world/interiors/access';
 import { FLOOR_Y } from '../world/interiors/plans';
 import type { Placed, StoryItem } from '../world/interiors/furnish';
 import { buildEvidence, type EvidenceObject } from './EvidenceProps';
-import { evidenceAt, evidenceById, type Evidence } from './evidence';
+import { evidenceAt, evidenceById, type Evidence, type PlaceId } from './evidence';
 import { StoryState, type StoryStorage } from './StoryState';
 import { findCorner, type Corner } from './Corner';
 import { buildSign, findMarlowes, type Marlowes } from './Marlowes';
@@ -34,6 +34,7 @@ const FOOT: Record<Evidence['kind'], { w: number; d: number; h: number }> = {
   portrait: { w: 0.22, d: 0.12, h: 0.26 }, photo: { w: 0.16, d: 0.11, h: 0.01 }, letter: { w: 0.22, d: 0.28, h: 0.01 }, invitation: { w: 0.16, d: 0.11, h: 0.01 },
   calendar: { w: 0.30, d: 0.02, h: 0.44 }, clipping: { w: 0.07, d: 0.09, h: 0.01 }, necklace: { w: 0.10, d: 0.08, h: 0.01 }, diary: { w: 0.31, d: 0.22, h: 0.03 },
   phone: { w: 0.06, d: 0.15, h: 0.03 }, polaroid: { w: 0.09, d: 0.11, h: 0.01 }, ledger: { w: 0.37, d: 0.26, h: 0.03 }, check: { w: 0.09, d: 0.17, h: 0.01 }, matchbook: { w: 0.05, d: 0.06, h: 0.01 },
+  revolver: { w: 0.18, d: 0.12, h: 0.04 }, rounds: { w: 0.08, d: 0.065, h: 0.04 },
 };
 
 /** A walk-in house, front door unlocked, in a lived-in street, between `min` and `max` metres from `from`. Seeded by the city, so stable. */
@@ -56,9 +57,12 @@ export interface StoryHooks {
   add(i: Interactable): void; remove(id: string): void;
   /** the player examined it: bring it up (src/gameplay/Examine) */ examine(id: string, obj: EvidenceObject, e: Evidence): void;
   /** is the player inside (on a house's floor)? Evidence is only offered from inside: the prompt must not reach through a wall */ inside(): boolean;
+  /** live rounds the detective left in his revolver (the difficulty's, GUN_BY_LEVEL), so the gun lying there shows them */ gunLive?(): number;
   /** put an object out of doors into the world, and take it out again (the corner's pieces) */ place?(o: Object3D): void; unplace?(o: Object3D): void;
 }
 
+/** The revolver and the page it lies by (GUN_PLAN G6): laid side by side across one item, the gun's grip over the page's edge, as if put down on it. */
+const PAGE = 'D.detective', GUN = 'D.revolver', ROUNDS = 'D.rounds', PAIR = { w: 0.36, d: 0.28, h: 0.04 }, PAIR_AT: Record<string, { x: number; z: number; ry: number; up: number }> = { [PAGE]: { x: -0.07, z: 0, ry: 0, up: 0 }, [GUN]: { x: 0.095, z: 0.02, ry: 0.35, up: 0.0012 } };
 const CORNER = 'place:C', CORNER_NEAR = 70, CORNER_FAR = 95, SIGN_NEAR = 90, SIGN_FAR = 110;
 /** Lay a piece down the way it rests: paper and jewellery flat face up, the instant photograph face down, the rest as built. */
 function lay(obj: EvidenceObject): void {
@@ -74,6 +78,7 @@ export class Story {
   private sign: ReturnType<typeof buildSign> | null = null;
   /** place C: the corner (null until her house is chosen, or when the city has no crossroads near it) */ corner: Corner | null = null;
   /** place D: the empty house he rented (null until her house is chosen, or when no neglected street is near) */ hideout: Hideout | null = null;
+  /** where the box of the detective's rounds is left this time (evidence.ts ROUNDS_SPOTS; StoryHost picks it once), or null on levels with no loose round */ rounds: { place: PlaceId; rooms: string[] } | null = null;
   private readonly live = new Map<string, { objs: Map<string, EvidenceObject>; ids: string[] }>();
   constructor(storage: StoryStorage | null, seed: number, private readonly hooks: StoryHooks) { this.state = new StoryState(storage, seed); }
 
@@ -81,7 +86,14 @@ export class Story {
   /** What Furnisher should leave in a house (nothing unless it is hers): the evidence not yet taken. */
   itemsFor(key: number): StoryItem[] {
     const place = this.her && key === this.her.key ? 'A' : this.marlowes && key === this.marlowes.key ? 'B' : this.hideout && key === this.hideout.key ? 'D' : null; if (!place) return [];
-    return evidenceAt(place).filter((e) => !this.state.isTaken(e.id)).map((e) => ({ model: `evidence:${e.id}`, ...FOOT[e.kind], rooms: e.spot.rooms, on: e.spot.on === 'wall' ? 'wall' as const : 'surface' as const }));
+    const left = (e: Evidence): boolean => !this.state.isTaken(e.id), item = (e: Evidence, ids = e.id, f = FOOT[e.kind]): StoryItem => ({ model: `evidence:${ids}`, ...f, rooms: e.spot.rooms, on: e.spot.on === 'wall' ? 'wall' as const : 'surface' as const });
+    const out = evidenceAt(place).filter(left).map((e) => item(e));
+    if (place === 'D') {                                                                 // the revolver beside the detective's page (GUN_PLAN G6): one item, so they lie together
+      const gun = evidenceById(GUN)!, page = out.findIndex((i) => i.model === `evidence:${PAGE}`);
+      if (left(gun)) { if (page >= 0) out[page] = item(evidenceById(PAGE)!, `${PAGE}+${GUN}`, PAIR); else out.push(item(gun)); }
+    }
+    const r = this.rounds, box = evidenceById(ROUNDS)!; if (r && r.place === place && left(box)) out.push({ ...item(box), rooms: r.rooms });
+    return out;
   }
   isHers(key: number): boolean { return !!this.her && key === this.her.key; }
   isRestaurant(key: number): boolean { return !!this.marlowes && key === this.marlowes.key; }
@@ -91,13 +103,17 @@ export class Story {
   async placed(houseId: string, group: Group, items: readonly Placed[]): Promise<void> {
     const rec = { objs: new Map<string, EvidenceObject>(), ids: [] as string[] }; this.live.set(houseId, rec);
     for (const it of items) {
-      const e = evidenceById(it.model.slice('evidence:'.length)); if (!e) continue;
-      const obj = await buildEvidence(e, this.hooks.load); if (this.live.get(houseId) !== rec) { obj.dispose(); return; }            // the house went while it was being built
-      const r = obj.root; r.position.set(it.x, it.y + FLOOR_Y, it.z);                    // (furniture stands on the floor boards, FLOOR_Y above the house's base, as Furnisher.pose does)
-      r.rotation.set(0, it.ry, 0, 'YXZ'); lay(obj);
-      group.add(r); r.updateMatrixWorld(true); rec.objs.set(e.id, obj); rec.ids.push(e.id);
-      const at = r.getWorldPosition(new Vector3());
-      this.hooks.add({ id: e.id, x: at.x, y: at.y, z: at.z, reach: 1.35, label: () => (r.visible && this.hooks.inside() ? (this.state.has(e.id) ? 'Look again' : 'Examine') : null), use: () => this.hooks.examine(e.id, obj, e) });
+      const ids = it.model.slice('evidence:'.length).split('+'), pair = ids.length > 1;
+      for (const id of ids) {
+        const e = evidenceById(id); if (!e) continue;
+        const obj = await buildEvidence(e, this.hooks.load, this.hooks.gunLive?.() ?? 2); if (this.live.get(houseId) !== rec) { obj.dispose(); return; }            // the house went while it was being built
+        const r = obj.root, o = pair ? PAIR_AT[id] ?? { x: 0, z: 0, ry: 0, up: 0 } : { x: 0, z: 0, ry: 0, up: 0 }, c = Math.cos(it.ry), s = Math.sin(it.ry);
+        r.position.set(it.x + o.x * c + o.z * s, it.y + FLOOR_Y + o.up, it.z - o.x * s + o.z * c);   // (furniture stands on the floor boards, FLOOR_Y above the house's base, as Furnisher.pose does)
+        r.rotation.set(0, it.ry + o.ry, 0, 'YXZ'); lay(obj);
+        group.add(r); r.updateMatrixWorld(true); rec.objs.set(e.id, obj); rec.ids.push(e.id);
+        const at = r.getWorldPosition(new Vector3()), verb = e.kind === 'revolver' ? 'Take the revolver' : 'Examine';
+        this.hooks.add({ id: e.id, x: at.x, y: at.y, z: at.z, reach: 1.35, label: () => (r.visible && this.hooks.inside() ? (this.state.has(e.id) ? 'Look again' : verb) : null), use: () => this.hooks.examine(e.id, obj, e) });
+      }
     }
   }
   /** The corner (place C) as the player nears it: its pieces not yet taken, lying where they fell; gone again once the player is far off. */
