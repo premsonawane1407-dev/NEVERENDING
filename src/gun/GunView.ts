@@ -1,6 +1,7 @@
 import { Group, Matrix4, Quaternion, Vector3, type MeshStandardMaterial, type Object3D } from 'three';
 import { HANDS_SPEC, HandRig, type GripPose } from '../player/HandRig';
 import { Revolver } from './Revolver';
+import { ViewFlash } from './MuzzleFlash';
 
 /**
  * The revolver and the right hand on it, in the first-person view (docs/EXPANSION/GUN_PLAN.md). A child of the view model's scene (player/ViewModel.ts),
@@ -16,6 +17,8 @@ export interface GunGripParams { psi: number; phi: number; dir: 1 | -1; z: numbe
 export class GunView {
   readonly root = new Group();
   readonly revolver: Revolver;
+  /** the muzzle flash on this gun (made in the browser only: it draws its shape on a canvas) */
+  readonly flash: ViewFlash | null;
   /** the grip's frame: Z up the grip's axis, X the gun's right, Y forward; the hand is fitted in it */
   private readonly gripFrame = new Group();
   hand: HandRig | null = null;
@@ -34,6 +37,7 @@ export class GunView {
     const g = this.revolver.grip, z = g.axis.clone().normalize(), x = new Vector3(1, 0, 0), y = new Vector3().crossVectors(z, x).normalize(); x.crossVectors(y, z).normalize();
     this.gripFrame.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(x, y, z)); this.gripFrame.position.copy(g.centre);
     this.root.add(this.gripFrame);
+    this.flash = typeof document !== 'undefined' ? new ViewFlash(this.revolver.muzzle, this.revolver.bore, this.revolver.gap) : null; if (this.flash) this.root.add(this.flash.group);
     this.buildHand();
     this.root.traverse((o) => { o.frustumCulled = false; });
   }

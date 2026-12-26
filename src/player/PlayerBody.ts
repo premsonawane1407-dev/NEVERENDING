@@ -169,6 +169,8 @@ export class PlayerBody {
   }
 
   /** the revolver's model (src/gun), given to whoever is shown (SurvivorFigure.setGun) */
+  /** where the revolver's muzzle is, seen from behind: false when they are not shown or the gun is not in the hand */
+  muzzleWorld(out: Vector3): boolean { return this.shown && !!this.figure?.muzzleWorld(out); }
   gunModel: Object3D | null = null; private gunOn: SurvivorFigure | null = null;
   hide(): void { this.k = 0; this.lens(0); if (this.figure) this.figure.root.visible = false; }
 

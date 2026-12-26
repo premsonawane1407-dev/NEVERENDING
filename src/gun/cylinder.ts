@@ -28,6 +28,11 @@ export class Cylinder {
 
   /** Thumb the hammer back: the cylinder turns at once. Nothing when open or already cocked. */
   cock(): boolean { if (this.open || this.cocked) return false; this.turn(); this.cocked = true; return true; }
+  /**
+   * A double-action pull taken past the point where the cylinder locks, then let go before the hammer falls: the cylinder has turned one chamber and
+   * stays there, nothing fired (people who "stage" a double-action trigger know this: the next pull turns it again). Nothing when open or cocked.
+   */
+  index(): boolean { if (this.open || this.cocked) return false; this.turn(); return true; }
   /** Ease the hammer down without firing (the chamber stays where it is). */
   decock(): void { this.cocked = false; }
 

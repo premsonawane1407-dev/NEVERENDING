@@ -26,7 +26,7 @@ export class Revolver {
   /** in the gun's frame: the middle of the grip, its axis (up the grip, toward the frame), its half thickness front to back and side to side (m) */
   readonly grip = { centre: new Vector3(), axis: new Vector3(0, 1, 0), halfDepth: 0.015, halfWidth: 0.013, top: 0, bottom: 0 };
   /** in the gun's frame: the muzzle, the bore's direction, and the sight line (the top of the rear sight notch and the front sight's tip) */
-  readonly muzzle = new Vector3(); readonly bore = new Vector3(0, 0, -1); readonly rearSight = new Vector3(); readonly frontSight = new Vector3();
+  readonly muzzle = new Vector3(); /** the gap between the cylinder's front and the barrel, at the top chamber (gun frame) */ readonly gap = new Vector3(); readonly bore = new Vector3(0, 0, -1); readonly rearSight = new Vector3(); readonly frontSight = new Vector3();
   /** the trigger's face, where the index finger's pad rests (gun frame) */
   readonly triggerFace = new Vector3();
   private readonly qa = new Quaternion(); private readonly v = new Vector3();
@@ -72,10 +72,11 @@ export class Revolver {
     // the bore lines up with the chamber at the top, not with the cylinder's axis: as far above the axis as a chamber is from it (round_0's middle)
     let chamberR = 0.0125; const r0 = this.rounds[0]; if (r0) { const c = new Box3().setFromObject(r0).getCenter(new Vector3()).applyMatrix4(rootInv); chamberR = Math.hypot(c.x - axis.x, c.y - axis.y) || chamberR; }
     this.muzzle.set(axis.x, axis.y + chamberR, box.min.z);
+    const front = r0 ? new Box3().setFromObject(r0).min.applyMatrix4(rootInv).z : axis.z - 0.02; this.gap.set(axis.x, axis.y + chamberR, front - 0.003);
     // the sights: the highest points of the frame over its front tenth (the front sight) and over the top strap behind the cylinder (the rear notch)
-    const front = pts.filter((p) => p.z < box.min.z + 0.02 && Math.abs(p.x) < 0.004), rear = pts.filter((p) => p.z > axis.z + 0.0 && p.z < axis.z + 0.03 && Math.abs(p.x) < 0.003);
+    const frontPts = pts.filter((p) => p.z < box.min.z + 0.02 && Math.abs(p.x) < 0.004), rear = pts.filter((p) => p.z > axis.z + 0.0 && p.z < axis.z + 0.03 && Math.abs(p.x) < 0.003);
     const top = (arr: Vector3[], fallback: Vector3): Vector3 => arr.reduce((b, p) => (p.y > b.y ? p : b), arr[0] ?? fallback).clone();
-    this.frontSight.copy(top(front, new Vector3(0, box.max.y, box.min.z))); this.rearSight.copy(top(rear, new Vector3(0, box.max.y, axis.z)));
+    this.frontSight.copy(top(frontPts, new Vector3(0, box.max.y, box.min.z))); this.rearSight.copy(top(rear, new Vector3(0, box.max.y, axis.z)));
     this.rearSight.x = this.frontSight.x = 0;
     const trig = this.parts.get('Trigger'); if (trig) { trig.bone.getWorldPosition(this.triggerFace).applyMatrix4(rootInv); this.triggerFace.y -= 0.015; this.triggerFace.z -= 0.004; }
   }

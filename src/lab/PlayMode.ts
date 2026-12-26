@@ -6,13 +6,15 @@ import { CHASE } from '../player/chase';
 import { PlayerBody } from '../player/PlayerBody';
 import { Voice } from '../player/Voice';
 import { ViewModel } from '../player/ViewModel';
-import type { Object3D, PerspectiveCamera } from 'three';
+import { Vector3, type Object3D, type PerspectiveCamera } from 'three';
 import { PauseMenu } from '../ui/PauseMenu';
 import { UiSounds } from '../audio/UiSounds';
 import { PAUSE_STREET_DUCK, type AudioEngine } from '../audio/AudioEngine';
 import type { LabApp } from './LabApp';
 import { clipsGalleryRequested, MOCAP } from '../player/MocapClips';
-import { GunHost, GUN_KEYS, gunRequested } from '../gun/GunHost';
+import { GunHost, GUN_KEYS, gunRequested, type GunShot } from '../gun/GunHost';
+import { bulletPasses, followShot, SHOT, shotDirection, type ShotOutcome } from '../gun/shot';
+import type { WorldFlash } from '../gun/MuzzleFlash';
 
 /**
  * First-person play layer over the Lab street (Phase 2). Per rendered frame:
@@ -33,6 +35,12 @@ export class PlayMode {
   readonly view: ViewModel;
   /** the revolver (src/gun, docs/EXPANSION/GUN_PLAN.md): nothing happens until it is given (the story, or ?gun) */
   readonly gun = new GunHost();
+  /** the flash's light in the world and its after-effects (made with the gun, LabApp) */
+  flash: WorldFlash | null = null;
+  /** Each time the hammer falls: what the trigger did and, for a live round, where the shot went (src/gun/shot.ts). The hunt (G3) listens. */
+  onShot: ((shot: GunShot, outcome: ShotOutcome | null) => void) | null = null;
+  /** the last shot and where it went (for the tools) */
+  lastShot: { shot: GunShot; outcome: ShotOutcome | null } | null = null;
   /** you, seen from behind, when the third-person view is chosen */
   readonly body: PlayerBody;
   /** what is said, as captions */
@@ -139,7 +147,7 @@ export class PlayMode {
     const n = this.input.drainPressed(this.pressed);
     for (let i = 0; i < n; i++) if (this.pressed[i] === 'KeyF' && !this.thirdPerson && !this.paused && !this.intro.on && !this.grab.lock) { this.app.lab.flashlight.setOn(!this.app.lab.flashlight.on); this.view.setLightOn(this.app.lab.flashlight.on); }
     // third person: V the other shoulder, a middle click the camera back behind them, C crouch, Q / E held lean out, Space jump (or vault a low fence), the wheel nearer or further
-    if (this.thirdWanted && !this.paused) { for (let i = 0; i < n; i++) { const k = this.pressed[i]; if (k === 'KeyV') this.body.orbit.swapShoulder(); else if (k === 'Mouse1') this.body.orbit.recenter(); else if (k === 'KeyC' && !this.grab.lock) this.body.loco.crouch.toggle(); else if (k === 'F8') this.body.toggleDebug(); else if (k === 'Space' && !this.grab.lock) this.body.jumpQueued = true; else if (this.clipKeys && k && /^Digit[1-7]$/.test(k)) { const m = MOCAP[Number(k.slice(5)) - 1]; if (m) void this.body.mocap?.play(m.name); } } const w = this.input.consumeWheel(); if (w) this.body.orbit.zoomBy(w); } else this.input.consumeWheel();
+    if (this.thirdWanted && !this.paused) { for (let i = 0; i < n; i++) { const k = this.pressed[i]; if (k === 'KeyV') this.body.orbit.swapShoulder(); else if (k === 'Mouse1' && !this.gun.inHand) this.body.orbit.recenter(); else if (k === 'KeyC' && !this.grab.lock) this.body.loco.crouch.toggle(); else if (k === 'F8') this.body.toggleDebug(); else if (k === 'Space' && !this.grab.lock) this.body.jumpQueued = true; else if (this.clipKeys && k && /^Digit[1-7]$/.test(k)) { const m = MOCAP[Number(k.slice(5)) - 1]; if (m) void this.body.mocap?.play(m.name); } } const w = this.input.consumeWheel(); if (w) this.body.orbit.zoomBy(w); } else this.input.consumeWheel();
     this.body.leanKeys = this.thirdWanted && !this.paused && !this.grab.lock ? (this.input.isDown('KeyE') ? 1 : 0) - (this.input.isDown('KeyQ') ? 1 : 0) : 0;
     if (!this.paused && !this.intro.on) this.onPlayFrame?.(frameDt, this.pressed, n, this.thirdWanted, this.grab.lock);
     this.updateGun(this.paused ? 0 : frameDt, n);
@@ -178,8 +186,43 @@ export class PlayMode {
     const g = this.gun; if (!g.state.owned) return;
     const app = this.app, p = this.player, busy = this.paused || this.intro.on || this.grab.lock || !!app.story?.busy || !!app.throwing?.holding || !!app.windows?.climbing;
     const f = this.gunFeel; f.fear = this.vs.fear; f.speed = p.speed; f.effort = p.sprinting ? 1 : Math.min(0.6, (p.speed / p.cfg.walkSpeed) * 0.15); f.crouch = Number.isFinite(p.height) ? Math.max(0, Math.min(1, (1.75 - p.height) / 0.55)) : 0; f.hiding = !!app.hunt?.hiding?.current;
-    g.update(dt, this.pressed, this.paused ? 0 : n, !this.paused && this.input.isDown(GUN_KEYS.aim), busy, f);
+    const live = !this.paused;
+    g.update(dt, this.pressed, live ? n : 0, { aim: live && this.input.isDown(GUN_KEYS.aim), fire: live && this.input.isDown(GUN_KEYS.fire), busy }, f);
+    if (g.shot) this.resolveShot(g.shot);
+    if (this.flash) this.flash.update(dt, app.renderer.flash);
   }
+
+  private readonly shotO = { x: 0, y: 0, z: 0 }; private readonly shotD = { x: 0, y: 0, z: -1 }; private readonly mz = new Vector3();
+  /**
+   * The hammer fell. A live round: the shot leaves along the sights as they were (the view plus the aim's wander, as much of it as the view shows),
+   * stops at the first wall, the ground or her (shot.ts), flashes, and is handed to whoever listens (onShot). A click is only handed on.
+   */
+  private resolveShot(s: GunShot): void {
+    const app = this.app, p = this.player, cam = app.lab.camera, third = this.body.shown;
+    if (s.result !== 'bang') { this.lastShot = { shot: s, outcome: null }; this.onShot?.(s, null); return; }
+    // from the eye along the view (from behind, the body aims where the view looks: its head is where the sights are)
+    p.eye(1, this.eyeP); const o = this.shotO; if (third) { o.x = this.eyeP.x; o.y = this.eyeP.y; o.z = this.eyeP.z; } else { o.x = cam.position.x; o.y = cam.position.y; o.z = cam.position.z; }
+    const shown = this.mult.sway > 0 ? 1 : 0.5;   // with the camera's sway turned down the gun is drawn with half its wander, and the shot goes where it is drawn
+    shotDirection(p.yaw, p.pitch, s.swayYaw * shown, s.swayPitch * shown, s.spreadYaw, s.spreadPitch, this.shotD);
+    const h = app.hunt?.hunt, her = h && h.visible ? { x: h.x, y: app.lab.groundY(h.x, h.z), z: h.z, r: SHOT.her.r, foot: SHOT.her.foot, height: SHOT.her.height } : null;
+    const col = app.lab.collision;
+    const out = followShot(o, this.shotD, app.lab.groundY(p.x, p.z), her, (ox, oz, dx, dz, maxH, heightAt) => col.raycast(ox, oz, dx, dz, maxH, undefined, (c, t) => bulletPasses(c.tag, c.top, c.ceiling, heightAt(t))));
+    this.lastShot = { shot: s, outcome: out };
+    // the flash: at the muzzle (the view's gun, or the figure's from behind), pulled back off a wall it is pressed against so it does not light the far side
+    const mz = this.mz; let ok = false;
+    if (third) ok = this.body.muzzleWorld(mz);
+    else if (this.view.muzzleView(mz)) { this.flashScreen(mz); cam.updateMatrixWorld(); mz.applyMatrix4(cam.matrixWorld); ok = true; }
+    if (!ok) mz.set(o.x + this.shotD.x * 0.5, o.y - 0.12 + this.shotD.y * 0.5, o.z + this.shotD.z * 0.5);
+    if (third) { const v = this.mz2.copy(mz).project(cam); this.scr.x = v.x * 0.5 + 0.5; this.scr.y = v.y * 0.5 + 0.5; }
+    const dx = mz.x - o.x, dz = mz.z - o.z, d = Math.hypot(dx, dz);
+    if (d > 0.05) { const w = col.raycast(o.x, o.z, dx / d, dz / d, d + 0.1, undefined, (c) => bulletPasses(c.tag, c.top, c.ceiling, 1.2)); if (w < d + 0.1) { const k = Math.max(0, w - 0.12) / d; mz.set(o.x + dx * k, mz.y, o.z + dz * k); } }
+    const env = app.lab.envName, dark = (env === 'night' || env === 'blackout' ? 1 : env === 'dusk' ? 0.45 : 0.1) * (app.lab.flashlight.on ? 0.6 : 1);
+    this.flash?.fire(mz, this.scr, dark, third);
+    this.onShot?.(s, out);
+  }
+  private readonly mz2 = new Vector3(); private readonly scr = { x: 0.5, y: 0.5 };
+  /** where a point in the view's camera space is on the screen (0..1), for the afterimage */
+  private flashScreen(v: Vector3): void { const c = this.view.camera; c.updateMatrixWorld(); const q = this.mz2.copy(v).project(c); this.scr.x = q.x * 0.5 + 0.5; this.scr.y = q.y * 0.5 + 0.5; }
   /** `?clips`: keys 1 to 7 play the motion-capture clips (player/MocapClips) */
   private readonly clipKeys = clipsGalleryRequested();
   /** the third-person view is chosen, and nothing else (the menu's camera, playing as the Huntress) owns the picture */
@@ -199,7 +242,8 @@ export class PlayMode {
     p.eye(alpha, this.eyeP);
     const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw), I = this.intro, H = this.grab, b = I.on ? I.breath : 1;                      // the body's own motion, scaled while the menu has the camera
     cam.position.set(this.eyeP.x + (cy * m.offX + sy * m.offZ) * b + I.ox + H.ox, this.eyeP.y + m.offY * b + I.oy + H.oy, this.eyeP.z + (-sy * m.offX + cy * m.offZ) * b + I.oz + H.oz);
-    cam.rotation.order = 'YXZ'; cam.rotation.set(p.pitch + m.pitch * b + I.pitch + H.pitch, p.yaw + I.yaw + H.yaw, m.roll * b + I.roll + H.roll);
+    const K = this.gun.kick, kp = K.pitch * (Math.PI / 180) * (this.mult.impacts > 0 ? 1 : 0.4), ky = -K.yaw * (Math.PI / 180) * (this.mult.impacts > 0 ? 1 : 0.4);   // a shot's jolt (gun/shot.ts RECOIL)
+    cam.rotation.order = 'YXZ'; cam.rotation.set(p.pitch + m.pitch * b + I.pitch + H.pitch + kp, p.yaw + I.yaw + H.yaw + ky, m.roll * b + I.roll + H.roll);
     this.body.frame(this.paused ? 0 : this.frameDt, this.thirdWanted);
     this.thirdPerson?.(cam, this.eyeP);
   }

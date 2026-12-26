@@ -72,6 +72,8 @@ export class SurvivorFigure {
 
   /** the revolver in the right hand and the torch in the left while it is drawn (setGun, FigureState.gun) */
   private revolver: Revolver | null = null; private gunPose: GunPose | null = null; private handBindL = new Quaternion();
+  /** Where their revolver's muzzle is in the world: false when it is not in their hand. */
+  muzzleWorld(out: Vector3): boolean { const r = this.revolver; if (!r || !r.root.visible) return false; r.root.updateMatrixWorld(true); out.copy(r.muzzle).applyMatrix4(r.root.matrixWorld); return true; }
   /** Give them a revolver (a clone of public/assets/models/revolver.glb's scene), drawn while FigureState.gun says so. */
   setGun(model: Object3D): void {
     if (this.revolver) { this.revolver.root.removeFromParent(); }
