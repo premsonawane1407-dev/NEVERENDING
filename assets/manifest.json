@@ -5358,7 +5358,7 @@
       "role": "sound effect: step_concrete",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.848Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/florianreichelt/sounds/459964/",
       "authors": [
         "florianreichelt"
@@ -5379,7 +5379,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -5397,7 +5397,7 @@
       "role": "sound effect: step_asphalt",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/FoleyMakers/sounds/800336/",
       "authors": [
         "FoleyMakers"
@@ -5418,7 +5418,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -5475,7 +5475,7 @@
       "role": "sound effect: run_hard",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/vmgraw/sounds/257700/",
       "authors": [
         "vmgraw"
@@ -5496,7 +5496,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -5514,7 +5514,7 @@
       "role": "sound effect: run_hard",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/vmgraw/sounds/257697/",
       "authors": [
         "vmgraw"
@@ -5535,7 +5535,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -5553,7 +5553,7 @@
       "role": "sound effect: step_grass",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/Fission9/sounds/521587/",
       "authors": [
         "Fission9"
@@ -5574,7 +5574,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -5592,7 +5592,7 @@
       "role": "sound effect: step_gravel",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/PotatokingXII/sounds/352870/",
       "authors": [
         "PotatokingXII"
@@ -5613,7 +5613,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -5631,7 +5631,7 @@
       "role": "sound effect: step_gravel",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/monte32/sounds/353799/",
       "authors": [
         "monte32"
@@ -5652,7 +5652,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -5670,7 +5670,7 @@
       "role": "sound effect: run_gravel",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/florianreichelt/sounds/456038/",
       "authors": [
         "florianreichelt"
@@ -5691,7 +5691,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -5709,7 +5709,7 @@
       "role": "sound effect: step_wood",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/WakuWakuWakuWaku/sounds/366111/",
       "authors": [
         "WakuWakuWakuWaku"
@@ -5730,7 +5730,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -5748,7 +5748,7 @@
       "role": "sound effect: step_wood",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/Rickmk2/sounds/164315/",
       "authors": [
         "Rickmk2"
@@ -5769,7 +5769,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -5787,7 +5787,7 @@
       "role": "sound effect: step_wood",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/jedg/sounds/505832/",
       "authors": [
         "jedg"
@@ -5808,7 +5808,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -5826,7 +5826,7 @@
       "role": "sound effect: step_hollow",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/florianreichelt/sounds/459970/",
       "authors": [
         "florianreichelt"
@@ -5847,7 +5847,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -5865,7 +5865,7 @@
       "role": "sound effect: sneak_hard",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/dynamique/sounds/613723/",
       "authors": [
         "dynamique"
@@ -5886,7 +5886,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -5904,7 +5904,7 @@
       "role": "sound effect: step_tile",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/RutgerMuller/sounds/50725/",
       "authors": [
         "RutgerMuller"
@@ -5925,7 +5925,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -5943,7 +5943,7 @@
       "role": "sound effect: step_tile",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/SpliceSound/sounds/170506/",
       "authors": [
         "SpliceSound"
@@ -5964,7 +5964,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -5982,7 +5982,7 @@
       "role": "sound effect: run_hard",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/SpliceSound/sounds/170501/",
       "authors": [
         "SpliceSound"
@@ -6003,7 +6003,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6021,7 +6021,7 @@
       "role": "sound effect: leaves",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/rempen/sounds/274833/",
       "authors": [
         "rempen"
@@ -6042,7 +6042,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6060,7 +6060,7 @@
       "role": "sound effect: single footsteps: shoes on concrete, grass, gravel, tile",
       "license": "CC-BY-3.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://opengameart.org/content/footsteps-on-different-surfaces",
       "authors": [
         "congusbongus"
@@ -6081,7 +6081,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6108,7 +6108,7 @@
       "role": "sound effect: single footsteps on stone and on sand",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
       "authors": [
         "Fantozzi (sliced by qubodup)"
@@ -6128,7 +6128,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6149,7 +6149,7 @@
       "role": "sound effect: single footsteps on wood and stone",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
       "authors": [
         "tinyworlds"
@@ -6169,7 +6169,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6190,7 +6190,7 @@
       "role": "sound effect: cloth and leather movement on each step",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://opengameart.org/content/footsteps-leather-cloth-armor",
       "authors": [
         "haeldb"
@@ -6210,7 +6210,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6228,7 +6228,7 @@
       "role": "sound effect: a landing",
       "license": "CC-BY-4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://opengameart.org/content/12-player-movement-sfx",
       "authors": [
         "leohpaz"
@@ -6249,7 +6249,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6267,7 +6267,7 @@
       "role": "sound effect: a landing after a jump",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://opengameart.org/content/jump-landing-sound",
       "authors": [
         "qubodup"
@@ -6287,7 +6287,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6305,7 +6305,7 @@
       "role": "sound effect: heavy landings",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://opengameart.org/content/jump-landing",
       "authors": [
         "macro"
@@ -6341,7 +6341,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6359,7 +6359,7 @@
       "role": "sound effect: heartbeats, cut into single beats (lub-dub)",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://opengameart.org/content/heartbeat-sounds",
       "authors": [
         "bart"
@@ -6387,7 +6387,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6405,7 +6405,7 @@
       "role": "sound effect: a woman breathing heavily, as after running",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/OwlStorm/sounds/151215/",
       "authors": [
         "OwlStorm"
@@ -6426,7 +6426,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6444,7 +6444,7 @@
       "role": "sound effect: a woman out of breath",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/Kuroseishin/sounds/95567/",
       "authors": [
         "Kuroseishin"
@@ -6465,7 +6465,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6483,7 +6483,7 @@
       "role": "sound effect: a woman gasping and breathing in panic",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/nickrave/sounds/112557/",
       "authors": [
         "nickrave"
@@ -6504,7 +6504,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6522,7 +6522,7 @@
       "role": "sound effect: a woman breathing quietly through her nose",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/nickrave/sounds/112556/",
       "authors": [
         "nickrave"
@@ -6543,7 +6543,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6561,7 +6561,7 @@
       "role": "sound effect: a woman gasping, surprised",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/FloydP/sounds/346213/",
       "authors": [
         "FloydP"
@@ -6582,7 +6582,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6600,7 +6600,7 @@
       "role": "sound effect: a young woman whimpering, then a sudden intake of breath",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/Drkvixn91/sounds/318078/",
       "authors": [
         "Drkvixn91"
@@ -6621,7 +6621,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6639,7 +6639,7 @@
       "role": "sound effect: a woman panting in panic",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/khenshom/sounds/534474/",
       "authors": [
         "khenshom"
@@ -6660,7 +6660,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6678,7 +6678,7 @@
       "role": "sound effect: a woman running and breathing",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/MelvinJaepel/sounds/435468/",
       "authors": [
         "MelvinJaepel"
@@ -6699,7 +6699,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6717,7 +6717,7 @@
       "role": "sound effect: a man breathing slowly, then faster",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/exe2be/sounds/512741/",
       "authors": [
         "exe2be"
@@ -6738,7 +6738,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6759,7 +6759,7 @@
       "role": "sound effect: a man's scared, uneven heavy breathing",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/casiba842/sounds/554307/",
       "authors": [
         "casiba842"
@@ -6780,7 +6780,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6798,7 +6798,7 @@
       "role": "sound effect: a man holding his breath in fear (frozen)",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/Nox_Sound/sounds/554906/",
       "authors": [
         "Nox_Sound"
@@ -6819,13 +6819,16 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
       "outputs": [
         {
           "path": "public/assets/audio/sfx/breath_m_panic.ogg"
+        },
+        {
+          "path": "public/assets/audio/sfx/breath_window.ogg"
         }
       ],
       "totalBytes": 158299
@@ -6837,7 +6840,7 @@
       "role": "sound effect: a man breathing slowly",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://freesound.org/people/Kodack/sounds/271045/",
       "authors": [
         "Kodack"
@@ -6858,13 +6861,16 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
       "outputs": [
         {
           "path": "public/assets/audio/sfx/breath_m_calm.ogg"
+        },
+        {
+          "path": "public/assets/audio/sfx/breath_window.ogg"
         }
       ],
       "totalBytes": 286996
@@ -6876,7 +6882,7 @@
       "role": "sound effect: a man out of breath after running",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-26T03:13:01.850Z",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
       "pageUrl": "https://opengameart.org/content/breathing-tired",
       "authors": [
         "mikeask"
@@ -6896,7 +6902,7 @@
       ],
       "processing": [
         {
-          "at": "2026-12-26T03:13:01.850Z",
+          "at": "2026-12-26T03:32:32.972Z",
           "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
         }
       ],
@@ -6906,7 +6912,593 @@
         }
       ],
       "totalBytes": 559292
+    },
+    {
+      "id": "freesound/326460",
+      "name": "creaking floor OWI.wav",
+      "source": "freesound",
+      "role": "sound effect: creak",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/miekyj/sounds/326460/",
+      "authors": [
+        "miekyj"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "326460.ogg",
+          "bytes": 59173,
+          "sha256": "52608fc4167b501259b3b12677b910aa0987c382e40ebfaf78ba23348f402e1a"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/326/326460_5639585-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/creak.ogg"
+        }
+      ],
+      "totalBytes": 59173
+    },
+    {
+      "id": "freesound/502507",
+      "name": "Creaking Wood 4 Steps",
+      "source": "freesound",
+      "role": "sound effect: creak",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/Rudmer_Rotteveel/sounds/502507/",
+      "authors": [
+        "Rudmer_Rotteveel"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "502507.ogg",
+          "bytes": 116562,
+          "sha256": "4c4d7d82658673e3949f8de4aae75e24b5b4fe42892e327210ef05e23a9bd6ed"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/502/502507_4921277-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/creak.ogg"
+        }
+      ],
+      "totalBytes": 116562
+    },
+    {
+      "id": "freesound/154655",
+      "name": "Wood_Creeks.aif",
+      "source": "freesound",
+      "role": "sound effect: creak",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/crcavol/sounds/154655/",
+      "authors": [
+        "crcavol"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "154655.ogg",
+          "bytes": 1409657,
+          "sha256": "1e0d4c1eb780b0575b4e211762d747cbcdf671a71b6f1c0e7821dda86fe1f4fb"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/154/154655_2592500-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/creak.ogg"
+        }
+      ],
+      "totalBytes": 1409657
+    },
+    {
+      "id": "freesound/590169",
+      "name": "Creaking in Room 6.wav",
+      "source": "freesound",
+      "role": "sound effect: creak",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/Greg_Surr/sounds/590169/",
+      "authors": [
+        "Greg_Surr"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "590169.ogg",
+          "bytes": 34509,
+          "sha256": "6ee24fe3b1d6e37171acd2a3ea50e32146aff9e4050221026904facaac105e01"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/590/590169_8198141-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/creak.ogg"
+        }
+      ],
+      "totalBytes": 34509
+    },
+    {
+      "id": "freesound/219677",
+      "name": "Wooden Chair Move.mp3",
+      "source": "freesound",
+      "role": "sound effect: chair",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/harrietniamh/sounds/219677/",
+      "authors": [
+        "harrietniamh"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "219677.ogg",
+          "bytes": 116845,
+          "sha256": "dc214b78784f1dd2376008c7d26474aafecf488cbef826938f6df5d4631c2824"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/219/219677_4061049-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/chair.ogg"
+        }
+      ],
+      "totalBytes": 116845
+    },
+    {
+      "id": "freesound/188204",
+      "name": "Wooden chair, slide scrape on wood floor.wav",
+      "source": "freesound",
+      "role": "sound effect: chair",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/SpliceSound/sounds/188204/",
+      "authors": [
+        "SpliceSound"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "188204.ogg",
+          "bytes": 305193,
+          "sha256": "4c7cf1453c4760d2dbf0579c1984e2ca79c9ecb8e16d452d12fb62abeb4003df"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/188/188204_1480854-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/chair.ogg"
+        }
+      ],
+      "totalBytes": 305193
+    },
+    {
+      "id": "freesound/377016",
+      "name": "Dragging Furniture.wav",
+      "source": "freesound",
+      "role": "sound effect: drag",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/Mrthenoronha/sounds/377016/",
+      "authors": [
+        "Mrthenoronha"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "377016.ogg",
+          "bytes": 571339,
+          "sha256": "63ea2e6e74634fc1c29d00821c3e37d2831ee81b61a6bbcf78170d577433c180"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/377/377016_2402876-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/drag.ogg"
+        }
+      ],
+      "totalBytes": 571339
+    },
+    {
+      "id": "freesound/364988",
+      "name": "Chair Movement 02.wav",
+      "source": "freesound",
+      "role": "sound effect: chair",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/LilMati/sounds/364988/",
+      "authors": [
+        "LilMati"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "364988.ogg",
+          "bytes": 29583,
+          "sha256": "231f11700810f336cbbc77d38b237a201f81037cecd849f8b5b30457ab442d31"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/364/364988_6142149-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/chair.ogg"
+        }
+      ],
+      "totalBytes": 29583
+    },
+    {
+      "id": "freesound/830466",
+      "name": "Clawing or Scratching at wood",
+      "source": "freesound",
+      "role": "sound effect: scratch",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/Wigglesworth/sounds/830466/",
+      "authors": [
+        "Wigglesworth"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "830466.ogg",
+          "bytes": 163128,
+          "sha256": "946f8ae416cce326c0274c937882c602262c3dd953f8a58e8a57df7b0eed4814"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/830/830466_6775466-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/scratch.ogg"
+        }
+      ],
+      "totalBytes": 163128
+    },
+    {
+      "id": "freesound/530216",
+      "name": "Hitting a Pipe with a Hammer",
+      "source": "freesound",
+      "role": "sound effect: pipe",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/brittmosel/sounds/530216/",
+      "authors": [
+        "brittmosel"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "530216.ogg",
+          "bytes": 859286,
+          "sha256": "6f1e97c66ef2bc8d8e3573c0b7be286307702b6d766495b4e66a564491ef7b0d"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/530/530216_9564828-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/pipe.ogg"
+        }
+      ],
+      "totalBytes": 859286
+    },
+    {
+      "id": "freesound/629987",
+      "name": "Knocking on Wood Door (1)",
+      "source": "freesound",
+      "role": "sound effect: knock_door",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/Flem0527/sounds/629987/",
+      "authors": [
+        "Flem0527"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "629987.ogg",
+          "bytes": 15314,
+          "sha256": "12a783685c5aa5e615a8bfaff86193b15988483a7569867711bd9a3ecef69069"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/629/629987_12715066-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/knock_door.ogg"
+        }
+      ],
+      "totalBytes": 15314
+    },
+    {
+      "id": "freesound/267931",
+      "name": "Knock_the_door.wav",
+      "source": "freesound",
+      "role": "sound effect: knock_door",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/anagar/sounds/267931/",
+      "authors": [
+        "anagar"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "267931.ogg",
+          "bytes": 141128,
+          "sha256": "6158638b4ae241d9744f90544a3224b2a18fec3fe2a2af5da5ae18c7b96f184d"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/267/267931_2198771-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/knock_door.ogg"
+        }
+      ],
+      "totalBytes": 141128
+    },
+    {
+      "id": "opengameart/100-cc0-metal-and-wood-sfx",
+      "name": "100 CC0 metal and wood SFX",
+      "source": "opengameart",
+      "role": "sound effect: wood knocks and far slams",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+      "authors": [
+        "rubberduck"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the opengameart page; credit given anyway.",
+      "files": [
+        {
+          "path": "100-CC0-wood-metal-SFX.zip",
+          "bytes": 1990361,
+          "sha256": "be6eba63b03409ac0c77787a956b1503a7c186403d04aef9725c52644a4b7878"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/knock_wood.ogg"
+        },
+        {
+          "path": "public/assets/audio/sfx/far_bang.ogg"
+        }
+      ],
+      "totalBytes": 1990361
+    },
+    {
+      "id": "opengameart/100-cc0-sfx",
+      "name": "100 CC0 SFX",
+      "source": "opengameart",
+      "role": "sound effect: door slams heard far off",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://opengameart.org/content/100-cc0-sfx",
+      "authors": [
+        "rubberduck"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the opengameart page; credit given anyway.",
+      "files": [
+        {
+          "path": "100-CC0-SFX_0.zip",
+          "bytes": 2921904,
+          "sha256": "a5c135878c132f1c59cca54e60061c296cd0ac27ad031ca2c41b8cd5cab3c706"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/far_bang.ogg"
+        }
+      ],
+      "totalBytes": 2921904
+    },
+    {
+      "id": "freesound/440865",
+      "name": "Angry big dog barking - Far [d15].wav",
+      "source": "freesound",
+      "role": "sound effect: dog_far",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/v23/sounds/440865/",
+      "authors": [
+        "v23"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "440865.ogg",
+          "bytes": 464011,
+          "sha256": "f735c4203768806cdee21890ba756a3d154503d5f0e73e811cbf56013665eec6"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/440/440865_1751509-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/dog_far.ogg"
+        }
+      ],
+      "totalBytes": 464011
     }
   ],
-  "updated": "2026-12-26T03:13:01.850Z"
+  "updated": "2026-12-26T03:32:32.973Z"
 }

@@ -142,3 +142,18 @@
 * Male_Breath_Scared_Frozen_Loop_Stereo.wav — Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/554906/ — CC0-1.0
 * Male Breathing Slow — Kodack — https://freesound.org/people/Kodack/sounds/271045/ — CC0-1.0
 * Breathing Tired — mikeask — https://opengameart.org/content/breathing-tired — CC0-1.0
+* creaking floor OWI.wav — miekyj — https://freesound.org/people/miekyj/sounds/326460/ — CC0-1.0
+* Creaking Wood 4 Steps — Rudmer_Rotteveel — https://freesound.org/people/Rudmer_Rotteveel/sounds/502507/ — CC0-1.0
+* Wood_Creeks.aif — crcavol — https://freesound.org/people/crcavol/sounds/154655/ — CC0-1.0
+* Creaking in Room 6.wav — Greg_Surr — https://freesound.org/people/Greg_Surr/sounds/590169/ — CC0-1.0
+* Wooden Chair Move.mp3 — harrietniamh — https://freesound.org/people/harrietniamh/sounds/219677/ — CC0-1.0
+* Wooden chair, slide scrape on wood floor.wav — SpliceSound — https://freesound.org/people/SpliceSound/sounds/188204/ — CC0-1.0
+* Dragging Furniture.wav — Mrthenoronha — https://freesound.org/people/Mrthenoronha/sounds/377016/ — CC0-1.0
+* Chair Movement 02.wav — LilMati — https://freesound.org/people/LilMati/sounds/364988/ — CC0-1.0
+* Clawing or Scratching at wood — Wigglesworth — https://freesound.org/people/Wigglesworth/sounds/830466/ — CC0-1.0
+* Hitting a Pipe with a Hammer — brittmosel — https://freesound.org/people/brittmosel/sounds/530216/ — CC0-1.0
+* Knocking on Wood Door (1) — Flem0527 — https://freesound.org/people/Flem0527/sounds/629987/ — CC0-1.0
+* Knock_the_door.wav — anagar — https://freesound.org/people/anagar/sounds/267931/ — CC0-1.0
+* 100 CC0 metal and wood SFX — rubberduck — https://opengameart.org/content/100-cc0-metal-and-wood-sfx — CC0-1.0
+* 100 CC0 SFX — rubberduck — https://opengameart.org/content/100-cc0-sfx — CC0-1.0
+* Angry big dog barking - Far [d15].wav — v23 — https://freesound.org/people/v23/sounds/440865/ — CC0-1.0
