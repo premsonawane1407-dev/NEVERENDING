@@ -1,0 +1,34 @@
+# Stage 7: the rest of the story and the three endings (2026-12-26)
+
+From the owner's plan (ChatGPT documents, Acts IV, VI and VII): five story places (her home, the date location, a street intersection, "an
+abandoned property associated with the serial killer", "the final location containing evidence of her death"); the major hunt begins
+"after the player has discovered enough information"; the finale reveals the story "through environmental storytelling and a cinematic
+memory sequence", with three endings (Escape, Truth, Lost) "based on evidence and gameplay decisions".
+
+Built in parts: 7a place D (this section); 7b place E and the memory sequence; 7c the three endings (with her faces: calm in the Truth
+ending's memory, weeping in the Escape ending's last shot; `PLAN.md`, "Her three faces").
+
+## 7a: place D, the empty house he rented (built)
+* **Where** (`src/story/Hideout.ts`): a walk-in house in one of the city's neglected streets, 60 to 450 m from the corner where she was
+  taken (he drove her from there) and at least 90 m from her house; where no neglected street is that near, the nearest walk-in house 60 to
+  260 m off. Chosen from the city's own lots by their stable keys, so it is the same house on every visit. Furnished as left to rot
+  (neglect 0.85 at least: dust, things knocked over), and its front door stands ajar until the player shuts it: a house left open in a
+  dead street is what the eye goes to at night. No marker.
+* **What is in it** (`src/story/evidence.ts`, place D), all paper, examined and kept like the rest:
+  * **His notebook** (major): initials, places and dates going back years, and how each woman lived; the last is C.W., Marlowe's,
+    October '94. She was not the first.
+  * **An old clipping** (major): a follow-up story from 1993 about another missing woman, Jenna Tate ("J.T." in the notebook), with no
+    photograph; on its back, the county's plan to pull down the empty houses on this side of town, put off again.
+  * **An unsent card** (not major): the same hand and words as his card to her, for another woman ("Wear the blue coat"; "for M.").
+  * **The detective's notes** (major): a page torn from Det. R. Hollis's notebook, December 1994: he traced a cash rental here to a man
+    who called himself "D. Fenn", saw a light in the empty house and went in alone; the last line stops mid-sentence. This is where the
+    revolver of `GUN_PLAN.md` is found (G6 puts it beside this page: `app.story.story.hideout`, and the page's object in
+    `app.story.story.objects().get('D.detective')`).
+* **References:** Condemned: Criminal Origins and Se7en (a killer's rented room full of what he kept of his victims, found by the one who
+  follows him), Resident Evil 7 (the Baker house's notes from those who came before: the cameraman's tape, the deputy), Outlast (the
+  reporter finds the notes of the people who went in before him), The Vanishing of Ethan Carter and Gone Home (the story told by
+  everyday paper left where it was used), and true-crime accounts of rental properties taken under false names for cash, which is how such
+  men kept their places off any record.
+* **Checked:** a unit test (`tests/unit/Story.test.ts`: the four pieces, three majors, the clipping without her photograph, the page that
+  stops mid-line) and in a browser (`node tools/story/hideout-shots.mjs`: the house chosen in a neglected street, its front door ajar,
+  all four pieces left there and offered, each examined and in the journal, the backs of the clipping and the card read).

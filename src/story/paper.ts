@@ -71,16 +71,18 @@ export async function card(face: readonly string[], back: readonly string[]): Pr
   const [cb, gb] = canvas(W, H); await paperBg(gb, W, H, 'paper003', '#efe6d2', 32); hand(gb, back, 120, 330, 80, 120, '#2a1712', 39, 'NE Script');
   return { map: tex(c), back: tex(cb), w: 0.152, h: 0.102 };
 }
-export async function clipping(face: readonly string[], back: readonly string[]): Promise<Sheet> {
+export async function clipping(face: readonly string[], back: readonly string[], o: { dated?: string; portrait?: boolean } = {}): Promise<Sheet> {
   await loadFonts(); const W = 700, H = 1100; const [c, g] = canvas(W, H); await paperBg(g, W, H, 'paper006', '#e8dcc0', 41);
-  g.font = '700 46px "NE News"'; g.fillStyle = '#141210'; g.textAlign = 'center'; g.fillText(face[0] ?? '', W / 2, 80); g.fillRect(40, 100, W - 80, 4); g.font = '400 20px "NE News"'; g.fillText(`Saturday, October 22, ${HER.year}`, W / 2, 130); g.fillRect(40, 145, W - 80, 1.5);
+  g.font = '700 46px "NE News"'; g.fillStyle = '#141210'; g.textAlign = 'center'; g.fillText(face[0] ?? '', W / 2, 80); g.fillRect(40, 100, W - 80, 4); g.font = '400 20px "NE News"'; g.fillText(o.dated ?? `Saturday, October 22, ${HER.year}`, W / 2, 130); g.fillRect(40, 145, W - 80, 1.5);
   g.font = '700 64px "NE News"'; g.fillText(face[1] ?? '', W / 2, 230); g.textAlign = 'left';
   // the photograph the paper printed with the story: her portrait in halftone grey
-  const p = await image('portrait.jpg'); const ph = 300, pw = 225; g.filter = 'grayscale(1) contrast(1.1)'; g.drawImage(p, 40, 270, pw, ph); g.filter = 'none';
-  for (let yy = 270; yy < 270 + ph; yy += 4) { g.fillStyle = 'rgba(232,220,192,0.18)'; g.fillRect(40, yy, pw, 1.5); }
-  g.font = '400 18px "NE News"'; g.fillStyle = '#141210'; g.fillText(`${HER.first} ${HER.last}`, 40, 270 + ph + 24);
-  let y = column(g, face.slice(2).join(' '), 285, 290, W - 325, 25, 31);
-  y = Math.max(y, 270 + ph + 60); column(g, 'Anyone with information is asked to call the Ferris County Sheriff\u2019s Office. The family has asked for privacy while the search continues along Route 9 and the lake.', 40, y + 10, W - 80, 25, 31);
+  const withPhoto = o.portrait !== false, ph = 300, pw = 225; let y: number;
+  if (withPhoto) {
+    const p = await image('portrait.jpg'); g.filter = 'grayscale(1) contrast(1.1)'; g.drawImage(p, 40, 270, pw, ph); g.filter = 'none';
+    for (let yy = 270; yy < 270 + ph; yy += 4) { g.fillStyle = 'rgba(232,220,192,0.18)'; g.fillRect(40, yy, pw, 1.5); }
+    g.font = '400 18px "NE News"'; g.fillStyle = '#141210'; g.fillText(`${HER.first} ${HER.last}`, 40, 270 + ph + 24);
+    y = column(g, face.slice(2).join(' '), 285, 290, W - 325, 25, 31); y = Math.max(y, 270 + ph + 60);
+  } else { g.font = '400 18px "NE News"'; g.fillStyle = '#141210'; y = column(g, face.slice(2).join(' '), 40, 290, W - 80, 25, 31) + 20; }   // a follow-up story: no photograph column(g, 'Anyone with information is asked to call the Ferris County Sheriff\u2019s Office. The family has asked for privacy while the search continues along Route 9 and the lake.', 40, y + 10, W - 80, 25, 31);
   // cut out with scissors: a slightly wavy, skewed outline
   const alpha = cutOut(W, H, 47);
   const [cb, gb] = canvas(W, H); await paperBg(gb, W, H, 'paper006', '#e8dcc0', 42); gb.font = '700 34px "NE News"'; gb.fillStyle = '#141210'; gb.fillText(back[0] ?? '', 40, 90);

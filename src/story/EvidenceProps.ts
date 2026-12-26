@@ -91,7 +91,7 @@ export async function buildEvidence(e: Evidence, load: (name: string) => Promise
   switch (e.kind) {
     case 'letter': sheet(await letter(e.face)); break;
     case 'invitation': sheet(await card(e.face, e.back ?? [])); break;
-    case 'clipping': sheet(await clipping(e.face, e.back ?? [])); break;
+    case 'clipping': sheet(await clipping(e.face, e.back ?? [], { ...(e.dated ? { dated: e.dated } : {}), ...(e.portrait === false ? { portrait: false } : {}) })); break;
     case 'photo': sheet(await photo('couple.jpg', e.back ?? [], 0.42), true); break;
     case 'calendar': sheet(await calendar()); rest = 'wall'; break;
     case 'diary': {

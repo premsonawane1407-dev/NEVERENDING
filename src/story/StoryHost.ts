@@ -49,6 +49,8 @@ export function attachStory(app: LabApp): StoryController | null {
   examine.onBack = (id) => { if (story.state.seeBack(id)) ui?.say('Something is written on the back'); };
   examine.onDone = (id, kept) => { if (kept && story.state.take(id)) { lab.gameplay.interactions.remove(id); const e = evidenceById(id); ui?.say(`Kept: ${e?.title ?? 'it'}`); } };
   if (lab.spawn) story.choose(city.world, lab.spawn);
+  // place D's front door stands ajar (Hideout.ts): a house left open in a dead street, until the player shuts it
+  { const d = story.hideout, gs = lab.gameplay.state, id = d ? `${d.key}:x0` : ''; if (d && !gs.door(id)) gs.setDoor(id, { angle: 0.55, locked: false }); }
   furnisher.story = story;
   let journal = false; const mouse = { x: 0, y: 0 };
 

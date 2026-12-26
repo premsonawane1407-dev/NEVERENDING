@@ -5,7 +5,7 @@
  * The story (the owner's ChatGPT plan, Acts III and IV): a woman who lived on this street got ready for a date one Friday night in October and
  * was never seen again; the man she was meeting was the killer. The player pieces this together from her belongings in five places:
  * A her house, B the meeting place, C a street intersection, D an abandoned house he used, E the final room. Her name is found, never told
- * (docs/EXPANSION/PLAN.md, Decisions). This file holds places A and C; B, D and E come with their places.
+ * (docs/EXPANSION/PLAN.md, Decisions). This file holds places A to D; E comes with its place.
  *
  * Every name, date and place here is invented for the game. Objects are the everyday things Gone Home and Resident Evil 7 tell their stories
  * with (a letter left half-written, a calendar, photographs, a newspaper clipping), and several hide a second detail that only turning the
@@ -28,6 +28,7 @@ export interface Evidence {
   /** what is written or printed on its face, drawn onto it (src/story/paper.ts) */ face: string[];
   /** what is on the back: found only by turning the object over while examining it */ back?: string[];
   /** the journal line once examined, and the extra line once its back has been seen */ note: string; backNote?: string;
+  /** a clipping: the date printed under the masthead (default her story's), and whether it ran with her photograph (default yes) */ dated?: string; portrait?: boolean;
 }
 
 export const HER = { first: 'Clara', last: 'Whitmore', initials: 'C.W.', him: 'D.', date: 'Friday, October 14', year: 1994, place: "Marlowe's", sister: 'Ellie' } as const;
@@ -100,6 +101,31 @@ export const EVIDENCE: readonly Evidence[] = [
     id: 'C.polaroid', place: 'C', kind: 'polaroid', title: 'Instant photograph', major: true, takeable: true, spot: { rooms: [], on: 'ground' },
     face: ['Fri. 8:41'],
     note: 'A Polaroid that lay face down by the kerb: a house at night, porch light on, taken from across the street. Her house. On the strip, in the same hand as the card from "D.": "Fri. 8:41". He was outside, watching her leave.',
+  },
+  // ---- D: the empty house he rented (the owner's plan: "An abandoned property associated with the serial killer"; "Evidence of the serial
+  //      killer"; "The connection between the abandoned properties and the events"). A dead street's house, rented for cash under a name
+  //      that was not his. What he kept here shows she was not the first; and a detective who came here alone in 1994 left his notebook.
+  {
+    id: 'D.notebook', place: 'D', kind: 'diary', title: 'His notebook', major: true, takeable: true, spot: { rooms: ['bedroom', 'study', 'living'], on: 'surface' },
+    face: ["M.R. - Ashgrove Fair, Aug '91", 'blue coat. walks home alone.', 'trusts anyone who listens.', '', "J.T. - county library, Nov '92", 'Tues & Thurs. the back way.', '', "C.W. - Marlowe's, Oct '94", 'the dress. she said yes.', 'no one knows about me. good.'],
+    note: 'A notebook in the hand of the cards from "D.": initials, places and dates going back years, and how each woman lived. The last is C.W., Marlowe\'s, October \'94: "the dress. she said yes."',
+  },
+  {
+    id: 'D.clipping', place: 'D', kind: 'clipping', title: 'Old clipping', major: true, takeable: true, spot: { rooms: ['kitchen', 'living', 'study'], on: 'surface' }, dated: 'Thursday, March 4, 1993', portrait: false,
+    face: ['THE ASHGROVE HERALD', 'NO TRACE OF JENNA TATE', 'Jenna Tate, 24, has not been seen since', 'she left the county library on a', 'Tuesday evening last November.', 'Her family have put up a reward.', 'Police say there is no sign she', 'left the county.'],
+    back: ['...PLAN TO PULL DOWN THE EMPTY', 'houses on the east side has been', 'put off again for lack of funds...'],
+    note: 'An old clipping kept here: Jenna Tate, 24, missing since leaving the county library one November evening in 1992. "J.T." in the notebook.',
+    backNote: "On the back: the county's plan to pull down the empty houses on this side of town, put off again. No one comes here.",
+  },
+  {
+    id: 'D.card', place: 'D', kind: 'invitation', title: 'Unsent card', major: false, takeable: true, spot: { rooms: ['bedroom', 'study', 'kitchen'], on: 'surface' },
+    face: ['Saturday.', 'The fair, by the wheel, at nine.', 'Wear the blue coat.', '- D.'], back: ['for M.', "Don't tell anyone yet."],
+    note: 'One of his cards, never given: the same hand, the same words, another woman. "Wear the blue coat."', backNote: `On the back: "for M. Don't tell anyone yet." M.R., the first name in the notebook.`,
+  },
+  {
+    id: 'D.detective', place: 'D', kind: 'letter', title: "Detective's notes", major: true, takeable: true, spot: { rooms: ['hall', 'living', 'kitchen'], on: 'surface' },
+    face: ['Det. R. Hollis, Ferris Co. S.O.', 'Dec 19, 1994', '', 'Whitmore. Rental on the east side,', 'paid cash from Sept, name given', 'as "D. Fenn". There is no D. Fenn.', '', 'Neighbor says a light in here', 'at night. Power was cut in Nov.', '', 'Going in alone. If anyone', "reads this, she isn't"],
+    note: `A page torn from a detective's notebook, December 1994: he traced a cash rental here to a man who called himself "D. Fenn" and does not exist. He saw a light in an empty house and went in alone. The last line stops mid-sentence.`,
   },
 ];
 
