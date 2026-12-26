@@ -29,7 +29,7 @@ const LICENSES = {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function fetchRetry(url, binary) {
   for (let i = 0; i < 6; i++) {
-    try { const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(120000) }); if (r.ok) return binary ? Buffer.from(await r.arrayBuffer()) : { text: await r.text(), url: r.url }; if (r.status !== 403 && r.status !== 429 && r.status < 500) throw new Error('HTTP ' + r.status); }
+    try { const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(600000) }); if (r.ok) return binary ? Buffer.from(await r.arrayBuffer()) : { text: await r.text(), url: r.url }; if (r.status !== 403 && r.status !== 429 && r.status < 500) throw new Error('HTTP ' + r.status); }
     catch (e) { if (i === 5) throw new Error(`fetch failed: ${url} (${e.message})`); }
     await sleep(8000 * (i + 1));
   }

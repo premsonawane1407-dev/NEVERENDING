@@ -17,7 +17,7 @@ import { BreathModel, HeartModel, type BreathKind } from './Breathing';
 export type Voice = 'f' | 'm';
 export interface BodyState { x: number; y: number; z: number; yaw: number; /** 0 street .. 1 in a room */ indoor: number; effort: number; fear: number; hiding: boolean; near: boolean; alive: boolean }
 
-const FEET_BANKS = ['step_carpet', 'glass_crunch', 'metal_clank', 'step_asphalt', 'step_concrete', 'run_hard', 'step_grass', 'step_gravel', 'run_gravel', 'step_wood', 'step_hollow', 'sneak_hard', 'step_tile', 'leaves', 'cloth', 'land'];
+const FEET_BANKS = ['step_carpet', 'glass_crunch', 'step_wet', 'metal_clank', 'step_asphalt', 'step_concrete', 'run_hard', 'step_grass', 'step_gravel', 'run_gravel', 'step_wood', 'step_hollow', 'sneak_hard', 'step_tile', 'leaves', 'cloth', 'land'];
 /** level of the whole of it, and of each part, against the street (set by measured loudness: a recorded step at -18 dBFS RMS here is about -26 LUFS at the listener, near the wind bed) */
 const LEVEL = { feet: 1.25, voice: 0.9, heart: 0.5 };
 
@@ -62,9 +62,9 @@ export class PlayerSound {
     }
   }
   /** A foot lands (PlayerController.onFootstep, or the third-person figure's own foot plants). */
-  step(foot: 0 | 1, surface: StepSurface, speed: number, sprinting: boolean, crouch: number, backward: boolean, glass = false): void {
+  step(foot: 0 | 1, surface: StepSurface, speed: number, sprinting: boolean, crouch: number, backward: boolean, glass = false, wet = 0): void {
     if (speed > 2.6) { this.peakSpeed = Math.max(this.peakSpeed, speed); this.sinceFast = 0; }
-    this.counts.steps++; this.play(planStep(surface, gaitOf(speed, sprinting, crouch), speed, foot, backward, this.rng, this.indoor > 0.5 || surface === 'wood' || surface === 'tile' || surface === 'carpet', glass), foot);
+    this.counts.steps++; this.play(planStep(surface, gaitOf(speed, sprinting, crouch), speed, foot, backward, this.rng, this.indoor > 0.5 || surface === 'wood' || surface === 'tile' || surface === 'carpet', glass, wet), foot);
   }
   takeoff(surface: StepSurface): void { this.counts.takeoffs++; this.play(planTakeoff(surface, this.rng), 0); }
   land(surface: StepSurface, heavy: number): void { this.counts.lands++; this.play(planLanding(surface, heavy, this.rng), 1); }

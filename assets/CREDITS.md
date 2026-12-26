@@ -228,3 +228,11 @@
 * Japan_Matsudo_Stepping_on_Small_Manhole_Cover.wav —  — https://freesound.org/people/RutgerMuller/sounds/365411/ — CC0-1.0
 * Metal Grate Running —  — https://freesound.org/people/Oilcan03/sounds/786977/ — CC0-1.0
 * Carpet016 —  — https://ambientcg.com/view?id=Carpet016 — CC0-1.0
+* AMB_M_City_Rain_Light.wav —  — https://freesound.org/people/conleec/sounds/171980/ — CC0-1.0
+* rain medium on street pavement.flac —  — https://freesound.org/people/kyles/sounds/454143/ — CC0-1.0
+* 230405 Rain heavy, concrete, trees, M10 ParaEM272s, Toronto 7am —  — https://freesound.org/people/TRP/sounds/717843/ — CC0-1.0
+* Strong Rain on Roof from Inside of the Room —  — https://freesound.org/people/Erbsland-Music/sounds/428603/ — CC0-1.0
+* Soft rain on a tile roof —  — https://freesound.org/people/richwise/sounds/466241/ — CC0-1.0
+* downspout-rainwater2.aif —  — https://freesound.org/people/alienistcog/sounds/124976/ — CC0-1.0
+* walking small street wet asphalt.wav —  — https://freesound.org/people/Federico_Casazza/sounds/539556/ — CC0-1.0
+* Interior | Heavy rain on velux window / skylight / rooflight / roof window —  — https://freesound.org/people/Anya_Media/sounds/872569/ — CC0-1.0

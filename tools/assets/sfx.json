@@ -669,6 +669,46 @@
    "via": "freesound",
    "id": 365411,
    "note": "stepping on a small loose manhole lid in the street at night: a short heavy clank"
+  },
+  "fs:171980": {
+   "via": "freesound",
+   "id": 171980,
+   "note": "light rain falling in a courtyard (AT4073a): the drizzle on the street"
+  },
+  "fs:454143": {
+   "via": "freesound",
+   "id": 454143,
+   "note": "medium rain on street pavement"
+  },
+  "fs:717843": {
+   "via": "freesound",
+   "id": 717843,
+   "note": "heavy rain on concrete and trees (EM272), Toronto"
+  },
+  "fs:428603": {
+   "via": "freesound",
+   "id": 428603,
+   "note": "strong rain on the roof heard from a room directly under it, a few drops on the window"
+  },
+  "fs:466241": {
+   "via": "freesound",
+   "id": 466241,
+   "note": "soft rain on a tile roof heard from the loft"
+  },
+  "fs:124976": {
+   "via": "freesound",
+   "id": 124976,
+   "note": "rain water pouring out of a gutter downspout into a puddle, a few feet away"
+  },
+  "fs:539556": {
+   "via": "freesound",
+   "id": 539556,
+   "note": "walking on a quiet street with wet asphalt"
+  },
+  "fs:872569": {
+   "via": "freesound",
+   "id": 872569,
+   "note": "heavy rain on a roof window, recorded inside under it: the drops on the glass"
   }
  },
  "banks": {
@@ -2482,6 +2522,159 @@
    "target": -18,
    "probe": 0.05,
    "fade": 0.1
+  },
+  "rain_light": {
+   "role": "the street in a drizzle (a looped bed)",
+   "clips": [
+    {
+     "src": "fs:171980",
+     "whole": true,
+     "from": 20,
+     "to": 60
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 18,
+   "target": -16,
+   "probe": 30,
+   "fade": 0.05,
+   "min": 5,
+   "kbps": 56
+  },
+  "rain_mid": {
+   "role": "the street in steady rain (a looped bed)",
+   "clips": [
+    {
+     "src": "fs:454143",
+     "whole": true,
+     "from": 2,
+     "to": 34
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 10,
+   "target": -16,
+   "probe": 30,
+   "fade": 0.05,
+   "min": 5,
+   "kbps": 56
+  },
+  "rain_heavy": {
+   "role": "the street in a downpour (a looped bed)",
+   "clips": [
+    {
+     "src": "fs:717843",
+     "whole": true,
+     "from": 20,
+     "to": 60
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 8,
+   "target": -16,
+   "probe": 30,
+   "fade": 0.05,
+   "min": 5,
+   "kbps": 56
+  },
+  "rain_roof": {
+   "role": "heavy rain on the roof, from the room under it (a looped bed)",
+   "clips": [
+    {
+     "src": "fs:428603",
+     "whole": true,
+     "from": 20,
+     "to": 60
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 8,
+   "target": -16,
+   "probe": 30,
+   "fade": 0.05,
+   "min": 5,
+   "kbps": 56
+  },
+  "rain_roof_soft": {
+   "role": "light rain on the roof, from under it (a looped bed)",
+   "clips": [
+    {
+     "src": "fs:466241",
+     "whole": true,
+     "from": 60,
+     "to": 100
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 12,
+   "target": -16,
+   "probe": 30,
+   "fade": 0.05,
+   "min": 5,
+   "kbps": 56
+  },
+  "rain_glass": {
+   "role": "rain on a window pane, from inside (a looped bed)",
+   "clips": [
+    {
+     "src": "fs:872569",
+     "whole": true,
+     "from": 20,
+     "to": 50
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 6,
+   "target": -16,
+   "probe": 30,
+   "fade": 0.05,
+   "min": 5,
+   "kbps": 56
+  },
+  "downspout": {
+   "role": "a downspout pouring into a puddle (a looped bed)",
+   "clips": [
+    {
+     "src": "fs:124976",
+     "whole": true,
+     "from": 5,
+     "to": 35
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 14,
+   "target": -16,
+   "probe": 30,
+   "fade": 0.05,
+   "min": 5,
+   "kbps": 56
+  },
+  "step_wet": {
+   "role": "a step on wet asphalt: the splash of the sole",
+   "clips": [
+    {
+     "src": "fs:539556",
+     "split": true,
+     "from": 0,
+     "to": 38
+    },
+    {
+     "src": "fs:539556",
+     "split": true,
+     "from": 82,
+     "to": 106
+    }
+   ],
+   "max": 0.4,
+   "min": 0.12,
+   "limit": 30
   }
  }
 }
