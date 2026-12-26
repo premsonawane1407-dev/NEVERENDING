@@ -48,6 +48,7 @@ export class Revolver {
     for (let i = 0; i < 6; i++) { const r = model.getObjectByName(`round_${i}`) as Mesh | undefined; if (r) { this.rounds[i] = r; this.roundRest[i] = r.position.clone(); } }
     const r0 = this.rounds[0]; if (r0) { this.liveMat = r0.material as MeshStandardMaterial; this.firedMat = this.liveMat.clone(); this.firedMat.color.multiplyScalar(0.55); this.firedMat.roughness = Math.min(1, this.firedMat.roughness + 0.25); for (const r of this.rounds) if (r) r.material = this.liveMat; }
     this.measure(rootInv);
+    if (r0) { const b = this.bb.setFromObject(r0); (this as { roundLength: number }).roundLength = Math.max(0.02, b.max.z - b.min.z); }
   }
 
   /** The grip, sights, muzzle and trigger from the skinned mesh itself (in the gun's frame). */
@@ -80,6 +81,21 @@ export class Revolver {
     this.rearSight.x = this.frontSight.x = 0;
     const trig = this.parts.get('Trigger'); if (trig) { trig.bone.getWorldPosition(this.triggerFace).applyMatrix4(rootInv); this.triggerFace.y -= 0.015; this.triggerFace.z -= 0.004; }
   }
+
+  /** the cartridge's length (m) and how far its middle sits in front of the cylinder's back face */
+  readonly roundLength: number = 0.03;
+  private readonly inv = new Matrix4(); private readonly bb = new Box3();
+  /**
+   * Where chamber `i`'s round is now (its middle, in the gun's frame), with the mechanism as last posed: it follows the cylinder's turn and the
+   * crane's swing (for the reload's hands and the loose round, src/gun/reloadPose.ts).
+   */
+  chamberAt(i: number, out: Vector3): Vector3 {
+    const r = this.rounds[i]; if (!r) return out.set(0, 0, 0);
+    this.root.updateMatrixWorld(true); this.inv.copy(this.root.matrixWorld).invert();
+    const g = r.geometry; if (!g.boundingBox) g.computeBoundingBox(); return g.boundingBox!.getCenter(out).applyMatrix4(r.matrixWorld).applyMatrix4(this.inv);
+  }
+  /** The middle of the cylinder now (gun frame): the six chambers' average. */
+  cylinderAt(out: Vector3): Vector3 { out.set(0, 0, 0); const v = new Vector3(); let n = 0; for (let i = 0; i < 6; i++) if (this.rounds[i]) { out.add(this.chamberAt(i, v)); n++; } return n ? out.multiplyScalar(1 / n) : out; }
 
   /** Turn one part about an axis of the gun's frame by `angle` from its rest pose. */
   private set(name: string, ax: number, ay: number, az: number, angle: number): void {

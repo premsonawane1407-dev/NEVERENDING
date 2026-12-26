@@ -272,6 +272,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     gp.sounds.emit('shot', p.x, p.z, 1, true, 0.4); hunt.heardShot();
     if (o?.stop === 'her') hunt.shot(p.x, p.z);
   };
+  play.onCasings = (n) => { const p = play.player; gp.sounds.emit('fall', p.x, p.z, Math.min(0.2, 0.06 * n), true, 0.6); };   // brass on the floor: a light clatter, a few metres
   play.onCock = () => { const p = play.player; gp.sounds.emit('click', p.x, p.z, 0.35, true, 0.1); };
 
   // ---------------------------------------------------------------------------------------------------------- the way out

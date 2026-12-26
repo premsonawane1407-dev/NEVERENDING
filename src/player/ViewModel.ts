@@ -5,6 +5,8 @@ import { HANDS_SPEC, HandRig, type GripPose } from './HandRig';
 import { revealPose, type RevealPose } from './HandReveal';
 import { fpOffsets, type FpOffsets } from './fpTorch';
 import { GunView } from '../gun/GunView';
+import type { Reload } from '../gun/reload';
+import { newLook, reloadLook } from '../gun/reloadPose';
 import type { Chamber } from '../gun/cylinder';
 
 /**
@@ -30,6 +32,8 @@ export interface GunPose {
   /** 0..1 the recoil's kick now (1 at the top of the flip) */ recoil: number;
   /** 0..1 the muzzle flash this frame (1 on the frame of the shot) */ flash: number;
   hammer: number; trigger: number; crane: number; turn: number; eject: number; chambers: readonly Chamber[];
+  /** checking or reloading (src/gun/reload.ts): the views pose the hands, the crane and the ejector from it (src/gun/reloadPose.ts) */
+  reload?: Reload;
 }
 
 const DEG = Math.PI / 180;
@@ -100,7 +104,21 @@ export class ViewModel {
     const fit = h.fitGrip(toFlip, n, TORCH_R, { squeeze: g.squeeze, clearance: g.sink != null ? -g.sink : undefined });
     if (g.wrap) h.wrapFist(toFlip, TORCH_R, fit); h.pose({ curl: fit.curl }); h.captureBase(); h.dress(this.sleeveMat, this.cuffMat);
     h.root.visible = false; this.leftHand = h; this.rig.traverse((o) => { o.frustumCulled = false; });
+    // the free left hand for the reload (the torch under the arm): the same rigged hand, open, placed on the gun each frame (src/gun/reloadPose.ts)
+    this.freeHand?.root.removeFromParent(); const f = new HandRig(src, true, 0.19, this.skinMat, HANDS_SPEC); this.gun.root.add(f.root);
+    f.place(new Vector3(1, 0, 0), new Vector3(0, -1, 0), new Vector3(0, -0.06, 0.05)); f.captureBase(); f.dress(this.sleeveMat, this.cuffMat); f.root.visible = false; f.root.traverse((o) => { o.frustumCulled = false; }); this.freeHand = f;
+    // the loose round in its fingers: a copy of a chamber's cartridge, the same way round in the gun's frame
+    this.looseRound?.removeFromParent(); this.looseRound = null; const r0 = this.gun.revolver.rounds[0];
+    if (r0) {
+      const G = this.gun.root; G.updateMatrixWorld(true); const rel = new Matrix4().copy(G.matrixWorld).invert().multiply(r0.matrixWorld), q = new Quaternion(), sc = new Vector3(), pp = new Vector3(); rel.decompose(pp, q, sc);
+      const m = r0.clone(); m.material = r0.material; m.quaternion.copy(q); m.scale.copy(sc); m.visible = false; m.frustumCulled = false; G.add(m); this.looseRound = m;
+      const g0 = r0.geometry; if (!g0.boundingBox) g0.computeBoundingBox(); this.looseCentre.copy(g0.boundingBox!.getCenter(new Vector3())).multiply(sc).applyQuaternion(q);
+    }
   }
+  private freeHand: HandRig | null = null; private looseRound: Mesh | null = null; private readonly looseCentre = new Vector3();
+  private readonly look = newLook(); private rlPitch = 0; private rlRoll = 0; private readonly rlq = new Quaternion(); private readonly rle = new Euler(); private readonly rlv = new Vector3(); private readonly rlv2 = new Vector3();
+  /** the reload's hold: the grip this far from the eye (view-camera space, m), turned toward the face a little; the elbows the forearms come from; the torch under the arm */
+  static readonly RELOAD = { at: { x: 0.03, y: -0.13, z: -0.34 }, yaw: 14, freeElbow: { x: -0.1, y: -0.52, z: -0.16 }, pocket: { x: -0.12, y: -0.5, z: -0.24 }, armpit: { x: -0.24, y: -0.46, z: -0.02 }, beam: { x: -0.55, y: -1.6, z: -3.5 } };
   /** How far the hand has come up into view, 0..1 (the NEW GAME reveal); 1 = resting in the grip, which is every moment of ordinary play. */
   private revealK = 1; private readonly rv: RevealPose = { dx: 0, dy: 0, dz: 0, pitch: 0, yaw: 0, roll: 0 };
   setReveal(k: number): void { this.revealK = k < 0 ? 0 : k > 1 ? 1 : k; }
@@ -228,7 +246,7 @@ export class ViewModel {
       this.fe.set(-this.lagPitch.x * k + fo.wristPitch * live * DEG, -this.lagYaw.x * k, 4 * this.turnRoll.x * k * DEG, 'YXZ');
       h0.setForearm(this.fq.setFromEuler(this.fe));
     }
-    const gunMode = this.poseGun(g, bobX, bobY, breath, m, live);
+    const gunMode = this.poseGun(g, bobX, bobY, breath, m, live, dt);
     // beam origin/direction follow the torch
     this.v.copy(this.head).applyQuaternion(this.rig.quaternion).add(this.rig.position); this.headPos.copy(this.v);
     this.dq.copy(this.rig.quaternion); if (gunMode) this.aim.copy(this.dq); else this.aim.copy(this.alignQ).multiply(this.dq);
@@ -242,7 +260,7 @@ export class ViewModel {
    * carried by the chest; raised, the sights come onto the line of sight and the torch hand goes under the gun hand, its beam on the same point (the
    * Harries hold). Returns true while the torch is in the left hand (its beam is then aimed by this, not by the resting alignment).
    */
-  private poseGun(g: GunPose | null, bobX: number, bobY: number, breath: number, m: Multipliers, live: number): boolean {
+  private poseGun(g: GunPose | null, bobX: number, bobY: number, breath: number, m: Multipliers, live: number, dt = 0): boolean {
     const G = this.gun, right = this.hands[0], left = this.leftHand;
     if (!G || !g || g.drawn <= 0) { if (G) G.root.visible = false; if (left) left.root.visible = false; if (right) right.root.visible = true; return false; }
     const k = g.drawn, E = (x: number): number => { const t = x < 0 ? 0 : x > 1 ? 1 : x; return t * t * (3 - 2 * t); };
@@ -274,10 +292,52 @@ export class ViewModel {
     // the two hands are pressed together (Harries), so the torch goes up with the gun's flip: the beam jumps up and comes back down
     this.ge.set(T.pitch * (1 - a) * DEG + (g.swayPitch * 0.6 + flip * 0.75) * a * DEG, T.yaw * (1 - a) * DEG, T.roll * (1 - a) * DEG, 'YXZ'); this.rig.quaternion.multiply(this.gq.setFromEuler(this.ge));
     // the forearms come from the elbows (each turned about its wrist; the hands stay on the gun and the torch)
+    this.poseReload(g, dt);
     const EL = ViewModel.ELBOWS; this.scene.updateMatrixWorld(true);
-    if (G.hand) this.forearmTo(G.hand, EL.gunLow, EL.gunUp, a);
-    if (left) this.forearmTo(left, EL.torchLow, EL.torchUp, a);
+    const lim = 0.9 + 0.8 * this.look.hold;   // in the reload the wrists bend further (the gun tipped up and down in front of the chest)
+    if (G.hand) this.forearmTo(G.hand, EL.gunLow, EL.gunUp, a, lim);
+    if (left) this.forearmTo(left, EL.torchLow, EL.torchUp, a, lim);
     void live; return true;
+  }
+
+  /**
+   * Checking and reloading (src/gun/reload.ts, reloadPose.ts): the gun brought in front of the chest and turned for each step, the cylinder
+   * swung out, the torch by the cylinder (lighting the chambers) or under the left arm (its beam where the elbow points), the free left hand at
+   * work and the loose round in its fingers. Nothing changes outside a reload.
+   */
+  private poseReload(g: GunPose, dt: number): void {
+    const G = this.gun!, rv = G.revolver, rl = g.reload, L = this.look, f = this.freeHand;
+    if (!rl || (!rl.active && L.hold <= 0.001 && this.rlPitch === 0)) { if (f) f.root.visible = false; if (this.looseRound) this.looseRound.visible = false; L.hold = 0; return; }
+    const R = ViewModel.RELOAD, k = Math.min(1, dt * 7), E = (x: number): number => { const t = x < 0 ? 0 : x > 1 ? 1 : x; return t * t * (3 - 2 * t); };
+    // the gun: its grip to the hold's place, turned (from the last frame's step: the hand's places below are worked out on the gun as it is now)
+    const h = E(L.hold);
+    this.rle.set(this.rlPitch * DEG, R.yaw * DEG, -this.rlRoll * DEG, 'YXZ'); this.rlq.setFromEuler(this.rle);
+    this.rlv.set(R.at.x, R.at.y, R.at.z).sub(this.rlv2.copy(rv.grip.centre).applyQuaternion(this.rlq));
+    G.root.position.lerp(this.rlv, h); G.root.quaternion.slerp(this.rlq, h);
+    // the pocket, below the picture, in the gun's frame as it is held now
+    const pk = this.rlv.set(R.pocket.x, R.pocket.y, R.pocket.z).sub(G.root.position).applyQuaternion(this.gq.copy(G.root.quaternion).invert());
+    reloadLook(rv, rl, L, pk);
+    if (L.hold > 0.001 || rl.active) { this.rlPitch += (L.pitch - this.rlPitch) * k; this.rlRoll += (L.roll - this.rlRoll) * k; } else { this.rlPitch = this.rlRoll = 0; }
+    rv.pose(g.hammer, g.trigger, L.crane, g.turn, L.eject, g.chambers);
+    // the torch: by the cylinder, then under the arm
+    const toView = (p: Vector3, out: Vector3): Vector3 => out.copy(p).applyQuaternion(G.root.quaternion).add(G.root.position);
+    if (L.torchNear > 0.001) {
+      // the torch hand under the gun's left side, its light thrown forward past the open cylinder (the spill lights the chambers)
+      this.rig.position.lerp(toView(L.torchAt, this.rlv), E(L.torchNear));
+    }
+    if (L.tuck > 0.001) {
+      this.rlv.set(R.armpit.x, R.armpit.y, R.armpit.z); this.rig.position.lerp(this.rlv, E(L.tuck));
+      this.m4.lookAt(this.rig.position, this.rlv2.set(R.beam.x, R.beam.y, R.beam.z), this.up); this.gq.setFromRotationMatrix(this.m4); this.rig.quaternion.slerp(this.gq, E(L.tuck));
+    }
+    // the free hand, from the pocket to the gun and back
+    if (f) {
+      f.root.visible = L.free > 0.02;
+      if (f.root.visible) {
+        f.setForearm(this.fqq.identity()); f.place(L.hand.fingers, L.hand.back, L.hand.at); f.captureBase(); f.pose({ curl: L.hand.curl });
+        this.scene.updateMatrixWorld(true); this.forearmTo(f, R.freeElbow, R.freeElbow, 0, 1.7);
+      }
+    }
+    if (this.looseRound) { this.looseRound.visible = L.round.show; if (L.round.show) this.looseRound.position.copy(L.round.at).sub(this.looseCentre); }
   }
   /** Where the muzzle is now, in the view's camera space (m; the view camera is at the origin looking down -Z): false when the gun is not drawn. */
   muzzleView(out: Vector3): boolean {
@@ -285,12 +345,12 @@ export class ViewModel {
     G.root.updateMatrixWorld(true); out.copy(G.revolver.muzzle).applyMatrix4(G.root.matrixWorld); return true;
   }
   private readonly fw = new Vector3(); private readonly fe2 = new Vector3(); private readonly fqq = new Quaternion();
-  private forearmTo(h: HandRig, low: { x: number; y: number; z: number }, up: { x: number; y: number; z: number }, a: number): void {
+  private forearmTo(h: HandRig, low: { x: number; y: number; z: number }, up: { x: number; y: number; z: number }, a: number, limit = 0.9): void {
     const parent = h.root.parent; if (!parent) return;
     h.setForearm(this.fqq.identity()); h.root.updateMatrixWorld(true);
     h.wristWorld(this.fw);
     this.fe2.set(low.x + (up.x - low.x) * a, low.y + (up.y - low.y) * a, low.z + (up.z - low.z) * a).sub(this.fw);   // toward the elbow, view space
     parent.getWorldQuaternion(this.fqq); this.fe2.applyQuaternion(this.fqq.invert());                                   // into the hand's parent's space
-    h.aimForearm(this.fe2);
+    h.aimForearm(this.fe2, limit);
   }
 }

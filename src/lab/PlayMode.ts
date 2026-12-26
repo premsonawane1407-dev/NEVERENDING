@@ -40,6 +40,8 @@ export class PlayMode {
   flash: WorldFlash | null = null;
   /** Each time the hammer falls: what the trigger did and, for a live round, where the shot went (src/gun/shot.ts). The hunt (G3) listens. */
   onShot: ((shot: GunShot, outcome: ShotOutcome | null) => void) | null = null;
+  /** Fired cases knocked out of the cylinder this frame (they fall to the floor). */
+  onCasings: ((n: number) => void) | null = null;
   /** The hammer was thumbed back this frame (a click she can hear close by). */
   onCock: (() => void) | null = null;
   /** the last shot and where it went (for the tools) */
@@ -107,7 +109,7 @@ export class PlayMode {
     this.input.onLockChange = (locked) => { if (!this.active || this.intro.on) return; if (locked) { this.everLocked = true; this.menu.setNotice(null); } this.setPaused(!locked); };
     this.input.onLockDenied = (r) => { if (r.permanent) { this.menu.setNotice('This window does not allow mouse capture, so mouse-look cannot work here. Open this page in Microsoft Edge or Google Chrome to play.'); if (this.active && !this.menu.visible) this.syncMenu(); } };
     this.refreshComfort();
-    if (gunRequested()) { const L = GUN_BY_LEVEL[app.settings.play.difficulty] ?? GUN_BY_LEVEL.normal; this.gun.swayK = L.sway; this.gun.give(L.inGun); }
+    if (gunRequested()) { const L = GUN_BY_LEVEL[app.settings.play.difficulty] ?? GUN_BY_LEVEL.normal; this.gun.swayK = L.sway; this.gun.give(L.inGun, L.loose); }
   }
 
   /** Lab street: the fixed START; city (?world=city): the street the city picked. */
@@ -190,9 +192,10 @@ export class PlayMode {
     const app = this.app, p = this.player, busy = this.paused || this.intro.on || this.grab.lock || !!app.story?.busy || !!app.throwing?.holding || !!app.windows?.climbing;
     const f = this.gunFeel; f.fear = this.vs.fear; f.speed = p.speed; f.effort = p.sprinting ? 1 : Math.min(0.6, (p.speed / p.cfg.walkSpeed) * 0.15); f.crouch = Number.isFinite(p.height) ? Math.max(0, Math.min(1, (1.75 - p.height) / 0.55)) : 0; f.hiding = !!app.hunt?.hiding?.current;
     const live = !this.paused;
-    g.update(dt, this.pressed, live ? n : 0, { aim: live && this.input.isDown(GUN_KEYS.aim), fire: live && this.input.isDown(GUN_KEYS.fire), busy }, f);
+    g.update(dt, this.pressed, live ? n : 0, { aim: live && this.input.isDown(GUN_KEYS.aim), fire: live && this.input.isDown(GUN_KEYS.fire), busy, reload: live && this.input.isDown(GUN_KEYS.reload) }, f);
     if (g.shot) this.resolveShot(g.shot);
     if (g.cockedNow) this.onCock?.();
+    if (g.casingsNow > 0) this.onCasings?.(g.casingsNow);
     if (this.flash) this.flash.update(dt, app.renderer.flash);
   }
 
