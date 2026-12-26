@@ -65,4 +65,28 @@ Red Dead Redemption (2010): the reaction comes from the body's own balance, not 
 
 * **The player's own stagger** when she wounds them is still the camera's jolt (LOCOMOTION.md 2h); the same simulation could drive the
   survivor's body in third person.
-* **Climbing a tall fence** still has no licensed clip (LOCOMOTION.md 2h): Mixamo clips that Ram downloads, baked and never committed raw.
+* **Climbing a tall fence** has no licensed clip either, and Mixamo's editor will not run in the cloud browser (it needs WebGL), so it is built in
+  code: see "Climbing a tall fence" below.
+
+# Climbing a tall fence (built 2026-12-26)
+
+A privacy fence (1.88 m) is too tall to vault. Facing one within a metre, the use key ("Climb over") or Space from behind the shoulder climbs it:
+`src/gameplay/FenceClimb.ts`, a context action with the view kept in the head, like the window climb and the squeeze through a gap. No clip could
+be used (the table above; Mixamo's editor needs WebGL, which the cloud browser lacks), so the climb is one table of keys (`CLIMB.keys`) and one pure
+function (`climbPose`), easy to replace with a clip later.
+
+* **The path** (about 3.6 s): a step in and a dip; the jump, a foot on the boards and both hands on the top, the eye just under it; the pull, chest
+  to the top, the eye 0.2 m over it; the press, arms straight, leaning out over the top and looking down the far side (eye 0.32 m over); a knee up
+  and over, crouched on the top boards a moment; the push off and a fall of about a metre (half a second, as a metre's fall takes), landing with
+  the knees deep; up again 0.6 m past the fence.
+* **References:** the parkour climb-up and wall run (Breaking Muscle, "How to Do a Parkour Wall Run": a foot on the wall between thigh and waist
+  height, both hands to the edge at once, the lats pull the chest above the edge, then push down through the hands); how people hop a high fence
+  (the knee brought to the chest, head and shoulders low, down with the knees bent); first-person climbs that show the hands on the ledge (Mirror's
+  Edge 2008, Outlast 2013, Dying Light 2015); the context climbs of The Last of Us (2013, 2020).
+* **The hands:** the hands, torch and all, come up from below the frame to the top boards and stay on them through the pull and the press, put
+  where the top really is in the view, then go back down as she goes over.
+* **Noise:** the boards as she catches the top, and the landing, both in the sound record. She does not follow: her paths are planned on the floor,
+  where the fence is a wall, so she goes round.
+* **Checked:** `tests/unit/FenceClimb.test.ts` (the eye over the top and down again, the hands on the top while she is low, the fall's time, which
+  fences can be climbed and from where) and `node tools/city/fence-climb-shots.mjs` in the city (the nearest privacy fence climbed: the eye from 1.72
+  to 2.45 m and down, ending 1.4 m past the fence). Stills in the project folder, `neverending/screens/mocap/climb`.

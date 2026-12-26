@@ -217,7 +217,7 @@ export class PlayMode {
   /** The revolver's frame: its keys (1 / H to draw and put away, the right button held to raise), whether the hands are needed for something else. */
   private updateGun(dt: number, n: number): void {
     const g = this.gun; if (!g.state.owned) return;
-    const app = this.app, p = this.player, busy = this.paused || this.intro.on || this.grab.lock || !!app.story?.busy || !!app.throwing?.holding || !!app.windows?.climbing;
+    const app = this.app, p = this.player, busy = this.paused || this.intro.on || this.grab.lock || !!app.story?.busy || !!app.throwing?.holding || !!app.windows?.climbing || !!app.fenceClimb?.busy;
     const f = this.gunFeel; f.fear = this.vs.fear; f.speed = p.speed; f.effort = p.sprinting ? 1 : Math.min(0.6, (p.speed / p.cfg.walkSpeed) * 0.15); f.crouch = Number.isFinite(p.height) ? Math.max(0, Math.min(1, (1.75 - p.height) / 0.55)) : 0; f.hiding = !!app.hunt?.hiding?.current;
     const live = !this.paused;
     g.update(dt, this.pressed, live ? n : 0, { aim: live && this.input.isDown(GUN_KEYS.aim), fire: live && this.input.isDown(GUN_KEYS.fire), busy, reload: live && this.input.isDown(GUN_KEYS.reload) }, f);
@@ -264,11 +264,18 @@ export class PlayMode {
   /** the third-person view is chosen, and nothing else (the menu's camera, playing as the Huntress) owns the picture */
   private get thirdWanted(): boolean { return this.app.settings.camera.view === 'third' && !this.thirdPerson && !this.intro.on; }
 
+  /** over a tall fence (gameplay/FenceClimb.ts): the hands, torch and all, up on the top boards, put where the top is in the view */
+  private climbHands(): void {
+    const c = this.app.fenceClimb, cam = this.app.lab.camera; if (!c?.busy || c.hands.k <= 0) { this.view.setClimb(0, 0, 0); return; }
+    const th = this.player.pitch, up = c.hands.up, ah = c.hands.ahead, yc = up * Math.cos(th) - ah * Math.sin(th), zc = -(ah * Math.cos(th) + up * Math.sin(th));
+    const k = Math.tan((this.view.camera.fov * Math.PI) / 360) / Math.tan((cam.fov * Math.PI) / 360);   // (the hands are drawn with their own, narrower lens)
+    this.view.setClimb(c.hands.k, yc * k, zc);
+  }
   private readonly vs = { dt: 0, stepPhase: 0, speed: 0, walkSpeed: 1.55, sprintFactor: 0, yawRate: 0, pitchRate: 0, time: 0, pitch: 0, fear: 0, crouch: 0, inspect: 0 };
   private updateView(frameDt: number): void {
     const p = this.player, s = this.vs; s.dt = frameDt; s.stepPhase = p.stepPhase; s.speed = p.speed; s.walkSpeed = p.cfg.walkSpeed; s.sprintFactor = p.sprintFactor; s.yawRate = this.yawRate; s.pitchRate = this.pitchRate; s.time = this.app.time;
     s.pitch = p.pitch; if (!this.body.shown && frameDt > 0) s.fear = this.body.feel(frameDt);
-    this.view.setWho(this.app.settings.play.protagonist); this.view.setAspect(this.app.lab.camera.aspect); this.view.setReveal(this.intro.on ? this.intro.viewK : 1); this.view.update(s, this.mult, this.gun.state.owned ? this.gun.pose : null);
+    this.view.setWho(this.app.settings.play.protagonist); this.view.setAspect(this.app.lab.camera.aspect); this.climbHands(); this.view.setReveal(this.intro.on ? this.intro.viewK : 1); this.view.update(s, this.mult, this.gun.state.owned ? this.gun.pose : null);
     if (this.body.torch(this.app.lab.camera)) return;                                        // from behind, the torch is in the hand you can see
     const g = this.app.lab.flashlight.group; g.position.copy(this.view.headPos); g.quaternion.copy(this.view.aim);
   }

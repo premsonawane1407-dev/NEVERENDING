@@ -48,6 +48,7 @@ export class LabApp {
   /** picking up small things and throwing them (gameplay/Throwing.ts) */ throwing: import('../gameplay/Throwing').Throwing | null = null;
   /** furniture dragged against a door (gameplay/Barricade.ts) */ barricade: import('../gameplay/Barricade').Barricade | null = null;
   /** gaps in board fences squeezed through (gameplay/Squeeze.ts) */ squeeze: import('../gameplay/Squeeze').Squeeze | null = null;
+  /** tall board fences climbed over (gameplay/FenceClimb.ts) */ fenceClimb: import('../gameplay/FenceClimb').FenceClimb | null = null;
   /** broken glass on floors (gameplay/BrokenGlass.ts) */ glass: import('../gameplay/BrokenGlass').BrokenGlass | null = null;
   /** drawers that open (gameplay/Drawers.ts) */ drawers: import('../gameplay/Drawers').Drawers | null = null;
   /** ground-floor windows opened and climbed through (gameplay/Windows.ts) */ windows: import('../gameplay/Windows').Windows | null = null; private huntReady: Promise<void> = Promise.resolve(); private becoming = false;
