@@ -44,6 +44,7 @@ export interface GaitStyle {
   /** degrees the upper arm drives across the body as it comes forward (the hurried arm carriage of a run) */ armAcross: number;
   /** how far (0..0.4, as a share of the half stride) the foot track sits behind the pelvis: a runner lands under the body and pushes off far behind it */ back: number;
   /** slow wandering of the step rhythm, +-fraction of the tempo (the animator applies it to the phase rate): an uneven, stalking pace */ tempo: number;
+  /** the body's size against an ordinary adult's legs (1): a 2.65 m figure with 1.37 m legs steps 1.6 times as far at the same Froude speed, so its stride and rhythm scale with it */ stride?: number;
 }
 /** a cautious, upright adult walk */
 export const WALK: GaitStyle = { stance: 0.62, clearance: 0.055, lean: 3, bob: 0, yaw: 5, roll: 2.6, pitch: 0.7, arm: 1, armDrop: 80, elbow: 14, elbowSwing: 0.7, fingerCurl: 0.3, headLevel: 0.85, narrow: 0.12, track: 0.07, cross: 0.022, hipIn: 3.5, sway: 0.024, heel: 12, toeOff: 26, limp: 0, limpSide: 1, armAcross: 0, back: 0, tempo: 0 };
@@ -51,7 +52,7 @@ export const WALK: GaitStyle = { stance: 0.62, clearance: 0.055, lean: 3, bob: 0
 export const RUN: GaitStyle = { stance: 0.33, clearance: 0.27, lean: 11, bob: 0.04, yaw: 8, roll: 3.2, pitch: 1.6, arm: 1.5, armDrop: 76, elbow: 90, elbowSwing: 0.2, fingerCurl: 0.6, headLevel: 0.7, narrow: 0.18, track: 0.17, cross: 0, hipIn: 0, sway: 0.022, heel: -6, toeOff: 46, limp: 0, limpSide: 1, armAcross: 14, back: 0.25, tempo: 0 };
 /** walk and run blended by speed (a jog sits in between) */
 export function styleFor(speed: number, walk: GaitStyle = WALK, run: GaitStyle = RUN): GaitStyle {
-  const k = smooth(1.7, 3.0, speed), o = {} as Record<string, number>; for (const key of Object.keys(walk) as Array<keyof GaitStyle>) o[key] = lerp(walk[key], run[key], k);
+  const k = smooth(1.7, 3.0, speed), o = {} as Record<string, number>; for (const key of Object.keys(walk) as Array<keyof GaitStyle>) o[key] = lerp(walk[key] ?? 1, run[key] ?? walk[key] ?? 1, k);
   o.stance! -= 0.03 * k * clamp(speed - 3.4, 0, 2);   // faster still: a longer flight phase, so the legs do not have to reach further behind the pelvis
   return o as unknown as GaitStyle;
 }
@@ -59,9 +60,9 @@ export function styleFor(speed: number, walk: GaitStyle = WALK, run: GaitStyle =
  * Step length (heel strike to the other heel strike) in metres: short for a walk (her legs are about 0.8 m), 0.8 m at 2 m/s, then growing more slowly as the flight phase of a run
  * takes over (1.0 m at 3 m/s, 1.2 m at 4 m/s: a cadence of about 175-195 steps a minute, as a real run, instead of a shuffle of 5 steps a second).
  */
-export const stepLength = (speed: number): number => speed < 2 ? 0.12 + 0.34 * speed : Math.min(1.45, 0.8 + 0.22 * (speed - 2));
+export const stepLength = (speed: number, stride = 1): number => { const v = speed / stride; return stride * (v < 2 ? 0.12 + 0.34 * v : Math.min(1.45, 0.8 + 0.22 * (v - 2))); };
 /** advance the phase for `dt` seconds at `speed` (m/s) */
-export const advancePhase = (phase: number, dt: number, speed: number): number => { const s = stepLength(Math.max(speed, 0.05)); return (phase + dt * speed / (2 * s)) % 1; };
+export const advancePhase = (phase: number, dt: number, speed: number, stride = 1): number => { const s = stepLength(Math.max(speed, 0.05), stride); return (phase + dt * speed / (2 * s)) % 1; };
 
 export interface GaitCtx {
   rig: RigBones; root: Object3D;
@@ -102,13 +103,13 @@ export function legTiming(st: GaitStyle, w: number, speed = 1): { k: number; bs:
 
 /** The sagittal / lateral numbers of the pose, for tests: the foot offsets and pelvis terms at a phase. */
 export function gaitTerms(phase: number, speed: number, weight = 1, style: GaitStyle = styleFor(speed)): { left: Foot; right: Foot; step: number; h: number } {
-  const step = stepLength(speed), lt = legTiming(style, weight, speed), h = style.stance * step * weight, ph = ((phase % 1) + 1) % 1, pr = (((ph - lt.offset) % 1) + 1) % 1;
+  const step = stepLength(speed, style.stride ?? 1), lt = legTiming(style, weight, speed), h = style.stance * step * weight, ph = ((phase % 1) + 1) % 1, pr = (((ph - lt.offset) % 1) + 1) % 1;
   return { left: track(ph, style, lt.stance.Left * step * weight, 0.15, lt.stance.Left, lt.bs > 0 ? lt.k : 0), right: track(pr, style, lt.stance.Right * step * weight, 0.15, lt.stance.Right, lt.bs < 0 ? lt.k : 0), step, h };
 }
 
 export function poseGait(c: GaitCtx, phase: number, speed: number, o: GaitOptions = {}): void {
   const rig = c.rig, root = c.root, st = o.style ?? styleFor(speed), w = clamp(o.weight ?? 1, 0, 1); const ph = ((phase % 1) + 1) % 1;
-  const step = stepLength(speed), v = speed, amp = (0.55 + 0.45 * Math.min(1, v / 1.4)) * w;
+  const step = stepLength(speed, st.stride ?? 1), v = speed, amp = (0.55 + 0.45 * Math.min(1, v / 1.4)) * w;
   const cY = Math.cos(TAU * ph), cR = Math.cos(TAU * (ph - 0.3)), c2 = Math.cos(2 * TAU * ph);
   const lean = (st.lean + (o.extraLean ?? 0)) * w;
   // ---- where each foot is in its own stride. Even steps: the right foot is half a stride behind the left. A limp gives the legs their own stance shares and the sound-side step comes early

@@ -54,7 +54,7 @@ class SiteScare implements Scare {
   stop(): void { this.site.abort(); }
 }
 
-export function createStreetScares(app: LabApp, model: string, style: string, sound: () => AudioHost | null): StreetScares | null {
+export function createStreetScares(app: LabApp, model: string, style: string, sound: () => AudioHost | null, opts: { weeping?: boolean } = {}): StreetScares | null {
   const want = scaresRequested(); if (!want.on || !app.lab.city) return null;
   const lab = app.lab, col = lab.collision;
   let shown = false;
@@ -87,7 +87,7 @@ export function createStreetScares(app: LabApp, model: string, style: string, so
     phone: new PhoneEvent({ player: (o) => world.player(o), ground: world.ground, solids: world.solids, audio: sound }),
   };
   // the weeping woman: her own model on the same stage; the meter reads the player's torch and the sound record
-  const cry = encounterHost(app, WEEPING_MODEL, 'crying', { afraid: false });
+  const cry = opts.weeping === false ? null : encounterHost(app, WEEPING_MODEL, 'crying', { afraid: false });
   if (cry) {
     void app.stage.preload(WEEPING_MODEL);
     const cam = lab.camera, fwd = { x: 0, z: 0 };

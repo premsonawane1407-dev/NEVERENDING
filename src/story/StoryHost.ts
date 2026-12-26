@@ -43,6 +43,7 @@ export interface StoryController {
   /** told at each beat of that memory, for its sound: 'in', 'room', 'cut', 'look', 'door', 'out' (the candle goes out), 'back' */ readonly onMemoryBeat: Array<(beat: MemoryBeat) => void>;
   readonly exploration: Exploration;
   /** a run begins (HuntHost, once play starts): `resumed` for Continue */ begin(resumed: boolean): void;
+  /** set by the hunt host for a run that is the Hollow's (hunt/hollow.ts): her story does not move (no quiet, no meeting, no final pursuit, no journal) */ off: boolean;
 }
 
 export function attachStory(app: LabApp): StoryController | null {
@@ -219,9 +220,11 @@ export function attachStory(app: LabApp): StoryController | null {
       exploration = new Exploration(Math.random, exploreRequested(), story.state.happened('explore.done'));
       first?.reset(); if (first && story.state.happened('A.encounter')) first.finish();
     },
+    off: false,
     frame(dt, pressed, n, third) {
       { const g = app.play.gun; if (g.state.owned) { const k = g.saved(), sig = `${k.chambers}${k.top}${k.loose}`; if (sig !== gunSig) { gunSig = sig; keepGun(); } } }   // what is in the gun, kept as it changes
       story.update(app.play.player.x, app.play.player.z);                       // the corner's pieces (place C) come and go with the player
+      if (this.off) { if (examine.active) examine.end(false); ui?.holding(false, '', false); ui?.frame(dt); return false; }   // his night: nothing of hers moves
       if (!story.state.happened(FINAL.event) && story.state.found.length !== foundSeen) { foundSeen = story.state.found.length; if (finalReached(story.state.found)) beginFinal(); }   // a find that completes it
       finalRoom();
       if (story.state.happened(FINAL.event)) { if (app.hunt) app.hunt.hunt.final = true; if (!finalTold) { finalTold = true; for (const f of finalCbs) f(); } }   // the final pursuit: her pace, and those listening told once

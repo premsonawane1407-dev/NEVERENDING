@@ -2496,6 +2496,18 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "url": "https://freesound.org/people/Anya_Media/sounds/872569/",
       "text": "\"Interior | Heavy rain on velux window / skylight / rooflight / roof window\" by  — https://freesound.org/people/Anya_Media/sounds/872569/ — CC0-1.0"
+    },
+    {
+      "id": "makehuman/hollow",
+      "title": "The Hollow (from the MakeHuman base mesh)",
+      "authors": [
+        "MakeHuman Community (base mesh, targets, skin weights)",
+        "THE NEVERENDING (reshaped by code)"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://github.com/makehumancommunity/makehuman",
+      "text": "\"The Hollow (from the MakeHuman base mesh)\" by MakeHuman Community (base mesh, targets, skin weights), THE NEVERENDING (reshaped by code) — https://github.com/makehumancommunity/makehuman — CC0-1.0"
     }
   ]
 }

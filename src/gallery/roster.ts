@@ -1,11 +1,13 @@
 /** Who can be looked at in the studio, and what each of them can be asked to do. Data only. */
 import { PROTAGONISTS } from '../player/protagonists';
+import type { HollowPoseState } from '../characters/animation/HollowPose';
+import { HOLLOW_HEIGHT, HOLLOW_MODEL } from '../hunt/hollow';
 
 /** how she handles the chainsaw while a move plays (only the form that carries it) */
 export type SawAct = 'rest' | 'start' | 'stalk' | 'charge' | 'strike';
-export interface Move { id: string; label: string; /** m/s: above 0 she paces the floor */ speed: number; /** animator style (HumanAnimator STYLES) */ style: string; saw?: SawAct; /** false: she does not turn her head to you */ gaze?: boolean; /** a playable body only: running, or crouched as when hiding */ pose?: 'walk' | 'run' | 'hide' }
+export interface Move { id: string; label: string; /** m/s: above 0 she paces the floor */ speed: number; /** animator style (HumanAnimator STYLES) */ style: string; saw?: SawAct; /** false: she does not turn her head to you */ gaze?: boolean; /** a playable body only: running, or crouched as when hiding */ pose?: 'walk' | 'run' | 'hide'; /** the Hollow only: his own pose layer (characters/animation/HollowPose.ts) */ hollow?: Partial<HollowPoseState> }
 export interface Form { id: string; label: string; /** 'armed' (built with the separate saw) or a character file name */ model: string; /** a playable body (SurvivorFigure) and not one of the monsters' */ playable?: boolean; line: string; moves: Move[] }
-export interface Antagonist { id: string; name: string; line: string; /** empty: not in the game yet */ forms: Form[]; /** what stands on the floor while she is not there to see */ figure?: 'hollow' | 'none' }
+export interface Antagonist { id: string; name: string; line: string; /** empty: not in the game yet */ forms: Form[]; /** what stands on the floor while she is not there to see */ figure?: 'hollow' | 'none'; /** metres, for the studio's camera (the Hollow is 2.65 m) */ height?: number; /** can be chosen to hunt you in New Game (Settings play.antagonist) */ hunts?: boolean }
 
 const HUNTRESS: Antagonist = {
   id: 'huntress', name: 'The Huntress', line: 'She still wants to be found.',
@@ -34,12 +36,22 @@ const HUNTRESS: Antagonist = {
   ],
 };
 
-export const ROSTER: readonly Antagonist[] = [
-  HUNTRESS,
-  { id: 'hollow', name: 'The Hollow', line: 'Very tall. No face. Coming soon.', forms: [], figure: 'hollow' },
-  { id: 'unknown-1', name: 'Unknown', line: 'Coming soon.', forms: [], figure: 'none' },
-  { id: 'unknown-2', name: 'Unknown', line: 'Coming soon.', forms: [], figure: 'none' },
-];
+/** The Hollow (docs/PREPRODUCTION/HOLLOW_CONCEPT.md): one body, and what he does with it (hunt/hollow.ts, HollowPose.ts) */
+const HOLLOW: Antagonist = {
+  id: 'hollow', name: 'The Hollow', line: 'It stops when you look at it.', height: HOLLOW_HEIGHT, hunts: true,
+  forms: [
+    { id: 'hollow', label: 'The Hollow', model: HOLLOW_MODEL, line: 'It stops when you look at it.', moves: [
+      { id: 'watch', label: 'Watching you', speed: 0, style: 'hollow-still' },
+      { id: 'stalk', label: 'Stalking', speed: 1.1, style: 'hollow', gaze: false },
+      { id: 'hunt', label: 'Hunting', speed: 3.4, style: 'hollow', gaze: false, hollow: { hunt: 1 } },
+      { id: 'pause', label: 'When you look', speed: 0, style: 'hollow-still', hollow: { pause: 1 } },
+      { id: 'reach', label: 'Reaching', speed: 0, style: 'hollow-still', hollow: { reach: 1 } },
+    ] },
+  ],
+};
+
+/** Who hunts the town: only these two (the owner, 2026-12-26: no other antagonists in the selection). */
+export const ROSTER: readonly Antagonist[] = [{ ...HUNTRESS, hunts: true }, HOLLOW];
 
 /** The playable people, as the protagonist screen shows them: each in the game has the same four poses; the rest are still to come. */
 export const PLAYERS: readonly Antagonist[] = PROTAGONISTS.map((p) => ({

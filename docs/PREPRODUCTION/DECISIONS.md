@@ -157,3 +157,8 @@ Owner briefs: "build the city road network from scratch", "make use of all the d
 * **Lighting:** the player character's cool fill, edge light and pale-colour darkening follow the time of day and nearby lit lamps (`src/player/look.ts`), measured against the street behind them.
 * **Captions:** original lines, text only, no voice (`src/player/dialogue.ts`); on by default, can be switched off.
 * **Difficulty:** chosen at New game. Normal is the hunt as it was; the other three change her speed, senses, patience and how many cuts it takes (`src/hunt/difficulty.ts`). The numbers have not been tuned by playing.
+
+## 18. The Hollow joins the game (added 2026-12-26)
+* **Asked (owner, 2026-12-26):** "Get a perfect model for hollownan and find a way to integrate it in the game. No more other antognist in the selection." His to-do of 2026-12-24 (item 6): add him to the Antagonists studio and to New game; done when you can be hunted by him and he passes the same tests as the Huntress.
+* **Model:** no CC0 / CC BY model was both realistic and original enough (and the original concept forbids copying an existing creature), so he is built by code from the **CC0 MakeHuman** base mesh, targets and skin weights (`tools/characters/hollow*.mjs`). Details and limits: `docs/CHARACTER_REALISM/HOLLOW_MODEL.md`.
+* **Role:** a second antagonist, chosen per game. The Antagonists studio has only the Huntress and the Hollow now (the two "Unknown" places are gone); **Choose** on either sets who hunts you in the next game (`settings.play.antagonist`, kept in the save). The Huntress keeps her story; a Hollow night is the hunt without her story. Tests or links can force him with `?antagonist=hollow`.

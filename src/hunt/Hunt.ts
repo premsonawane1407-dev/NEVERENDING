@@ -7,7 +7,7 @@ import type { Path, Point } from './NavGrid';
 import { Memory, SIGHT, hearingError, sightRate, type Mind } from './Perception';
 
 export type HuntState = 'dormant' | 'wander' | 'patrol' | 'suspicious' | 'investigate' | 'observe' | 'startSaw' | 'stalk' | 'charge' | 'attack' | 'stagger' | 'search' | 'leave' | 'capture' | 'dead';
-export type HuntEvent = 'spawn' | 'seen' | 'yank' | 'catch' | 'rev' | 'charge' | 'windup' | 'strike' | 'wound' | 'miss' | 'kill' | 'lost' | 'giveUp' | 'despawn' | 'dead' | 'notice' | 'heard' | 'door' | 'found' | 'stunned' | 'force' | 'shotHit' | 'stall' | 'withdraw';
+export type HuntEvent = 'spawn' | 'seen' | 'yank' | 'catch' | 'rev' | 'charge' | 'windup' | 'strike' | 'wound' | 'miss' | 'kill' | 'lost' | 'giveUp' | 'despawn' | 'dead' | 'notice' | 'heard' | 'door' | 'found' | 'stunned' | 'force' | 'shotHit' | 'stall' | 'withdraw' | 'freeze' | 'unfreeze' | 'lunge';
 
 export interface PlayerSense { x: number; z: number; vx: number; vz: number; yaw: number; speed: number; sprinting: boolean; torch: boolean; /** 0 standing .. 1 crouched */ crouch?: number; /** the hiding place they are in (Hiding.ts), if any */ hidden?: string | null }
 export interface HuntWorld {
@@ -66,6 +66,11 @@ export const HUNT_DEFAULTS = {
   // little angrier for the rest of the run (`angerStep` per hit, at most `angerMax` hits counted); a shot heard while she is away brings her back
   // within `shotCalls` s; `shotCarry` is how far the shot is heard (m), `shotExact` the distance inside which she knows exactly where it came from
   shotStun: 3, withdrawWithin: 15, withdrawAway: 1.8, angerStep: 0.12, angerMax: 4, shotCalls: 6, shotCarry: 400, shotExact: 25,
+  // the Hollow (hunt/hollow.ts, HOLLOW_CONCEPT.md section 5): `noSaw` 1 = nothing to start and nothing that revs; his Unnatural Pause: while he stalks and the
+  // player's eyes are on him he may stop dead for `pauseMin`-`pauseMax` s, after a cooldown of `pauseCoolMin`-`pauseCoolMax` s, skipping an eligible moment
+  // with chance `pauseSkip`; looked away from, he goes on; stared at to the end of it within `pauseBreak` m, he comes (no staring him down for good).
+  // `burstHz` > 0: hunting, his speed comes in pulses (the pace swings between 0.72 and 1.22 of `sprint`); `lunge`: m/s of the last close during an attack
+  noSaw: 0, pauseMin: 2, pauseMax: 6, pauseCoolMin: 20, pauseCoolMax: 40, pauseSkip: 0.35, pauseBreak: 12, burstHz: 0, lunge: 1.9,
 };
 export type HuntConfig = typeof HUNT_DEFAULTS;
 
@@ -114,11 +119,16 @@ export class Hunt {
   private targets: Array<Point & { check?: string; cx?: number; cz?: number }> = []; private ti = 0; private looking = -1; private lookBase = 0; private searched = 0;
   private was = 0; private struck = false; private readonly grabFrom = { x: 0, z: 0 };
   private seed: number;
+  /** the Unnatural Pause (noSaw): seconds held so far, how long this one may last, and the cooldown before the next may come */ private held = -1; private holdFor = 0; private holdCool = 0;
+  /** 0..1: he is holding still under the player's eyes (eased: the animation reads it) */ pause = 0;
 
-  constructor(private readonly world: HuntWorld, private readonly given: Partial<HuntConfig> = {}, seed = 1) { this.cfg = { ...HUNT_DEFAULTS, ...given }; this.seed = seed >>> 0 || 1; this.wait = this.cfg.firstDelay; }
+  private readonly base: Partial<HuntConfig>;
+  constructor(private readonly world: HuntWorld, private given: Partial<HuntConfig> = {}, seed = 1) { this.base = given; this.cfg = { ...HUNT_DEFAULTS, ...given }; this.seed = seed >>> 0 || 1; this.wait = this.cfg.firstDelay; }
+  /** Who is hunting (hunt/hollow.ts): a profile laid over the defaults before the difficulty; what the hunt was built with (`?hunt=now`) still wins. */
+  profile(over: Partial<HuntConfig>): void { this.given = { ...over, ...this.base }; Object.assign(this.cfg, HUNT_DEFAULTS, this.given); }
 
   /** A difficulty, over the defaults; what the hunt was built with still wins (`?hunt=now`). */
-  tune(over: Partial<HuntConfig>): void { Object.assign(this.cfg, HUNT_DEFAULTS, over, this.given); }
+  tune(over: Partial<HuntConfig>): void { const prof = this.given; Object.assign(this.cfg, HUNT_DEFAULTS, over, prof); }
 
   private rnd(): number { let a = (this.seed = (this.seed + 0x6d2b79f5) >>> 0); a = Math.imul(a ^ (a >>> 15), a | 1); a ^= a + Math.imul(a ^ (a >>> 7), a | 61); return ((a ^ (a >>> 14)) >>> 0) / 4294967296; }
   private between(a: number, b: number): number { return a + (b - a) * this.rnd(); }
@@ -157,7 +167,7 @@ export class Hunt {
   private emit(e: HuntEvent): void { this.events.push(e); }
 
   /** After a death: everything is quiet again for a while. */
-  retry(): void { this.wounds = 0; this.speed = 0; this.lift = this.rev = this.shake = this.yank = this.twist = this.lean = this.headTilt = 0; this.grace = 0; this.wait = this.cfg.afterDeath; this.aware = 0; this.sawOn = false; this.sawHide = null; this.memory.forget(); this.shotStagger = this.withdrawNext = this.restarting = this.withdrawing = false; this.go('dormant'); }
+  retry(): void { this.wounds = 0; this.speed = 0; this.lift = this.rev = this.shake = this.yank = this.twist = this.lean = this.headTilt = 0; this.grace = 0; this.wait = this.cfg.afterDeath; this.aware = 0; this.sawOn = false; this.sawHide = null; this.memory.forget(); this.shotStagger = this.withdrawNext = this.restarting = this.withdrawing = false; this.held = -1; this.pause = 0; this.holdCool = this.between(this.cfg.pauseCoolMin * 0.4, this.cfg.pauseCoolMin); this.go('dormant'); }
   /** The player got away: she is gone and stays gone until `restart`. */
   stop(): void { this.retry(); this.enabled = false; this.events.length = 0; }
   /** A new run. */
@@ -176,7 +186,7 @@ export class Hunt {
     const c = this.cfg, again = c.withdrawWithin > 0 && this.clock - this.lastHitAt <= c.withdrawWithin;
     this.lastHitAt = this.clock; this.anger++;
     this.memory.saw(fromX, fromZ, 0, 0); this.lastSeen.x = fromX; this.lastSeen.z = fromZ;
-    this.stallFrom = this.sawOn ? Math.max(this.rev, 0.25) : 0; if (this.sawOn) this.pending.push('stall'); this.sawOn = false;
+    this.stallFrom = this.sawOn && !this.cfg.noSaw ? Math.max(this.rev, 0.25) : 0; if (this.sawOn && !this.cfg.noSaw) this.pending.push('stall'); this.sawOn = false;
     this.speed = 0; this.woundFor = this.between(c.shotStun - 0.5, c.shotStun + 0.5); this.shotStagger = true; this.withdrawNext = again; this.restarting = false;
     this.go('stagger'); this.pending.push('shotHit', 'stunned'); return again ? 'withdraw' : 'stunned';
   }
@@ -222,8 +232,8 @@ export class Hunt {
     this.events.length = 0; if (this.pending.length) { this.events.push(...this.pending); this.pending.length = 0; } if (!this.enabled || dt <= 0) return;
     dt = Math.min(dt, 0.1); this.was = this.t; this.t += dt; this.sinceAttack += dt; this.clock += dt; this.world.player(this.p);
     if (this.state === 'dormant') { this.appear(dt); return; }
-    if (this.state === 'capture') { this.capture(dt); return; }
-    if (this.state === 'dead') { this.speed = 0; this.rev = 0.12; this.shake = 0.3; return; }
+    if (this.state === 'capture') { this.capture(dt); if (this.cfg.noSaw) this.unsaw(); return; }
+    if (this.state === 'dead') { this.speed = 0; this.rev = 0.12; this.shake = 0.3; if (this.cfg.noSaw) this.unsaw(); return; }
     this.memory.update(dt); this.sense(dt);
     this.grace = Math.max(0, this.grace - dt);
     if (!this.met && this.seek(dt)) return;
@@ -244,7 +254,12 @@ export class Hunt {
       case 'search': this.search(dt); break;
       case 'leave': this.leave(dt); break;
     }
+    if (this.cfg.noSaw) this.unsaw();
+    this.holdCool -= dt; this.pause += ((this.held >= 0 ? 1 : 0) - this.pause) * Math.min(1, dt * (this.held >= 0 ? 14 : 4));   // he stops dead, and comes back into motion a little slower
+    if (this.state !== 'stalk' && this.held >= 0) { this.held = -1; this.emit('unfreeze'); }
   }
+  /** The Hollow has no saw: nothing revs or shakes, and the saw's own events are not his. */
+  private unsaw(): void { this.rev = 0; this.shake = 0; this.yank = 0; if (this.events.length) this.events = this.events.filter((e) => e !== 'rev' && e !== 'yank' && e !== 'catch' && e !== 'stall'); }
 
   private appear(dt: number): void {
     this.speed = 0; this.wait -= dt; if (this.wait > 0 || this.holdReturn) return;
@@ -458,6 +473,12 @@ export class Hunt {
   }
 
   private startSaw(dt: number): void {
+    if (this.cfg.noSaw) {                                                                       // nothing to start: a beat of stillness as he takes you in, then he comes
+      this.speed = 0; this.face(this.lastSeen.x, this.lastSeen.z, 60, dt); if (this.t < (this.restarting ? 0.4 : 0.9)) return;
+      this.sawOn = true; this.stalkSeen = 0; this.holdCool = Math.max(this.holdCool, this.between(3, 7));
+      if (this.restarting) { this.restarting = false; if (this.seeing || this.distance < this.cfg.shotExact) { this.burst = 0; this.go('charge'); this.emit('charge'); } else this.beginSearch(true); return; }
+      this.go('stalk'); return;
+    }
     this.speed = 0; this.face(this.lastSeen.x, this.lastSeen.z, 120, dt); const near = this.distance < 6;
     if (near && this.t < 1.9) this.t = 1.9;                                                    // you walked up to her: no time for three pulls
     const crossed = (at: number): boolean => this.was < at && this.t >= at;
@@ -474,6 +495,7 @@ export class Hunt {
 
   private stalk(dt: number): void {
     const c = this.cfg, p = this.p; this.revBlips(dt); this.lift = 0.3 + 0.2 * bump(this.blipT / 0.8); this.lean = 3;
+    if (c.noSaw && this.unnaturalPause(dt)) return;
     if (this.seeing) this.stalkSeen += dt;
     if (this.armed && this.seeing && (this.distance < c.chargeWithin || (p.sprinting && this.distance < c.chargeRunnerWithin) || this.stalkSeen > c.patience / this.angerK)) { this.burst = 0; this.go('charge'); this.emit('charge'); return; }
     if (this.seenAge > 2.5 && !this.hearing && (this.seenAge > 8 || this.toLastSeen < 2)) { this.beginSearch(true); return; }   // first she walks to where she last saw you
@@ -482,12 +504,37 @@ export class Hunt {
     this.tryAttack();
   }
 
+  /**
+   * The Hollow's Unnatural Pause (HOLLOW_CONCEPT.md section 5): only while he stalks, never in a chase. Seen by the player, he may stop dead and stay so while
+   * they look; when they look away he goes on. A cooldown and a random skip keep it from coming every time; a pause lasts at most `holdFor`, and stared at
+   * to the end of it within `pauseBreak` m he breaks it and comes, so staring is never a safe place. True while he holds.
+   */
+  private unnaturalPause(dt: number): boolean {
+    const c = this.cfg, watched = this.world.playerSees(this.x, this.z);
+    if (this.held >= 0) {
+      this.held += dt; this.speed = 0;
+      if (!watched) { this.held = -1; this.holdCool = this.between(c.pauseCoolMin, c.pauseCoolMax); this.emit('unfreeze'); return false; }
+      if (this.held >= this.holdFor) {
+        this.held = -1; this.holdCool = this.between(c.pauseCoolMin, c.pauseCoolMax); this.emit('unfreeze');
+        if (this.armed && this.distance < c.pauseBreak) { this.burst = 0; this.go('charge'); this.emit('charge'); return true; }
+        return false;
+      }
+      return true;
+    }
+    if (!watched || this.holdCool > 0 || !this.met) return false;
+    if (this.rnd() < c.pauseSkip) { this.holdCool = this.between(4, 9); return false; }       // not this time
+    this.held = 0; this.holdFor = this.between(c.pauseMin, c.pauseMax); this.speed = 0; this.emit('freeze'); return true;
+  }
+  /** seconds of the current pause held so far (-1: not paused), for checks */
+  get pausedFor(): number { return this.held; }
+
   private charge(dt: number): void {
     const c = this.cfg; this.burst = (this.burst + dt) % (c.sprintFor + c.lurchFor); const running = this.burst < c.sprintFor;
     if (!running && this.burst - dt < c.sprintFor) this.emit('rev');
     this.lift = running ? 1 : 0.55; this.rev = running ? 1 : 0.55; this.shake = running ? 0.8 : 0.5; this.lean = running ? 11 : 5;
     if (this.seenAge > c.loseSightAfter && !this.hearing && (this.seenAge > 4 || this.toLastSeen < 1.8)) { this.beginSearch(true); return; }   // she runs on to the corner you went round
-    this.move(dt, this.lastSeen.x, this.lastSeen.z, running ? c.sprint : c.lurch, running ? 6.5 : 3, 260);
+    const pace = c.burstHz > 0 ? c.sprint * (0.72 + 0.5 * Math.max(0, Math.sin(this.t * c.burstHz * TAU)) ** 0.7) : running ? c.sprint : c.lurch;   // the Hollow: speed in pulses, not smoothly
+    this.move(dt, this.lastSeen.x, this.lastSeen.z, pace, running ? 6.5 : 3, 260);
     this.tryAttack();
   }
 
@@ -497,7 +544,7 @@ export class Hunt {
   private tryAttack(): void {
     if (!this.armed || !this.seeing || this.sinceAttack < 0.9 || this.distance > this.cfg.reach) return;
     if (Math.abs(wrapAngle(Math.atan2(this.p.x - this.x, this.p.z - this.z) - this.yaw)) > 55 * DEG) return;
-    this.go('attack'); this.emit('windup');
+    this.go('attack'); this.emit('windup'); if (this.cfg.noSaw) this.emit('lunge');
   }
 
   private attack(dt: number): void {
@@ -505,7 +552,7 @@ export class Hunt {
     if (this.t < c.strikeAt) {
       const k = clamp(this.t / c.windup, 0, 1); this.lift = 0.5 + 1.5 * k; this.twist = 28 * k; this.lean = -4 * k; this.rev = 1; this.shake = 1;
       this.face(p.x, p.z, 210, dt);
-      if (this.distance > 1.45) { this.speed = 1.9; const pos = { x: this.x, z: this.z }; this.world.move(pos, Math.sin(this.yaw) * this.speed * dt, Math.cos(this.yaw) * this.speed * dt); this.x = pos.x; this.z = pos.z; } else this.speed = 0;
+      if (this.distance > 1.45) { this.speed = c.lunge; const pos = { x: this.x, z: this.z }; this.world.move(pos, Math.sin(this.yaw) * this.speed * dt, Math.cos(this.yaw) * this.speed * dt); this.x = pos.x; this.z = pos.z; } else this.speed = 0;
       return;
     }
     this.speed = 0; this.lift = -0.35; this.twist = -34; this.lean = 22; this.rev = 1; this.shake = 0.9;
