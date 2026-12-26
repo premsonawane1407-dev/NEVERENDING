@@ -11,6 +11,7 @@
  * Place B, Marlowe's (Marlowes.ts), is a walk-in house furnished as a restaurant, its pieces left like her house's, with a sign on its lawn.
  * Place C, the street corner (Corner.ts), is out of doors: its pieces are put down when the player comes within 70 m and taken up past 95 m.
  */
+import { findHideout, type Hideout } from './Hideout';
 import type { Group, Object3D } from 'three';
 import { Vector3 } from 'three';
 import type { CityWorld } from '../city/CityWorld';
@@ -72,17 +73,19 @@ export class Story {
   /** place B: Marlowe's (null until her house is chosen, or when no house fits) */ marlowes: Marlowes | null = null;
   private sign: ReturnType<typeof buildSign> | null = null;
   /** place C: the corner (null until her house is chosen, or when the city has no crossroads near it) */ corner: Corner | null = null;
+  /** place D: the empty house he rented (null until her house is chosen, or when no neglected street is near) */ hideout: Hideout | null = null;
   private readonly live = new Map<string, { objs: Map<string, EvidenceObject>; ids: string[] }>();
   constructor(storage: StoryStorage | null, seed: number, private readonly hooks: StoryHooks) { this.state = new StoryState(storage, seed); }
 
-  choose(world: CityWorld, from: { x: number; z: number }): HerHouse | null { this.her = findHerHouse(world, from); this.corner = this.her ? findCorner(world, this.her) : null; this.marlowes = this.her ? findMarlowes(world, this.her, this.corner) : null; return this.her; }
+  choose(world: CityWorld, from: { x: number; z: number }): HerHouse | null { this.her = findHerHouse(world, from); this.corner = this.her ? findCorner(world, this.her) : null; this.marlowes = this.her ? findMarlowes(world, this.her, this.corner) : null; this.hideout = this.her ? findHideout(world, this.her, this.corner, this.marlowes) : null; return this.her; }
   /** What Furnisher should leave in a house (nothing unless it is hers): the evidence not yet taken. */
   itemsFor(key: number): StoryItem[] {
-    const place = this.her && key === this.her.key ? 'A' : this.marlowes && key === this.marlowes.key ? 'B' : null; if (!place) return [];
+    const place = this.her && key === this.her.key ? 'A' : this.marlowes && key === this.marlowes.key ? 'B' : this.hideout && key === this.hideout.key ? 'D' : null; if (!place) return [];
     return evidenceAt(place).filter((e) => !this.state.isTaken(e.id)).map((e) => ({ model: `evidence:${e.id}`, ...FOOT[e.kind], rooms: e.spot.rooms, on: e.spot.on === 'wall' ? 'wall' as const : 'surface' as const }));
   }
   isHers(key: number): boolean { return !!this.her && key === this.her.key; }
   isRestaurant(key: number): boolean { return !!this.marlowes && key === this.marlowes.key; }
+  /** place D: furnished as left to rot, whatever the street (Hideout.ts) */ isAbandoned(key: number): boolean { return !!this.hideout && key === this.hideout.key; }
 
   /** Furnisher placed the story's items in a house's group (house frame): build them, put them there and make them usable. */
   async placed(houseId: string, group: Group, items: readonly Placed[]): Promise<void> {

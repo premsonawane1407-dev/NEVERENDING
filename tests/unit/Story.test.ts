@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EVIDENCE, evidenceAt } from '../../src/story/evidence';
+import { EVIDENCE, evidenceAt, evidenceById } from '../../src/story/evidence';
 import { StoryState, STORY_KEY, validateStory } from '../../src/story/StoryState';
 import { furnish, type StoryItem } from '../../src/world/interiors/furnish';
 import { planFor } from '../../src/world/interiors/plans';
@@ -19,6 +19,16 @@ describe('evidence', () => {
   });
   it('the corner holds the plan\u2019s three: a broken necklace, a damaged phone, a photograph; all lie on the ground', () => {
     const c = evidenceAt('C'); expect(c.map((e) => e.kind).sort()).toEqual(['necklace', 'phone', 'polaroid']); for (const e of c) expect(e.spot.on).toBe('ground');
+  });
+});
+
+describe('the empty house he rented (place D)', () => {
+  it('holds his notebook, an old clipping, an unsent card and the detective\u2019s page; three of them count for the Truth ending', () => {
+    const d = evidenceAt('D'), ids = d.map((e) => e.id);
+    expect(ids).toEqual(['D.notebook', 'D.clipping', 'D.card', 'D.detective']);
+    expect(d.filter((e) => e.major).length).toBe(3); expect(d.every((e) => e.spot.on === 'surface' && e.takeable)).toBe(true);
+    const c = evidenceById('D.clipping')!; expect(c.portrait).toBe(false); expect(c.dated).toMatch(/1993/);   // a follow-up story about another woman: not her photograph
+    expect(evidenceById('D.detective')!.face.at(-1)).toMatch(/isn't$/);                                     // his last line stops mid-sentence
   });
 });
 
