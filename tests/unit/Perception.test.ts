@@ -164,3 +164,13 @@ describe('a thrown thing', () => {
     expect(r.step(30, () => r.hunt.state === 'search')).toBe(true); expect(Math.hypot(r.hunt.x + 9, r.hunt.z + 15)).toBeLessThan(6);
   });
 });
+
+describe('a door blocked with furniture', () => {
+  it('she shoves it, stopping each time, until it gives, and then goes on through', () => {
+    const r = rig({}, { x: 0, z: -30 }); r.col.addBox(0, -2, 20, 0.3, 0, 'wall'); r.step(1); expect(r.hunt.state).toBe('wander');
+    let left = 3, forces = 0; const w = (r.hunt as unknown as { world: { door: (x: number, z: number) => string } }).world;
+    w.door = (x, z) => (Math.hypot(x - r.hunt.lastSeen.x, z - r.hunt.lastSeen.z) < 40 && left > 0 ? (--left > 0 ? 'forcing' : 'opening') : 'none');
+    r.step(15, () => { if (r.events().includes('force')) forces++; return left <= 0; });
+    expect(forces).toBe(2); expect(left).toBe(0);
+  });
+});

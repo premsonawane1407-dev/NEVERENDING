@@ -13,7 +13,7 @@ import { Interactions, REACH, type Interactable } from './Interaction';
 import { SoundEvents } from './SoundEvents';
 import { WorldState } from './WorldState';
 
-interface DoorRec { door: Door; set: DoorSet; col: Collider | null; item: Interactable; /** who moved it last ('player' when unset) */ by?: 'her' | 'story' }
+export interface DoorRec { door: Door; set: DoorSet; col: Collider | null; item: Interactable; /** who moved it last ('player' when unset) */ by?: 'her' | 'story' }
 interface UnitRec { doors: DoorRec[]; floors: FloorRect[]; knobs: string[] }
 
 export interface Actor { x: number; y: number; z: number; /** the view's heading, atan2(dz, dx) */ look: number; r: number }
@@ -39,6 +39,12 @@ export class Gameplay {
   her: Body | null = null;
   /** the player is in a hurry (running): a door they shut is slammed, not eased to */
   hurry = false;
+  /**
+   * Doors with something pushed against them (gameplay/Barricade.ts): the piece stands in the leaf's swing as a body it cannot pass, and
+   * she has to shove it (`shoves` left) before the door gives. `onForced` is told each shove and when it gives.
+   */
+  readonly blocks = new Map<string, { body: Body; shoves: number; nx: number; nz: number }>();
+  onForced?: (id: string, gave: boolean) => void;
   /** a door swung hard into her: its id and how fast it was going (rad/s) */
   onHitHer?: (id: string, speed: number) => void;
 
@@ -80,10 +86,17 @@ export class Gameplay {
    * Her hand on a door (hunt/Hunt.ts): the nearest door whose leaf is within `reach` of a point a step ahead of (x, z) on `heading`, if it is
    * shut: opened (with its sound, which the player and the sound record get) or found locked. 'none' when there is no shut door there.
    */
-  openAhead(x: number, z: number, heading: number, reach = 0.9): 'none' | 'opening' | 'locked' {
+  openAhead(x: number, z: number, heading: number, reach = 0.9): 'none' | 'opening' | 'locked' | 'forcing' {
     const ax = x + Math.sin(heading) * 0.6, az = z + Math.cos(heading) * 0.6; let best: DoorRec | null = null, bd = reach;
-    for (const r of this.doors.values()) { if (r.door.open) continue; const m = r.door.centre(this.c), d = Math.hypot(m.x - ax, m.z - az); if (d < bd) { bd = d; best = r; } }
+    for (const r of this.doors.values()) { if (r.door.open && !this.blocks.has(r.door.spec.id)) continue; const m = r.door.centre(this.c), d = Math.hypot(m.x - ax, m.z - az); if (d < bd) { bd = d; best = r; } }
     if (!best) return 'none'; if (best.door.locked) return 'locked';
+    const blk = this.blocks.get(best.door.spec.id);
+    if (blk) {                                                                                  // something against it: she throws her weight at it, and it gives a little each time
+      best.by = 'her'; if (best.door.target <= 0) best.door.use(); blk.shoves--; blk.body.x += blk.nx * 0.12; blk.body.z += blk.nz * 0.12;
+      const m = best.door.centre(this.c); this.sounds.emit('slam', m.x, m.z, 0.85, false, 0.4, 'her'); this.onDoorSound?.('slam', 0.85, best.door.spec.outer, m.x, best.door.spec.y + 1.0, m.z);
+      const gave = blk.shoves <= 0; if (gave) this.blocks.delete(best.door.spec.id); this.onForced?.(best.door.spec.id, gave);
+      return gave ? 'opening' : 'forcing';
+    }
     best.by = 'her'; const e = best.door.use(); if (e) this.noise(e, false, 'her'); this.state.setDoor(best.door.spec.id, { angle: best.door.target, locked: best.door.locked }); return 'opening';
   }
   private useDoor(r: DoorRec): void {
@@ -106,6 +119,8 @@ export class Gameplay {
   /** Put a door at an angle at once and silently (only for a door nobody can see). */
   setDoor(id: string, angle: number): boolean { const r = this.doors.get(id); if (!r) return false; r.door.set(angle); this.place(r); this.state.setDoor(id, { angle, locked: r.door.locked }); return true; }
 
+  /** The bodies a door's leaf meets: anyone, and whatever is pushed against it. */
+  private withBlock(list: Body[], id: string): Body[] { const b = this.blocks.get(id); return b ? [...list, b.body] : list; }
   /** The use button: true when something was in reach. */
   use(): boolean { return this.interactions.use(); }
 
@@ -115,8 +130,8 @@ export class Gameplay {
     if (player) { if (!this.bodies.length) this.bodies.push({ x: 0, z: 0, r: 0.3 }); const b = this.bodies[0]!; b.x = player.x; b.z = player.z; b.r = player.r; }
     this.bodies.length = Math.min(this.bodies.length, 1); if (this.her && this.bodies.length) this.bodies.push(this.her);
     for (const r of this.doors.values()) {
-      const was = r.door.angle, e = r.door.update(dt, r.door.target > 0 ? this.bodies.slice(0, 1) : this.bodies); if (e) this.noise(e, !r.by, r.by);   // she stops a door shutting on her; one opening swings past her
-      if (r.door.hit === 1 && this.her) { this.onHitHer?.(r.door.spec.id, r.door.hitSpeed); this.sounds.emit('slam', this.her.x, this.her.z, 0.8, true); }
+      const list = this.withBlock(r.door.target > 0 ? this.bodies.slice(0, 1) : this.bodies, r.door.spec.id), was = r.door.angle, e = r.door.update(dt, list); if (e) this.noise(e, !r.by, r.by);   // she stops a door shutting on her; one opening swings past her
+      if (r.door.hit >= 0 && this.her && list[r.door.hit] === this.her) { this.onHitHer?.(r.door.spec.id, r.door.hitSpeed); this.sounds.emit('slam', this.her.x, this.her.z, 0.8, true); }
       if (r.door.angle !== was) this.place(r);
     }
     for (const s of this.sets) s.sync();

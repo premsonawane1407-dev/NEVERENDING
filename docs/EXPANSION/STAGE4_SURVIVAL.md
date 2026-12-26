@@ -65,7 +65,20 @@ without fighting her.
   one), 'notice' (she half-saw something), 'heard' (a sound made her stop), with the old 'spawn', 'seen', 'charge', 'strike' and the rest.
 * The sound record (`lab.gameplay.sounds`) has what she can hear: the player's footsteps, doors, getting in and out of hiding places.
 
+## 4d: blocking a door with furniture (built)
+* A door that opens toward the player can be blocked from their side: "Block the door" drags the nearest low piece of furniture on that
+  side (a chair, small table, bench, nightstand, chest of drawers; not the tall cupboard or the beds) against it, eased over 0.85 s with a
+  scrape she can hear. The piece stands in the door's swing, so the door opens only a crack. She throws her shoulder into it, each shove
+  a bang heard through the house and a 1.15 s pause, the piece giving a hand's breadth each time, three shoves for a light piece and four
+  for a heavy one; at the last it gives, the piece skids aside into the room and the door swings open. "Unblock" drags it back. A door
+  that opens away from the player is not offered: she would only pull it open.
+* References: Amnesia: The Dark Descent and The Bunker (Frictional; furniture pushed against doors, monsters bashing through them),
+  Resident Evil 2 (2019; boarded windows broken through over several blows), Outlast (a cabinet pushed across a door).
+* Checked: a unit test (she stops at each shove and goes on once it gives) and in a browser (`node tools/hunt/block-check.mjs`: a
+  house's inner door blocked with a piece from the room; she came at it from the other side, shoved it twice and the third time it gave).
+  After it gives she sometimes goes round by another way: her paths are planned on a 0.4 m grid, and an inner doorway with its door
+  standing open and the piece pushed aside is a tight fit for it.
+* Hooks for sound: `app.barricade.onChange('block' | 'clear' | 'shove' | 'gave', doorId)`; the shoves also go to `onDoorSound` as slams.
+
 ## Next
-* 4b-2: barricading an inward-opening door by pushing a heavy piece against it (she has to force it, loudly). References to take: Amnesia's
-  physics doors, Resident Evil 2 (2019) boarding windows.
 * 4d windows and narrow passages to escape through.

@@ -7,7 +7,7 @@ import type { Path, Point } from './NavGrid';
 import { Memory, SIGHT, hearingError, sightRate, type Mind } from './Perception';
 
 export type HuntState = 'dormant' | 'wander' | 'patrol' | 'suspicious' | 'investigate' | 'observe' | 'startSaw' | 'stalk' | 'charge' | 'attack' | 'stagger' | 'search' | 'leave' | 'capture' | 'dead';
-export type HuntEvent = 'spawn' | 'seen' | 'yank' | 'catch' | 'rev' | 'charge' | 'windup' | 'strike' | 'wound' | 'miss' | 'kill' | 'lost' | 'giveUp' | 'despawn' | 'dead' | 'notice' | 'heard' | 'door' | 'found' | 'stunned';
+export type HuntEvent = 'spawn' | 'seen' | 'yank' | 'catch' | 'rev' | 'charge' | 'windup' | 'strike' | 'wound' | 'miss' | 'kill' | 'lost' | 'giveUp' | 'despawn' | 'dead' | 'notice' | 'heard' | 'door' | 'found' | 'stunned' | 'force';
 
 export interface PlayerSense { x: number; z: number; vx: number; vz: number; yaw: number; speed: number; sprinting: boolean; torch: boolean; /** 0 standing .. 1 crouched */ crouch?: number; /** the hiding place they are in (Hiding.ts), if any */ hidden?: string | null }
 export interface HuntWorld {
@@ -33,7 +33,7 @@ export interface HuntWorld {
    */
   listen?(x: number, z: number): Array<{ x: number; z: number; level: number; walls: number; kind: string; byPlayer: boolean; at: number }>;
   /** A closed door just ahead of (x, z) on the way `heading`: open it (she does it with her hand: it takes a moment). 'none' when there is none. */
-  door?(x: number, z: number, heading: number): 'none' | 'opening' | 'locked';
+  door?(x: number, z: number, heading: number): 'none' | 'opening' | 'locked' | 'forcing';
   /** The middles of the rooms of the house at (x, z), the room that holds (x, z) first; empty outside a house. */
   rooms?(x: number, z: number): Point[];
   /** Hiding places near (x, z): where she would stand to look in (`x, z`) and the place itself (`cx, cz`). Optional. */
@@ -55,7 +55,7 @@ export const HUNT_DEFAULTS = {
   hearRun: 16, hearWalk: 5,
   // stage 3, her perception (Perception.ts): once met she comes back not knowing where the player is, only the area (the director's hint)
   hintMin: 5, hintMax: 14, wanderWalk: 1.05, wanderFor: 45, patrolFor: 35, patrolWalk: 1.0, investigateWalk: 1.45, investigateRun: 2.3,
-  suspiciousFor: 3.2, turnSuspicious: 75, doorPause: 0.75,
+  suspiciousFor: 3.2, turnSuspicious: 75, doorPause: 0.75, forcePause: 1.15,
   // stage 4, hiding (Hiding.ts): how likely she is to look into a hiding place near where she searches, when she did not see anyone go in
   // (and when she heard something there), and how long looking in takes
   checkChance: 0.25, checkHeard: 0.7, checkFor: 1.6, checkMax: 2,
@@ -336,7 +336,7 @@ export class Hunt {
     if ((this.t > c.suspiciousFor && this.aware < SIGHT.suspicious) || this.t > c.suspiciousFor * 2) this.beginInvestigate(false);
   }
   private beginInvestigate(fast: boolean): void { this.fast = fast; this.go('investigate'); }
-  private fast = false; private doorCheck = 0;
+  private fast = false; private doorCheck = 0; private readonly forcedAt = { x: 0, z: 0, t: -1e9 };
   /** Going to the place of the sound or the glimpse, then looking round it. */
   private investigate(dt: number): void {
     const c = this.cfg; this.quietSaw(dt); this.lean = 3;
@@ -361,9 +361,12 @@ export class Hunt {
     const left = Math.hypot(goalX - this.x, goalZ - this.z);
     if (this.doorWait > 0) { this.doorWait -= dt; this.stuckT = 0; this.speed = Math.max(0, this.speed - 6 * dt); return left; }   // her hand on the handle: the door swings, then she goes on
     this.doorCheck -= dt;
-    if (this.world.door && this.doorCheck <= 0 && this.speed > 0.2) {
-      this.doorCheck = 0.2; const r = this.world.door(this.x, this.z, this.yaw);
-      if (r === 'opening') { this.doorWait = this.cfg.doorPause; this.speed = 0; this.emit('door'); return left; }
+    const forcing = this.memory.time - this.forcedAt.t < 4 && Math.hypot(this.forcedAt.x - this.x, this.forcedAt.z - this.z) < 1.8;
+    if (forcing) this.turn(Math.atan2(this.forcedAt.x - this.x, this.forcedAt.z - this.z), 200, dt);      // a door that will not give: she keeps at it
+    if (this.world.door && this.doorCheck <= 0 && (this.speed > 0.2 || this.stuckT > 0.4 || forcing)) {
+      this.doorCheck = 0.2; const r = this.world.door(this.x, this.z, forcing ? Math.atan2(this.forcedAt.x - this.x, this.forcedAt.z - this.z) : this.yaw);
+      if (r === 'opening') { this.doorWait = this.cfg.doorPause; this.speed = 0; this.emit('door'); this.forcedAt.t = -1e9; return left; }
+      if (r === 'forcing') { this.doorWait = this.cfg.forcePause; this.speed = 0; this.emit('force'); this.forcedAt.x = this.x + Math.sin(this.yaw) * 0.9; this.forcedAt.z = this.z + Math.cos(this.yaw) * 0.9; this.forcedAt.t = this.memory.time; return left; }   // something is against it: a shoulder into it, again
       if (r === 'locked') { this.path = []; this.pathAge = 0.3; }
     }
     this.pathAge += dt; const moved = Math.hypot(goalX - this.pathGoal.x, goalZ - this.pathGoal.z);
@@ -383,7 +386,7 @@ export class Hunt {
       this.world.move(pos, Math.sin(this.yaw) * step, Math.cos(this.yaw) * step); this.x = pos.x; this.z = pos.z;
     }
     // stuck against something the grid did not catch: throw the path away and try again (never a jump)
-    this.stuckT += dt; if (this.stuckT > 1.2) { if (want > 0 && left > 1.5 && Math.hypot(this.x - this.stuckAt.x, this.z - this.stuckAt.z) < 0.25) { this.path = []; this.pathAge = 9; this.yaw = wrapAngle(this.yaw + this.between(-1.6, 1.6)); } this.stuckT = 0; this.stuckAt.x = this.x; this.stuckAt.z = this.z; }
+    this.stuckT += dt; if (this.stuckT > 1.2) { if (want > 0 && left > 1.5 && !forcing && Math.hypot(this.x - this.stuckAt.x, this.z - this.stuckAt.z) < 0.25) { this.path = []; this.pathAge = 9; this.yaw = wrapAngle(this.yaw + this.between(-1.6, 1.6)); } this.stuckT = 0; this.stuckAt.x = this.x; this.stuckAt.z = this.z; }
     return left;
   }
 

@@ -44,7 +44,8 @@ export class LabApp {
   asHer: AsHer | null = null;
   /** the story (src/story/StoryHost): her house, the evidence, the journal; null outside the city */
   story: import('../story/StoryHost').StoryController | null = null;
-  /** picking up small things and throwing them (gameplay/Throwing.ts) */ throwing: import('../gameplay/Throwing').Throwing | null = null; private huntReady: Promise<void> = Promise.resolve(); private becoming = false;
+  /** picking up small things and throwing them (gameplay/Throwing.ts) */ throwing: import('../gameplay/Throwing').Throwing | null = null;
+  /** furniture dragged against a door (gameplay/Barricade.ts) */ barricade: import('../gameplay/Barricade').Barricade | null = null; private huntReady: Promise<void> = Promise.resolve(); private becoming = false;
   /** CONTINUE hands the hunt the saved run's start and lit house through this (src/hunt/HuntHost takes it, once, when play begins); null for a new game. */
   resumeRun: { home: { x: number; z: number; yaw: number }; goal: SafeHouse | null } | null = null;
   /** The cinematic opening + main menu (src/menu), when the game was opened with ?menu. It borrows the player's camera through PlayMode's intro layer. */
