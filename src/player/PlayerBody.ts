@@ -3,7 +3,7 @@
  * shoulder (camera/OrbitCamera.ts, all the way round them). Which way they face and how they start, stop and turn is player/locomotion. The light is the game's own flashlight moved into their hand, so the shadows, the haze and what the Huntress can see all follow it.
  * The change from first person eases, except while the pause card is up, where it shows at once.
  */
-import { Quaternion, Vector3, type PerspectiveCamera } from 'three';
+import { Quaternion, Vector3, type Object3D, type PerspectiveCamera } from 'three';
 import { TALL } from '../characters/encounter/SightingHost';
 import { SurvivorFigure } from '../hunt/SurvivorFigure';
 import { Performer, type Acting } from './acting';
@@ -168,6 +168,8 @@ export class PlayerBody {
     return this.fpPerformer.fear;
   }
 
+  /** the revolver's model (src/gun), given to whoever is shown (SurvivorFigure.setGun) */
+  gunModel: Object3D | null = null; private gunOn: SurvivorFigure | null = null;
   hide(): void { this.k = 0; this.lens(0); if (this.figure) this.figure.root.visible = false; }
 
   private lens(e: number): void {
@@ -236,7 +238,9 @@ export class PlayerBody {
       this.acting = this.performer.update(this.fresh ? 1 / 60 : dt, { speed: p.speed, sprinting: running, turn: this.turn, wounded: !!hunt && hunt.wounds > 0, threat: on ? { distance: hunt.distance, bearing: wrap(Math.atan2(hunt.x - p.x, hunt.z - p.z) - heading) } : null, look: this.lookRate, pitch });
       this.acting.step = 0;                                                            // turning on the spot is stepped by the planted feet (FootPlanter), not by a walk in place
       { const R = this.doorReach, sh = fig.animator.rig.worldPos('LeftArm', this._sh); R.update(play.paused ? 0 : dt, sh, ground); fig.reach.weight = R.weight; fig.reach.x = R.target.x; fig.reach.y = R.target.y; fig.reach.z = R.target.z; }   // her free hand on a door (locomotion/DoorReach.ts)
-      fig.update(this.fresh ? 1 / 60 : dt, { x: p.x, y: ground, z: p.z, yaw: heading, speed: down ? 0 : p.speed, state: down ? 'down' : running ? 'run' : 'walk', t: 0, torch: lab.flashlight.on, lamp, aim: { yaw: aimYaw, pitch: aimPitch }, backwards: this.loco.backwards, acting: this.acting });
+      if (this.gunModel && fig !== this.gunOn) { fig.setGun(this.gunModel); this.gunOn = fig; }
+      const gun = play.gun.state.owned ? play.gun.pose : undefined;
+      fig.update(this.fresh ? 1 / 60 : dt, { x: p.x, y: ground, z: p.z, yaw: heading, speed: down ? 0 : p.speed, state: down ? 'down' : running ? 'run' : 'walk', t: 0, torch: lab.flashlight.on, lamp, aim: { yaw: aimYaw, pitch: aimPitch }, backwards: this.loco.backwards, acting: this.acting, gun });
       // a clip's travel this frame (her model space), turned to the world by the way she faces, as a velocity for the next fixed steps
       const clips = fig.animator.clips;
       if (clips) { clips.takeRootMotion(this.rm); this.clipDriving = clips.driving; const c = Math.cos(heading), sn = Math.sin(heading), f = dt > 0 && !this.fresh ? 1 / dt : 0;

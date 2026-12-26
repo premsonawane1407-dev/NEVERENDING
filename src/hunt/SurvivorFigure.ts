@@ -16,8 +16,13 @@ import type { Acting } from '../player/acting';
 import { bodyLook, paleness, type BodyLook } from '../player/look';
 import { barrelRadius, beamPitch, GRIP, gripPoint, handOnForearm, layThumb, seatBarrel, solveArm, wrapFinger, wristFor, type V3 } from '../player/torchGrip';
 import type { PreyState } from './Prey';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { Revolver } from '../gun/Revolver';
+import type { GunPose } from '../player/ViewModel';
 
 export interface FigureState { x: number; y: number; z: number; yaw: number; speed: number; state: PreyState; t: number; torch: boolean; /** 0..1 how far under a lit streetlamp */ lamp?: number; /** where the torch arm points (default: straight ahead, a little down) */ aim?: { yaw: number; pitch: number }; backwards?: boolean; /** how they are carrying themselves (player/acting.ts): the one you play; without it they simply walk */ acting?: Acting }
+/** the revolver in their hands (src/gun): the player's, from PlayerBody */
+export interface FigureGun { gun?: GunPose }
 export interface FigureOptions { /** false: no light of her own */ lights?: boolean; /** the characters' torch / fill / rim shading, so that she reads in the dark */ look?: Partial<LookParams>; /** follow the time of day (player/look.ts) */ calibrated?: boolean; build?: 'male' }
 
 /** how bright a texture's colours are (linear; the brighter half of it, so that the unused black parts of the sheet do not count) */
@@ -65,6 +70,15 @@ export class SurvivorFigure {
   private gripped = false; private readonly gripAt = new Vector3(); private readonly gripDir = new Vector3();
   private readonly q = new Quaternion(); private readonly q2 = new Quaternion(); private readonly m4 = new Matrix4(); private readonly c = new Vector3(); private readonly up = new Vector3(0, 1, 0);
 
+  /** the revolver in the right hand and the torch in the left while it is drawn (setGun, FigureState.gun) */
+  private revolver: Revolver | null = null; private gunPose: GunPose | null = null; private handBindL = new Quaternion();
+  /** Give them a revolver (a clone of public/assets/models/revolver.glb's scene), drawn while FigureState.gun says so. */
+  setGun(model: Object3D): void {
+    if (this.revolver) { this.revolver.root.removeFromParent(); }
+    const m = cloneSkinned(model); m.traverse((o) => { const me = o as Mesh; if (!me.isMesh) return; me.castShadow = true; const mat = (me.material as MeshStandardMaterial).clone(); patchMaterial(mat, { feature: 'none', fog: 'normal' }); addDitherFade(mat, this.fade); me.material = mat; this.own.push(mat); });
+    this.revolver = new Revolver(m); m.visible = false; this.root.add(m);
+  }
+
   /** for the studio: who they look at, and settling the hair after a jump */
   get animator(): HumanAnimator { return this.anim; }
 
@@ -85,7 +99,8 @@ export class SurvivorFigure {
     this.anim.overlay = (rig) => this.pose(rig, model);
     // measured from the bind pose: the rig's joints are world-aligned there, so the hand bone's world rotation is the model's times this
     { const rig = this.anim.rig, keep = [...rig.bones.values()].map((b) => b.quaternion.clone()); rig.reset(); rig.update();
-      model.getWorldQuaternion(this.q); this.handBind.copy(this.q.invert().multiply(rig.get('RightHand').getWorldQuaternion(this.q2)));
+      model.getWorldQuaternion(this.q); this.handBind.copy(this.q.clone().invert().multiply(rig.get('RightHand').getWorldQuaternion(this.q2)));
+      if (rig.has('LeftHand')) this.handBindL.copy(this.q.invert().multiply(rig.get('LeftHand').getWorldQuaternion(this.q2)));
       const p = (n: string): Vector3 => rig.worldPos(n, new Vector3());
       this.fingered = rig.has('RightHandMiddle1') && rig.has('RightHandThumb1');
       if (this.fingered) this.knuckle = p('RightHand').distanceTo(p('RightHandMiddle1'));
@@ -122,6 +137,8 @@ export class SurvivorFigure {
     const m = this.acting; if (m) { rig.add('Spine', m.lean * 0.45, 0, -m.bank * 0.45); rig.add('Spine1', m.lean * 0.3, 0, -m.bank * 0.3); rig.add('Spine2', m.lean * 0.25, 0, -m.bank * 0.25); rig.update(); }
     // the chest turns toward where the torch points, later and less than the arm (eyes, then head, then trunk); the feet come round only when it stays (chase.faceStep)
     if (this.twist) { const t = (this.twist * 180) / Math.PI; rig.add('Spine', 0, t * 0.3, 0); rig.add('Spine1', 0, t * 0.35, 0); rig.add('Spine2', 0, t * 0.35, 0); rig.update(); }
+    if (this.gunPose && this.revolver) { this.poseGun(rig, this.gunPose, this.revolver); return; }
+    if (this.revolver) this.revolver.root.visible = false;
     // the torch arm (player/torchGrip.ts): a hammer grip, the wrist bent toward the little finger, the elbow bent and the hand in front of the hip, the forearm angled
     // down from the beam. Running, the arm pumps with the stride and the light swings with it. (-cos, sin) is their right hand side.
     const t = this.anim.time, shake = 1 + 3 * (m?.tremble ?? 0), p = m?.pump ?? 0, stride = Math.sin((this.anim.armSwing('Right') * Math.PI) / 180);
@@ -178,6 +195,98 @@ export class SurvivorFigure {
       const w = R.weight; arm.quaternion.copy(qa.slerp(arm.quaternion.clone(), w)); fore.quaternion.copy(qf.slerp(fore.quaternion.clone(), w)); hand.quaternion.copy(qh.slerp(hand.quaternion.clone(), w)); rig.update();
     }
   }
+  private readonly gq = new Quaternion(); private readonly gm = new Matrix4(); private readonly gC = new Vector3(); private readonly gF = new Vector3(); private readonly gU = new Vector3(); private readonly gX = new Vector3();
+  private readonly gChest = new Vector3(); private readonly gW = new Vector3(); private readonly gT = new Vector3(); private readonly gD = new Vector3(); private readonly gv = new Vector3(); private readonly gv2 = new Vector3();
+  /** where the wrist joint sits against the gun (in the gun's frame: behind the back strap and a little low and to the right), and the torch against the gun hand in the Harries hold */
+  static readonly GUN_HOLD = { wrist: { x: 0.014, y: -0.02, z: 0.078 }, torchUp: { x: -0.018, y: -0.075, z: 0.035 }, eye: 0.5, below: 0.07 };
+  /**
+   * The revolver drawn (GUN_PLAN.md, "Holding it with the torch"): the right arm solved to the gun, the hand closed round its grip, the index along the
+   * frame until the gun is up; the left hand holds the torch, carried by the chest while the gun is low, under the gun hand when it is up, the light
+   * on the same line (the Harries hold). Drawing: both hands come to the belly where the torch changes hands, then the right goes to the hip for the gun.
+   */
+  private poseGun(rig: RigBones, g: GunPose, rev: Revolver): void {
+    const H = SurvivorFigure.GUN_HOLD, k = g.drawn, a = g.aim, E = (x: number): number => { const t = x < 0 ? 0 : x > 1 ? 1 : x; return t * t * (3 - 2 * t); };
+    const up = this.up, ay = this.armYaw, ap = Math.max(-0.6, Math.min(0.6, this.armPitch));
+    // raised, the gun goes where they look; lowered and drawing, it stays in front of the body (the way they face), blended as it comes up
+    const by = this.yaw, aw = E(a), yaw = by + Math.atan2(Math.sin(ay - by), Math.cos(ay - by)) * aw;
+    const fwd = this.dir.set(Math.sin(ay) * Math.cos(ap), Math.sin(ap), Math.cos(ay) * Math.cos(ap)), flat = this.c.set(Math.sin(yaw), 0, Math.cos(yaw)), right = this.b.set(-Math.cos(yaw), 0, Math.sin(yaw));
+    rig.update(); const SR = rig.worldPos('RightArm', this.here), SL = rig.worldPos('LeftArm', this.there), head = rig.worldPos('Head', this.eyes);
+    const chest = this.gChest.addVectors(SR, SL).multiplyScalar(0.5);
+    // where the gun's grip is and which way the gun points: low ready, up at the eyes, and the draw's stations (belly, hip)
+    const low = this.gv2.copy(chest).addScaledVector(flat, 0.3).addScaledVector(up, -0.3).addScaledVector(right, 0.05);
+    const raised = this.gT.copy(head).addScaledVector(fwd, H.eye).addScaledVector(up, -H.below);
+    const C = this.gC.copy(low).lerp(raised, E(a));
+    this.gF.copy(flat).multiplyScalar(Math.cos(0.65)).addScaledVector(up, -Math.sin(0.65)).lerp(fwd, E(a)).normalize();
+    if (k < 1) {
+      const belly = this.gD.copy(chest).addScaledVector(flat, 0.22).addScaledVector(up, -0.38), hip = this.gW.copy(chest).addScaledVector(right, 0.17).addScaledVector(up, -0.5).addScaledVector(flat, 0.02);
+      if (k < 0.5) C.copy(belly); else if (k < 0.75) C.copy(belly).lerp(hip, E((k - 0.5) / 0.25)); else C.copy(hip).lerp(C, E((k - 0.75) / 0.25));
+      if (k < 0.75) this.gF.copy(flat).multiplyScalar(0.3).addScaledVector(up, -0.95).normalize();
+    }
+    const F = this.gF, U = this.gU.copy(up).addScaledVector(F, -up.dot(F)).normalize(), X = this.gX.crossVectors(U, this.gv.copy(F).negate());
+    this.gm.makeBasis(X, U, this.gv.copy(F).negate()); this.gq.setFromRotationMatrix(this.gm);
+    // the right arm to the wrist's place against the grip
+    const W = this.gW.set(H.wrist.x, H.wrist.y, H.wrist.z).add(rev.grip.centre).applyQuaternion(this.gq).add(C).sub(this.gv.copy(rev.grip.centre).applyQuaternion(this.gq));
+    if (k < 0.5) W.copy(C).addScaledVector(right, 0.05).addScaledVector(up, -0.02);
+    const P = GRIP.pole, pole = { x: -up.x * P.down + right.x * P.out - flat.x * P.back, y: -P.down, z: right.z * P.out - flat.z * P.back };
+    const arm = solveArm(SR, W, this.upper, this.lower, pole);
+    rig.aim('RightArm', 'RightForeArm', this.a.set(arm.elbow.x - SR.x, arm.elbow.y - SR.y, arm.elbow.z - SR.z));
+    rig.update(); const El = rig.worldPos('RightForeArm', this.at);
+    rig.aim('RightForeArm', 'RightHand', this.a.set(arm.wrist.x - El.x, arm.wrist.y - El.y, arm.wrist.z - El.z));
+    // the hand round the grip: the knuckles forward and a little down along the frame, the back of the hand to the right, the thumb up and over to the left
+    const fingers = this.gv.set(0, -0.35, -1).normalize().applyQuaternion(this.gq), back = this.gv2.set(1, 0.2, 0).applyQuaternion(this.gq); back.addScaledVector(fingers, -back.dot(fingers)).normalize();
+    const thumb = this.gD.crossVectors(this.a.copy(fingers).negate(), back);
+    this.m4.makeBasis(this.a.copy(fingers).negate(), back, thumb); this.q.setFromRotationMatrix(this.m4).multiply(this.handBind);
+    const hand = rig.get('RightHand'); hand.parent!.getWorldQuaternion(this.q2); hand.quaternion.copy(this.q2.invert().multiply(this.q)); rig.update();
+    // the gun where the hand actually is (the arm may fall a little short)
+    rig.worldPos('RightHand', this.at); C.copy(this.at).sub(this.gv.set(H.wrist.x, H.wrist.y, H.wrist.z).applyQuaternion(this.gq));
+    if (this.fingered) this.closeHand(rig, 'Right', this.gv2.copy(rev.grip.centre).applyQuaternion(this.gq).add(C).sub(this.gv.copy(rev.grip.centre).applyQuaternion(this.gq)), this.gv.copy(rev.grip.axis).applyQuaternion(this.gq), Math.min(rev.grip.halfDepth, rev.grip.halfWidth) + 0.003, back, g.onTrigger < 0.5);
+    const show = k >= 0.6; rev.root.visible = show;
+    if (show) {
+      this.root.worldToLocal(rev.root.position.copy(C).sub(this.gv.copy(rev.grip.centre).applyQuaternion(this.gq)));
+      this.root.getWorldQuaternion(this.q2); rev.root.quaternion.copy(this.q2.invert().multiply(this.gq));
+      rev.pose(g.hammer, g.trigger, g.crane, g.turn, g.eject, g.chambers);
+    }
+    // the torch in the left hand (from the middle of the draw on): carried by the chest, or under the gun hand; its light on the gun's line
+    const T = this.gT, D = this.gD;
+    if (k < 0.5) { T.copy(chest).addScaledVector(flat, 0.24).addScaledVector(up, -0.36).addScaledVector(right, -0.02); D.copy(flat); }
+    else {
+      const carry = this.gW.copy(chest).addScaledVector(flat, 0.3).addScaledVector(right, -0.13).addScaledVector(up, -0.2);
+      T.set(H.torchUp.x, H.torchUp.y, H.torchUp.z).applyQuaternion(this.gq).add(C).lerp(carry, 1 - E(a));
+      D.copy(flat).addScaledVector(up, -0.15).normalize().lerp(fwd, E(a)).normalize();
+    }
+    if (rig.has('LeftHand')) {
+      const WL = this.gW.copy(T).addScaledVector(D, -0.075).addScaledVector(up, -0.025);
+      this.gv.set(0.7, -0.55, -0.2).applyAxisAngle(up, this.yaw);
+      solveTwoBone(rig, 'LeftArm', 'LeftForeArm', 'LeftHand', this.a.copy(WL), this.gv);
+      const lf = this.gv.copy(D).multiplyScalar(0.7).addScaledVector(up, 0.55).normalize(), lb = this.gv2.copy(right).multiplyScalar(-0.85).addScaledVector(up, 0.45); lb.addScaledVector(lf, -lb.dot(lf)).normalize();
+      const lt = this.at.crossVectors(lf, lb);
+      this.m4.makeBasis(lf, lb, lt); this.q.setFromRotationMatrix(this.m4).multiply(this.handBindL);
+      const lh = rig.get('LeftHand'); lh.parent!.getWorldQuaternion(this.q2); lh.quaternion.copy(this.q2.invert().multiply(this.q)); rig.update();
+      if (this.fingered && rig.has('LeftHandMiddle1')) this.closeHand(rig, 'Left', T, D, barrelRadius(0), lb, false);
+    }
+    this.gripAt.copy(T); this.gripDir.copy(D); this.gripped = true;
+  }
+  /** Close one hand's fingers round a cylinder (axis through `at` along `axis`, radius r), as the torch hand does (torchGrip.wrapFinger); the index left straight when `indexOff`. */
+  private closeHand(rig: RigBones, side: 'Left' | 'Right', at: Vector3, axis: Vector3, r: number, back: Vector3, indexOff: boolean): void {
+    const P = (n: string): Vector3 => rig.worldPos(n, new Vector3()), V = (p: V3): Vector3 => new Vector3(p.x, p.y, p.z);
+    for (const n of ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb']) for (let i = 1; i <= 3; i++) rig.set(`${side}Hand${n}${i}`, 0, 0, 0);
+    rig.update();
+    for (const n of ['Index', 'Middle', 'Ring', 'Pinky']) {
+      if (n === 'Index' && indexOff) continue;
+      const b = `${side}Hand${n}`; if (!rig.has(`${b}3`)) continue; const k1 = P(`${b}1`), k2 = P(`${b}2`), k3 = P(`${b}3`), l1 = k3.distanceTo(k2);
+      const along = this.a.copy(k2).sub(k1).normalize();
+      const [p1, p2, p3] = wrapFinger(k1, at, axis, along, [k2.distanceTo(k1), l1, l1 * GRIP.seat.tip], r);
+      rig.aim(`${b}1`, `${b}2`, V(p1).sub(k1)); rig.aim(`${b}2`, `${b}3`, V(p2).sub(P(`${b}2`)));
+      const j2 = P(`${b}2`), j3 = P(`${b}3`); rig.swing(`${b}3`, j3.clone().sub(j2), V(p3).sub(j3));
+    }
+    if (rig.has(`${side}HandThumb3`)) {
+      const t1 = P(`${side}HandThumb1`), t2 = P(`${side}HandThumb2`), t3 = P(`${side}HandThumb3`), tl = t3.distanceTo(t2);
+      const [q1, q2, q3] = layThumb(t1, at, axis, back, this.up, r, [t2.distanceTo(t1), tl, tl * GRIP.seat.tip]);
+      rig.aim(`${side}HandThumb1`, `${side}HandThumb2`, V(q1).sub(t1)); rig.aim(`${side}HandThumb2`, `${side}HandThumb3`, V(q2).sub(P(`${side}HandThumb2`)));
+      const h2 = P(`${side}HandThumb2`), h3 = P(`${side}HandThumb3`); rig.swing(`${side}HandThumb3`, h3.clone().sub(h2), V(q3).sub(h3));
+    }
+  }
+
   /** her free (left) hand reaching to a point (world), with this much of the arm (0 = not at all); set each frame by whoever drives it */
   readonly reach = { x: 0, y: 0, z: 0, weight: 0 };
 
@@ -189,7 +298,8 @@ export class SurvivorFigure {
     for (const s of this.shaded) { s.material.color.copy(s.base).multiplyScalar(1 + (l.tint - 1) * s.pale); s.look.params.fill = l.fill; s.look.params.rim = l.rim; s.look.sync(); }
   }
 
-  update(dt: number, s: FigureState): void {
+  update(dt: number, s: FigureState & FigureGun): void {
+    this.gunPose = s.gun && s.gun.drawn > 0 && this.revolver ? s.gun : null;
     if (this.calibrated) this.calibrate(s.torch, s.lamp ?? 0);
     this.root.visible = s.state !== 'inside';
     this.root.position.set(s.x, s.y, s.z); this.root.rotation.y = s.yaw; this.yaw = s.yaw;

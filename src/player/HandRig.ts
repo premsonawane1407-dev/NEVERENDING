@@ -111,6 +111,26 @@ export class HandRig {
     const k = pw.clone().invert().multiply(hand.parent!.getWorldQuaternion(new Quaternion()));
     const pivot = hand.getWorldPosition(new Vector3()); if (parent) parent.worldToLocal(pivot);
     this.base = { pos: this.root.position.clone(), q: this.root.quaternion.clone(), hand: hand.quaternion.clone(), k, ki: k.clone().invert(), pivot };
+    this.handRel = parent ? new Matrix4().copy(parent.matrixWorld).invert().multiply(hand.matrixWorld) : hand.matrixWorld.clone();
+    // the forearm's line in the parent's space, from the wrist toward the elbow (the middle of the forearm's skin), for aimForearm
+    const fv = this.groups.get(this.spec.forearm ?? hand.parent!.name) ?? [], mid = new Vector3(), p = new Vector3();
+    for (const i of fv) { this.skin.getVertexPosition(i, p); mid.add(p.applyMatrix4(this.skin.matrixWorld)); }
+    if (fv.length) { mid.divideScalar(fv.length); if (parent) parent.worldToLocal(mid); this.forearmDir.copy(mid).sub(pivot).normalize(); }
+  }
+  /** Where the wrist joint is, in the world. */
+  wristWorld(out: Vector3): Vector3 { return this.bones.get(this.spec.wrist)!.getWorldPosition(out); }
+  /** the forearm's line as captured, in the parent's space (wrist -> elbow) */
+  readonly forearmDir = new Vector3(0, 0, 1);
+  private readonly fq = new Quaternion(); private readonly fv = new Vector3();
+  /**
+   * Point the forearm (wrist -> elbow) along `dir` (parent's space) about the wrist, the hand staying where it is: where a held thing is, the elbow and
+   * shoulder decide where the forearm comes from. The wrist cannot take more than `limit` radians of the swing (about 50 degrees of bend in all), so
+   * past that the arm only goes part of the way.
+   */
+  aimForearm(dir: Vector3, limit = 0.9): void {
+    this.fv.copy(dir).normalize(); this.fq.setFromUnitVectors(this.forearmDir, this.fv);
+    const w = Math.min(1, Math.max(-1, this.fq.w)), ang = 2 * Math.acos(Math.abs(w)); if (ang > limit) this.fq.slerp(this.rq.identity(), 1 - limit / ang);
+    this.setForearm(this.fq);
   }
   /**
    * Swing the forearm by `r` (a rotation in the parent's space) about the wrist while the hand, and so the grip and the torch, stay where they are: the wrist takes up
@@ -119,8 +139,15 @@ export class HandRig {
   setForearm(r: Quaternion): void {
     const b = this.base; if (!b) return; const hand = this.bones.get(this.spec.wrist)!;
     this.root.position.copy(this.rv.copy(b.pos).sub(b.pivot).applyQuaternion(r).add(b.pivot)); this.root.quaternion.copy(r).multiply(b.q);
-    hand.quaternion.copy(b.ki).multiply(this.rq.copy(r).invert()).multiply(b.k).multiply(b.hand);
+    if (!this.mirror) { hand.quaternion.copy(b.ki).multiply(this.rq.copy(r).invert()).multiply(b.k).multiply(b.hand); return; }
+    // a mirrored hand (negative scale on its root): quaternions cannot carry the reflection through, so the hand's local transform is solved with matrices,
+    // keeping its captured place in the parent's space
+    const parent = this.root.parent; if (!parent || !this.handRel) return;
+    this.root.updateMatrixWorld(true);
+    const want = this.m1.multiplyMatrices(parent.matrixWorld, this.handRel), local = this.m2.copy(hand.parent!.matrixWorld).invert().multiply(want);
+    local.decompose(this.dp, hand.quaternion, this.ds); hand.updateMatrixWorld(true);
   }
+  private handRel: Matrix4 | null = null; private readonly m1 = new Matrix4(); private readonly m2 = new Matrix4(); private readonly dp = new Vector3(); private readonly ds = new Vector3();
 
   private sleeveMeshes: Mesh[] = [];
   /**

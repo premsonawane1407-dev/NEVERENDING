@@ -8736,7 +8736,49 @@
         }
       ],
       "totalBytes": 2367871
+    },
+    {
+      "id": "opengameart/detective-special-revolver",
+      "name": "Detective Special Revolver",
+      "source": "opengameart",
+      "role": "the detective's revolver (GUN_PLAN.md): first and third person",
+      "pageUrl": "https://opengameart.org/content/detective-special-revolver",
+      "authors": [
+        "LonesomeDucky"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "creditText": "\"Detective Special Revolver\" (https://opengameart.org/content/detective-special-revolver) by LonesomeDucky, CC0.",
+      "downloadedAt": "2026-12-26T04:51:00.000Z",
+      "originalFormat": "Blender 4.3 .blend, 4,604 triangles, bones Hammer / Trigger / Hinge / Cylinder, PBR textures 1024x1024 PNG (packed)",
+      "processing": [
+        {
+          "at": "2026-12-26T04:58:02.888Z",
+          "step": "tools/assets/revolver.py (bpy 4.2): six cartridges split out as round_0..5 under the Cylinder bone, GLB export (barrel -Z, top +Y); process-revolver.mjs: colour/ORM -> JPEG 1024, cartridge maps 512, meshopt"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/detectivespecial46.blend",
+          "note": "downloaded 2026-12-26; original kept untouched at assets-src/opengameart/detective-special/"
+        }
+      ],
+      "files": [
+        {
+          "path": "detectivespecial46.blend",
+          "bytes": 6943775,
+          "sha256": "d5bfb3f5b095db57da2d01f546f8a033e672aad02a1abc57728c269b2e4052c0"
+        }
+      ],
+      "totalBytes": 6943775,
+      "outputs": [
+        {
+          "path": "public/assets/models/revolver.glb",
+          "bytes": 1698232
+        }
+      ],
+      "shippedBytes": 1698232
     }
   ],
-  "updated": "2026-12-26T04:25:55.499Z"
+  "updated": "2026-12-26T04:58:02.901Z"
 }

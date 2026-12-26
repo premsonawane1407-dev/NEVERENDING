@@ -222,6 +222,46 @@ ear before anything is merged.
 G1 to G5 do not depend on place D and can be built before stage 7. They change Hunt.ts, the view model, the survivor figures and the sound
 banks, so each waits for whatever the other stages have open on those files to merge first, to avoid conflicts.
 
+## G1: the gun in the hands (built 2026-12-26)
+* **The model**: "Detective Special Revolver" (LonesomeDucky, OpenGameArt, CC0), converted with Blender's own Python (`tools/assets/revolver.py`):
+  the six cartridges split into their own parts under the cylinder's bone, so each can be live, fired or gone, and pushed out by the ejector;
+  then `tools/assets/process-revolver.mjs` (textures to JPEG, meshopt): 1.6 MB, 4,604 triangles. Its four bones move about the gun's own
+  axes (`src/gun/Revolver.ts`): the hammer back 55 degrees, the trigger 22, the crane out 85 degrees to the left, the cylinder clockwise seen
+  from behind, 60 degrees a chamber, as a Colt turns. The grip, the sights, the bore (in line with the top chamber, not the cylinder's axis)
+  and the trigger are measured from the skinned mesh itself.
+* **The chambers** (`src/gun/cylinder.ts`): found with four fired cases and two live rounds, the next two to come up; a double-action pull
+  turns and fires, cocking turns at once; swung out nothing fires; the ejector drops only the fired cases, the live rounds go back by hand;
+  loose rounds go into the chamber that comes up soonest.
+* **The states** (`src/gun/GunState.ts`): away, drawing (1.05 s: the torch passes to the left hand below the frame, the gun comes out),
+  lowered (a low ready), raising (0.35 s), aimed, lowering (0.3 s), putting away (0.95 s). 1 or H draws and puts it away; the right mouse
+  button, held, raises it. It lowers by itself, and cannot be raised, while the hands are needed for something else (climbing through a
+  window, holding something to throw, examining, in her grip). The finger stays along the frame until the gun is up, then goes onto the
+  trigger (the first rule of every firearms course).
+* **The aim's wander** (`src/gun/aim.ts`): the 8 - 12 Hz tremor, a slow drift, the breath (from the same breath and heart models the body's
+  sounds use, `audio/body/Breathing.ts`, run by the gun so the aim follows the breathing without the sound engine), a kick at each heartbeat,
+  the overshoot of a fresh raise that settles in about a second, walking with it up, crouching steadier, and the heavy double-action pull
+  dragging low and left (the pull itself comes with G2).
+* **First person** (`src/gun/GunView.ts`, `player/ViewModel.ts`): the same rigged hand as the torch's fitted to the grip by contact, the thumb
+  down the left side of the frame; the torch in the left hand. Lowered, the gun is at a low ready, bottom right, and the torch is carried by
+  the chest. Raised, the rear sight is on the line of sight 0.58 m from the eye (two-handed, arms nearly straight: the isosceles stance) and
+  the torch hand goes under the gun hand with its beam on the same point (the Harries hold: "the support wrist goes under the strong wrist and
+  bends upward, so the backs of the hands lock together", Shooting Illustrated; "the light moves with the muzzle at all times", American
+  Rifleman). Each forearm comes from where its elbow is (`HandRig.aimForearm`), so the arms read as arms and not as sticks.
+* **Third person** (`hunt/SurvivorFigure.ts`): the right arm solved to the gun, the hand closed round its grip, the index along the frame;
+  the left hand holds the torch, by the chest while the gun is low, under the gun hand when it is up; drawing, both hands meet at the belly
+  where the torch changes hands, then the right goes to the hip for the gun. Lowered, the gun stays in front of the body; raised, it goes
+  where they look.
+* **Testing until the story places it**: `?gun` in the address gives the revolver at the start.
+* Fixed on the way: a mirrored hand's wrist (the left hand) could not be turned about its wrist (`HandRig.setForearm`): quaternions cannot
+  carry the mirror through, so it is now solved with matrices.
+* Checked: unit tests (`tests/unit/Gun.test.ts`, 15: the chambers as found, the Colt's turn, cocking, ejecting and loading; the states, the
+  busy hands, a raise let go halfway; the wander's size with fear, breath and crouching, the settle, the trigger's drag) and in a browser
+  (`node tools/gun/hold-check.mjs`: drawn, lowered, raised with the front sight 0.2 degrees off the middle, third person lowered and raised,
+  put away; pictures saved).
+* References added: "Flashlight Shooting Techniques" (Shooting Illustrated, 2011): https://www.shootingillustrated.com/articles/2011/2/9/flashlight-shooting-techniques/ ;
+  "Basic Flashlight Techniques" (American Rifleman): https://www.americanrifleman.org/content/basic-flashlight-techniques/ ; Era et al. 1996,
+  "Postural stability and skilled performance", https://pubmed.ncbi.nlm.nih.gov/8850636/
+
 ## Choices for the owner
 1. The revolver (recommended, the detective's Colt Detective Special look) or Poly Haven's semi-automatic pistol (the best-looking model).
 2. Where it comes from: the detective in place D (recommended), Clara's father in her house, or no story at all.
