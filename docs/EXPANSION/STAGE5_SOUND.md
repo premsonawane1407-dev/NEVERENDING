@@ -6,8 +6,8 @@ window, hiding audio, and a rare silence) is built in parts, one pull request ea
 
 * **5a (this part): your own body.** Recorded footsteps by ground and gait, clothes, jumps and landings, a skid when you stop short, walking into a
   wall, breathing that follows effort, fear and hiding, a heart that is heard only when it pounds, and the room's reverb indoors.
-* 5b: the town and the houses: indoor and outdoor beds, walls between you and the street, sounds from inside houses, the window breath, the silence
-  event, rare unexplained sounds, the torch's own sounds.
+* **5b: the town and the houses** (built 2026-12-26, "The town" below): the street heard through the walls indoors, a house settling round you,
+  something moving inside a house you pass, a breath behind a window, footsteps behind you that stop when you stop, and the rare silence.
 * 5c: her: her feet by ground, breath and voice by state, presence sounds, stingers built as the brief asks, hiding and the chase.
 
 Everything the game made before stays: the menu's and the street's synthesised sounds (`src/audio/synth.ts`, `Ambience.ts`), the saw
@@ -87,6 +87,38 @@ to 0.6 s: Diaz and Pedrero, "The reverberation time of furnished rooms in dwelli
 usual way games switch the space (Wwise's auxiliary sends by environment). A limiter at -2 dBFS now ends the mix, so nothing that plays at once can clip
 or spike (the brief: "protect the player's hearing"; a -1 to -2 dB true-peak ceiling is the loudness practice for games, Sony ASWG-R001 and EBU R 128).
 
+## The town (`src/audio/town/TownSounds.ts`, stage 5b)
+
+* **The street through the walls.** The street's own sounds (the wind bed, the wires' hum, the lamps, the far noises) now go through `AudioEngine.street`,
+  which closes a low-pass to 650 Hz and drops 12 dB as you go into a house: walls and windows stop the highs far better than the lows (the mass law,
+  about 6 dB more loss per octave; an outside wall with windows keeps out 25 to 35 dB at 1 to 2 kHz but only 10 to 15 dB at 125 Hz). Measured: the street is
+  9 dB quieter indoors, and darker.
+* **A house settling round you** (indoors only, every 9 to 26 s): a floorboard or the frame creaking, the wood ticking, a pipe knocking in the walls,
+  placed 2.5 to 5.5 m away, low or up by the ceiling, in the room's reverb. RE7's Baker house creaks round the player all the time, quietly; abandoned
+  wooden houses settle as the temperature drops at night.
+* **Something inside a house you pass** (the owner's idea): when you are 3.5 to 16 m from a walk-in house, now and then (about once a minute near houses,
+  the same house at most every four minutes) something is heard inside it through its walls: a few slow footsteps on boards, a chair pushed back, something
+  heavy dragged, a creak, a thud, scratching, or three knocks from inside. All through a 750 Hz low-pass (a wall).
+* **A breath behind a window** (the owner's idea): passing within 2.6 m of a window, 30 % of the time (at most every 3.5 minutes), slow breathing from
+  just inside it, through a 2.2 kHz low-pass (single glazing). It stops the moment you look at the window, or walk on. No jumpscare.
+* **Footsteps behind you that stop when you stop** (the brief, "footsteps that stop when the player stops"): after two and a half minutes of play,
+  then every five to nine, once you have walked twelve seconds without stopping: a second set of steps 8 m behind you, a quarter of a second after each of
+  yours, on the same ground. When you stop they take one more step, then nothing. When you turn to look they are gone. (Silent Hill's echoing steps;
+  P.T.; the doubled footsteps of countless ghost stories.)
+* **The silence** (the owner's idea): after four minutes, then every six to twelve: the street, the far noises and the music fall away over a few seconds
+  to almost nothing (measured: 28 dB down) and stay there five to eight seconds; then one far sound breaks it, behind you, 25 to 43 m off (a slammed door,
+  a metal bang, or a dog), and everything comes back slowly.
+* **Pacing.** None of it while she hunts, while a street scare or the first meeting plays, or while you hide; one at a time, at least 28 s apart; each
+  kind has its own rarity (`TOWN`). The brief: "rare and unpredictable ... build anticipation through long periods of relative silence".
+* New recordings (all CC0, Freesound and OpenGameArt): floor creaks (4 takes), chairs on wooden floors (3), dragged furniture, scratching at wood, a
+  knocked pipe, knocks on doors (2), a man's slow breath for the window, wood knocks and far slams (rubberduck's CC0 packs), a big dog barking 30 to 40 m away.
+* Checked: `tests/unit/TownSounds.test.ts` (pacing, rarity, indoors and outdoors, banks); `tools/audio/town-ingame.mjs` in the running game (the
+  silence falls and comes back, the steps behind follow and stop, a house is heard, indoors the room reverb and the settling); `tools/audio/town-render.mjs`
+  renders five scenes to WAV and measures them (in `bodylab.html` too).
+* **For the owner's ears:** whether the breath at the window and the steps behind are too loud or too quiet, and the silence's length.
+* Not built: rain and storms (stage 6 brings the weather, and its sound with it), the torch's own sounds (the torch has no switch or battery in play yet),
+  a voice calling or a whisper (no CC0 recording good enough yet), sounds from upstairs (the houses have one floor).
+
 ## Listening and checking
 
 * `npm run dev`, then open `/tools/audio/bodylab.html`: a button per scene renders it and plays it.
@@ -105,4 +137,4 @@ the asphalt steps (soft sneakers), and the landings.
 * Surfaces the game does not have yet: carpet (a CC0 carpet walk, Freesound 234855, is picked out; rugs first need a floor surface of their own), broken glass, metal, mud, wet
   pavement (stage 6 brings rain and wet roads).
 * Swallowing, throat and pain sounds after a fall; brushing against walls and pushing through bushes; stairs (the houses have one floor).
-* Everything in 5b and 5c above.
+* Everything in 5c above.

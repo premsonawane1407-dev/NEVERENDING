@@ -243,6 +243,89 @@
    ],
    "author": "mikeask",
    "note": "a man out of breath after running"
+  },
+  "fs:326460": {
+   "via": "freesound",
+   "id": 326460,
+   "note": "creaking wooden floor"
+  },
+  "fs:502507": {
+   "via": "freesound",
+   "id": 502507,
+   "note": "a creaking floorboard, several takes"
+  },
+  "fs:154655": {
+   "via": "freesound",
+   "id": 154655,
+   "note": "wood floor creaks"
+  },
+  "fs:590169": {
+   "via": "freesound",
+   "id": 590169,
+   "note": "creaking wood inside a small cabin"
+  },
+  "fs:219677": {
+   "via": "freesound",
+   "id": 219677,
+   "note": "a wooden chair dragged across a wooden floor"
+  },
+  "fs:188204": {
+   "via": "freesound",
+   "id": 188204,
+   "note": "a wooden chair sliding on a wooden floor"
+  },
+  "fs:377016": {
+   "via": "freesound",
+   "id": 377016,
+   "note": "furniture dragged"
+  },
+  "fs:364988": {
+   "via": "freesound",
+   "id": 364988,
+   "note": "a chair moved"
+  },
+  "fs:830466": {
+   "via": "freesound",
+   "id": 830466,
+   "note": "clawing or scratching at a wooden wall"
+  },
+  "fs:530216": {
+   "via": "freesound",
+   "id": 530216,
+   "note": "knocking on a metal pipe"
+  },
+  "fs:629987": {
+   "via": "freesound",
+   "id": 629987,
+   "note": "knocking on a wooden door"
+  },
+  "fs:267931": {
+   "via": "freesound",
+   "id": 267931,
+   "note": "knocking on a door"
+  },
+  "oga:100-cc0-metal-and-wood-sfx": {
+   "via": "opengameart",
+   "page": "100-cc0-metal-and-wood-sfx",
+   "files": [
+    "100-CC0-wood-metal-SFX.zip"
+   ],
+   "author": "rubberduck",
+   "note": "wood knocks and far slams"
+  },
+  "oga:100-cc0-sfx": {
+   "via": "opengameart",
+   "page": "100-cc0-sfx",
+   "files": [
+    "100-CC0-SFX_0.zip"
+   ],
+   "author": "rubberduck",
+   "note": "door slams heard far off"
+  },
+  "fs:440865": {
+   "via": "freesound",
+   "id": 440865,
+   "note": "a big dog barking 30 - 40 m away, outdoors"
   }
  },
  "banks": {
@@ -641,6 +724,242 @@
    "fade": 0.12,
    "min": 0.15,
    "compress": 0
+  },
+  "creak": {
+   "role": "a floorboard or the frame of a house creaking",
+   "clips": [
+    {
+     "src": "fs:326460",
+     "split": true,
+     "gap": 0.3
+    },
+    {
+     "src": "fs:502507",
+     "split": true,
+     "gap": 0.3
+    },
+    {
+     "src": "fs:154655",
+     "split": true,
+     "gap": 0.4
+    },
+    {
+     "src": "fs:590169",
+     "split": true,
+     "gap": 0.3
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -20,
+   "probe": 0.4,
+   "max": 2.5,
+   "fade": 0.15,
+   "min": 0.12
+  },
+  "knock_wood": {
+   "role": "the frame of a house ticking and knocking as it settles",
+   "clips": [
+    {
+     "src": "oga:100-cc0-metal-and-wood-sfx",
+     "member": "wood_hit_*.ogg"
+    },
+    {
+     "src": "oga:100-cc0-metal-and-wood-sfx",
+     "member": "wood_misc_*.ogg"
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -18,
+   "probe": 0.4,
+   "max": 1.2,
+   "fade": 0.15,
+   "min": 0.12
+  },
+  "pipe": {
+   "role": "a pipe in the walls knocking",
+   "clips": [
+    {
+     "src": "fs:530216",
+     "split": true,
+     "gap": 0.25,
+     "max": 1.2
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -18,
+   "probe": 0.4,
+   "max": 2.5,
+   "fade": 0.15,
+   "min": 0.12
+  },
+  "chair": {
+   "role": "a chair moved on a wooden floor",
+   "clips": [
+    {
+     "src": "fs:219677",
+     "split": true,
+     "gap": 0.6,
+     "max": 3
+    },
+    {
+     "src": "fs:188204",
+     "split": true,
+     "gap": 0.5,
+     "max": 3
+    },
+    {
+     "src": "fs:364988",
+     "split": true,
+     "gap": 0.5
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -20,
+   "probe": 0.4,
+   "max": 2.5,
+   "fade": 0.15,
+   "min": 0.12
+  },
+  "drag": {
+   "role": "something heavy dragged across a floor",
+   "clips": [
+    {
+     "src": "fs:377016",
+     "split": true,
+     "gap": 0.6,
+     "max": 4
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -20,
+   "probe": 0.4,
+   "max": 4,
+   "fade": 0.15,
+   "min": 0.12
+  },
+  "scratch": {
+   "role": "scratching at a wooden wall",
+   "clips": [
+    {
+     "src": "fs:830466",
+     "split": true,
+     "gap": 0.5,
+     "max": 3
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -20,
+   "probe": 0.4,
+   "max": 2.5,
+   "fade": 0.15,
+   "min": 0.12
+  },
+  "knock_door": {
+   "role": "knocking on a door (a few knocks)",
+   "clips": [
+    {
+     "src": "fs:629987",
+     "split": true,
+     "gap": 0.8,
+     "rel": 0.1
+    },
+    {
+     "src": "fs:267931",
+     "split": true,
+     "gap": 0.8,
+     "rel": 0.1,
+     "max": 3
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -18,
+   "probe": 0.4,
+   "max": 3,
+   "fade": 0.15,
+   "min": 0.12
+  },
+  "breath_window": {
+   "role": "someone breathing behind a window (a man, slow)",
+   "clips": [
+    {
+     "src": "fs:271045",
+     "split": true,
+     "gap": 0.25,
+     "rel": 0.2
+    },
+    {
+     "src": "fs:554906",
+     "split": true,
+     "gap": 0.2
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -24,
+   "probe": 0.5,
+   "max": 1.8,
+   "fade": 0.15,
+   "min": 0.3
+  },
+  "far_bang": {
+   "role": "a door slammed or metal banged somewhere far off",
+   "clips": [
+    {
+     "src": "oga:100-cc0-metal-and-wood-sfx",
+     "member": "wood_slam_*.ogg"
+    },
+    {
+     "src": "oga:100-cc0-metal-and-wood-sfx",
+     "member": "metal_slam_*.ogg"
+    },
+    {
+     "src": "oga:100-cc0-sfx",
+     "member": "slam_*.ogg"
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -16,
+   "probe": 0.4,
+   "max": 3,
+   "fade": 0.15,
+   "min": 0.12
+  },
+  "dog_far": {
+   "role": "a dog barking far off (it breaks the silence now and then)",
+   "clips": [
+    {
+     "src": "fs:440865",
+     "split": true,
+     "gap": 0.9,
+     "rel": 0.2,
+     "max": 3
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -18,
+   "probe": 0.4,
+   "max": 3,
+   "fade": 0.2,
+   "min": 0.2
   }
  }
 }

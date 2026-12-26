@@ -50,8 +50,8 @@ export class DistantNoises {
     const lp = ctx.createBiquadFilter(), pan = ctx.createPanner(), t = this.engine.now + 0.02;
     lp.type = 'lowpass'; lp.frequency.value = Math.max(1500, 4200 - plan.distance * 14); lp.Q.value = 0.5;      // the air takes the highs of what is far away
     pan.panningModel = 'equalpower'; pan.distanceModel = 'inverse'; pan.refDistance = 20; pan.rolloffFactor = 1; pan.maxDistance = 400; pan.positionX.value = x; pan.positionY.value = y; pan.positionZ.value = z;
-    lp.connect(pan); pan.connect(buses.ambience.dry);
-    const dur = SOUNDS[plan.kind](ctx, { dry: lp, wet: buses.ambience.wet }, t, { rng: this.rng, gain: DISTANT_LEVEL[plan.kind] });
+    const street = this.engine.street ?? buses.ambience; lp.connect(pan); pan.connect(street.dry);
+    const dur = SOUNDS[plan.kind](ctx, { dry: lp, wet: street.wet }, t, { rng: this.rng, gain: DISTANT_LEVEL[plan.kind] });
     this.busyUntil = t + dur + 2; this.events.push({ t, kind: plan.kind, bearing: plan.bearing, distance: plan.distance }); if (this.events.length > 200) this.events.splice(0, 100);
     if (typeof setTimeout === 'function') setTimeout(() => { lp.disconnect(); pan.disconnect(); }, (dur + 3) * 1000);
     return dur;
