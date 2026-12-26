@@ -5,7 +5,7 @@ abandoned property associated with the serial killer", "the final location conta
 "after the player has discovered enough information"; the finale reveals the story "through environmental storytelling and a cinematic
 memory sequence", with three endings (Escape, Truth, Lost) "based on evidence and gameplay decisions".
 
-Built in parts: 7a place D; the final pursuit's start; 7b place E and the memory sequence; 7c the three endings (with her faces: calm in the Truth
+Built in parts: 7a place D; the final pursuit's start; 7b place E (built) and the memory sequence; 7c the three endings (with her faces: calm in the Truth
 ending's memory, weeping in the Escape ending's last shot; `PLAN.md`, "Her three faces").
 
 ## 7a: place D, the empty house he rented (built)
@@ -47,3 +47,38 @@ ending's memory, weeping in the Escape ending's last shot; `PLAN.md`, "Her three
   Isolation (the pressure of the last act), Outlast (the last stretch is one long pursuit).
 * **Checked:** unit tests (`tests/unit/FinalPursuit.test.ts`) and in a browser (`node tools/story/final-check.mjs`: seven majors, not yet; a
   major of place D, begun, its listeners told once, the hunt marked final and she due in 7.6 s).
+
+## 7b: place E, his house, and the memory there (built)
+* **Where** (`src/story/FinalRoom.ts`): a walk-in house in a lived-in street 110 to 320 m from the empty house he rented, chosen from the
+  city's own lots by their stable keys. It is the house with every light on: the lit house the player has made for since the first night
+  (the owner's opening, "a distant house with one illuminated window"; the detective's notes, "a light in here at night. Power was cut in
+  Nov."). The finale connects the opening mystery to the killer this way, as the owner's plan asks.
+* **Before the final pursuit** its doors are locked and its windows will not open: it is a house like any other.
+* **Once it begins** the hunt's lit house is his (`HuntController.finalGoal`), on every run. Its front door stands open, and reaching its
+  front walk no longer ends the night: the player has to go in. The room at its heart (the dining room, else the living room) holds only a
+  table for two with its candle and a console (`furnish` use 'final'). A warm light hangs over the table with no lamp and no flame.
+* **What is there** (evidence.ts, all four major): a place card on the table ("Clara"; on its back, "The table I promised you"); the power
+  company's final notice to Mr. Dale Fenwick at this house (the name "D. Fenn" hid); his last pages (she ran when she saw the car; a saw in
+  the street at night and his own gone from the shed; no power and the light still on; she at his table, then at his door); a January 1995
+  clipping (Fenwick missing since before Christmas, the detective Hollis too). What happened to the killer is left to the player: the
+  pages and the saw she carries say enough. No gore, as the plan asks.
+* **The memory** (`src/story/Memory.ts`): once the last of the four is put down, the room is seen as it was that night, in short shots cut
+  hard to black. First the table with its candle lit and her beside it in her dress, waiting (her calm face, PLAN "Her three faces"). Then
+  her face, turning to whoever has come in. Then the dark doorway, seen from where she stood, the light guttering. Then the candle goes out.
+  It lasts about ten seconds. The hunt is held and the keys are off.
+  The look: colour drained toward sepia, softened, grain and a vignette.
+* **The end:** with every major piece found, the night ends ('THE NIGHT ENDS'). Otherwise it ends as the lit house always did. Stage 7c
+  gives each ending its own last shot and adds the Lost ending.
+* **Hooks:** `app.story.remembering` (true while it plays) and `app.story.onMemoryBeat` (told 'in', 'room', 'cut', 'look', 'door', 'out' as
+  the candle goes out, and 'back') for its sound.
+* **References:**
+  * What Remains of Edith Finch and The Vanishing of Ethan Carter: a past moment staged in the room the player stands in.
+  * Silent Hill 2 and Resident Evil 7: flashbacks drained of colour, soft and grainy, cut hard to black.
+  * Layers of Fear: the memory breaks off on a cut, not a fade.
+  * Film flashbacks: shots of one to three seconds, each showing one thing.
+* **Checked:**
+  * Unit tests: `tests/unit/Memory.test.ts`, and the Story tests for place E (the place card lands on the table for two in all three house
+    kinds).
+  * In a browser (`node tools/story/final-room-shots.mjs`): his house is 190 m from place D and locked before the final pursuit. Once it
+    begins, the lit house is his, its door is open, and arriving does not end the night. The four pieces are on the table. The memory plays
+    and gives the view back. THE NIGHT ENDS. Pictures are in the project folder: neverending/screens/expansion/final-room.

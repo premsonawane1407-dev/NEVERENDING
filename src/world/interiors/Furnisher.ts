@@ -81,7 +81,7 @@ export interface Movable { id: string; model: string; obj: Object3D; col: Collid
  */
 export interface HouseWindow { id: string; house: string; x: number; z: number; y: number; out: number; w: number; h: number; sill: number; floor: number }
 /** The story's say in a house (src/story/Story.ts): what it leaves there, and its objects placed and taken away with the house. */
-export interface FurnishStory { itemsFor(key: number): StoryItem[]; isHers(key: number): boolean; /** the restaurant of the story (place B): furnished as one */ isRestaurant?(key: number): boolean; /** the empty house he rented (place D): left to rot */ isAbandoned?(key: number): boolean; placed(houseId: string, group: Group, items: readonly Placed[]): void | Promise<void>; dropped(houseId: string): void }
+export interface FurnishStory { itemsFor(key: number): StoryItem[]; isHers(key: number): boolean; /** the restaurant of the story (place B): furnished as one */ isRestaurant?(key: number): boolean; /** his house (place E): a table laid for two in its main room */ isFinal?(key: number): boolean; /** the empty house he rented (place D): left to rot */ isAbandoned?(key: number): boolean; placed(houseId: string, group: Group, items: readonly Placed[]): void | Promise<void>; dropped(houseId: string): void }
 
 export class Furnisher {
   private readonly houses = new Map<string, House>();
@@ -93,6 +93,8 @@ export class Furnisher {
   private readonly cuts = new Map<BufferGeometry, DrawerCut | null>();
   private wait = 0;
   readonly group = new Group();
+  /** where the candle stands on the table for two in the story's place E (world, its base), once that house has been furnished: by house key */
+  readonly candles = new Map<number, { x: number; y: number; z: number; floor: number }>();
   stats = { houses: 0, pieces: 0 };
   story: FurnishStory | null = null;
   constructor(private readonly loader: AssetLoader, private readonly lib: HouseLibrary, private readonly collision: CollisionWorld) { this.group.name = 'furniture'; }
@@ -169,7 +171,7 @@ export class Furnisher {
   private fill(h: House): void {
     const ov = this.lib.open(h.variant); if (!ov) return;
     // her house (the story's place A) is furnished as lived in until recently: little neglect, nothing knocked over
-    const hers = this.story?.isHers(h.key) ?? false, inn = this.story?.isRestaurant?.(h.key) ?? false, all = furnish(ov.shell.plan, ov.shell.glass, h.key, hers ? Math.min(h.neglect, 0.12) : inn ? Math.min(h.neglect, 0.04) : this.story?.isAbandoned?.(h.key) ? Math.max(h.neglect, 0.85) : h.neglect, this.story?.itemsFor(h.key) ?? [], inn ? 'restaurant' : 'home');
+    const hers = this.story?.isHers(h.key) ?? false, inn = this.story?.isRestaurant?.(h.key) ?? false, fin = this.story?.isFinal?.(h.key) ?? false, all = furnish(ov.shell.plan, ov.shell.glass, h.key, hers ? Math.min(h.neglect, 0.12) : inn ? Math.min(h.neglect, 0.04) : this.story?.isAbandoned?.(h.key) ? Math.max(h.neglect, 0.85) : fin ? Math.max(h.neglect, 0.55) : h.neglect, this.story?.itemsFor(h.key) ?? [], inn ? 'restaurant' : fin ? 'final' : 'home');
     const items = all.filter((i) => !i.model.startsWith('evidence:')), story = all.filter((i) => i.model.startsWith('evidence:')), names = [...new Set(items.map((i) => i.model))];
     const missing = names.filter((n) => !this.ready.has(n)); if (missing.length) { for (const n of missing) void this.model(n); return; }   // try again once they have loaded
     const g = new Group(), c = Math.cos(h.yaw), s = Math.sin(h.yaw), walls = interiorWalls(ov.shell.plan), colliders: Collider[] = [], mats: Material[] = [], spots: HideSpot[] = [], loose: Pickable[] = [], movable: Movable[] = [], drawerList: Drawer[] = [], cutAt: Array<[Mesh, DrawerCut, Placed]> = [];
@@ -179,6 +181,7 @@ export class Furnisher {
       this.pose(o, it);
       const day = daylightAt(ov.shell, walls, it.x, it.y + (FURNITURE_SIZE[it.model]?.h ?? 0.5) * 0.6, it.z, 0, 1, 0);
       o.traverse((m) => { const mesh = m as Mesh; if (!mesh.isMesh) return; const mat = cloneMaterial(mesh.material as MeshStandardMaterial); mat.envMapIntensity = Math.min(1, day * 1.15); mats.push(mat); mesh.material = mat; mesh.castShadow = true; mesh.receiveShadow = true; });
+      if (fin && it.model === 'wooden_candlestick') this.candles.set(h.key, { x: h.x + it.x * c + it.z * s, y: h.y + it.y + FLOOR_Y + (FURNITURE_SIZE[it.model]?.y0 ?? 0), z: h.z - it.x * s + it.z * c, floor: h.y + FLOOR_Y });
       if (DRAWERS[it.model] && !it.tip) o.traverse((m) => { const mesh = m as Mesh; if (!mesh.isMesh) return; let cut = this.cuts.get(mesh.geometry); if (cut === undefined) { cut = splitDrawers(mesh.geometry); this.cuts.set(mesh.geometry, cut); } if (cut) cutAt.push([mesh, cut, it]); });
       g.add(o); if (THROWABLE[it.model] && !it.tip) loose.push({ id: `${h.id}:take${loose.length}`, model: it.model, obj: o });
       let col: Collider | null = null;

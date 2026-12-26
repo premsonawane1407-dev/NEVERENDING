@@ -12,6 +12,7 @@
  * Place C, the street corner (Corner.ts), is out of doors: its pieces are put down when the player comes within 70 m and taken up past 95 m.
  */
 import { findHideout, type Hideout } from './Hideout';
+import { findFinalHouse, type FinalHouse } from './FinalRoom';
 import type { Group, Object3D } from 'three';
 import { Vector3 } from 'three';
 import type { CityWorld } from '../city/CityWorld';
@@ -79,14 +80,15 @@ export class Story {
   private sign: ReturnType<typeof buildSign> | null = null;
   /** place C: the corner (null until her house is chosen, or when the city has no crossroads near it) */ corner: Corner | null = null;
   /** place D: the empty house he rented (null until her house is chosen, or when no neglected street is near) */ hideout: Hideout | null = null;
+  /** place E: his own house, the final room (null until place D is chosen, or when no house fits); shut until the final pursuit begins */ final: FinalHouse | null = null;
   /** where the box of the detective's rounds is left this time (evidence.ts ROUNDS_SPOTS; StoryHost picks it once), or null on levels with no loose round */ rounds: { place: PlaceId; rooms: string[] } | null = null;
   private readonly live = new Map<string, { objs: Map<string, EvidenceObject>; ids: string[] }>();
   constructor(storage: StoryStorage | null, seed: number, private readonly hooks: StoryHooks) { this.state = new StoryState(storage, seed); }
 
-  choose(world: CityWorld, from: { x: number; z: number }): HerHouse | null { this.her = findHerHouse(world, from); this.corner = this.her ? findCorner(world, this.her) : null; this.marlowes = this.her ? findMarlowes(world, this.her, this.corner) : null; this.hideout = this.her ? findHideout(world, this.her, this.corner, this.marlowes) : null; return this.her; }
+  choose(world: CityWorld, from: { x: number; z: number }): HerHouse | null { this.her = findHerHouse(world, from); this.corner = this.her ? findCorner(world, this.her) : null; this.marlowes = this.her ? findMarlowes(world, this.her, this.corner) : null; this.hideout = this.her ? findHideout(world, this.her, this.corner, this.marlowes) : null; this.final = this.her && this.hideout ? findFinalHouse(world, this.her, this.hideout, this.marlowes) : null; return this.her; }
   /** What Furnisher should leave in a house (nothing unless it is hers): the evidence not yet taken. */
   itemsFor(key: number): StoryItem[] {
-    const place = this.her && key === this.her.key ? 'A' : this.marlowes && key === this.marlowes.key ? 'B' : this.hideout && key === this.hideout.key ? 'D' : null; if (!place) return [];
+    const place = this.her && key === this.her.key ? 'A' : this.marlowes && key === this.marlowes.key ? 'B' : this.hideout && key === this.hideout.key ? 'D' : this.final && key === this.final.key ? 'E' : null; if (!place) return [];
     const left = (e: Evidence): boolean => !this.state.isTaken(e.id), item = (e: Evidence, ids = e.id, f = FOOT[e.kind]): StoryItem => ({ model: `evidence:${ids}`, ...f, rooms: e.spot.rooms, on: e.spot.on === 'wall' ? 'wall' as const : 'surface' as const });
     const out = evidenceAt(place).filter(left).map((e) => item(e));
     if (place === 'D') {                                                                 // the revolver beside the detective's page (GUN_PLAN G6): one item, so they lie together
@@ -99,6 +101,7 @@ export class Story {
   isHers(key: number): boolean { return !!this.her && key === this.her.key; }
   isRestaurant(key: number): boolean { return !!this.marlowes && key === this.marlowes.key; }
   /** place D: furnished as left to rot, whatever the street (Hideout.ts) */ isAbandoned(key: number): boolean { return !!this.hideout && key === this.hideout.key; }
+  /** place E: his house, its heart a room with a table laid for two (FinalRoom.ts) */ isFinal(key: number): boolean { return !!this.final && key === this.final.key; }
 
   /** Furnisher placed the story's items in a house's group (house frame): build them, put them there and make them usable. */
   async placed(houseId: string, group: Group, items: readonly Placed[]): Promise<void> {

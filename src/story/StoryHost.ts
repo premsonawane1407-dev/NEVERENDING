@@ -8,7 +8,11 @@
 import type { LabApp } from '../lab/LabApp';
 import { Examine } from '../gameplay/Examine';
 import { StoryUI } from '../ui/StoryUI';
-import { evidenceById, ROUNDS_SPOTS } from './evidence';
+import { EVIDENCE, evidenceById, ROUNDS_SPOTS } from './evidence';
+import { MEMORY, memoryAt, memoryBeat, type MemoryBeat, type MemoryPlace } from './Memory';
+import { FURNITURE_SIZE } from '../world/interiors/furniture.data';
+import { AdditiveBlending, CanvasTexture, Color, Sprite, SpriteMaterial, Vector3 } from 'three';
+import type { AtmoLight } from '../atmosphere/types';
 import { GUN_BY_LEVEL } from '../hunt/difficulty';
 import { gunRequested } from '../gun/GunHost';
 import { Story } from './Story';
@@ -35,6 +39,8 @@ export interface StoryController {
    */
   readonly finalPursuit: boolean;
   readonly onFinalPursuit: Array<() => void>;
+  /** the memory in the final room is playing (Memory.ts): the camera, the hunt and the keys are the story's */ readonly remembering: boolean;
+  /** told at each beat of that memory, for its sound: 'in', 'room', 'cut', 'look', 'door', 'out' (the candle goes out), 'back' */ readonly onMemoryBeat: Array<(beat: MemoryBeat) => void>;
   readonly exploration: Exploration;
   /** a run begins (HuntHost, once play starts): `resumed` for Continue */ begin(resumed: boolean): void;
 }
@@ -80,7 +86,7 @@ export function attachStory(app: LabApp): StoryController | null {
   // ---- the final pursuit (FinalPursuit.ts)
   const finalCbs: Array<() => void> = [() => { void story.reveal(); }];           // the detective's revolver (and its rounds) put where their places were kept
   const beginFinal = (): void => {
-    story.state.happen(FINAL.event); const hh = app.hunt;
+    story.state.happen(FINAL.event); openE(); app.hunt?.refreshGoal(); const hh = app.hunt;
     if (hh) { hh.hunt.final = true; if (hh.hunt.state === 'dormant') hh.hunt.summon(FINAL.comeIn[0] + Math.random() * (FINAL.comeIn[1] - FINAL.comeIn[0])); }   // she comes for them
   };
   let finalTold = false, foundSeen = -1;
@@ -93,6 +99,72 @@ export function attachStory(app: LabApp): StoryController | null {
   // place D's front door stands ajar (Hideout.ts): a house left open in a dead street, until the player shuts it
   { const d = story.hideout, gs = lab.gameplay.state, id = d ? `${d.key}:x0` : ''; if (d && !gs.door(id)) gs.setDoor(id, { angle: 0.55, locked: false }); }
   furnisher.story = story;
+
+  // ---- place E, his house (FinalRoom.ts): shut and dark until the final pursuit, then the lit house, its door open, a light at the table for two
+  const fin = story.final, finDoors = fin ? [`${fin.key}:x0`, `${fin.key}:x1`] : [], gs = lab.gameplay.state, isFinal = (): boolean => story.state.happened(FINAL.event);
+  function openE(): void {
+    finDoors.forEach((id, i) => { const r = lab.gameplay.doors.get(id); if (r) { r.door.locked = false; if (i === 0) lab.gameplay.drift(id, 0.6, 2.5); else gs.setDoor(id, { angle: r.door.angle, locked: false }); } else gs.setDoor(id, { angle: i === 0 ? 0.6 : 0, locked: false }); });
+  }
+  if (fin) { if (isFinal()) openE(); else for (const id of finDoors) { gs.setDoor(id, { angle: 0, locked: true }); const r = lab.gameplay.doors.get(id); if (r) { r.door.locked = true; lab.gameplay.setDoor(id, 0); } } }
+  let roomLight: AtmoLight | null = null;
+  const finalRoom = (): void => {
+    if (app.windows && !app.windows.barred) app.windows.barred = (house) => !isFinal() && !!fin && furnisher.house(fin.key)?.id === house;
+    if (app.hunt && !app.hunt.finalGoal) app.hunt.finalGoal = () => (isFinal() && fin ? fin.lit : null);
+    const c = fin && isFinal() && furnisher.furnished(fin.key) ? furnisher.candles.get(fin.key) : undefined;      // a light in the room with no power: no lamp, no flame, only the light
+    if (c && !roomLight) roomLight = lab.atmosphere.addLight({ kind: 'point', position: new Vector3(c.x, c.y + 0.32, c.z), color: new Color(1.0, 0.68, 0.38), intensity: 5, range: 7 });
+    else if (!c && roomLight) { lab.atmosphere.removeLight(roomLight); roomLight = null; }
+  };
+
+  // ---- the memory in the final room (Memory.ts): once its last piece has been found and put down
+  const beatCbs: Array<(b: MemoryBeat) => void> = [], E_MAJORS = EVIDENCE.filter((e) => e.place === 'E' && e.major).map((e) => e.id), MEM_EVENT = 'E.memory';
+  let mem: { t: number; place: MemoryPlace; torch: boolean; beat: MemoryBeat | null; her: boolean } | null = null;
+  let flame: Sprite | null = null, screen: HTMLDivElement | null = null, grain: HTMLCanvasElement | null = null;
+  const eye = { x: 0, y: 0, z: 0 };
+  const rememberIfDone = (): void => {
+    if (mem || !fin || story.state.happened(MEM_EVENT) || !E_MAJORS.every((id) => story.state.has(id))) return;
+    const c = furnisher.candles.get(fin.key); if (!c || !furnisher.furnished(fin.key)) return;
+    const p = app.play.player; let ux = p.x - c.x, uz = p.z - c.z; const L = Math.hypot(ux, uz);
+    if (L < 0.3) { ux = Math.sin(fin.lit.house.yaw); uz = Math.cos(fin.lit.house.yaw); } else { ux /= L; uz /= L; }
+    const ray = (dx: number, dz: number): number => Math.max(0.9, lab.collision.raycast(c.x, c.z, dx, dz, 6, walls));
+    mem = { t: 0, place: { table: c, floor: c.floor, toward: { x: ux, z: uz }, room: ray(ux, uz), back: ray(-ux, -uz) }, torch: lab.flashlight.on, beat: null, her: false };
+    story.state.happen(MEM_EVENT); const hh = app.hunt; if (hh) { hh.hunt.stop(); app.stage.hide(); }
+    lab.flashlight.setOn(false); Object.assign(app.play.intro, { on: true, ox: 0, oy: 0, oz: 0, yaw: 0, pitch: 0, roll: 0, breath: 0, viewK: 0 });
+    const top = (FURNITURE_SIZE['wooden_candlestick']?.h ?? 0.2) * 0.92, tex = flameTexture();
+    flame = new Sprite(new SpriteMaterial({ map: tex, color: new Color(1, 0.8, 0.55), transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false })); flame.scale.set(0.05, 0.09, 1); flame.position.set(c.x, c.y + top + 0.03, c.z); lab.scene.add(flame);
+    if (typeof document !== 'undefined') {
+      screen = document.createElement('div'); screen.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;background:radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,.75) 100%)';
+      grain = document.createElement('canvas'); grain.width = grain.height = 160; grain.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:overlay;opacity:0;image-rendering:pixelated';
+      const black = document.createElement('div'); black.style.cssText = 'position:absolute;inset:0;background:#000;opacity:0'; black.className = 'memory-black';
+      screen.append(grain, black); document.body.append(screen);
+    }
+  };
+  { const done = examine.onDone; examine.onDone = (id, kept) => { done?.(id, kept); rememberIfDone(); }; }
+  const remember = (dt: number): void => {
+    if (!mem || app.play.paused) return;
+    mem.t += dt; const m = mem, flick = 0.5 + 0.5 * Math.sin(m.t * 23) * Math.sin(m.t * 7.3 + 1.1); const L = memoryAt(m.t, m.place, flick), b = memoryBeat(m.t);
+    if (b !== m.beat) { m.beat = b; for (const f of beatCbs) f(b); }
+    const I = app.play.intro, pl = app.play.player; pl.eye(1, eye);
+    if (L.cam) { I.ox = L.cam.x - eye.x; I.oy = L.cam.y - eye.y; I.oz = L.cam.z - eye.z; I.yaw = L.cam.yaw - pl.yaw; I.pitch = L.cam.pitch - pl.pitch; } else { I.ox = I.oy = I.oz = I.yaw = I.pitch = 0; }
+    if (L.her) {
+      if (!m.her) { m.her = true; void app.stage.show(FIRST_MODEL); app.stage.current?.setStyle('calm'); }
+      app.stage.setPose(L.her.x, m.place.floor, L.her.z, L.her.yaw); app.stage.gaze = L.her.gaze; const a = app.stage.current?.animator; if (a) a.speed = 0;
+    } else if (m.her) { m.her = false; app.stage.hide(); }
+    if (roomLight) roomLight.intensity = 5 + 22 * L.candle;                              // the candle lit, the room in its light
+    if (flame) { flame.visible = L.candle > 0.02; (flame.material as SpriteMaterial).opacity = Math.min(1, L.candle); flame.scale.set(0.045 + 0.01 * flick, 0.085 + 0.02 * flick, 1); }
+    const cv = app.renderer.gl.domElement; cv.style.filter = L.black >= 1 ? '' : `saturate(${L.sat.toFixed(3)}) sepia(${((1 - L.sat) * 0.35).toFixed(3)}) blur(${L.blur.toFixed(2)}px)`;
+    if (screen && grain) {
+      (screen.lastChild as HTMLDivElement).style.opacity = L.black.toFixed(3); grain.style.opacity = (L.grain * 0.22).toFixed(3); screen.style.opacity = String(Math.min(1, L.grain * 2.4 + L.black));
+      const g = grain.getContext('2d'); if (g) { const d = g.createImageData(160, 160); for (let i = 0; i < d.data.length; i += 4) { const v = 128 + (Math.random() - 0.5) * 150; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); }
+    }
+    if (m.t >= MEMORY.end) {                                                             // the room as it is; the night ends as the story stands
+      mem = null; app.stage.hide(); if (roomLight) roomLight.intensity = 5; Object.assign(app.play.intro, { on: false, ox: 0, oy: 0, oz: 0, yaw: 0, pitch: 0, roll: 0, breath: 1, viewK: 0 }); lab.flashlight.setOn(m.torch); cv.style.filter = '';
+      if (flame) { lab.scene.remove(flame); (flame.material as SpriteMaterial).map?.dispose(); flame.material.dispose(); flame = null; }
+      screen?.remove(); screen = null; grain = null;
+      const all = EVIDENCE.filter((e) => e.major).every((e) => story.state.has(e.id));
+      app.hunt?.end(all ? 'truth' : 'escape');
+    }
+  };
+  app.onFrame.push(remember);
   let journal = false; const mouse = { x: 0, y: 0 };
 
   // ---- the quiet, and the first meeting
@@ -132,12 +204,14 @@ export function attachStory(app: LabApp): StoryController | null {
   return {
     story, examine, ui,
     get busy() { return examine.active || journal; },
-    get holdHunt() { return exploration.hold(first?.busy ?? false); },
+    get holdHunt() { return !!mem || exploration.hold(first?.busy ?? false); },
     get quietLeft() { return exploration.left; },
     get herShown() { return first?.herShown ?? false; },
     get meeting() { return first?.busy ?? false; },
     get first() { return first; },
     get finalPursuit() { return story.state.happened(FINAL.event); },
+    get remembering() { return !!mem; },
+    onMemoryBeat: beatCbs,
     onFinalPursuit: finalCbs,
     get exploration() { return exploration; },
     begin(resumed) {
@@ -149,6 +223,7 @@ export function attachStory(app: LabApp): StoryController | null {
       { const g = app.play.gun; if (g.state.owned) { const k = g.saved(), sig = `${k.chambers}${k.top}${k.loose}`; if (sig !== gunSig) { gunSig = sig; keepGun(); } } }   // what is in the gun, kept as it changes
       story.update(app.play.player.x, app.play.player.z);                       // the corner's pieces (place C) come and go with the player
       if (!story.state.happened(FINAL.event) && story.state.found.length !== foundSeen) { foundSeen = story.state.found.length; if (finalReached(story.state.found)) beginFinal(); }   // a find that completes it
+      finalRoom();
       if (story.state.happened(FINAL.event)) { if (app.hunt) app.hunt.hunt.final = true; if (!finalTold) { finalTold = true; for (const f of finalCbs) f(); } }   // the final pursuit: her pace, and those listening told once
       exploration.update(dt); if (exploration.over && !story.state.happened('explore.done')) story.state.happen('explore.done');
       if (!first) first = build();
@@ -168,4 +243,12 @@ export function attachStory(app: LabApp): StoryController | null {
       return journal;
     },
   };
+}
+
+/** A candle's flame: a soft warm teardrop, brightest low in its body (seen at arm's length it is a small glow, not a shape). */
+function flameTexture(): CanvasTexture {
+  const c = typeof document !== 'undefined' ? document.createElement('canvas') : null; if (!c) return new CanvasTexture(null as unknown as HTMLCanvasElement);
+  c.width = 32; c.height = 64; const g = c.getContext('2d')!, r = g.createRadialGradient(16, 40, 1, 16, 36, 22);
+  r.addColorStop(0, 'rgba(255,250,225,1)'); r.addColorStop(0.35, 'rgba(255,196,110,.85)'); r.addColorStop(1, 'rgba(255,140,60,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 64);
+  return new CanvasTexture(c);
 }

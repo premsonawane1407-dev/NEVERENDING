@@ -32,6 +32,22 @@ describe('the empty house he rented (place D)', () => {
   });
 });
 
+describe('the final room, his house (place E)', () => {
+  it('holds the place card, his name, his last pages and what became of him; all four count for the Truth ending', () => {
+    const e = evidenceAt('E'), ids = e.map((x) => x.id);
+    expect(ids).toEqual(['E.placecard', 'E.notice', 'E.pages', 'E.clipping']); expect(e.every((x) => x.major && x.takeable)).toBe(true);
+    expect(evidenceById('E.placecard')!.spot.rooms).toEqual(['final']);                                     // on the table for two
+    expect(evidenceById('E.notice')!.face.join(' ')).toMatch(/DALE FENWICK/);                               // his real name
+  });
+  for (const kind of ['colonial', 'cottage', 'ranch'] as HouseKind[]) it(`${kind}: furnished as his house, the place card is on a table for two with its candle`, () => {
+    const parts = buildHouse({ kind, colorway: 0, seed: 101, garage: 'none', litWindows: 0 }, { hollow: true }), shell = houseShell(kind, parts.wallTop!, parts.windowList);
+    const items: StoryItem[] = evidenceAt('E').map((x) => ({ model: `evidence:${x.id}`, w: 0.2, d: 0.2, h: 0.02, rooms: x.spot.rooms, on: 'surface' as const }));
+    const out = furnish(planFor(kind), shell.glass, 4242, 0.55, items, 'final'), table = out.find((o) => o.model === 'round_wooden_table_02'), card = out.find((o) => o.model === 'evidence:E.placecard');
+    expect(table).toBeTruthy(); expect(out.filter((o) => o.model === 'wooden_candlestick' && o.room === table!.room).length).toBe(1);
+    expect(card!.room).toBe(table!.room); expect(Math.hypot(card!.x - table!.x, card!.z - table!.z)).toBeLessThan(0.45);
+  });
+});
+
 describe('story progress', () => {
   it('finds, sees backs and keeps things, and remembers them on the next visit', () => {
     const st = mem(), a = new StoryState(st, 7001);
