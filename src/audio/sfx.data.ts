@@ -2092,5 +2092,91 @@ export const SFX_BANKS: Record<string, SfxBankData> = {
    [5.7483, 0.1526],
    [5.9809, 0.14]
   ]
+ },
+ "rain_light": {
+  "file": "sfx/rain_light.ogg",
+  "role": "the street in a drizzle (a looped bed)",
+  "clips": [
+   [0, 40]
+  ]
+ },
+ "rain_mid": {
+  "file": "sfx/rain_mid.ogg",
+  "role": "the street in steady rain (a looped bed)",
+  "clips": [
+   [0, 32]
+  ]
+ },
+ "rain_heavy": {
+  "file": "sfx/rain_heavy.ogg",
+  "role": "the street in a downpour (a looped bed)",
+  "clips": [
+   [0, 40]
+  ]
+ },
+ "rain_roof": {
+  "file": "sfx/rain_roof.ogg",
+  "role": "heavy rain on the roof, from the room under it (a looped bed)",
+  "clips": [
+   [0, 40]
+  ]
+ },
+ "rain_roof_soft": {
+  "file": "sfx/rain_roof_soft.ogg",
+  "role": "light rain on the roof, from under it (a looped bed)",
+  "clips": [
+   [0, 40]
+  ]
+ },
+ "rain_glass": {
+  "file": "sfx/rain_glass.ogg",
+  "role": "rain on a window pane, from inside (a looped bed)",
+  "clips": [
+   [0, 30]
+  ]
+ },
+ "downspout": {
+  "file": "sfx/downspout.ogg",
+  "role": "a downspout pouring into a puddle (a looped bed)",
+  "clips": [
+   [0, 30]
+  ]
+ },
+ "step_wet": {
+  "file": "sfx/step_wet.ogg",
+  "role": "a step on wet asphalt: the splash of the sole",
+  "clips": [
+   [0, 0.4],
+   [0.48, 0.4],
+   [0.96, 0.1818],
+   [1.2218, 0.4],
+   [1.7018, 0.4],
+   [2.1818, 0.1392],
+   [2.401, 0.4],
+   [2.881, 0.4],
+   [3.361, 0.4],
+   [3.841, 0.4],
+   [4.321, 0.4],
+   [4.801, 0.4],
+   [5.281, 0.2174],
+   [5.5784, 0.1298],
+   [5.7881, 0.1896],
+   [6.0577, 0.1981],
+   [6.3358, 0.2661],
+   [6.6819, 0.1595],
+   [6.9214, 0.4],
+   [7.4014, 0.4],
+   [7.8814, 0.3686],
+   [8.33, 0.2868],
+   [8.6968, 0.139],
+   [8.9158, 0.3098],
+   [9.3056, 0.4],
+   [9.7856, 0.2455],
+   [10.111, 0.2216],
+   [10.4127, 0.1508],
+   [10.6435, 0.1676],
+   [10.8911, 0.2678],
+   [11.2389, 0.2381]
+  ]
  }
 };

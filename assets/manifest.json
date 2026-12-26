@@ -10383,7 +10383,319 @@
         }
       ],
       "shippedBytes": 2148612
+    },
+    {
+      "id": "freesound/171980",
+      "name": "AMB_M_City_Rain_Light.wav",
+      "source": "freesound",
+      "role": "sound effect: light rain falling in a courtyard (AT4073a): the drizzle on the street",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T15:35:11.695Z",
+      "pageUrl": "https://freesound.org/people/conleec/sounds/171980/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "171980.ogg",
+          "bytes": 2498029,
+          "sha256": "9d9b34c23a8c8b0e3811ac2f12419c416c18672aa42c9a6c6bd1dfe7d4385bda"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/171/171980_221578-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T15:35:11.696Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/rain_light.ogg"
+        }
+      ],
+      "totalBytes": 2498029
+    },
+    {
+      "id": "freesound/454143",
+      "name": "rain medium on street pavement.flac",
+      "source": "freesound",
+      "role": "sound effect: medium rain on street pavement",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T15:35:11.696Z",
+      "pageUrl": "https://freesound.org/people/kyles/sounds/454143/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "454143.ogg",
+          "bytes": 1047133,
+          "sha256": "d72b0394ee42093776cd73daf28c8dc1e8d26bcca0f729726f3af6520afd24bc"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/454/454143_612689-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T15:35:11.696Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/rain_mid.ogg"
+        }
+      ],
+      "totalBytes": 1047133
+    },
+    {
+      "id": "freesound/717843",
+      "name": "230405 Rain heavy, concrete, trees, M10 ParaEM272s, Toronto 7am",
+      "source": "freesound",
+      "role": "sound effect: heavy rain on concrete and trees (EM272), Toronto",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T15:35:11.696Z",
+      "pageUrl": "https://freesound.org/people/TRP/sounds/717843/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "717843.ogg",
+          "bytes": 2754554,
+          "sha256": "504b44a350591c9d5edade60044fc86d200bdb5fcb1d938ae8e49a2b9bd62b86"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/717/717843_97550-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T15:35:11.696Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/rain_heavy.ogg"
+        }
+      ],
+      "totalBytes": 2754554
+    },
+    {
+      "id": "freesound/428603",
+      "name": "Strong Rain on Roof from Inside of the Room",
+      "source": "freesound",
+      "role": "sound effect: strong rain on the roof heard from a room directly under it, a few drops on the window",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T15:35:11.696Z",
+      "pageUrl": "https://freesound.org/people/Erbsland-Music/sounds/428603/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "428603.ogg",
+          "bytes": 2828406,
+          "sha256": "44a289d769e1fa757343773810ff8bbb494cf63934dd22ae37354b504359f4eb"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/428/428603_522747-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T15:35:11.696Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/rain_roof.ogg"
+        }
+      ],
+      "totalBytes": 2828406
+    },
+    {
+      "id": "freesound/466241",
+      "name": "Soft rain on a tile roof",
+      "source": "freesound",
+      "role": "sound effect: soft rain on a tile roof heard from the loft",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T15:35:11.696Z",
+      "pageUrl": "https://freesound.org/people/richwise/sounds/466241/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "466241.ogg",
+          "bytes": 11398421,
+          "sha256": "6f46be7b49cdcdb3ae41648ed47eeec2b643049f950e7f3c66aaf85b1e2be010"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/466/466241_1481531-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T15:35:11.696Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/rain_roof_soft.ogg"
+        }
+      ],
+      "totalBytes": 11398421
+    },
+    {
+      "id": "freesound/124976",
+      "name": "downspout-rainwater2.aif",
+      "source": "freesound",
+      "role": "sound effect: rain water pouring out of a gutter downspout into a puddle, a few feet away",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T15:35:11.696Z",
+      "pageUrl": "https://freesound.org/people/alienistcog/sounds/124976/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "124976.ogg",
+          "bytes": 1523731,
+          "sha256": "dd70876c146a0f2fb37bf61eec021f944a03d0c136500e21ea75dcc8e70ea3e1"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/124/124976_296888-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T15:35:11.696Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/downspout.ogg"
+        }
+      ],
+      "totalBytes": 1523731
+    },
+    {
+      "id": "freesound/539556",
+      "name": "walking small street wet asphalt.wav",
+      "source": "freesound",
+      "role": "sound effect: walking on a quiet street with wet asphalt",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T15:30:02.485Z",
+      "pageUrl": "https://freesound.org/people/Federico_Casazza/sounds/539556/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "539556.ogg",
+          "bytes": 2856572,
+          "sha256": "52a43001f397036b73fb8e642e92cd7501739f0909c8b66eb21ba0b40e7da507"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/539/539556_2549389-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T15:30:02.485Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/step_wet.ogg"
+        }
+      ],
+      "totalBytes": 2856572
+    },
+    {
+      "id": "freesound/872569",
+      "name": "Interior | Heavy rain on velux window / skylight / rooflight / roof window",
+      "source": "freesound",
+      "role": "sound effect: heavy rain on a roof window, recorded inside under it: the drops on the glass",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T15:35:11.696Z",
+      "pageUrl": "https://freesound.org/people/Anya_Media/sounds/872569/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "872569.ogg",
+          "bytes": 3290918,
+          "sha256": "60bad3bad824cb5b80a6816d45fe5081c2db22212a9ac5232cab957f375c37c2"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/872/872569_2010973-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T15:35:11.696Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/rain_glass.ogg"
+        }
+      ],
+      "totalBytes": 3290918
     }
   ],
-  "updated": "2026-12-26T09:19:05.644Z"
+  "updated": "2026-12-26T15:35:11.696Z"
 }
