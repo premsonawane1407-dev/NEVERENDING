@@ -27,7 +27,7 @@ export const FURNITURE_GRADE: GradeOpts = { sat: 0.7, gain: 0.78, knee: 0.6, met
 /** Material.clone() does not carry onBeforeCompile (three copies properties, not the hook), so a copy would lose fog, grime and grade. */
 export function cloneMaterial<T extends Material>(m: T): T { const c = m.clone() as T; c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; return c; }
 export type House = NonNullable<Unit['indoors']>[number];
-interface Live { group: Group; colliders: Collider[]; mats: Material[]; spots: HideSpot[] }
+interface Live { group: Group; colliders: Collider[]; mats: Material[]; spots: HideSpot[]; loose: Pickable[] }
 /**
  * A place in a house a person can hide in (hunt/Hiding.ts): a tall cupboard (stand inside, door pulled to) or an iron-framed bed (lie under it).
  * World coordinates: `x, z` its middle, `front` the way its open side faces (atan2 heading), `hx, hz` half its size along its own width and
@@ -36,6 +36,9 @@ interface Live { group: Group; colliders: Collider[]; mats: Material[]; spots: H
 export interface HideSpot { id: string; kind: 'cupboard' | 'bed'; x: number; z: number; y: number; front: number; hx: number; hz: number; col: Collider | null }
 /** The pieces a person fits in, and as what. */
 export const HIDE_IN: Record<string, HideSpot['kind']> = { painted_wooden_cabinet_02: 'cupboard', old_bed_frame: 'bed' };
+/** The small things a person can pick up and throw (gameplay/Throwing.ts), with what they are called. */
+export const THROWABLE: Record<string, string> = { alarm_clock_01: 'the alarm clock', standing_picture_frame_01: 'the picture frame', vintage_electric_kettle: 'the kettle', pot_enamel_01: 'the pot', wooden_candlestick: 'the candlestick' };
+export interface Pickable { id: string; model: string; obj: Object3D }
 /** The story's say in a house (src/story/Story.ts): what it leaves there, and its objects placed and taken away with the house. */
 export interface FurnishStory { itemsFor(key: number): StoryItem[]; isHers(key: number): boolean; /** the restaurant of the story (place B): furnished as one */ isRestaurant?(key: number): boolean; placed(houseId: string, group: Group, items: readonly Placed[]): void | Promise<void>; dropped(houseId: string): void }
 
@@ -53,6 +56,10 @@ export class Furnisher {
   /** A walk-in house streamed in now, by its lot key (where it stands, which way it faces, its variant): null when it is not loaded. */
   /** The hiding places of the furnished houses within `r` of (x, z). */
   hideSpots(x: number, z: number, r: number): HideSpot[] { const out: HideSpot[] = []; for (const l of this.live.values()) for (const p of l.spots) if (Math.hypot(p.x - x, p.z - z) < r) out.push(p); return out; }
+  /** The small things lying within `r` of (x, z) that can be picked up. */
+  pickables(x: number, z: number, r: number): Pickable[] { const out: Pickable[] = [], at = new Vector3(); for (const l of this.live.values()) for (const p of l.loose) { p.obj.getWorldPosition(at); if (Math.hypot(at.x - x, at.z - z) < r) out.push(p); } return out; }
+  /** Pick one up: it leaves the house (the caller has it now). */
+  take(p: Pickable): Object3D | null { for (const l of this.live.values()) { const i = l.loose.indexOf(p); if (i < 0) continue; l.loose.splice(i, 1); p.obj.removeFromParent(); return p.obj; } return null; }
   /** Take a hiding place's collider away while someone is inside it, and put it back after. */
   solid(spot: HideSpot, on: boolean): void {
     const l = [...this.live.values()].find((v) => v.spots.includes(spot)); if (!l) return;
@@ -98,20 +105,20 @@ export class Furnisher {
     const hers = this.story?.isHers(h.key) ?? false, inn = this.story?.isRestaurant?.(h.key) ?? false, all = furnish(ov.shell.plan, ov.shell.glass, h.key, hers ? Math.min(h.neglect, 0.12) : inn ? Math.min(h.neglect, 0.04) : h.neglect, this.story?.itemsFor(h.key) ?? [], inn ? 'restaurant' : 'home');
     const items = all.filter((i) => !i.model.startsWith('evidence:')), story = all.filter((i) => i.model.startsWith('evidence:')), names = [...new Set(items.map((i) => i.model))];
     const missing = names.filter((n) => !this.ready.has(n)); if (missing.length) { for (const n of missing) void this.model(n); return; }   // try again once they have loaded
-    const g = new Group(), c = Math.cos(h.yaw), s = Math.sin(h.yaw), walls = interiorWalls(ov.shell.plan), colliders: Collider[] = [], mats: Material[] = [], spots: HideSpot[] = [];
+    const g = new Group(), c = Math.cos(h.yaw), s = Math.sin(h.yaw), walls = interiorWalls(ov.shell.plan), colliders: Collider[] = [], mats: Material[] = [], spots: HideSpot[] = [], loose: Pickable[] = [];
     g.position.set(h.x, h.y, h.z); g.rotation.y = h.yaw;
     for (const it of items) {
       const src = this.ready.get(it.model); if (!src) continue; const o = src.clone(true);
       this.pose(o, it);
       const day = daylightAt(ov.shell, walls, it.x, it.y + (FURNITURE_SIZE[it.model]?.h ?? 0.5) * 0.6, it.z, 0, 1, 0);
       o.traverse((m) => { const mesh = m as Mesh; if (!mesh.isMesh) return; const mat = cloneMaterial(mesh.material as MeshStandardMaterial); mat.envMapIntensity = Math.min(1, day * 1.15); mats.push(mat); mesh.material = mat; mesh.castShadow = true; mesh.receiveShadow = true; });
-      g.add(o);
+      g.add(o); if (THROWABLE[it.model] && !it.tip) loose.push({ id: `${h.id}:take${loose.length}`, model: it.model, obj: o });
       let col: Collider | null = null;
       if (it.box) { const b = it.box, wx = h.x + b.cx * c + b.cz * s, wz = h.z - b.cx * s + b.cz * c; col = this.collision.addBox(wx, wz, b.hx, b.hz, b.rot - h.yaw, b.tall ? 'furniture-tall' : 'furniture'); colliders.push(col); }
       const kind = HIDE_IN[it.model], sz = FURNITURE_SIZE[it.model];
       if (kind && sz && !it.tip) spots.push({ id: `${h.id}:hide${spots.length}`, kind, x: h.x + it.x * c + it.z * s, z: h.z - it.x * s + it.z * c, y: h.y, front: it.ry + h.yaw, hx: sz.w / 2, hz: sz.d / 2, col });
     }
-    g.updateMatrixWorld(true); this.group.add(g); this.live.set(h.id, { group: g, colliders, mats, spots }); this.stats.pieces += items.length;
+    g.updateMatrixWorld(true); this.group.add(g); this.live.set(h.id, { group: g, colliders, mats, spots, loose }); this.stats.pieces += items.length;
     if (story.length) void this.story?.placed(h.id, g, story);
   }
   /** Place, turn and (for a knocked-over piece) tip one model, resting on the floor. */

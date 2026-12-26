@@ -43,10 +43,24 @@ without fighting her.
   goes on, and not while she is not out there) and in a browser (`node tools/hunt/slam-check.mjs`: a house's inner door thrown shut on her
   stops at her and she reels; eased shut, she does not).
 
+## 4c: throwing something to draw her away (built)
+* The small things in the furnished houses (alarm clock, picture frame, kettle, enamel pot, candlestick) can be picked up ("Pick up", one
+  at a time) and thrown with **G** where the player is looking: 8.5 m/s, leaving about 15 degrees above the view, on a real arc (gravity
+  9.81), spinning, bouncing back a little off a wall. A casual overarm throw of a small object is 8 to 12 m/s; this carries 6 to 12 m on
+  level ground: across a room, out of a door, over a garden. Where it lands it makes a crash into the sound record (a picture frame
+  breaks, a pot or kettle clangs; loud 0.65 to 1), marked as not the player's: she places it, turns to it, goes to look and searches
+  round it, and it tells her nothing about where the player is. What was thrown lies where it fell and can be picked up again.
+* References: Splinter Cell (2002 on), bottles and cans to pull a guard away; The Last of Us (2013), bottles and bricks; Hitman (2016),
+  coins; the directive's test 6.
+* Checked: a unit test (a thrown thing's noise draws her to it and does not move where she believes the player is) and in a browser
+  (`node tools/hunt/throw-check.mjs`: an enamel pot picked up in a furnished house, thrown 7.7 m across the room; she, 16 m off out of
+  sight, stopped, went to look and came within 0.4 m of where it fell).
+
 ## Hooks for sound (the sound system is built in its own thread)
 * `lab.gameplay.onDoorSound(sound, loud, outer, x, y, z)`: every door sound, 'slam' among them; `lab.gameplay.onHitHer(id, speed)`: a door
   thrown into her.
 * `app.hunt.hiding.onChange('enter' | 'exit', spot)`: the player gets into or out of a cupboard or under a bed.
+* `app.throwing.onThrow(model)` and `app.throwing.onLand(model, x, y, z, loud)`: a thing thrown and where it lands.
 * Her events (`hunt.events`, each update): 'found' (she pulled them out of a hiding place), 'stunned' (a door hit her), 'door' (she opened
   one), 'notice' (she half-saw something), 'heard' (a sound made her stop), with the old 'spawn', 'seen', 'charge', 'strike' and the rest.
 * The sound record (`lab.gameplay.sounds`) has what she can hear: the player's footsteps, doors, getting in and out of hiding places.
@@ -54,5 +68,4 @@ without fighting her.
 ## Next
 * 4b-2: barricading an inward-opening door by pushing a heavy piece against it (she has to force it, loudly). References to take: Amnesia's
   physics doors, Resident Evil 2 (2019) boarding windows.
-* 4c throwing: a small object thrown lands with a noise she goes to (Splinter Cell's bottles, The Last of Us's bricks, Hitman's coins).
 * 4d windows and narrow passages to escape through.
