@@ -27,8 +27,8 @@ export class Ambience {
   start(): void {
     if (this.started) return; this.started = true;
     const { ctx, buses } = this.engine, t = ctx.currentTime, keep = <T extends AudioScheduledSourceNode>(n: T): T => { this.sources.push(n); return n; };
-    const out = (this.out = ctx.createGain()); out.gain.value = 0; out.connect(buses.ambience.dry);
-    const send = ctx.createGain(); send.gain.value = 0.14; out.connect(send); send.connect(buses.ambience.wet);
+    const out = (this.out = ctx.createGain()); out.gain.value = 0; const street = this.engine.street ?? buses.ambience; out.connect(street.dry);
+    const send = ctx.createGain(); send.gain.value = 0.14; out.connect(send); send.connect(street.wet);
     const loop = (kind: 'white' | 'pink' | 'brown', at: number): AudioBufferSourceNode => { const s = keep(ctx.createBufferSource()); s.buffer = noiseBuffer(ctx, kind); s.loop = true; s.start(t, at); return s; };
 
     // wind: two decorrelated voices, left and right; slow swells of level and of tone
@@ -96,13 +96,13 @@ export class LampVoices {
     panner.positionX.value = x; panner.positionY.value = y; panner.positionZ.value = z;
     const gain = ctx.createGain(), lp = ctx.createBiquadFilter(), saw = ctx.createOscillator(), sine = ctx.createOscillator(), sg = ctx.createGain();
     gain.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 200; saw.type = 'sawtooth'; saw.frequency.value = 120 + (this.rng() - 0.5) * 0.4; sine.frequency.value = 240.2 + (this.rng() - 0.5) * 0.6; sg.gain.value = 0.55;
-    saw.connect(lp); sine.connect(sg); sg.connect(lp); lp.connect(gain); gain.connect(panner); panner.connect(buses.ambience.dry); const w = ctx.createGain(); w.gain.value = 0.18; panner.connect(w); w.connect(buses.ambience.wet);
+    saw.connect(lp); sine.connect(sg); sg.connect(lp); lp.connect(gain); gain.connect(panner); const street = this.engine.street ?? buses.ambience; panner.connect(street.dry); const w = ctx.createGain(); w.gain.value = 0.18; panner.connect(w); w.connect(street.wet);
     saw.start(); sine.start(); this.voices.push({ panner, gain, lp, osc: [saw, sine], lit: false, struck: false }); return this.voices.length - 1;
   }
 
   /** The lamp comes on (true) or goes out (false), now or at the absolute audio time `at`. The first time it lights it strikes; after that each change is a tick of the ballast (`quiet`: change the hum without the strike or the tick, e.g. when an opening is skipped). Repeats are ignored. */
   setLit(id: number, lit: boolean, at?: number, quiet = false): void {
-    const v = this.voices[id]; if (!v || v.lit === lit) return; v.lit = lit; this.events.push([id, lit]); const { ctx, buses } = this.engine, t = at ?? ctx.currentTime, out = { dry: v.panner, wet: buses.ambience.wet };
+    const v = this.voices[id]; if (!v || v.lit === lit) return; v.lit = lit; this.events.push([id, lit]); const { ctx, buses } = this.engine, t = at ?? ctx.currentTime, out = { dry: v.panner, wet: (this.engine.street ?? buses.ambience).wet };
     if (this.engine.running && !quiet) { if (lit && !v.struck) SOUNDS.lampStrike(ctx, out, t + 0.002, { rng: this.rng }); else SOUNDS.lampTick(ctx, out, t + 0.002, { rng: this.rng, value: lit ? 1 : 0 }); }
     if (lit) v.struck = true;
     v.gain.gain.cancelScheduledValues(t); v.lp.frequency.cancelScheduledValues(t);

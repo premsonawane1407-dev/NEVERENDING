@@ -28,6 +28,8 @@
   Adapted for this game (new skeleton, fewer triangles, smaller textures).
 * Evidence photograph (couple.jpg) rendered from "Male Character in Suit" (https://skfb.ly/pzrBP) by sthaarpit, licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/); changes: posed, lit and rendered, aged as a print.
 * Evidence photograph (porch.jpg) rendered from the game's own street, whose models and textures are credited individually above; changes: rendered and aged as instant film.
+* "Footsteps on different surfaces" by congusbongus (https://opengameart.org/content/footsteps-on-different-surfaces), CC-BY 3.0. Derived from footstep-concrete.wav and footstep-grass.wav by swuing (freesound.org/people/swuing/sounds/38873/ and /38874/, CC BY 3.0), Squeaky footstep.wav by ceberation (freesound.org/people/ceberation/sounds/235524/, CC BY 3.0) and the Gravel Footsteps pack by Ali_6868 (freesound.org/people/Ali_6868/packs/21608/, CC0). Cut into single sounds, levelled and re-encoded.
+* "12 Player Movement SFX" by leohpaz (https://opengameart.org/content/12-player-movement-sfx), CC-BY 4.0. Cut into single sounds, levelled and re-encoded.
 
 ## Courtesy credits (CC0 / public domain — credit not required)
 * beach_parking — Greg Zaal, Rico Cilliers — https://polyhaven.com/a/beach_parking — CC0-1.0
@@ -103,3 +105,55 @@
 * Round Wooden Table 02 — Ulan Cabanilla — https://polyhaven.com/a/round_wooden_table_02 — CC0-1.0
 * Wooden Candlestick — Josh Dean — https://polyhaven.com/a/wooden_candlestick — CC0-1.0
 * Wine Bottles 01 — Rico Cilliers, Jurita Burger — https://polyhaven.com/a/wine_bottles_01 — CC0-1.0
+* Footsteps on concrete — florianreichelt — https://freesound.org/people/florianreichelt/sounds/459964/ — CC0-1.0
+* Foley Footsteps Asphalt Foley Makers — FoleyMakers — https://freesound.org/people/FoleyMakers/sounds/800336/ — CC0-1.0
+* Asphalt sneakers steps — Vladislav_Sazonov — https://freesound.org/people/Vladislav_Sazonov/sounds/851919/ — CC0-1.0
+* RUNNING 1.wav — vmgraw — https://freesound.org/people/vmgraw/sounds/257700/ — CC0-1.0
+* RUNNING 2.wav — vmgraw — https://freesound.org/people/vmgraw/sounds/257697/ — CC0-1.0
+* Hiking Boot Footsteps on Grass — Fission9 — https://freesound.org/people/Fission9/sounds/521587/ — CC0-1.0
+* Footsteps Dirt Gravel — PotatokingXII — https://freesound.org/people/PotatokingXII/sounds/352870/ — CC0-1.0
+* Footsteps_6_Dirt_shoe.wav — monte32 — https://freesound.org/people/monte32/sounds/353799/ — CC0-1.0
+* Footsteps of a runner on gravel — florianreichelt — https://freesound.org/people/florianreichelt/sounds/456038/ — CC0-1.0
+* Indoor Footsteps.wav — WakuWakuWakuWaku — https://freesound.org/people/WakuWakuWakuWaku/sounds/366111/ — CC0-1.0
+* Footsteps on wooden flooring.wav — Rickmk2 — https://freesound.org/people/Rickmk2/sounds/164315/ — CC0-1.0
+* Footsteps indoors wood floor.wav — jedg — https://freesound.org/people/jedg/sounds/505832/ — CC0-1.0
+* Footsteps on hollow wood — florianreichelt — https://freesound.org/people/florianreichelt/sounds/459970/ — CC0-1.0
+* Quiet footsteps indoors rubber shoes — dynamique — https://freesound.org/people/dynamique/sounds/613723/ — CC0-1.0
+* Footsteps on Tiles.wav — RutgerMuller — https://freesound.org/people/RutgerMuller/sounds/50725/ — CC0-1.0
+* Footsteps, Tile, Male Sneakers, Slow Pace.wav — SpliceSound — https://freesound.org/people/SpliceSound/sounds/170506/ — CC0-1.0
+* Footsteps, Tile, Male Tennis Shoes, Fast Pace.wav — SpliceSound — https://freesound.org/people/SpliceSound/sounds/170501/ — CC0-1.0
+* Forest dry leaves walk. .wav — rempen — https://freesound.org/people/rempen/sounds/274833/ — CC0-1.0
+* Fantozzi's Footsteps (Grass/Sand & Stone) — Fantozzi (sliced by qubodup) — https://opengameart.org/content/fantozzis-footsteps-grasssand-stone — CC0-1.0
+* Different steps on wood, stone, leaves, gravel and mud — tinyworlds — https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud — CC0-1.0
+* Footsteps Leather, Cloth, Armor — haeldb — https://opengameart.org/content/footsteps-leather-cloth-armor — CC0-1.0
+* Jump Landing Sound — qubodup — https://opengameart.org/content/jump-landing-sound — CC0-1.0
+* Jump Landing — macro — https://opengameart.org/content/jump-landing — CC0-1.0
+* Heartbeat sounds — bart — https://opengameart.org/content/heartbeat-sounds — CC0-1.0
+* Female Breathing Heavily (2) — OwlStorm — https://freesound.org/people/OwlStorm/sounds/151215/ — CC0-1.0
+* breathing_female.wav — Kuroseishin — https://freesound.org/people/Kuroseishin/sounds/95567/ — CC0-1.0
+* Frightened Breathing.aiff — nickrave — https://freesound.org/people/nickrave/sounds/112557/ — CC0-1.0
+* BreathingWomNose.aiff — nickrave — https://freesound.org/people/nickrave/sounds/112556/ — CC0-1.0
+* Women gasping.wav — FloydP — https://freesound.org/people/FloydP/sounds/346213/ — CC0-1.0
+* Whimper_Gasp_1_Female — Drkvixn91 — https://freesound.org/people/Drkvixn91/sounds/318078/ — CC0-1.0
+* Woman panting and breathing heavily - scared panic or sexual context 02 — khenshom — https://freesound.org/people/khenshom/sounds/534474/ — CC0-1.0
+* woman run and breath.wav — MelvinJaepel — https://freesound.org/people/MelvinJaepel/sounds/435468/ — CC0-1.0
+* Man breathing regularly then faster — exe2be — https://freesound.org/people/exe2be/sounds/512741/ — CC0-1.0
+* Scared Male Heavy Breathing — casiba842 — https://freesound.org/people/casiba842/sounds/554307/ — CC0-1.0
+* Male_Breath_Scared_Frozen_Loop_Stereo.wav — Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/554906/ — CC0-1.0
+* Male Breathing Slow — Kodack — https://freesound.org/people/Kodack/sounds/271045/ — CC0-1.0
+* Breathing Tired — mikeask — https://opengameart.org/content/breathing-tired — CC0-1.0
+* creaking floor OWI.wav — miekyj — https://freesound.org/people/miekyj/sounds/326460/ — CC0-1.0
+* Creaking Wood 4 Steps — Rudmer_Rotteveel — https://freesound.org/people/Rudmer_Rotteveel/sounds/502507/ — CC0-1.0
+* Wood_Creeks.aif — crcavol — https://freesound.org/people/crcavol/sounds/154655/ — CC0-1.0
+* Creaking in Room 6.wav — Greg_Surr — https://freesound.org/people/Greg_Surr/sounds/590169/ — CC0-1.0
+* Wooden Chair Move.mp3 — harrietniamh — https://freesound.org/people/harrietniamh/sounds/219677/ — CC0-1.0
+* Wooden chair, slide scrape on wood floor.wav — SpliceSound — https://freesound.org/people/SpliceSound/sounds/188204/ — CC0-1.0
+* Dragging Furniture.wav — Mrthenoronha — https://freesound.org/people/Mrthenoronha/sounds/377016/ — CC0-1.0
+* Chair Movement 02.wav — LilMati — https://freesound.org/people/LilMati/sounds/364988/ — CC0-1.0
+* Clawing or Scratching at wood — Wigglesworth — https://freesound.org/people/Wigglesworth/sounds/830466/ — CC0-1.0
+* Hitting a Pipe with a Hammer — brittmosel — https://freesound.org/people/brittmosel/sounds/530216/ — CC0-1.0
+* Knocking on Wood Door (1) — Flem0527 — https://freesound.org/people/Flem0527/sounds/629987/ — CC0-1.0
+* Knock_the_door.wav — anagar — https://freesound.org/people/anagar/sounds/267931/ — CC0-1.0
+* 100 CC0 metal and wood SFX — rubberduck — https://opengameart.org/content/100-cc0-metal-and-wood-sfx — CC0-1.0
+* 100 CC0 SFX — rubberduck — https://opengameart.org/content/100-cc0-sfx — CC0-1.0
+* Angry big dog barking - Far [d15].wav — v23 — https://freesound.org/people/v23/sounds/440865/ — CC0-1.0

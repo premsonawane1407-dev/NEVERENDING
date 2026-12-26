@@ -191,6 +191,8 @@ export class ClipLayer {
   get weight(): number { return this.playing.reduce((m, p) => Math.max(m, p.w), 0); }
   /** a clip that moves her is mostly in: the body goes where its travel takes it, not where the keys say */
   get driving(): boolean { return this.playing.some((p) => p.o.drives && p.w > 0.5 && p.stopping < 0); }
+  /** the newest clip still playing (not fading out) and how far into it (s): for the sounds tied to a clip's moments (a jump's take-off and landing) */
+  get current(): { name: string; t: number } | null { for (let i = this.playing.length - 1; i >= 0; i--) { const p = this.playing[i]!; if (p.stopping < 0) return { name: p.clip.name, t: p.t }; } return null; }
   /** the clips' travel over the ground since last asked (model space, metres): move the body by this */
   takeRootMotion(out: Vector3): Vector3 { out.copy(this.motion); this.motion.set(0, 0, 0); return out; }
 

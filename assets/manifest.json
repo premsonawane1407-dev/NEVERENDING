@@ -5350,7 +5350,2155 @@
         }
       ],
       "shippedBytes": 921224
+    },
+    {
+      "id": "freesound/459964",
+      "name": "Footsteps on concrete",
+      "source": "freesound",
+      "role": "sound effect: step_concrete",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/florianreichelt/sounds/459964/",
+      "authors": [
+        "florianreichelt"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "459964.ogg",
+          "bytes": 359658,
+          "sha256": "752f1b6981f40511ddc08393dc5174aed5466d156d22f4e7c42c7d386a8b414c"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/459/459964_6253486-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/step_concrete.ogg"
+        }
+      ],
+      "totalBytes": 359658
+    },
+    {
+      "id": "freesound/800336",
+      "name": "Foley Footsteps Asphalt Foley Makers",
+      "source": "freesound",
+      "role": "sound effect: step_asphalt",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/FoleyMakers/sounds/800336/",
+      "authors": [
+        "FoleyMakers"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "800336.ogg",
+          "bytes": 129682,
+          "sha256": "e6e9447af2847d3736fd1dcde077ed5d6875806168b8ac802b1478c6b081f154"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/800/800336_17220861-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/step_asphalt.ogg"
+        }
+      ],
+      "totalBytes": 129682
+    },
+    {
+      "id": "freesound/851919",
+      "name": "Asphalt sneakers steps",
+      "source": "freesound",
+      "role": "sound effect: step_asphalt",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T02:59:16.578Z",
+      "pageUrl": "https://freesound.org/people/Vladislav_Sazonov/sounds/851919/",
+      "authors": [
+        "Vladislav_Sazonov"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "851919.ogg",
+          "bytes": 297824,
+          "sha256": "3be39d59ec041e9529cc97105577ac739cb4086db3c79e5e20c383207b7886be"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/851/851919_15807083-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T02:59:16.578Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/step_asphalt.ogg"
+        }
+      ],
+      "totalBytes": 297824
+    },
+    {
+      "id": "freesound/257700",
+      "name": "RUNNING 1.wav",
+      "source": "freesound",
+      "role": "sound effect: run_hard",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/vmgraw/sounds/257700/",
+      "authors": [
+        "vmgraw"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "257700.ogg",
+          "bytes": 97285,
+          "sha256": "8fc314afa09f9faa955a413a5a346976251863c6a0a4239d043e6c0cd35cbd23"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/257/257700_4028838-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/run_hard.ogg"
+        }
+      ],
+      "totalBytes": 97285
+    },
+    {
+      "id": "freesound/257697",
+      "name": "RUNNING 2.wav",
+      "source": "freesound",
+      "role": "sound effect: run_hard",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/vmgraw/sounds/257697/",
+      "authors": [
+        "vmgraw"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "257697.ogg",
+          "bytes": 97554,
+          "sha256": "eb260a6279ad3126c448bd74ad7c180e5793096715390368459ef9d27fc598eb"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/257/257697_4028838-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/run_hard.ogg"
+        }
+      ],
+      "totalBytes": 97554
+    },
+    {
+      "id": "freesound/521587",
+      "name": "Hiking Boot Footsteps on Grass",
+      "source": "freesound",
+      "role": "sound effect: step_grass",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/Fission9/sounds/521587/",
+      "authors": [
+        "Fission9"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "521587.ogg",
+          "bytes": 34801,
+          "sha256": "cad6078e8ca16a0d33f063f6a0437d0293476c9ddf6690c1b9740ef2c2550f39"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/521/521587_9395330-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/step_grass.ogg"
+        }
+      ],
+      "totalBytes": 34801
+    },
+    {
+      "id": "freesound/352870",
+      "name": "Footsteps Dirt Gravel",
+      "source": "freesound",
+      "role": "sound effect: step_gravel",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/PotatokingXII/sounds/352870/",
+      "authors": [
+        "PotatokingXII"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "352870.ogg",
+          "bytes": 423222,
+          "sha256": "c92ae87b3e4e6e0cf96b0e1ecff1c2ce835168c27af361627c62ccdca2942dc2"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/352/352870_4187409-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/step_gravel.ogg"
+        }
+      ],
+      "totalBytes": 423222
+    },
+    {
+      "id": "freesound/353799",
+      "name": "Footsteps_6_Dirt_shoe.wav",
+      "source": "freesound",
+      "role": "sound effect: step_gravel",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/monte32/sounds/353799/",
+      "authors": [
+        "monte32"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "353799.ogg",
+          "bytes": 67953,
+          "sha256": "3f9f4b505bd67d56b216ee444d9cfdde856116bcd21a9926b8febaeb5cc3ab93"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/353/353799_5337613-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/step_gravel.ogg"
+        }
+      ],
+      "totalBytes": 67953
+    },
+    {
+      "id": "freesound/456038",
+      "name": "Footsteps of a runner on gravel",
+      "source": "freesound",
+      "role": "sound effect: run_gravel",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/florianreichelt/sounds/456038/",
+      "authors": [
+        "florianreichelt"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "456038.ogg",
+          "bytes": 946787,
+          "sha256": "62a50a14eef53ace1caa757bac7743c0b9dcfa634194682ce2ff5c4b76d64206"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/456/456038_6253486-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/run_gravel.ogg"
+        }
+      ],
+      "totalBytes": 946787
+    },
+    {
+      "id": "freesound/366111",
+      "name": "Indoor Footsteps.wav",
+      "source": "freesound",
+      "role": "sound effect: step_wood",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/WakuWakuWakuWaku/sounds/366111/",
+      "authors": [
+        "WakuWakuWakuWaku"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "366111.ogg",
+          "bytes": 71464,
+          "sha256": "6be83b13dda49712eb4f3601f9ea4b2bd4c29c478b4df25128dcf5889ea27e66"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/366/366111_6366356-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/step_wood.ogg"
+        }
+      ],
+      "totalBytes": 71464
+    },
+    {
+      "id": "freesound/164315",
+      "name": "Footsteps on wooden flooring.wav",
+      "source": "freesound",
+      "role": "sound effect: step_wood",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/Rickmk2/sounds/164315/",
+      "authors": [
+        "Rickmk2"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "164315.ogg",
+          "bytes": 803982,
+          "sha256": "40b0af4b26c006508c82e8107468eaad7f10044a44174a24bfe39c13482eaa57"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/164/164315_2407533-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/step_wood.ogg"
+        }
+      ],
+      "totalBytes": 803982
+    },
+    {
+      "id": "freesound/505832",
+      "name": "Footsteps indoors wood floor.wav",
+      "source": "freesound",
+      "role": "sound effect: step_wood",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/jedg/sounds/505832/",
+      "authors": [
+        "jedg"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "505832.ogg",
+          "bytes": 116329,
+          "sha256": "f3ee5c422f600712f7121e90cbbc1254a81dc6b60523994116cece18e070c05f"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/505/505832_4024739-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/step_wood.ogg"
+        }
+      ],
+      "totalBytes": 116329
+    },
+    {
+      "id": "freesound/459970",
+      "name": "Footsteps on hollow wood",
+      "source": "freesound",
+      "role": "sound effect: step_hollow",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/florianreichelt/sounds/459970/",
+      "authors": [
+        "florianreichelt"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "459970.ogg",
+          "bytes": 487142,
+          "sha256": "e23b568cfba33b5b78615e0bc22d46f077dae49d9ffc06730b7f02b2fe3c547f"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/459/459970_6253486-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/step_hollow.ogg"
+        }
+      ],
+      "totalBytes": 487142
+    },
+    {
+      "id": "freesound/613723",
+      "name": "Quiet footsteps indoors rubber shoes",
+      "source": "freesound",
+      "role": "sound effect: sneak_hard",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/dynamique/sounds/613723/",
+      "authors": [
+        "dynamique"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "613723.ogg",
+          "bytes": 193899,
+          "sha256": "3631e56627a1a223388ce1c1200238761c774f6bdb90aaa25cefa1118febe6fd"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/613/613723_456862-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/sneak_hard.ogg"
+        }
+      ],
+      "totalBytes": 193899
+    },
+    {
+      "id": "freesound/50725",
+      "name": "Footsteps on Tiles.wav",
+      "source": "freesound",
+      "role": "sound effect: step_tile",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/RutgerMuller/sounds/50725/",
+      "authors": [
+        "RutgerMuller"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "50725.ogg",
+          "bytes": 291752,
+          "sha256": "29c719e96cbbca5b0a1d8f55f53277439f40feb63ff96503c210a1ceaa33aa88"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/50/50725_179538-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/step_tile.ogg"
+        }
+      ],
+      "totalBytes": 291752
+    },
+    {
+      "id": "freesound/170506",
+      "name": "Footsteps, Tile, Male Sneakers, Slow Pace.wav",
+      "source": "freesound",
+      "role": "sound effect: step_tile",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/SpliceSound/sounds/170506/",
+      "authors": [
+        "SpliceSound"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "170506.ogg",
+          "bytes": 249033,
+          "sha256": "e55ffa3376f0c97e165b8345e2316cbf66422c4172d998c2d55326361cf2ae3f"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/170/170506_1480854-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/step_tile.ogg"
+        }
+      ],
+      "totalBytes": 249033
+    },
+    {
+      "id": "freesound/170501",
+      "name": "Footsteps, Tile, Male Tennis Shoes, Fast Pace.wav",
+      "source": "freesound",
+      "role": "sound effect: run_hard",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/SpliceSound/sounds/170501/",
+      "authors": [
+        "SpliceSound"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "170501.ogg",
+          "bytes": 201796,
+          "sha256": "82b91a24a260dd1a128b6e17b8159e791e3ea80ac10cb420b56833bc5aef2597"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/170/170501_1480854-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/run_hard.ogg"
+        }
+      ],
+      "totalBytes": 201796
+    },
+    {
+      "id": "freesound/274833",
+      "name": "Forest dry leaves walk. .wav",
+      "source": "freesound",
+      "role": "sound effect: leaves",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/rempen/sounds/274833/",
+      "authors": [
+        "rempen"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "274833.ogg",
+          "bytes": 1011929,
+          "sha256": "659e44d5c810127e39992e6689089ad78726cd09cf56150e985e639ed7a08047"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/274/274833_5239381-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/leaves.ogg"
+        }
+      ],
+      "totalBytes": 1011929
+    },
+    {
+      "id": "opengameart/footsteps-on-different-surfaces",
+      "name": "Footsteps on different surfaces",
+      "source": "opengameart",
+      "role": "sound effect: single footsteps: shoes on concrete, grass, gravel, tile",
+      "license": "CC-BY-3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://opengameart.org/content/footsteps-on-different-surfaces",
+      "authors": [
+        "congusbongus"
+      ],
+      "licenseNote": "CC-BY 3.0 as stated on the opengameart page: credit required. Derived from footstep-concrete.wav and footstep-grass.wav by swuing (freesound.org/people/swuing/sounds/38873/ and /38874/, CC BY 3.0), Squeaky footstep.wav by ceberation (freesound.org/people/ceberation/sounds/235524/, CC BY 3.0) and the Gravel Footsteps pack by Ali_6868 (freesound.org/people/Ali_6868/packs/21608/, CC0).",
+      "creditText": "\"Footsteps on different surfaces\" by congusbongus (https://opengameart.org/content/footsteps-on-different-surfaces), CC-BY 3.0. Derived from footstep-concrete.wav and footstep-grass.wav by swuing (freesound.org/people/swuing/sounds/38873/ and /38874/, CC BY 3.0), Squeaky footstep.wav by ceberation (freesound.org/people/ceberation/sounds/235524/, CC BY 3.0) and the Gravel Footsteps pack by Ali_6868 (freesound.org/people/Ali_6868/packs/21608/, CC0). Cut into single sounds, levelled and re-encoded.",
+      "files": [
+        {
+          "path": "footsteps_0.zip",
+          "bytes": 414824,
+          "sha256": "542564e7f6b3a0b89a0d08542438e030e77a46303855fe5bf1644a48185861e9"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/footsteps_0.zip"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/step_concrete.ogg"
+        },
+        {
+          "path": "public/assets/audio/sfx/step_grass.ogg"
+        },
+        {
+          "path": "public/assets/audio/sfx/step_gravel.ogg"
+        },
+        {
+          "path": "public/assets/audio/sfx/step_tile.ogg"
+        }
+      ],
+      "totalBytes": 414824
+    },
+    {
+      "id": "opengameart/fantozzis-footsteps-grasssand-stone",
+      "name": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+      "source": "opengameart",
+      "role": "sound effect: single footsteps on stone and on sand",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+      "authors": [
+        "Fantozzi (sliced by qubodup)"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the opengameart page; credit given anyway. Derived from Fantozzi's footsteps pack (freesound.org/people/Fantozzi/packs/10338/, CC0).",
+      "files": [
+        {
+          "path": "Fantozzi-footsteps.7z",
+          "bytes": 476363,
+          "sha256": "415d360e0911c1c1c5355ee94023b772e6f4044f59b9b580610e7dbffd1840fd"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/step_concrete.ogg"
+        },
+        {
+          "path": "public/assets/audio/sfx/step_grass.ogg"
+        }
+      ],
+      "totalBytes": 476363
+    },
+    {
+      "id": "opengameart/different-steps-on-wood-stone-leaves-gravel-and-mud",
+      "name": "Different steps on wood, stone, leaves, gravel and mud",
+      "source": "opengameart",
+      "role": "sound effect: single footsteps on wood and stone",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+      "authors": [
+        "tinyworlds"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the opengameart page; credit given anyway.",
+      "files": [
+        {
+          "path": "[kdd]DifferentSteps_0.zip",
+          "bytes": 77711,
+          "sha256": "987d072b7deaa65177e005ddd8185f2351be7c9a76cd7575dea560549c39b33b"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/%5Bkdd%5DDifferentSteps_0.zip"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/step_concrete.ogg"
+        },
+        {
+          "path": "public/assets/audio/sfx/step_wood.ogg"
+        }
+      ],
+      "totalBytes": 77711
+    },
+    {
+      "id": "opengameart/footsteps-leather-cloth-armor",
+      "name": "Footsteps Leather, Cloth, Armor",
+      "source": "opengameart",
+      "role": "sound effect: cloth and leather movement on each step",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://opengameart.org/content/footsteps-leather-cloth-armor",
+      "authors": [
+        "haeldb"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the opengameart page; credit given anyway.",
+      "files": [
+        {
+          "path": "footsteps.zip",
+          "bytes": 87827,
+          "sha256": "94b5155d119d9378315c2b4457c00098d78a36f2a2c436d5145687d1d3bad257"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/footsteps.zip"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/cloth.ogg"
+        }
+      ],
+      "totalBytes": 87827
+    },
+    {
+      "id": "opengameart/12-player-movement-sfx",
+      "name": "12 Player Movement SFX",
+      "source": "opengameart",
+      "role": "sound effect: a landing",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://opengameart.org/content/12-player-movement-sfx",
+      "authors": [
+        "leohpaz"
+      ],
+      "licenseNote": "CC-BY 4.0 as stated on the opengameart page: credit required.",
+      "creditText": "\"12 Player Movement SFX\" by leohpaz (https://opengameart.org/content/12-player-movement-sfx), CC-BY 4.0. Cut into single sounds, levelled and re-encoded.",
+      "files": [
+        {
+          "path": "player_movement_samples.zip",
+          "bytes": 2081289,
+          "sha256": "9b088cb5504345bfa321b5262570d1049ca6e7e2877478f696ca1438979b686b"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/player_movement_samples.zip"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/land.ogg"
+        }
+      ],
+      "totalBytes": 2081289
+    },
+    {
+      "id": "opengameart/jump-landing-sound",
+      "name": "Jump Landing Sound",
+      "source": "opengameart",
+      "role": "sound effect: a landing after a jump",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://opengameart.org/content/jump-landing-sound",
+      "authors": [
+        "qubodup"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the opengameart page; credit given anyway. Derived from a recording by MentalSanityOff (freesound.org/people/MentalSanityOff/sounds/148796/).",
+      "files": [
+        {
+          "path": "jumpland.wav",
+          "bytes": 39250,
+          "sha256": "b4d262eb5c048167cceca9f5d790f6ad9310c14588ce87f5466c0a978228a4ca"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/jumpland.wav"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/land.ogg"
+        }
+      ],
+      "totalBytes": 39250
+    },
+    {
+      "id": "opengameart/jump-landing",
+      "name": "Jump Landing",
+      "source": "opengameart",
+      "role": "sound effect: heavy landings",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://opengameart.org/content/jump-landing",
+      "authors": [
+        "macro"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the opengameart page; credit given anyway.",
+      "files": [
+        {
+          "path": "Jump 1.wav",
+          "bytes": 103368,
+          "sha256": "19a56499a8b46bdea815eb9aa7554e7aa5f4d3cd1f7f49f403c327d77fecc6c4"
+        },
+        {
+          "path": "Jump 2.wav",
+          "bytes": 98696,
+          "sha256": "e7de86bd7f37918832849c1d4e8cff5e1db447e9e89949b0d9031cae67d6272f"
+        },
+        {
+          "path": "Jump 3.wav",
+          "bytes": 119860,
+          "sha256": "ad900417a3c91c030acf369f60dfb9a8ea50830f66e23b9bed627f7658b08d5d"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/Jump%201.wav"
+        },
+        {
+          "url": "https://opengameart.org/sites/default/files/Jump%202.wav"
+        },
+        {
+          "url": "https://opengameart.org/sites/default/files/Jump%203.wav"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/land.ogg"
+        }
+      ],
+      "totalBytes": 321924
+    },
+    {
+      "id": "opengameart/heartbeat-sounds",
+      "name": "Heartbeat sounds",
+      "source": "opengameart",
+      "role": "sound effect: heartbeats, cut into single beats (lub-dub)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://opengameart.org/content/heartbeat-sounds",
+      "authors": [
+        "bart"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the opengameart page; credit given anyway.",
+      "files": [
+        {
+          "path": "heartbeat_slow_0.wav",
+          "bytes": 635216,
+          "sha256": "ce5d2bbe4c9e2a8843fc76419070b9e88f71b2aa4ba7226a5f50a6b45d13be60"
+        },
+        {
+          "path": "heartbeat_fast_0.wav",
+          "bytes": 397080,
+          "sha256": "cda9235df232a5a06724a02798f7240e3e6eca96a992fa5560edd5b4b24823ce"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/heartbeat_slow_0.wav"
+        },
+        {
+          "url": "https://opengameart.org/sites/default/files/heartbeat_fast_0.wav"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/heart.ogg"
+        }
+      ],
+      "totalBytes": 1032296
+    },
+    {
+      "id": "freesound/151215",
+      "name": "Female Breathing Heavily (2)",
+      "source": "freesound",
+      "role": "sound effect: a woman breathing heavily, as after running",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/OwlStorm/sounds/151215/",
+      "authors": [
+        "OwlStorm"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "151215.ogg",
+          "bytes": 77286,
+          "sha256": "297f52f887c4def021df43a00119cbf3f44415f4d0190bced68c3b82071a84c0"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/151/151215_140737-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/breath_f_heavy.ogg"
+        }
+      ],
+      "totalBytes": 77286
+    },
+    {
+      "id": "freesound/95567",
+      "name": "breathing_female.wav",
+      "source": "freesound",
+      "role": "sound effect: a woman out of breath",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/Kuroseishin/sounds/95567/",
+      "authors": [
+        "Kuroseishin"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "95567.ogg",
+          "bytes": 84489,
+          "sha256": "27d2c5c35ccc74d1c74ce27e6e5821e9615be96169d28b3bac4621629b9e99e8"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/95/95567_1378868-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/breath_f_heavy.ogg"
+        }
+      ],
+      "totalBytes": 84489
+    },
+    {
+      "id": "freesound/112557",
+      "name": "Frightened Breathing.aiff",
+      "source": "freesound",
+      "role": "sound effect: a woman gasping and breathing in panic",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/nickrave/sounds/112557/",
+      "authors": [
+        "nickrave"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "112557.ogg",
+          "bytes": 186037,
+          "sha256": "185f0e3d21741e567dc9f6dde3c3d3d32f2e71e378f4606382c97608ab072a50"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/112/112557_591423-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/breath_f_panic.ogg"
+        }
+      ],
+      "totalBytes": 186037
+    },
+    {
+      "id": "freesound/112556",
+      "name": "BreathingWomNose.aiff",
+      "source": "freesound",
+      "role": "sound effect: a woman breathing quietly through her nose",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/nickrave/sounds/112556/",
+      "authors": [
+        "nickrave"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "112556.ogg",
+          "bytes": 161965,
+          "sha256": "dc4a0ece278461cd901f471345937576fce2b9defa1c49475bc95e63c4adf43b"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/112/112556_591423-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/breath_f_calm.ogg"
+        }
+      ],
+      "totalBytes": 161965
+    },
+    {
+      "id": "freesound/346213",
+      "name": "Women gasping.wav",
+      "source": "freesound",
+      "role": "sound effect: a woman gasping, surprised",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/FloydP/sounds/346213/",
+      "authors": [
+        "FloydP"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "346213.ogg",
+          "bytes": 80276,
+          "sha256": "5e8d0571191e2996ce949cb2ace9acb052641d96b00c07c04bc55b721ce7eeb8"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/346/346213_6228432-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/gasp_f.ogg"
+        }
+      ],
+      "totalBytes": 80276
+    },
+    {
+      "id": "freesound/318078",
+      "name": "Whimper_Gasp_1_Female",
+      "source": "freesound",
+      "role": "sound effect: a young woman whimpering, then a sudden intake of breath",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/Drkvixn91/sounds/318078/",
+      "authors": [
+        "Drkvixn91"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "318078.ogg",
+          "bytes": 22209,
+          "sha256": "060fec4dd2a697744e05fbe3355c3f790df7172808ffcd789e9a86c31038d053"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/318/318078_5057106-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/gasp_f.ogg"
+        }
+      ],
+      "totalBytes": 22209
+    },
+    {
+      "id": "freesound/534474",
+      "name": "Woman panting and breathing heavily - scared panic or sexual context 02",
+      "source": "freesound",
+      "role": "sound effect: a woman panting in panic",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/khenshom/sounds/534474/",
+      "authors": [
+        "khenshom"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "534474.ogg",
+          "bytes": 250983,
+          "sha256": "e3e8b0412036e518c65d08d0414191ead7363b1eb82246cb1252605a401ba9e5"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/534/534474_6652872-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/breath_f_panic.ogg"
+        }
+      ],
+      "totalBytes": 250983
+    },
+    {
+      "id": "freesound/435468",
+      "name": "woman run and breath.wav",
+      "source": "freesound",
+      "role": "sound effect: a woman running and breathing",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/MelvinJaepel/sounds/435468/",
+      "authors": [
+        "MelvinJaepel"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "435468.ogg",
+          "bytes": 236364,
+          "sha256": "ee1aabccc8832eb49f8b0ff7dfe6e64814000a229f45270095bb9afa8142f41d"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/435/435468_6125359-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/breath_f_heavy.ogg"
+        }
+      ],
+      "totalBytes": 236364
+    },
+    {
+      "id": "freesound/512741",
+      "name": "Man breathing regularly then faster",
+      "source": "freesound",
+      "role": "sound effect: a man breathing slowly, then faster",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/exe2be/sounds/512741/",
+      "authors": [
+        "exe2be"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "512741.ogg",
+          "bytes": 168909,
+          "sha256": "151f221e92f2e4e2691905fb43992fc7649348521bc4ba3c0b0bee18a8071344"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/512/512741_2587400-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/breath_m_calm.ogg"
+        },
+        {
+          "path": "public/assets/audio/sfx/breath_m_heavy.ogg"
+        }
+      ],
+      "totalBytes": 168909
+    },
+    {
+      "id": "freesound/554307",
+      "name": "Scared Male Heavy Breathing",
+      "source": "freesound",
+      "role": "sound effect: a man's scared, uneven heavy breathing",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/casiba842/sounds/554307/",
+      "authors": [
+        "casiba842"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "554307.ogg",
+          "bytes": 582043,
+          "sha256": "9a952363c63de075addd808bc43dae298be0bd1b907c40d64342abd46daa6b97"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/554/554307_10081166-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/breath_m_panic.ogg"
+        }
+      ],
+      "totalBytes": 582043
+    },
+    {
+      "id": "freesound/554906",
+      "name": "Male_Breath_Scared_Frozen_Loop_Stereo.wav",
+      "source": "freesound",
+      "role": "sound effect: a man holding his breath in fear (frozen)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/Nox_Sound/sounds/554906/",
+      "authors": [
+        "Nox_Sound"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "554906.ogg",
+          "bytes": 158299,
+          "sha256": "14039e1c9af0b7decf4cd2a1a0bddf2fcf8149fc202c8b12056b35af11ef0cd4"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/554/554906_9250976-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/breath_m_panic.ogg"
+        },
+        {
+          "path": "public/assets/audio/sfx/breath_window.ogg"
+        }
+      ],
+      "totalBytes": 158299
+    },
+    {
+      "id": "freesound/271045",
+      "name": "Male Breathing Slow",
+      "source": "freesound",
+      "role": "sound effect: a man breathing slowly",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/Kodack/sounds/271045/",
+      "authors": [
+        "Kodack"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "271045.ogg",
+          "bytes": 286996,
+          "sha256": "d76da3ab705db7ccfc78fa6f3098a2b27b4ed55d4bae1054dab2d51715a80787"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/271/271045_2276808-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/breath_m_calm.ogg"
+        },
+        {
+          "path": "public/assets/audio/sfx/breath_window.ogg"
+        }
+      ],
+      "totalBytes": 286996
+    },
+    {
+      "id": "opengameart/breathing-tired",
+      "name": "Breathing Tired",
+      "source": "opengameart",
+      "role": "sound effect: a man out of breath after running",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://opengameart.org/content/breathing-tired",
+      "authors": [
+        "mikeask"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the opengameart page; credit given anyway.",
+      "files": [
+        {
+          "path": "breathing tired.wav",
+          "bytes": 559292,
+          "sha256": "08d9c9e15426f0cd889b63867a3bc68bafd985e8d39fd57f805d4372b23aeeca"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/breathing%20tired.wav"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/breath_m_heavy.ogg"
+        }
+      ],
+      "totalBytes": 559292
+    },
+    {
+      "id": "freesound/326460",
+      "name": "creaking floor OWI.wav",
+      "source": "freesound",
+      "role": "sound effect: creak",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/miekyj/sounds/326460/",
+      "authors": [
+        "miekyj"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "326460.ogg",
+          "bytes": 59173,
+          "sha256": "52608fc4167b501259b3b12677b910aa0987c382e40ebfaf78ba23348f402e1a"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/326/326460_5639585-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/creak.ogg"
+        }
+      ],
+      "totalBytes": 59173
+    },
+    {
+      "id": "freesound/502507",
+      "name": "Creaking Wood 4 Steps",
+      "source": "freesound",
+      "role": "sound effect: creak",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.972Z",
+      "pageUrl": "https://freesound.org/people/Rudmer_Rotteveel/sounds/502507/",
+      "authors": [
+        "Rudmer_Rotteveel"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "502507.ogg",
+          "bytes": 116562,
+          "sha256": "4c4d7d82658673e3949f8de4aae75e24b5b4fe42892e327210ef05e23a9bd6ed"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/502/502507_4921277-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.972Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/creak.ogg"
+        }
+      ],
+      "totalBytes": 116562
+    },
+    {
+      "id": "freesound/154655",
+      "name": "Wood_Creeks.aif",
+      "source": "freesound",
+      "role": "sound effect: creak",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/crcavol/sounds/154655/",
+      "authors": [
+        "crcavol"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "154655.ogg",
+          "bytes": 1409657,
+          "sha256": "1e0d4c1eb780b0575b4e211762d747cbcdf671a71b6f1c0e7821dda86fe1f4fb"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/154/154655_2592500-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/creak.ogg"
+        }
+      ],
+      "totalBytes": 1409657
+    },
+    {
+      "id": "freesound/590169",
+      "name": "Creaking in Room 6.wav",
+      "source": "freesound",
+      "role": "sound effect: creak",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/Greg_Surr/sounds/590169/",
+      "authors": [
+        "Greg_Surr"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "590169.ogg",
+          "bytes": 34509,
+          "sha256": "6ee24fe3b1d6e37171acd2a3ea50e32146aff9e4050221026904facaac105e01"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/590/590169_8198141-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/creak.ogg"
+        }
+      ],
+      "totalBytes": 34509
+    },
+    {
+      "id": "freesound/219677",
+      "name": "Wooden Chair Move.mp3",
+      "source": "freesound",
+      "role": "sound effect: chair",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/harrietniamh/sounds/219677/",
+      "authors": [
+        "harrietniamh"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "219677.ogg",
+          "bytes": 116845,
+          "sha256": "dc214b78784f1dd2376008c7d26474aafecf488cbef826938f6df5d4631c2824"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/219/219677_4061049-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/chair.ogg"
+        }
+      ],
+      "totalBytes": 116845
+    },
+    {
+      "id": "freesound/188204",
+      "name": "Wooden chair, slide scrape on wood floor.wav",
+      "source": "freesound",
+      "role": "sound effect: chair",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/SpliceSound/sounds/188204/",
+      "authors": [
+        "SpliceSound"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "188204.ogg",
+          "bytes": 305193,
+          "sha256": "4c7cf1453c4760d2dbf0579c1984e2ca79c9ecb8e16d452d12fb62abeb4003df"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/188/188204_1480854-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/chair.ogg"
+        }
+      ],
+      "totalBytes": 305193
+    },
+    {
+      "id": "freesound/377016",
+      "name": "Dragging Furniture.wav",
+      "source": "freesound",
+      "role": "sound effect: drag",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/Mrthenoronha/sounds/377016/",
+      "authors": [
+        "Mrthenoronha"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "377016.ogg",
+          "bytes": 571339,
+          "sha256": "63ea2e6e74634fc1c29d00821c3e37d2831ee81b61a6bbcf78170d577433c180"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/377/377016_2402876-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/drag.ogg"
+        }
+      ],
+      "totalBytes": 571339
+    },
+    {
+      "id": "freesound/364988",
+      "name": "Chair Movement 02.wav",
+      "source": "freesound",
+      "role": "sound effect: chair",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/LilMati/sounds/364988/",
+      "authors": [
+        "LilMati"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "364988.ogg",
+          "bytes": 29583,
+          "sha256": "231f11700810f336cbbc77d38b237a201f81037cecd849f8b5b30457ab442d31"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/364/364988_6142149-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/chair.ogg"
+        }
+      ],
+      "totalBytes": 29583
+    },
+    {
+      "id": "freesound/830466",
+      "name": "Clawing or Scratching at wood",
+      "source": "freesound",
+      "role": "sound effect: scratch",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/Wigglesworth/sounds/830466/",
+      "authors": [
+        "Wigglesworth"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "830466.ogg",
+          "bytes": 163128,
+          "sha256": "946f8ae416cce326c0274c937882c602262c3dd953f8a58e8a57df7b0eed4814"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/830/830466_6775466-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/scratch.ogg"
+        }
+      ],
+      "totalBytes": 163128
+    },
+    {
+      "id": "freesound/530216",
+      "name": "Hitting a Pipe with a Hammer",
+      "source": "freesound",
+      "role": "sound effect: pipe",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/brittmosel/sounds/530216/",
+      "authors": [
+        "brittmosel"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "530216.ogg",
+          "bytes": 859286,
+          "sha256": "6f1e97c66ef2bc8d8e3573c0b7be286307702b6d766495b4e66a564491ef7b0d"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/530/530216_9564828-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/pipe.ogg"
+        }
+      ],
+      "totalBytes": 859286
+    },
+    {
+      "id": "freesound/629987",
+      "name": "Knocking on Wood Door (1)",
+      "source": "freesound",
+      "role": "sound effect: knock_door",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/Flem0527/sounds/629987/",
+      "authors": [
+        "Flem0527"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "629987.ogg",
+          "bytes": 15314,
+          "sha256": "12a783685c5aa5e615a8bfaff86193b15988483a7569867711bd9a3ecef69069"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/629/629987_12715066-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/knock_door.ogg"
+        }
+      ],
+      "totalBytes": 15314
+    },
+    {
+      "id": "freesound/267931",
+      "name": "Knock_the_door.wav",
+      "source": "freesound",
+      "role": "sound effect: knock_door",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/anagar/sounds/267931/",
+      "authors": [
+        "anagar"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "267931.ogg",
+          "bytes": 141128,
+          "sha256": "6158638b4ae241d9744f90544a3224b2a18fec3fe2a2af5da5ae18c7b96f184d"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/267/267931_2198771-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/knock_door.ogg"
+        }
+      ],
+      "totalBytes": 141128
+    },
+    {
+      "id": "opengameart/100-cc0-metal-and-wood-sfx",
+      "name": "100 CC0 metal and wood SFX",
+      "source": "opengameart",
+      "role": "sound effect: wood knocks and far slams",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+      "authors": [
+        "rubberduck"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the opengameart page; credit given anyway.",
+      "files": [
+        {
+          "path": "100-CC0-wood-metal-SFX.zip",
+          "bytes": 1990361,
+          "sha256": "be6eba63b03409ac0c77787a956b1503a7c186403d04aef9725c52644a4b7878"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/knock_wood.ogg"
+        },
+        {
+          "path": "public/assets/audio/sfx/far_bang.ogg"
+        }
+      ],
+      "totalBytes": 1990361
+    },
+    {
+      "id": "opengameart/100-cc0-sfx",
+      "name": "100 CC0 SFX",
+      "source": "opengameart",
+      "role": "sound effect: door slams heard far off",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://opengameart.org/content/100-cc0-sfx",
+      "authors": [
+        "rubberduck"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the opengameart page; credit given anyway.",
+      "files": [
+        {
+          "path": "100-CC0-SFX_0.zip",
+          "bytes": 2921904,
+          "sha256": "a5c135878c132f1c59cca54e60061c296cd0ac27ad031ca2c41b8cd5cab3c706"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/far_bang.ogg"
+        }
+      ],
+      "totalBytes": 2921904
+    },
+    {
+      "id": "freesound/440865",
+      "name": "Angry big dog barking - Far [d15].wav",
+      "source": "freesound",
+      "role": "sound effect: dog_far",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T03:32:32.973Z",
+      "pageUrl": "https://freesound.org/people/v23/sounds/440865/",
+      "authors": [
+        "v23"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "440865.ogg",
+          "bytes": 464011,
+          "sha256": "f735c4203768806cdee21890ba756a3d154503d5f0e73e811cbf56013665eec6"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/440/440865_1751509-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T03:32:32.973Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/dog_far.ogg"
+        }
+      ],
+      "totalBytes": 464011
     }
   ],
-  "updated": "2026-12-25T19:52:18.493Z"
+  "updated": "2026-12-26T03:32:32.973Z"
 }

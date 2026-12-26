@@ -52,6 +52,8 @@ export interface FurnishStory { itemsFor(key: number): StoryItem[]; isHers(key: 
 
 export class Furnisher {
   private readonly houses = new Map<string, House>();
+  /** the walk-in houses streamed in now (the town's sounds listen for the nearest) */
+  get known(): ReadonlyMap<string, House> { return this.houses; }
   private readonly live = new Map<string, Live>();
   private readonly models = new Map<string, Promise<Object3D | null>>();
   private readonly ready = new Map<string, Object3D | null>();

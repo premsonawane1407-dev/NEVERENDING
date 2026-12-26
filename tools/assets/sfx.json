@@ -1,0 +1,965 @@
+{
+ "_comment": "Recorded sound effects (docs/EXPANSION/STAGE5_SOUND.md). CC0 and CC BY only (the repository and the site are public). Chosen by each recording's description, tags, licence and a look at its waveform and spectrum, because the build machine cannot listen: the owner should listen, and swap a source here and run `node tools/assets/sfx.mjs` to rebuild. Split options: gap (s of quiet between events), rel (share of the take's loudest level that starts one), ratio (x the noise floor), max (longest event, s), target (dBFS RMS of an event's first probe s).",
+ "defaults": {
+  "gap": 0.28,
+  "rel": 0.12,
+  "ratio": 5,
+  "max": 0.55,
+  "target": -18,
+  "probe": 0.12,
+  "fade": 0.04,
+  "min": 0.06,
+  "compress": 6
+ },
+ "sources": {
+  "fs:459964": {
+   "via": "freesound",
+   "id": 459964,
+   "note": "shoes on concrete, travel recording (florianreichelt)"
+  },
+  "fs:800336": {
+   "via": "freesound",
+   "id": 800336,
+   "note": "sneakers on asphalt, recorded at a Foley studio"
+  },
+  "fs:257700": {
+   "via": "freesound",
+   "id": 257700,
+   "note": "running on concrete"
+  },
+  "fs:257697": {
+   "via": "freesound",
+   "id": 257697,
+   "note": "running on concrete"
+  },
+  "fs:521587": {
+   "via": "freesound",
+   "id": 521587,
+   "note": "hiking boots on grass, six steps"
+  },
+  "fs:352870": {
+   "via": "freesound",
+   "id": 352870,
+   "note": "walking on dirt and gravel"
+  },
+  "fs:353799": {
+   "via": "freesound",
+   "id": 353799,
+   "note": "six shoe steps on gravel and dirt"
+  },
+  "fs:456038": {
+   "via": "freesound",
+   "id": 456038,
+   "note": "a runner on gravel"
+  },
+  "fs:366111": {
+   "via": "freesound",
+   "id": 366111,
+   "note": "indoor footsteps on boards"
+  },
+  "fs:164315": {
+   "via": "freesound",
+   "id": 164315,
+   "note": "close-miked footsteps on a laminate floor, varied speed and weight"
+  },
+  "fs:505832": {
+   "via": "freesound",
+   "id": 505832,
+   "note": "indoor footsteps on a wooden floor"
+  },
+  "fs:459970": {
+   "via": "freesound",
+   "id": 459970,
+   "note": "footsteps on hollow wood (a porch, a deck)"
+  },
+  "fs:613723": {
+   "via": "freesound",
+   "id": 613723,
+   "note": "walking quietly in rubber shoes on a hard floor indoors (sneaking)"
+  },
+  "fs:50725": {
+   "via": "freesound",
+   "id": 50725,
+   "note": "footsteps on tiles"
+  },
+  "fs:170506": {
+   "via": "freesound",
+   "id": 170506,
+   "note": "sneakers on tile, slow"
+  },
+  "fs:170501": {
+   "via": "freesound",
+   "id": 170501,
+   "note": "tennis shoes on tile, running"
+  },
+  "fs:274833": {
+   "via": "freesound",
+   "id": 274833,
+   "note": "footsteps over dry leaves in a park"
+  },
+  "oga:footsteps-on-different-surfaces": {
+   "via": "opengameart",
+   "page": "footsteps-on-different-surfaces",
+   "files": [
+    "footsteps_0.zip"
+   ],
+   "author": "congusbongus",
+   "derivedFrom": "footstep-concrete.wav and footstep-grass.wav by swuing (freesound.org/people/swuing/sounds/38873/ and /38874/, CC BY 3.0), Squeaky footstep.wav by ceberation (freesound.org/people/ceberation/sounds/235524/, CC BY 3.0) and the Gravel Footsteps pack by Ali_6868 (freesound.org/people/Ali_6868/packs/21608/, CC0)",
+   "note": "single footsteps: shoes on concrete, grass, gravel, tile"
+  },
+  "oga:fantozzis-footsteps-grasssand-stone": {
+   "via": "opengameart",
+   "page": "fantozzis-footsteps-grasssand-stone",
+   "files": [
+    "Fantozzi-footsteps.7z"
+   ],
+   "author": "Fantozzi (sliced by qubodup)",
+   "derivedFrom": "Fantozzi's footsteps pack (freesound.org/people/Fantozzi/packs/10338/, CC0)",
+   "note": "single footsteps on stone and on sand"
+  },
+  "oga:different-steps-on-wood-stone-leaves-gravel-and-mud": {
+   "via": "opengameart",
+   "page": "different-steps-on-wood-stone-leaves-gravel-and-mud",
+   "files": [
+    "[kdd]DifferentSteps_0.zip"
+   ],
+   "author": "tinyworlds",
+   "note": "single footsteps on wood and stone"
+  },
+  "oga:footsteps-leather-cloth-armor": {
+   "via": "opengameart",
+   "page": "footsteps-leather-cloth-armor",
+   "files": [
+    "footsteps.zip"
+   ],
+   "author": "haeldb",
+   "note": "cloth and leather movement on each step"
+  },
+  "oga:12-player-movement-sfx": {
+   "via": "opengameart",
+   "page": "12-player-movement-sfx",
+   "files": [
+    "player_movement_samples.zip"
+   ],
+   "author": "leohpaz",
+   "note": "a landing"
+  },
+  "oga:jump-landing-sound": {
+   "via": "opengameart",
+   "page": "jump-landing-sound",
+   "files": [
+    "jumpland.wav"
+   ],
+   "author": "qubodup",
+   "derivedFrom": "a recording by MentalSanityOff (freesound.org/people/MentalSanityOff/sounds/148796/)",
+   "note": "a landing after a jump"
+  },
+  "oga:jump-landing": {
+   "via": "opengameart",
+   "page": "jump-landing",
+   "files": [
+    "Jump 1.wav",
+    "Jump 2.wav",
+    "Jump 3.wav"
+   ],
+   "author": "macro",
+   "note": "heavy landings"
+  },
+  "oga:heartbeat-sounds": {
+   "via": "opengameart",
+   "page": "heartbeat-sounds",
+   "files": [
+    "heartbeat_slow_0.wav",
+    "heartbeat_fast_0.wav"
+   ],
+   "author": "bart",
+   "note": "heartbeats, cut into single beats (lub-dub)"
+  },
+  "fs:151215": {
+   "via": "freesound",
+   "id": 151215,
+   "note": "a woman breathing heavily, as after running"
+  },
+  "fs:95567": {
+   "via": "freesound",
+   "id": 95567,
+   "note": "a woman out of breath"
+  },
+  "fs:112557": {
+   "via": "freesound",
+   "id": 112557,
+   "note": "a woman gasping and breathing in panic"
+  },
+  "fs:112556": {
+   "via": "freesound",
+   "id": 112556,
+   "note": "a woman breathing quietly through her nose"
+  },
+  "fs:346213": {
+   "via": "freesound",
+   "id": 346213,
+   "note": "a woman gasping, surprised"
+  },
+  "fs:318078": {
+   "via": "freesound",
+   "id": 318078,
+   "note": "a young woman whimpering, then a sudden intake of breath"
+  },
+  "fs:534474": {
+   "via": "freesound",
+   "id": 534474,
+   "note": "a woman panting in panic"
+  },
+  "fs:435468": {
+   "via": "freesound",
+   "id": 435468,
+   "note": "a woman running and breathing"
+  },
+  "fs:512741": {
+   "via": "freesound",
+   "id": 512741,
+   "note": "a man breathing slowly, then faster"
+  },
+  "fs:554307": {
+   "via": "freesound",
+   "id": 554307,
+   "note": "a man's scared, uneven heavy breathing"
+  },
+  "fs:554906": {
+   "via": "freesound",
+   "id": 554906,
+   "note": "a man holding his breath in fear (frozen)"
+  },
+  "fs:271045": {
+   "via": "freesound",
+   "id": 271045,
+   "note": "a man breathing slowly"
+  },
+  "oga:breathing-tired": {
+   "via": "opengameart",
+   "page": "breathing-tired",
+   "files": [
+    "breathing tired.wav"
+   ],
+   "author": "mikeask",
+   "note": "a man out of breath after running"
+  },
+  "fs:326460": {
+   "via": "freesound",
+   "id": 326460,
+   "note": "creaking wooden floor"
+  },
+  "fs:502507": {
+   "via": "freesound",
+   "id": 502507,
+   "note": "a creaking floorboard, several takes"
+  },
+  "fs:154655": {
+   "via": "freesound",
+   "id": 154655,
+   "note": "wood floor creaks"
+  },
+  "fs:590169": {
+   "via": "freesound",
+   "id": 590169,
+   "note": "creaking wood inside a small cabin"
+  },
+  "fs:219677": {
+   "via": "freesound",
+   "id": 219677,
+   "note": "a wooden chair dragged across a wooden floor"
+  },
+  "fs:188204": {
+   "via": "freesound",
+   "id": 188204,
+   "note": "a wooden chair sliding on a wooden floor"
+  },
+  "fs:377016": {
+   "via": "freesound",
+   "id": 377016,
+   "note": "furniture dragged"
+  },
+  "fs:364988": {
+   "via": "freesound",
+   "id": 364988,
+   "note": "a chair moved"
+  },
+  "fs:830466": {
+   "via": "freesound",
+   "id": 830466,
+   "note": "clawing or scratching at a wooden wall"
+  },
+  "fs:530216": {
+   "via": "freesound",
+   "id": 530216,
+   "note": "knocking on a metal pipe"
+  },
+  "fs:629987": {
+   "via": "freesound",
+   "id": 629987,
+   "note": "knocking on a wooden door"
+  },
+  "fs:267931": {
+   "via": "freesound",
+   "id": 267931,
+   "note": "knocking on a door"
+  },
+  "oga:100-cc0-metal-and-wood-sfx": {
+   "via": "opengameart",
+   "page": "100-cc0-metal-and-wood-sfx",
+   "files": [
+    "100-CC0-wood-metal-SFX.zip"
+   ],
+   "author": "rubberduck",
+   "note": "wood knocks and far slams"
+  },
+  "oga:100-cc0-sfx": {
+   "via": "opengameart",
+   "page": "100-cc0-sfx",
+   "files": [
+    "100-CC0-SFX_0.zip"
+   ],
+   "author": "rubberduck",
+   "note": "door slams heard far off"
+  },
+  "fs:440865": {
+   "via": "freesound",
+   "id": 440865,
+   "note": "a big dog barking 30 - 40 m away, outdoors"
+  }
+ },
+ "banks": {
+  "step_concrete": {
+   "role": "shoes on concrete and pavement (also stone, a doorstep)",
+   "clips": [
+    {
+     "src": "fs:459964",
+     "split": true
+    },
+    {
+     "src": "oga:footsteps-on-different-surfaces",
+     "member": "footsteps/boots/*.ogg"
+    },
+    {
+     "src": "oga:fantozzis-footsteps-grasssand-stone",
+     "member": "Fantozzi-footsteps/flac/Fantozzi-Stone*.flac"
+    },
+    {
+     "src": "oga:different-steps-on-wood-stone-leaves-gravel-and-mud",
+     "member": "stone01.ogg"
+    }
+   ],
+   "second": 1.3
+  },
+  "step_asphalt": {
+   "role": "sneakers on asphalt (the road)",
+   "clips": [
+    {
+     "src": "fs:800336",
+     "split": true
+    }
+   ],
+   "second": 1.3
+  },
+  "run_hard": {
+   "role": "running on concrete, asphalt or tile",
+   "max": 0.4,
+   "clips": [
+    {
+     "src": "fs:257700",
+     "split": true,
+     "gap": 0.16
+    },
+    {
+     "src": "fs:257697",
+     "split": true,
+     "gap": 0.16
+    },
+    {
+     "src": "fs:170501",
+     "split": true,
+     "gap": 0.16
+    }
+   ],
+   "second": 1.3
+  },
+  "step_grass": {
+   "role": "on grass",
+   "clips": [
+    {
+     "src": "fs:521587",
+     "split": true
+    },
+    {
+     "src": "oga:footsteps-on-different-surfaces",
+     "member": "footsteps/grass/*.ogg"
+    },
+    {
+     "src": "oga:fantozzis-footsteps-grasssand-stone",
+     "member": "Fantozzi-footsteps/flac/Fantozzi-Sand*.flac"
+    }
+   ],
+   "late": null
+  },
+  "step_gravel": {
+   "role": "on dirt and gravel",
+   "clips": [
+    {
+     "src": "fs:352870",
+     "split": true
+    },
+    {
+     "src": "fs:353799",
+     "split": true
+    },
+    {
+     "src": "oga:footsteps-on-different-surfaces",
+     "member": "footsteps/gravel/*.ogg"
+    }
+   ],
+   "late": null
+  },
+  "run_gravel": {
+   "role": "running on dirt and gravel",
+   "max": 0.4,
+   "clips": [
+    {
+     "src": "fs:456038",
+     "split": true,
+     "gap": 0.18
+    }
+   ],
+   "late": null
+  },
+  "step_wood": {
+   "role": "on a house's wooden floor",
+   "clips": [
+    {
+     "src": "fs:366111",
+     "split": true
+    },
+    {
+     "src": "fs:164315",
+     "split": true
+    },
+    {
+     "src": "fs:505832",
+     "split": true
+    },
+    {
+     "src": "oga:different-steps-on-wood-stone-leaves-gravel-and-mud",
+     "member": "wood0*.ogg"
+    }
+   ],
+   "second": 1.3
+  },
+  "step_hollow": {
+   "role": "on hollow boards (a porch, a raised floor)",
+   "clips": [
+    {
+     "src": "fs:459970",
+     "split": true
+    }
+   ],
+   "second": 1.3
+  },
+  "sneak_hard": {
+   "role": "creeping in soft shoes on a hard floor",
+   "max": 0.45,
+   "clips": [
+    {
+     "src": "fs:613723",
+     "split": true,
+     "rel": 0.06
+    }
+   ],
+   "second": 1.3
+  },
+  "step_tile": {
+   "role": "on tiles (kitchen, bathroom)",
+   "clips": [
+    {
+     "src": "fs:50725",
+     "split": true
+    },
+    {
+     "src": "fs:170506",
+     "split": true
+    },
+    {
+     "src": "oga:footsteps-on-different-surfaces",
+     "member": "footsteps/tile/*.ogg"
+    }
+   ],
+   "second": 1.3
+  },
+  "leaves": {
+   "role": "dry leaves underfoot (a layer)",
+   "max": 0.6,
+   "clips": [
+    {
+     "src": "fs:274833",
+     "split": true,
+     "rel": 0.08
+    }
+   ],
+   "late": null,
+   "compress": 0
+  },
+  "cloth": {
+   "role": "clothes moving with each step (a layer)",
+   "target": -24,
+   "clips": [
+    {
+     "src": "oga:footsteps-leather-cloth-armor",
+     "member": "footsteps/step_cloth*.ogg"
+    },
+    {
+     "src": "oga:footsteps-leather-cloth-armor",
+     "member": "footsteps/step_lth*.ogg"
+    }
+   ],
+   "compress": 0
+  },
+  "land": {
+   "role": "landing after a jump",
+   "max": 0.7,
+   "target": -14,
+   "clips": [
+    {
+     "src": "oga:12-player-movement-sfx",
+     "member": "45_Landing_01.wav"
+    },
+    {
+     "src": "oga:jump-landing-sound"
+    },
+    {
+     "src": "oga:jump-landing"
+    }
+   ],
+   "rel": 0.35,
+   "late": null
+  },
+  "heart": {
+   "role": "one heartbeat (lub-dub)",
+   "max": 0.6,
+   "target": -16,
+   "clips": [
+    {
+     "src": "oga:heartbeat-sounds",
+     "split": true,
+     "gap": 0.35,
+     "rel": 0.2
+    }
+   ],
+   "compress": 0
+  },
+  "breath_f_calm": {
+   "role": "her own breath at rest or hiding, through the nose (female voice)",
+   "clips": [
+    {
+     "src": "fs:112556",
+     "split": true,
+     "gap": 0.08,
+     "rel": 0.04,
+     "ratio": 2.2
+    }
+   ],
+   "late": null,
+   "second": null,
+   "target": -24,
+   "probe": 0.5,
+   "max": 1.8,
+   "fade": 0.12,
+   "min": 0.4,
+   "compress": 0
+  },
+  "breath_f_heavy": {
+   "role": "out of breath after running (female voice), in and out in order",
+   "clips": [
+    {
+     "src": "fs:151215",
+     "split": true,
+     "gap": 0.2
+    },
+    {
+     "src": "fs:95567",
+     "split": true,
+     "gap": 0.2
+    },
+    {
+     "src": "fs:435468",
+     "split": true,
+     "gap": 0.1,
+     "rel": 0.15
+    }
+   ],
+   "late": null,
+   "second": null,
+   "target": -24,
+   "probe": 0.5,
+   "max": 1.6,
+   "fade": 0.12,
+   "min": 0.15,
+   "compress": 0
+  },
+  "breath_f_panic": {
+   "role": "panting in fear (female voice), in and out in order",
+   "clips": [
+    {
+     "src": "fs:534474",
+     "split": true,
+     "gap": 0.1,
+     "rel": 0.12
+    },
+    {
+     "src": "fs:112557",
+     "split": true,
+     "gap": 0.1,
+     "rel": 0.12
+    }
+   ],
+   "late": null,
+   "second": null,
+   "target": -24,
+   "probe": 0.5,
+   "max": 1.6,
+   "fade": 0.12,
+   "min": 0.15,
+   "compress": 0
+  },
+  "gasp_f": {
+   "role": "a sharp intake of breath (female voice)",
+   "clips": [
+    {
+     "src": "fs:346213",
+     "split": true,
+     "gap": 0.25,
+     "rel": 0.2
+    },
+    {
+     "src": "fs:318078",
+     "split": true,
+     "gap": 1.0,
+     "rel": 0.3
+    }
+   ],
+   "late": null,
+   "second": null,
+   "target": -24,
+   "probe": 0.5,
+   "max": 1.0,
+   "fade": 0.12,
+   "min": 0.15,
+   "compress": 0
+  },
+  "breath_m_calm": {
+   "role": "breath at rest (male voice)",
+   "clips": [
+    {
+     "src": "fs:271045",
+     "split": true,
+     "gap": 0.25,
+     "rel": 0.2
+    },
+    {
+     "src": "fs:512741",
+     "split": true,
+     "gap": 0.25,
+     "to": 7.0
+    }
+   ],
+   "late": null,
+   "second": null,
+   "target": -24,
+   "probe": 0.5,
+   "max": 1.6,
+   "fade": 0.12,
+   "min": 0.15,
+   "compress": 0
+  },
+  "breath_m_heavy": {
+   "role": "out of breath after running (male voice), in and out in order",
+   "clips": [
+    {
+     "src": "fs:512741",
+     "split": true,
+     "gap": 0.1,
+     "from": 9.0
+    },
+    {
+     "src": "oga:breathing-tired",
+     "split": true,
+     "gap": 0.25
+    }
+   ],
+   "late": null,
+   "second": null,
+   "target": -24,
+   "probe": 0.5,
+   "max": 1.6,
+   "fade": 0.12,
+   "min": 0.15,
+   "compress": 0
+  },
+  "breath_m_panic": {
+   "role": "scared, uneven breathing (male voice), in and out in order",
+   "clips": [
+    {
+     "src": "fs:554307",
+     "split": true,
+     "gap": 0.12
+    },
+    {
+     "src": "fs:554906",
+     "split": true,
+     "gap": 0.2
+    }
+   ],
+   "late": null,
+   "second": null,
+   "target": -24,
+   "probe": 0.5,
+   "max": 1.6,
+   "fade": 0.12,
+   "min": 0.15,
+   "compress": 0
+  },
+  "creak": {
+   "role": "a floorboard or the frame of a house creaking",
+   "clips": [
+    {
+     "src": "fs:326460",
+     "split": true,
+     "gap": 0.3
+    },
+    {
+     "src": "fs:502507",
+     "split": true,
+     "gap": 0.3
+    },
+    {
+     "src": "fs:154655",
+     "split": true,
+     "gap": 0.4
+    },
+    {
+     "src": "fs:590169",
+     "split": true,
+     "gap": 0.3
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -20,
+   "probe": 0.4,
+   "max": 2.5,
+   "fade": 0.15,
+   "min": 0.12
+  },
+  "knock_wood": {
+   "role": "the frame of a house ticking and knocking as it settles",
+   "clips": [
+    {
+     "src": "oga:100-cc0-metal-and-wood-sfx",
+     "member": "wood_hit_*.ogg"
+    },
+    {
+     "src": "oga:100-cc0-metal-and-wood-sfx",
+     "member": "wood_misc_*.ogg"
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -18,
+   "probe": 0.4,
+   "max": 1.2,
+   "fade": 0.15,
+   "min": 0.12
+  },
+  "pipe": {
+   "role": "a pipe in the walls knocking",
+   "clips": [
+    {
+     "src": "fs:530216",
+     "split": true,
+     "gap": 0.25,
+     "max": 1.2
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -18,
+   "probe": 0.4,
+   "max": 2.5,
+   "fade": 0.15,
+   "min": 0.12
+  },
+  "chair": {
+   "role": "a chair moved on a wooden floor",
+   "clips": [
+    {
+     "src": "fs:219677",
+     "split": true,
+     "gap": 0.6,
+     "max": 3
+    },
+    {
+     "src": "fs:188204",
+     "split": true,
+     "gap": 0.5,
+     "max": 3
+    },
+    {
+     "src": "fs:364988",
+     "split": true,
+     "gap": 0.5
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -20,
+   "probe": 0.4,
+   "max": 2.5,
+   "fade": 0.15,
+   "min": 0.12
+  },
+  "drag": {
+   "role": "something heavy dragged across a floor",
+   "clips": [
+    {
+     "src": "fs:377016",
+     "split": true,
+     "gap": 0.6,
+     "max": 4
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -20,
+   "probe": 0.4,
+   "max": 4,
+   "fade": 0.15,
+   "min": 0.12
+  },
+  "scratch": {
+   "role": "scratching at a wooden wall",
+   "clips": [
+    {
+     "src": "fs:830466",
+     "split": true,
+     "gap": 0.5,
+     "max": 3
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -20,
+   "probe": 0.4,
+   "max": 2.5,
+   "fade": 0.15,
+   "min": 0.12
+  },
+  "knock_door": {
+   "role": "knocking on a door (a few knocks)",
+   "clips": [
+    {
+     "src": "fs:629987",
+     "split": true,
+     "gap": 0.8,
+     "rel": 0.1
+    },
+    {
+     "src": "fs:267931",
+     "split": true,
+     "gap": 0.8,
+     "rel": 0.1,
+     "max": 3
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -18,
+   "probe": 0.4,
+   "max": 3,
+   "fade": 0.15,
+   "min": 0.12
+  },
+  "breath_window": {
+   "role": "someone breathing behind a window (a man, slow)",
+   "clips": [
+    {
+     "src": "fs:271045",
+     "split": true,
+     "gap": 0.25,
+     "rel": 0.2
+    },
+    {
+     "src": "fs:554906",
+     "split": true,
+     "gap": 0.2
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -24,
+   "probe": 0.5,
+   "max": 1.8,
+   "fade": 0.15,
+   "min": 0.3
+  },
+  "far_bang": {
+   "role": "a door slammed or metal banged somewhere far off",
+   "clips": [
+    {
+     "src": "oga:100-cc0-metal-and-wood-sfx",
+     "member": "wood_slam_*.ogg"
+    },
+    {
+     "src": "oga:100-cc0-metal-and-wood-sfx",
+     "member": "metal_slam_*.ogg"
+    },
+    {
+     "src": "oga:100-cc0-sfx",
+     "member": "slam_*.ogg"
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -16,
+   "probe": 0.4,
+   "max": 3,
+   "fade": 0.15,
+   "min": 0.12
+  },
+  "dog_far": {
+   "role": "a dog barking far off (it breaks the silence now and then)",
+   "clips": [
+    {
+     "src": "fs:440865",
+     "split": true,
+     "gap": 0.9,
+     "rel": 0.2,
+     "max": 3
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -18,
+   "probe": 0.4,
+   "max": 3,
+   "fade": 0.2,
+   "min": 0.2
+  }
+ }
+}
