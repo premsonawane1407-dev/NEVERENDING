@@ -3,7 +3,7 @@
 From the owner's plan: "Wet roads reflecting the lights", "Light rain during exploration. Rain intensifying during major encounters. Wet
 pavement. Dripping water.", "Window lighting". Her clipping's back has the night's own forecast: "rain expected through the weekend".
 
-Built in parts: 6a the rain that builds (this section); 6b window light and framing.
+Built in parts: 6a the rain that builds; 6b rain on the windows and the wet ground (both built).
 
 ## 6a: the rain that builds (built)
 * **How hard** (`src/atmosphere/Weather.ts`):
@@ -30,3 +30,24 @@ Built in parts: 6a the rain that builds (this section); 6b window light and fram
   * In a browser (`node tools/atmosphere/rain-shots.mjs`): no rain, a drizzle and heavy rain on the same street at night. The streaks
     show in the torch beam, and the ground's wetness follows the rain. Pictures are in the project folder:
     neverending/screens/expansion/rain.
+
+## 6b: rain on the windows and on the wet ground (built)
+* **Window light was already there** (`src/world/WindowGlass.ts`, earlier work):
+  * a room behind each lit pane (interior mapping);
+  * tungsten lamps and television flicker;
+  * curtains and blinds;
+  * the haze glow and the pool of light each lit window throws on the ground.
+* **Raindrops on the glass:** when it rains, the outside of each pane carries beads, each catching the room's light like a small lens
+  with a dark rim. Now and then one runs down and leaves a wet trail.
+  * A bead is 2 to 5 mm, so seen from a few metres off it is smaller than a pixel. There the beads add up to a soft scatter of light over
+    the pane, as real rain on a window reads from the street.
+  * Only close to the glass do single beads show.
+  * References: The Last of Us Part II, Alan Wake 2 and Detroit: Become Human, where drops on glass read as points of the light behind.
+* **Rings on the wet ground:** in the wet parts of the road and walks, drops land and their rings spread and fade. The rings tilt the
+  surface, so a lamp's reflection in the wet breaks up and shivers, and more so the harder it rains. The method is Sébastien Lagarde's
+  ("Water drop 3b: physically based wet surfaces", 2013), as used in Remember Me and Assassin's Creed IV.
+* **Driven by** `uRain` (shared material uniform, set from `app.lab.weather.rain`).
+* **Checked:**
+  * In a browser (`node tools/atmosphere/rain-window-shots.mjs`): a lit house in heavy rain and with none, with no shader errors.
+  * The wet road's shimmer under the lamps shows in the heavy-rain pictures.
+  * Pictures are in the project folder: neverending/screens/expansion/rain.

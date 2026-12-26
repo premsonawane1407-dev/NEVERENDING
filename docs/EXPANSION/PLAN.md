@@ -17,7 +17,7 @@ games; the principles taken and the rules that follow from them are in `RE_REFER
 3. Her perception (built 2026-12-25, `STAGE3_PERCEPTION.md`): the 12 states (dormant, wandering, patrol, suspicious, investigating, searching, stalking, pursuing, lost target, recovering, attacking, cooldown), sight with light / distance / crouch / movement, hearing from `src/gameplay/SoundEvents.ts`, fading memory, doors, searching the wrong room.
 4. Survival (4a hiding, 4b door slams, 4c throwing, 4d blocking doors, 4e window escapes, 4f fence gaps built 2026-12-26, `STAGE4_SURVIVAL.md`): hiding places with their own rules, throwing, slamming and barricading doors, pushing furniture, short stuns, window escapes.
 5. Sound: music (done first, 2026-12-25: `RE_REFERENCES.md`, "Music in the game"); the owner's audio brief of 2026-12-26 in three parts (`STAGE5_SOUND.md`): 5a your body (recorded footsteps by ground and gait, clothes, jumps, breath, heart, room reverb; built 2026-12-26), 5b the town and the houses (built 2026-12-26), 5c her sounds, stingers, hiding and the chase (built 2026-12-26).
-6. Look and weather: rain that builds, wet reflections, window light, framing (6a the rain that builds, built 2026-12-26, `STAGE6_LOOK.md`).
+6. Look and weather: rain that builds, wet reflections, window light, framing (6a the rain that builds and 6b rain on the windows and the wet ground, built 2026-12-26, `STAGE6_LOOK.md`).
 7. Story and the three endings (7a place D, the empty house he rented, and the start of the final pursuit, built 2026-12-26, `STAGE7_STORY.md`; 7b place E, his house, and the memory sequence, built 2026-12-26; 7c the three endings, built 2026-12-26).
 8. Polish and frame rate.
 

@@ -19,6 +19,8 @@ export const labUniforms = {
   uFogDesat: { value: 0.35 },
   uTime: { value: 0 },
   uWet: { value: 0.55 },
+  /** how hard it is raining, 0..1 (atmosphere/Weather.ts): rings on wet ground, drops on window glass */
+  uRain: { value: 0 },
   uLampPos: { value: Array.from({ length: MAX_LAMPS }, () => new Vector3(0, -1000, 0)) },
   uLampCol: { value: new Color(1.0, 0.60, 0.28) },
   uLampPow: { value: 0.00035 },
@@ -58,7 +60,7 @@ float labCrackEdge(vec2 p){
 `;
 
 const FRAG_PARS = /* glsl */ `
-uniform vec3 uFogColor; uniform float uFogDensity, uFogHeightFalloff, uFogQuality, uFogDesat, uTime, uWet;
+uniform vec3 uFogColor; uniform float uFogDensity, uFogHeightFalloff, uFogQuality, uFogDesat, uTime, uWet, uRain;
 varying float vFogDist; varying float vFogWorldY; varying vec3 vWPos;
 #ifdef LAB_LAMPS
 uniform vec3 uLampPos[${MAX_LAMPS}]; uniform vec3 uLampCol; uniform float uLampPow;
@@ -283,6 +285,14 @@ const NORMAL_SIDING = /* glsl */ `
 const LAMP_SPEC = /* glsl */ `
 #ifdef LAB_LAMPS
 { vec3 Nw = inverseTransformDirection(normal, viewMatrix);
+  // rain on standing water: drops land and their rings spread and fade (Lagarde, "Water drop 3b: physically based wet surfaces", 2013, as in
+  // Remember Me and Assassin's Creed IV); the rings tilt the surface, so a lamp's reflection in the wet breaks up and shivers
+  if (uRain > 0.01 && labWet > 0.05) { vec2 rip = vec2(0.0);
+    for (int k = 0; k < 2; k++) { vec2 q = vWPos.xz*2.4 + float(k)*0.37, id = floor(q), f = fract(q) - 0.5; float h = labHash(id + float(k)*7.1);
+      if (h > 0.25 + 0.75*uRain) continue;                                                  // (how many cells have a drop now: how hard it rains)
+      vec2 c = (vec2(labHash(id + 3.1), labHash(id + 8.7)) - 0.5)*0.5, d = f - c; float life = fract(uTime*(0.9 + 0.5*h) + h*13.0), r = length(d), R = life*0.42;
+      rip += d/max(r, 1e-3)*sin((r - R)*60.0)*exp(-pow((r - R)/0.05, 2.0))*(1.0 - life); }
+    Nw = normalize(Nw + vec3(rip.x, 0.0, rip.y)*0.32*labWet*min(1.0, uRain*1.5)); }
   vec3 Vw = normalize(cameraPosition - vWPos);
   float a = max(material.roughness, 0.06); a = a*a; float a2 = a*a;
   float wetSpec = 0.25 + 0.75*labWet;
@@ -305,7 +315,7 @@ export function patchMaterial<T extends Material>(m: T, o: PatchOptions = {}): T
   (m as Material & { fog?: boolean }).fog = false;
   const siding = feature === 'siding' ? o.sidingColor ?? new Color(0.5, 0.5, 0.5) : null;
   m.onBeforeCompile = ((shader: ShaderLike) => {
-    Object.assign(shader.uniforms, { uFogColor: labUniforms.uFogColor, uFogDensity: labUniforms.uFogDensity, uFogHeightFalloff: labUniforms.uFogHeightFalloff, uFogQuality: labUniforms.uFogQuality, uFogDesat: labUniforms.uFogDesat, uTime: labUniforms.uTime, uWet: labUniforms.uWet, uAtmoBase: atmoUniforms.uAtmoBase, uAtmoDrift: atmoUniforms.uAtmoDrift, uAtmoVolA: atmoUniforms.uAtmoVolA, uAtmoVolB: atmoUniforms.uAtmoVolB, uAtmoVolC: atmoUniforms.uAtmoVolC });
+    Object.assign(shader.uniforms, { uFogColor: labUniforms.uFogColor, uFogDensity: labUniforms.uFogDensity, uFogHeightFalloff: labUniforms.uFogHeightFalloff, uFogQuality: labUniforms.uFogQuality, uFogDesat: labUniforms.uFogDesat, uTime: labUniforms.uTime, uWet: labUniforms.uWet, uRain: labUniforms.uRain, uAtmoBase: atmoUniforms.uAtmoBase, uAtmoDrift: atmoUniforms.uAtmoDrift, uAtmoVolA: atmoUniforms.uAtmoVolA, uAtmoVolB: atmoUniforms.uAtmoVolB, uAtmoVolC: atmoUniforms.uAtmoVolC });
     const defs = (o.lamps ? '#define LAB_LAMPS\n' : '') + (siding ? '#define LAB_SIDING\n' : '');
     if (o.lamps) Object.assign(shader.uniforms, { uLampPos: labUniforms.uLampPos, uLampCol: labUniforms.uLampCol, uLampPow: labUniforms.uLampPow });
     if (siding) shader.uniforms['uSidingColor'] = { value: siding };
