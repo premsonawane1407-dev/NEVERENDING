@@ -11,7 +11,15 @@ import { patchMaterial } from './materials';
 export type FenceStyle = 'picket' | 'privacy' | 'chainlink';
 export interface FenceRun { style: FenceStyle; x0: number; z0: number; x1: number; z1: number }
 export interface FenceCollider { cx: number; cz: number; hx: number; hz: number; /** its top (m above the ground): picket and chain-link can be vaulted, a privacy fence cannot */ top: number }
-export interface FenceBuild { group: Group; colliders: FenceCollider[]; stats: { runs: number; metres: number; triangles: number } }
+/** A gap in a privacy fence where boards are missing (gameplay/Squeeze.ts): `run` its index in the runs given, `s` its middle along the run (m from x0), its middle and the run's direction. */
+export interface FenceGap { run: number; s: number; x: number; z: number; ux: number; uz: number }
+/**
+ * Gaps in board fences (plan stage 4f, "narrow passages"): now and then a privacy fence has boards missing, kicked out or rotted off,
+ * leaving a slot a person can squeeze through sideways (an adult's chest is about 0.25 m deep, ANSUR II) but a big woman with a chainsaw
+ * cannot. One in `chance` runs of at least `minRun` m gets one, in a section away from the ends; a board lies in the grass below it.
+ */
+export const FENCE_GAP = { width: 0.34, chance: 0.32, minRun: 6 };
+export interface FenceBuild { group: Group; colliders: FenceCollider[]; gaps: FenceGap[]; stats: { runs: number; metres: number; triangles: number } }
 
 function colored(g: BufferGeometry, shade: number, tint: [number, number, number] = [1, 1, 1]): BufferGeometry {
   const n = g.getAttribute('position').count; const c = new Float32Array(n * 3);
@@ -50,9 +58,9 @@ export function* buildFencesSliced(runs: FenceRun[], seed: number, groundY?: (x:
   const lift = (g: BufferGeometry): BufferGeometry => { if (!groundY) return g; const p = g.getAttribute('position'); for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + groundY(p.getX(i), p.getZ(i))); return g; };
   const rnd = mulberry32(seed);
   const picket: BufferGeometry[] = [], privacy: BufferGeometry[] = [], chain: BufferGeometry[] = [], chainPosts: BufferGeometry[] = [];
-  const colliders: FenceCollider[] = []; let metres = 0;
+  const colliders: FenceCollider[] = [], gaps: FenceGap[] = []; let metres = 0;
 
-  for (const run of runs) {
+  for (const [ri, run] of runs.entries()) {
     const dx = run.x1 - run.x0, dz = run.z1 - run.z0; const len = Math.hypot(dx, dz); if (len < 0.4) continue;
     const ux = dx / len, uz = dz / len; const th = Math.atan2(-uz, ux); metres += len;
     /** Box in run-local space (X along the run, centred at distance s along it), then rotated + moved into the world. */
@@ -64,10 +72,17 @@ export function* buildFencesSliced(runs: FenceRun[], seed: number, groundY?: (x:
     if (run.style === 'privacy') {
       const H = 1.82;
       for (let i = 0; i <= n; i++) privacy.push(box(i * sp, H / 2 + 0.02, 0, 0.13, H + 0.06, 0.13, 0.8 + rnd() * 0.3));
+      // a gap? decided by its own generator, so the fence's other boards come out as before
+      const gr = mulberry32((seed ^ Math.round(run.x0 * 71.3 + run.z0 * 131.7 + run.x1 * 17.9)) >>> 0), gapAt = n >= 3 && len >= FENCE_GAP.minRun && gr() < FENCE_GAP.chance ? 1 + Math.floor(gr() * (n - 2)) : -1;
       for (let i = 0; i < n; i++) {
         if ((i & 15) === 15) yield;
-        const h = H - 0.08 - (rnd() < 0.15 ? rnd() * 0.12 : 0); const lean = rnd() < 0.14 ? (rnd() - 0.5) * 0.10 : 0;
-        privacy.push(box((i + 0.5) * sp, h / 2 + 0.07 + (rnd() < 0.1 ? 0.04 : 0), 0.06, sp - 0.12, h, 0.045, 0.85 + rnd() * 0.25, lean));
+        const h = H - 0.08 - (rnd() < 0.15 ? rnd() * 0.12 : 0); const lean = rnd() < 0.14 ? (rnd() - 0.5) * 0.10 : 0, y = h / 2 + 0.07 + (rnd() < 0.1 ? 0.04 : 0), shade = 0.85 + rnd() * 0.25;
+        if (i === gapAt) {                                                                          // the panel in two, with the slot between; the fallen board in the grass
+          const a = i * sp + 0.06, b = (i + 1) * sp - 0.06, m = (a + b) / 2 + (gr() - 0.5) * 0.6, w = FENCE_GAP.width / 2, side = gr() < 0.5 ? -1 : 1;
+          privacy.push(box((a + m - w) / 2, y, 0.06, m - w - a, h, 0.045, shade, lean), box((m + w + b) / 2, y, 0.06, b - m - w, h, 0.045, shade * 0.96));
+          privacy.push(box(m + 0.25 * side, 0.025, 0.06 + side * 0.45, 0.14, 1.6, 0.02, shade * 0.8, Math.PI / 2 - 0.04));
+          gaps.push({ run: ri, s: m, x: run.x0 + ux * m, z: run.z0 + uz * m, ux, uz });
+        } else privacy.push(box((i + 0.5) * sp, y, 0.06, sp - 0.12, h, 0.045, shade, lean));
         privacy.push(box((i + 0.5) * sp, H - 0.03, 0.0, sp - 0.1, 0.07, 0.10, 0.9));          // cap rail
       }
     } else if (run.style === 'picket') {
@@ -102,7 +117,7 @@ export function* buildFencesSliced(runs: FenceRun[], seed: number, groundY?: (x:
   const fm = fenceMats();
   add(privacy, fm.privacy, true); add(picket, fm.picket, true); add(chainPosts, fm.chainPosts, true);
   if (chain.length) add(chain.map((g) => (g.index ? g.toNonIndexed() : g)), fm.chain, false);
-  return { group, colliders, stats: { runs: runs.length, metres, triangles } };
+  return { group, colliders, gaps, stats: { runs: runs.length, metres, triangles } };
 }
 
 export function buildFences(runs: FenceRun[], seed: number, groundY?: (x: number, z: number) => number): FenceBuild { const g = buildFencesSliced(runs, seed, groundY); let s = g.next(); while (!s.done) s = g.next(); return s.value; }

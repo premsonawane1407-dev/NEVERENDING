@@ -376,7 +376,8 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     g.slow = winT >= 0 ? 0 : hunt.visible && hunt.wounds > 0 ? 0.86 - 0.36 * hurt : 1;
     g.ox = jolt * Math.sin(time * 53) * 0.035; g.oy = -0.95 * fall - 0.06 * jolt; g.roll = 0.5 * fall + jolt * Math.sin(time * 41) * 0.055 + hurt * 0.07 * hurtSide;
     if (hiding?.current) { g.slow = 0; if (hiding.current.kind === 'bed') g.oy -= HIDE.underBed; }
-    if (app.windows?.climbing) { g.slow = 0; g.oy -= app.windows.dip; }                     // climbing through a window: head down under the sash (gameplay/Windows.ts)   // hidden: still, and under a bed the eye near the floor (hidden is always first person, where oy is metres)
+    if (app.windows?.climbing) { g.slow = 0; g.oy -= app.windows.dip; }
+    if (app.squeeze?.busy) { g.slow = 0; g.oy -= app.squeeze.dip; }                       // side-on through a gap in a fence (gameplay/Squeeze.ts)                     // climbing through a window: head down under the sash (gameplay/Windows.ts)   // hidden: still, and under a bed the eye near the floor (hidden is always first person, where oy is metres)
     if (taken) {
       if (rig.has('Head')) rig.get('Head').getWorldPosition(head); else head.set(hunt.x, lab.groundY(hunt.x, hunt.z) + 1.55, hunt.z);
       const dx = head.x - cam.position.x, dz = head.z - cam.position.z, k = held * held * (3 - 2 * held);

@@ -45,12 +45,15 @@ export class Gameplay {
    */
   readonly blocks = new Map<string, { body: Body; shoves: number; nx: number; nz: number }>();
   onForced?: (id: string, gave: boolean) => void;
+  /** gaps in board fences on the streets loaded now (gameplay/Squeeze.ts) */
+  readonly gaps = new Map<string, NonNullable<Unit['gaps']>[number]>();
   /** a door swung hard into her: its id and how fast it was going (rad/s) */
   onHitHer?: (id: string, speed: number) => void;
 
   constructor(private readonly collision: CollisionWorld) {}
 
   unitLoaded(u: Unit): void {
+    for (const g of u.gaps ?? []) this.gaps.set(g.id, g);
     if (!u.doors && !u.floors?.length && !u.knobs?.length) return;
     const rec: UnitRec = { doors: [], floors: [], knobs: [] };
     for (const f of u.floors ?? []) rec.floors.push(this.floors.add(f));
@@ -71,6 +74,7 @@ export class Gameplay {
     this.units.set(u, rec);
   }
   unitUnloaded(u: Unit): void {
+    for (const g of u.gaps ?? []) this.gaps.delete(g.id);
     const rec = this.units.get(u); if (!rec) return; this.units.delete(u);
     for (const f of rec.floors) this.floors.remove(f);
     for (const r of rec.doors) { this.state.setDoor(r.door.spec.id, { angle: r.door.target > 0 ? r.door.target : r.door.angle, locked: r.door.locked }); if (r.col) { this.byCol.delete(r.col); this.collision.remove(r.col); } this.interactions.remove(r.item.id); this.doors.delete(r.door.spec.id); this.sets.delete(r.set); }

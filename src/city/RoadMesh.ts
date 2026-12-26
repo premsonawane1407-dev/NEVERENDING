@@ -16,6 +16,7 @@ export interface BoxCol { cx: number; cz: number; hx: number; hz: number; rot: n
 export interface CircleCol { x: number; z: number; r: number; tag: string }
 export interface Unit { /** walk-in houses' doors, the floors inside them and the handles of the houses that cannot be entered (src/gameplay registers them) */ doors?: import('../world/interiors/DoorMesh').DoorSet; floors?: import('../gameplay/Floors').FloorRect[]; knobs?: Array<{ id: string; x: number; y: number; z: number }>;
   /** the walk-in houses' insides, as circles (the atmosphere clears its haze there: the air indoors is still) */ indoors?: Array<{ id: string; x: number; y: number; z: number; r: number; /** the house: its lot key, variant, facing and how neglected (for furnishing it) */ key: number; variant: number; yaw: number; neglect: number }>;
+  /** gaps in board fences a person can squeeze through (world; Fences.ts FENCE_GAP, gameplay/Squeeze.ts): the slot's middle, the fence's direction, the ground there */ gaps?: Array<{ id: string; x: number; z: number; ux: number; uz: number; y: number }>;
   group: Group; colliders: BoxCol[]; circles?: CircleCol[]; /** street lights this unit adds (the Lab drives their flicker / pools / halos) */ lamps?: import('../world/Props').Lamp[]; triangles: number; /** called with the camera position when it has moved (tree LOD) */ tick?(x: number, z: number): void; dispose(): void }
 const P = { x: 0, z: 0, tx: 0, tz: 0 };
 export const originOf = (x: number, z: number, q = 16): [number, number] => [Math.round(x / q) * q, Math.round(z / q) * q];
