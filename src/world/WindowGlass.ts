@@ -125,6 +125,19 @@ vec3 windowShade(out float fres){
   col = mix(col, frost, F);
   float rim = 4.0*hands*(1.0 - hands);                                                                                  // light through the edges of the fingers
   col = mix(col, vec3(0.012, 0.009, 0.008) + glow*vec3(0.30, 0.10, 0.07)*0.5, hands) + glow*vec3(0.6, 0.2, 0.12)*rim*0.35;
+  // rain on the outside of the glass (atmosphere/Weather.ts): beads that cling, each catching the room's light like a small lens, with a dark
+  // rim, and now and then one that runs down leaving a wet trail; far off, only a soft scatter of light over the pane
+  if (uRain > 0.01 && uWinMode.w < 0.5) {
+    vec2 g = o.xy*vec2(36.0, 30.0), id = floor(g), f = fract(g) - 0.5; float present = step(wH2(id + s*13.0), uRain*0.6);
+    vec2 off = (vec2(wH2(id*1.7 + 3.0), wH2(id*2.3 + 9.0)) - 0.5)*0.45; float rad = 0.16 + 0.2*wH2(id*3.1 + 1.0), dd = length((f - off)*vec2(1.0, 0.85))/rad;
+    float lx = o.x*14.0 + s*31.0, lane = floor(lx), fl = fract(lx) - 0.5, runs = step(wH(lane*1.37 + s*5.0), uRain*0.3);
+    float yy = fract(o.y/max(h, 0.3) - uTime*(0.10 + 0.18*wH(lane*2.1)) + wH(lane*3.3)), head = runs*(1.0 - smoothstep(0.6, 1.0, length(vec2(fl*3.2, (yy - 0.08)*22.0))));
+    float trail = runs*step(0.08, yy)*(1.0 - smoothstep(0.08, 0.5, yy))*(1.0 - smoothstep(0.05, 0.12, abs(fl)))*0.5;
+    float bead = max(present*(1.0 - smoothstep(0.75, 1.0, dd)), head), rimD = present*smoothstep(0.6, 0.95, dd)*(1.0 - smoothstep(0.95, 1.05, dd));
+    float far = clamp(fwidth(g.x)*1.5 - 0.5, 0.0, 1.0);                                                                // (beads smaller than a pixel: their average)
+    vec3 lens = glow*0.55 + street*2.0;
+    col = mix(mix(col, lens, bead*0.55)*(1.0 - 0.45*rimD) + lens*trail*0.25, col*(1.0 + 0.10*uRain) + lens*0.04*uRain, far);
+  }
   // the reveal (the wall's thickness) shades the edges, glazing bars in front of it all, a little dirt on the glass
   float e = min(min(uv.x, 1.0 - uv.x)*w, min(uv.y, 1.0 - uv.y)*h);
   col *= mix(0.55, 1.0, smoothstep(0.0, 0.07, e)) * (0.92 + 0.08*wN(o.xy*3.0 + s*40.0));

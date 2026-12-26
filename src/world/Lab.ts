@@ -317,7 +317,7 @@ export class Lab {
     this.atmosphere.update(this.camera, dt, t, this.frozenTime !== null); this.dust.update(this.camera, this.atmosphere);
     if (this.frozenTime === null) this.weather.update(dt);
     { const c = this.camera.position; let cover = 0; for (const r of this.atmosphere.zones.regions) if (r.tag === 'indoors') cover = Math.max(cover, shapeWeight(r.shape, c.x, c.z)); this.rainStreaks.update(this.camera, this.atmosphere, this.weather.rain, cover); }
-    labUniforms.uWet.value = this.weather.wet;                                                  // (frozen time = a deterministic still: settle, do not advance)
+    labUniforms.uWet.value = this.weather.wet; labUniforms.uRain.value = this.weather.rain;                                                  // (frozen time = a deterministic still: settle, do not advance)
   }
 
   /** Time of day / weather: sky, fog colour, key light, lamps, shaft strength (atmosphere/Presets). The default is the owner's overcast dusk. */
