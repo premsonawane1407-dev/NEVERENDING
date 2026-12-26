@@ -232,7 +232,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   const view: TownView = { x: 0, y: 0, z: 0, fx: 0, fz: -1, speed: 0, surface: 'asphalt' };
   /** her own recorded sounds (audio/her): bare feet by the ground, breath and voice by her state; the stings; the things thrown and the blocked doors */
   let her: HerSound | null = null, sting: Stinger | null = null, things: ThingSounds | null = null, hideDuck = 1, weep: WeepSound | null = null, weepWas = 'off'; const herG: GroundSample = { y: 0, surface: 'asphalt' };
-  const herStep = (speed: number): void => { if (her?.ready) { lab.ground.sample(sound.x, sound.z, herG); if (her.step(speed, herG.surface)) return; } audio?.step(speed); };
+  const herStep = (speed: number): void => { if (her?.ready) { lab.ground.sample(sound.x, sound.z, herG); if (her.step(speed, herG.surface, !!app.glass?.at(sound.x, sound.z))) return; } audio?.step(speed); };
   anim.onFootfall = (_foot, speed) => { if ((hunt.visible || scares?.herShown || app.story?.herShown) && !play.paused) herStep(speed); };       // her steps are only ever heard where she really is (a scare or the first meeting shows her too)
   const ownStep = play.player.onFootstep;
   play.player.onFootstep = (foot, surface, speed, sprinting) => {
@@ -240,7 +240,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     if (!app.asHer && !(play.body.clips?.driving ?? false)) {                                    // (a clip that moves her, a jump or a vault, makes its own sounds: clipFoley)
       const p = play.player, crouch = Number.isFinite(p.height) ? Math.max(0, Math.min(1, (1.75 - p.height) / 0.55)) : 0;
       const back = !play.body.shown && p.speed > 0.3 && (-Math.sin(p.yaw) * p.vx - Math.cos(p.yaw) * p.vz) < -0.3 * p.speed;
-      if (body?.ready) { if (!(play.body.shown && time - gaitAt < 1)) { body.step(foot, surface as StepSurface, speed, sprinting, crouch, back); town?.playerStep(view); } }   // behind the shoulder her own foot plants time the steps (below)
+      if (body?.ready) { if (!(play.body.shown && time - gaitAt < 1)) { body.step(foot, surface as StepSurface, speed, sprinting, crouch, back, !!app.glass?.at(p.x, p.z)); town?.playerStep(view); } }   // behind the shoulder her own foot plants time the steps (below)
       else audio?.playerStep(sprinting);
     }
     // and into the sound record, for her ears: running carries, crouching hardly at all, grass and carpet soften it (Thief: soft ground is quiet)
@@ -452,7 +452,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
       // behind the shoulder, the steps fall when her feet do (her animator's own foot plants)
       const an = play.body.animator; if (an && !(an as { _footSound?: boolean })._footSound) {
         (an as { _footSound?: boolean })._footSound = true; const was = an.onFootfall;
-        an.onFootfall = (foot, speed) => { was?.(foot, speed); if (!play.body.shown || !body?.ready || app.asHer || play.paused) return; gaitAt = time; const q = play.player, crouch = Number.isFinite(q.height) ? Math.max(0, Math.min(1, (1.75 - q.height) / 0.55)) : 0; body.step(foot === 'Left' ? 0 : 1, q.surface as StepSurface, q.speed, q.sprinting, crouch, false); town?.playerStep(view); };
+        an.onFootfall = (foot, speed) => { was?.(foot, speed); if (!play.body.shown || !body?.ready || app.asHer || play.paused) return; gaitAt = time; const q = play.player, crouch = Number.isFinite(q.height) ? Math.max(0, Math.min(1, (1.75 - q.height) / 0.55)) : 0; body.step(foot === 'Left' ? 0 : 1, q.surface as StepSurface, q.speed, q.sprinting, crouch, false, !!app.glass?.at(q.x, q.z)); town?.playerStep(view); };
       }
       clipFoley(play.body.clips?.current ?? null, (e) => { if (e === 'takeoff') body?.takeoff(p.surface as StepSurface); else { body?.land(p.surface as StepSurface, e === 'land-heavy' ? 1 : 0.5); gp.sounds.emit('fall', p.x, p.z, e === 'land-heavy' ? 0.55 : 0.35, true, 0.2); if (lab.flashlight.on) play.torchFault.jolt(e === 'land-heavy' ? 'heavy' : 'land'); } });
       if (p.bumpImpact > 0.6) { body.bump(p.bumpImpact); if (lab.flashlight.on) play.torchFault.jolt('bump'); }

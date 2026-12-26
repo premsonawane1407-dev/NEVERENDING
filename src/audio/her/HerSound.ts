@@ -49,10 +49,12 @@ export class HerSound {
   private say(c: HerCue): boolean { const h = this.host; if (!h.running) return false; const v = this.sfx.play(c.bank, this.headIn, h.now + 0.01 + c.delay, { gain: c.gain, rate: c.rate, ...(c.length ? { length: c.length } : {}) }); if (v) this.counts.cues++; return !!v; }
 
   /** one of her bare feet down: `speed` m/s, the ground under her */
-  step(speed: number, surface: string): boolean {
+  /** `glass`: broken glass lies where her foot comes down (gameplay/BrokenGlass.ts) */
+  step(speed: number, surface: string, glass = false): boolean {
     const h = this.host; if (!h.running) return false;
     const fast = Math.max(0, speed - 1.4), gain = 10 ** ((HER_LEVEL.runDb * fast - 3 + (this.rng() * 2 - 1) * 1.5) / 20), rate = (fast > 1 ? 0.93 : 1) * (0.96 + this.rng() * 0.08);
     const v = this.sfx.play(herStepBank(surface), this.feetIn, h.now + 0.005, { gain: Math.min(2.2, gain), rate }); if (!v) return false; this.counts.steps++;
+    if (glass) this.sfx.play('glass_crunch', this.feetIn, h.now + 0.01, { gain: Math.min(1.6, gain * 0.7), rate: 0.95 + this.rng() * 0.1 });   // her bare foot comes down on the broken glass and does not stop
     // her weight on old boards: a creak now and then, a moment after the foot (more when she is slow and heavy on it)
     if (surface === 'wood' && this.rng() < HER_LEVEL.creak * (speed < 1.8 ? 1 : 0.4)) { if (this.sfx.play('creak', this.feetIn, h.now + 0.06 + this.rng() * 0.08, { gain: 0.45, rate: 0.9 + this.rng() * 0.15 })) this.counts.creaks++; }
     return true;

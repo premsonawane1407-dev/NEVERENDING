@@ -235,10 +235,33 @@ or spike (the brief: "protect the player's hearing"; a -1 to -2 dB true-peak cei
 * Checked: `tools/city/drawer-shots.mjs` in the running game (a furnished house, the prompt, out and back, the collider, the sound record, the
   recordings played; pictures shut, half way, open and shut again).
 
+## Carpet, broken glass and iron (`Footsteps.ts`, `src/gameplay/BrokenGlass.ts`, stage 5g)
+
+* **Bedrooms are carpeted.** Most American houses of the kind on this street carpet the bedrooms and keep tile in the kitchen and bathroom
+  and boards elsewhere; `shell.ts` FLOOR_OF gives bedrooms a carpet floor patch, drawn as an 8 mm pile over the boards (ambientCG
+  Carpet016, CC0) with worn traffic lanes and faded stains in the shader. A step there is a recorded carpet walk (Freesound 234855 mlsulli,
+  761118 izzylikesnoise, both CC0; 24 takes), low-passed at 2.2 kHz and 5 dB under the boards: the pile takes the click of the heel.
+  Carpet is the quiet floor in Thief, Splinter Cell and Hitman too.
+* **Broken glass is a layer, not a floor.** Glass lies on a floor, so a step on it is that floor's own step with the crunch over it, every
+  step, louder at a run and still heard creeping (the shards break under the weight, which slow feet still do). That is how Resident Evil 2
+  (2019) and The Last of Us Part II layer debris over the surface step, and how Splinter Cell made glass a trap for a careful player.
+  Recordings: walks over broken glass (Freesound 708199 RileyB711, 757830 LukaCafuka, 376459 Mystikuum, all CC0; 42 takes). Her steps
+  crunch on it too, so you can hear where she is.
+* **Where the glass is.** In a neglected house a picture frame has fallen off the wall and its glass lies broken a hand's width out from it;
+  a thrown picture frame breaks where it lands. The shards are thin slivers, mostly small with a few large, a little transparent and
+  catching the torch.
+* **Iron underfoot: the storm-inlet grates.** The road's drain grates (`Grading.ts` GRATE, at the gutter's sags) read as metal: the sole's
+  own step with the ring of the iron, and now and then a loose lid that clanks a second time (Freesound 365411 RutgerMuller, a loose
+  manhole lid stepped on at night, CC0; 30 takes). A walk on iron plating (one continuous take) was tried and dropped: no single steps
+  could be cut from it.
+* Checked: `tools/audio/floors-ingame.mjs` in the running game (a bedroom walked across plays the carpet takes; glass scattered and walked
+  over plays the crunch over the carpet; a grate on the street reads as metal and plays the clank; pictures in `captures/floors/`).
+  Unit tests: `tests/unit/FloorSounds.test.ts`.
+
 ## Listening and checking
 
 * `npm run dev`, then open `/tools/audio/bodylab.html`: a button per scene renders it and plays it.
-* `PERF_PORT=5233 PERF_NO_HMR=1 node tools/audio/body-render.mjs` renders thirteen scenes (a walk on each ground, creeping indoors, running, a sprint and
+* `PERF_PORT=5233 PERF_NO_HMR=1 node tools/audio/body-render.mjs` renders seventeen scenes (a walk on each ground, carpet, broken glass and a drain grate, creeping indoors, running, a sprint and
   getting your breath back, a jump, a fright, hiding while she passes, a man out of breath), saves each as a WAV in `captures/audio/body/`, and checks:
   no clipping, steps above the wind but not loud, creeping much quieter than walking, the breath after a sprint heard and calming, held while she is near,
   a fright's gap then gasp.
@@ -250,6 +273,5 @@ the asphalt steps (soft sneakers), and the landings.
 
 ## Not yet possible
 
-* Surfaces the game does not have yet: carpet (a CC0 carpet walk, Freesound 234855, is picked out; rugs first need a floor surface of their own), broken glass, metal, mud, wet
-  pavement (stage 6 brings rain and wet roads).
+* Surfaces the game does not have yet: mud and wet pavement (stage 6 brings rain and wet roads).
 * Swallowing, throat and pain sounds after a fall; brushing against walls and pushing through bushes; stairs (the houses have one floor).

@@ -7,6 +7,7 @@ import { createWindows } from './Windows';
 import { createSqueeze } from './Squeeze';
 import { createBarricade } from './Barricade';
 import { createDrawers } from './Drawers';
+import { BrokenGlass } from './BrokenGlass';
 import { DoorAudio } from '../audio/DoorAudio';
 import type { LabApp } from '../lab/LabApp';
 import { InteractPrompt } from '../ui/InteractPrompt';
@@ -23,6 +24,8 @@ export function attachGameplay(app: LabApp): void {
   g.onDoorUse = (id) => { const r = g.doors.get(id); if (r) play.body.reachDoor(r.door, r.door.locked); };   // her free hand on it, from behind the shoulder (player/locomotion/DoorReach.ts)
   const me: Actor = { x: 0, y: 0, z: 0, look: 0, r: 0.3 };
   let last = -1, inside = 0, lockedByUs = false;
+  const glass = new BrokenGlass(app.lab.scene, app.lab.city?.world.lib.env ?? null); app.glass = glass;                                   // broken glass on floors: walked on, it crunches
+  if (app.lab.furnisher) { app.lab.furnisher.onGlass = (x, y, z, seed) => glass.scatter(x, y, z, seed); app.lab.furnisher.onRelease = (x, z, r) => glass.clear(x, z, r); }
   const story = attachStory(app); app.story = story;
   const throwing = createThrowing(app); app.throwing = throwing;
   const barricade = createBarricade(app); app.barricade = barricade; const windows = createWindows(app); app.windows = windows; const squeeze = createSqueeze(app); app.squeeze = squeeze; const drawers = createDrawers(app); app.drawers = drawers;   // furniture against a door (4d), windows opened and climbed through (4e)

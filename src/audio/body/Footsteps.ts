@@ -15,7 +15,7 @@
  */
 import type { Rng } from '../rng';
 
-export type StepSurface = 'asphalt' | 'concrete' | 'grass' | 'dirt' | 'wood' | 'tile';
+export type StepSurface = 'asphalt' | 'concrete' | 'grass' | 'dirt' | 'wood' | 'tile' | 'carpet' | 'metal';
 export type Gait = 'sneak' | 'walk' | 'run' | 'sprint';
 export interface StepLayer { bank: string; /** s after the foot lands */ delay: number; /** linear */ gain: number; rate: number; /** low-pass (Hz), for a softer contact */ lowpass?: number; /** high-pass (Hz), for grit and toe scuffs */ highpass?: number; /** cut short (s) */ length?: number; skip?: number }
 
@@ -30,6 +30,9 @@ export const FOOTSTEPS = {
   grit: { chance: 0.3, db: -15, highpass: 2600, length: 0.12 }, leaves: { grass: 0.15, dirt: 0.35, db: -11 },
   cloth: { chance: { sneak: 0.55, walk: 0.35, run: 0.8, sprint: 1 } as Record<Gait, number>, db: { sneak: -3, walk: -5, run: 0, sprint: 2 } as Record<Gait, number> },
   hollow: { chance: 0.25, db: -4 },
+  /** carpet: the pile takes the click of the heel (a low-pass) and most of the level */ carpet: { lowpass: 2200, db: -5 },
+  /** broken glass under the sole: every step crunches, louder at a run; creeping still crunches, but less */ glass: { db: { sneak: -6, walk: 0, run: 3, sprint: 4 } as Record<Gait, number> },
+  /** an iron grate or lid: always the ring of the iron, and now and then a loose one clanks */ metal: { db: -5, loose: 0.3, looseDb: 2, lowpass: 6000 },
   /** per recording set (dB), from the measured renders (tools/audio/body-render.mjs): soft sneakers on asphalt read quieter than shoes on concrete at the same level */
   trim: { step_asphalt: 3 } as Record<string, number>,
 };
@@ -51,17 +54,20 @@ export function mainBank(surface: StepSurface, gait: Gait): string {
     case 'dirt': return fast ? 'run_gravel' : 'step_gravel';
     case 'wood': return gait === 'sneak' ? 'sneak_hard' : 'step_wood';
     case 'tile': return gait === 'sneak' ? 'sneak_hard' : fast ? 'run_hard' : 'step_tile';
+    case 'carpet': return 'step_carpet';
+    case 'metal': return fast ? 'run_hard' : 'step_asphalt';                                // (the sole on the iron; the iron itself is a layer, planStep)
   }
 }
 
 /** The layers of one footstep. `speed` m/s; `backward`: walking backwards (toe first); `indoor`: inside a house (no grit or leaves; boards). */
-export function planStep(surface: StepSurface, gait: Gait, speed: number, foot: 0 | 1, backward: boolean, rng: Rng, indoor = surface === 'wood' || surface === 'tile'): StepLayer[] {
+/** `glass`: broken glass lies on that floor (gameplay/BrokenGlass.ts): the crunch goes over the floor's own step */
+export function planStep(surface: StepSurface, gait: Gait, speed: number, foot: 0 | 1, backward: boolean, rng: Rng, indoor = surface === 'wood' || surface === 'tile' || surface === 'carpet', glass = false): StepLayer[] {
   const F = FOOTSTEPS, out: StepLayer[] = [];
   const speedDb = gait === 'walk' ? Math.max(-4, Math.min(3, 6 * Math.log2(Math.max(0.3, speed) / F.walk))) : 0;
   const mainB = mainBank(surface, gait);
-  const base = DB(F.gaitDb[gait] + speedDb + (F.trim[mainB] ?? 0) + (rng() * 2 - 1) * F.levelSpread);
+  const base = DB(F.gaitDb[gait] + speedDb + (F.trim[mainB] ?? 0) + (surface === 'carpet' ? F.carpet.db : 0) + (rng() * 2 - 1) * F.levelSpread);
   const rate = (1 + (rng() * 2 - 1) * F.spread) * (foot ? F.footOffset : 1) * (gait === 'sprint' ? F.sprintRate : 1);
-  const soft = gait === 'sneak' ? F.sneakLowpass : undefined, main = mainB;
+  const soft = gait === 'sneak' ? F.sneakLowpass : surface === 'carpet' ? F.carpet.lowpass : undefined, main = mainB;
   if (backward && gait !== 'sprint') {                                                  // toe, then heel
     out.push({ bank: main, delay: 0, gain: base * DB(-8), rate: rate * 1.06, highpass: 900, length: 0.09, ...(soft ? { lowpass: soft } : {}) });
     out.push({ bank: main, delay: 0.07, gain: base * DB(-2), rate, ...(soft ? { lowpass: soft } : {}) });
@@ -69,6 +75,8 @@ export function planStep(surface: StepSurface, gait: Gait, speed: number, foot: 
   if (gait === 'sneak' && (surface === 'wood' || surface === 'tile')) out.push({ bank: surface === 'wood' ? 'step_wood' : 'step_tile', delay: 0.01, gain: base * DB(-6), rate, lowpass: 1500 });   // the floor itself, under the soft sole
   if (!indoor && (surface === 'asphalt' || surface === 'concrete') && rng() < F.grit.chance) out.push({ bank: 'step_gravel', delay: 0.02 + rng() * 0.03, gain: base * DB(F.grit.db), rate: 1.1 + rng() * 0.2, highpass: F.grit.highpass, length: F.grit.length });
   if (!indoor && (surface === 'grass' || surface === 'dirt') && rng() < F.leaves[surface]) out.push({ bank: 'leaves', delay: 0.015, gain: base * DB(F.leaves.db), rate: 0.95 + rng() * 0.1, length: 0.35 });
+  if (glass) out.push({ bank: 'glass_crunch', delay: 0.008 + rng() * 0.015, gain: DB(F.glass.db[gait] + (rng() * 2 - 1) * 2), rate: 0.94 + rng() * 0.12, ...(gait === 'sneak' ? { lowpass: 4000 } : {}) });
+  if (surface === 'metal') { out.push({ bank: 'metal_clank', delay: 0.003, gain: base * DB(F.metal.db), rate: 0.97 + rng() * 0.06, lowpass: F.metal.lowpass, length: 0.25 }); if (rng() < F.metal.loose) out.push({ bank: 'metal_clank', delay: 0.06 + rng() * 0.04, gain: base * DB(F.metal.looseDb), rate: 0.9 + rng() * 0.1 }); }
   if (surface === 'wood' && gait !== 'sneak' && rng() < F.hollow.chance) out.push({ bank: 'step_hollow', delay: 0.005, gain: base * DB(F.hollow.db), rate, lowpass: 900 });
   if (rng() < F.cloth.chance[gait]) out.push({ bank: 'cloth', delay: -0.03 + rng() * 0.05, gain: DB(F.cloth.db[gait] + (rng() * 2 - 1) * 2), rate: 0.94 + rng() * 0.12 });
   return out;

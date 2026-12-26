@@ -97,6 +97,8 @@ export class Furnisher {
   readonly candles = new Map<number, { x: number; y: number; z: number; floor: number }>();
   stats = { houses: 0, pieces: 0 };
   story: FurnishStory | null = null;
+  /** glass broken on a floor (a fallen picture frame in a house left to rot): gameplay/BrokenGlass.ts lays the shards; and a house let go takes its glass with it */
+  onGlass: ((x: number, y: number, z: number, seed: number) => void) | null = null; onRelease: ((x: number, z: number, r: number) => void) | null = null;
   constructor(private readonly loader: AssetLoader, private readonly lib: HouseLibrary, private readonly collision: CollisionWorld) { this.group.name = 'furniture'; }
 
   /** A walk-in house streamed in now, by its lot key (where it stands, which way it faces, its variant): null when it is not loaded. */
@@ -176,7 +178,12 @@ export class Furnisher {
     const missing = names.filter((n) => !this.ready.has(n)); if (missing.length) { for (const n of missing) void this.model(n); return; }   // try again once they have loaded
     const g = new Group(), c = Math.cos(h.yaw), s = Math.sin(h.yaw), walls = interiorWalls(ov.shell.plan), colliders: Collider[] = [], mats: Material[] = [], spots: HideSpot[] = [], loose: Pickable[] = [], movable: Movable[] = [], drawerList: Drawer[] = [], cutAt: Array<[Mesh, DrawerCut, Placed]> = [];
     g.position.set(h.x, h.y, h.z); g.rotation.y = h.yaw;
-    for (const it of items) {
+    // a house left to rot: now and then one of its hanging pictures has come off the wall and lies face down, its glass in pieces round it
+    const frames = h.neglect > 0.45 ? items.filter((i) => i.model.startsWith('hanging_picture_frame')) : [], hk = Math.abs(Math.imul(h.key | 0, 2654435761) | 0);
+    const fell = frames.length && (hk % 100) / 100 < h.neglect * 0.8 ? frames[hk % frames.length]! : null;
+    for (const it0 of items) {
+      const it = it0 === fell ? { ...it0, y: 0, tip: Math.PI / 2 } : it0;
+      if (it0 === fell) { const ox = it.x + Math.sin(it.ry) * 0.3, oz = it.z + Math.cos(it.ry) * 0.3; this.onGlass?.(h.x + ox * c + oz * s, h.y + FLOOR_Y, h.z - ox * s + oz * c, hk); }
       const src = this.ready.get(it.model); if (!src) continue; const o = src.clone(true);
       this.pose(o, it);
       const day = daylightAt(ov.shell, walls, it.x, it.y + (FURNITURE_SIZE[it.model]?.h ?? 0.5) * 0.6, it.z, 0, 1, 0);
@@ -213,7 +220,7 @@ export class Furnisher {
     }
   }
   private drop(id: string): void {
-    const l = this.live.get(id); if (!l) return; this.live.delete(id); this.group.remove(l.group); this.story?.dropped(id);
+    const l = this.live.get(id); if (!l) return; this.live.delete(id); this.group.remove(l.group); this.story?.dropped(id); const hh = this.houses.get(id); if (hh) this.onRelease?.(hh.x, hh.z, hh.r);
     for (const c of l.colliders) this.collision.remove(c); for (const m of l.mats) m.dispose(); this.stats.pieces = Math.max(0, this.stats.pieces - l.group.children.length);
   }
 }

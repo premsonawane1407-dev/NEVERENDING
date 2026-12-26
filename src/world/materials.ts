@@ -27,7 +27,7 @@ export const labUniforms = {
 export type FogPresetName = 'light' | 'medium' | 'heavy';
 export const FOG_PRESETS: Record<FogPresetName, { density: number }> = { light: { density: 0.012 }, medium: { density: 0.020 }, heavy: { density: 0.032 } };
 
-export type SurfaceFeature = 'none' | 'asphalt' | 'concrete' | 'lawn' | 'siding' | 'roof' | 'bark' | 'grime' | 'planks' | 'plaster' | 'floorboards' | 'tile' | 'ceiling';
+export type SurfaceFeature = 'none' | 'asphalt' | 'concrete' | 'lawn' | 'siding' | 'roof' | 'bark' | 'grime' | 'planks' | 'plaster' | 'floorboards' | 'tile' | 'carpet' | 'ceiling';
 export interface PatchOptions {
   /** inside a house: the geometry carries `aDay` (0..1, the daylight reaching that spot through the windows, interiors/daylight.ts), which scales the light from the sky (the indirect light) and nothing else, so a torch is as bright in a back room as by the window */
   daylight?: boolean;
@@ -236,6 +236,19 @@ const TILE = /* glsl */ `
   float stain = smoothstep(0.45, 0.8, labFbm(vUv*0.9 + 4.0)); t = mix(t, t*vec3(0.62, 0.55, 0.42), stain*0.6);
   float crack = smoothstep(0.03, 0.0, labCrackEdge(vUv*1.6 + 2.0)) * step(0.7, labHash(id + 3.0)); t *= 1.0 - 0.6*crack;
   diffuseColor.rgb = t; }`;
+/** fitted carpet in an abandoned bedroom: the photo's loop pile, dulled with dust, flattened paths, and old stains (water, worse) that darken it in blots */
+const CARPET = /* glsl */ `
+{ vec2 q = vUv;
+#ifdef USE_MAP
+  vec3 c = diffuseColor.rgb;
+#else
+  vec3 c = vec3(0.36, 0.31, 0.24) * (0.88 + 0.2*labNoise(q*60.0));
+#endif
+  float dust = smoothstep(0.35, 0.8, labFbm(q*0.6 + 3.0)); c = mix(c, c*vec3(0.78, 0.74, 0.68), dust*0.6);
+  float blot = labFbm(q*1.3 + 11.0); float stain = smoothstep(0.62, 0.8, blot); float ring = smoothstep(0.61, 0.63, blot) - smoothstep(0.63, 0.67, blot);
+  c = mix(c, c*vec3(0.6, 0.52, 0.4), stain*0.45 + ring*0.15);
+  float worn = smoothstep(0.55, 0.85, labFbm(q*0.3 + 5.0)); c *= 1.0 - 0.18*worn;
+  diffuseColor.rgb = c; }`;
 const CEILING = /* glsl */ `
 { vec2 q = vUv;
 #ifdef USE_MAP
@@ -248,7 +261,7 @@ const CEILING = /* glsl */ `
   float crack = smoothstep(0.02, 0.0, labCrackEdge(q*0.7 + 1.0)) * smoothstep(0.45, 0.6, labFbm(q*0.5)); c *= 1.0 - 0.5*crack;
   diffuseColor.rgb = c; }`;
 
-const FEATURE: Record<SurfaceFeature, string> = { none: '', asphalt: ASPHALT, concrete: CONCRETE, lawn: LAWN, siding: SIDING, roof: ROOF, bark: BARK, grime: GRIME, planks: PLANKS, plaster: PLASTER, floorboards: FLOORBOARDS, tile: TILE, ceiling: CEILING };
+const FEATURE: Record<SurfaceFeature, string> = { none: '', asphalt: ASPHALT, concrete: CONCRETE, lawn: LAWN, siding: SIDING, roof: ROOF, bark: BARK, grime: GRIME, planks: PLANKS, plaster: PLASTER, floorboards: FLOORBOARDS, tile: TILE, carpet: CARPET, ceiling: CEILING };
 const ROUGH: Partial<Record<SurfaceFeature, string>> = {
   asphalt: 'roughnessFactor = mix(roughnessFactor, 0.22, labWet);',
   concrete: 'roughnessFactor = mix(roughnessFactor, 0.16, labWet);',
@@ -261,6 +274,7 @@ const ROUGH: Partial<Record<SurfaceFeature, string>> = {
   plaster: '#ifdef USE_ROUGHNESSMAP\nroughnessFactor = max(roughnessFactor, 0.8);\n#else\nroughnessFactor = 0.93;\n#endif',
   floorboards: '#ifdef USE_ROUGHNESSMAP\nroughnessFactor = mix(roughnessFactor, 0.9, 0.7*smoothstep(0.30, 0.78, labFbm(vUv*0.7 + 2.0)));\n#else\nroughnessFactor = mix(0.48, 0.85, smoothstep(0.30, 0.78, labFbm(vUv*0.7 + 2.0)));\n#endif',
   tile: '#ifdef USE_ROUGHNESSMAP\nroughnessFactor = mix(roughnessFactor, 0.8, 0.6*smoothstep(0.45, 0.8, labFbm(vUv*0.9 + 4.0)));\n#else\nroughnessFactor = 0.35;\n#endif',
+  carpet: 'roughnessFactor = 1.0;',
   ceiling: '#ifdef USE_ROUGHNESSMAP\nroughnessFactor = max(roughnessFactor, 0.85);\n#else\nroughnessFactor = 0.95;\n#endif',
 };
 const NORMAL_SIDING = /* glsl */ `
