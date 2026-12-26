@@ -3,7 +3,7 @@
  * hand, and where it lands, by what it is: the picture frame's glass breaks, the kettle and the enamel pot clatter and ring as metal does, the
  * alarm clock's bell jangles on the knock, the wooden candlestick knocks and rolls), and a door you blocked with furniture (the drag of the piece
  * into place, then her shoulder into the door: the door slams against the piece and the piece scrapes a hand's breadth across the boards, and
- * at the last the frame cracks and the piece goes skidding).
+ * at the last the frame cracks and the piece goes skidding), and a window (4e): the sash dragged up in its old frame, a body over the sill.
  *
  * What lands is placed where it lands, through the walls when a wall is between you (the same 750 Hz low-pass as the town's sounds inside a
  * house). A thrown thing is heard by her too (that is what it is for: gameplay/SoundEvents.ts), and by you, which is how you know it worked.
@@ -22,11 +22,12 @@ export const LANDS: Record<string, Array<[string, number, number]>> = {
   alarm_clock_01: [['land_metal', -4, 0], ['land_bell', -3, 0.02]],
   wooden_candlestick: [['land_wood', 0, 0], ['land_wood', -9, 0.25]],
 };
-export const THING_BANKS = ['throw_whoosh', 'land_glass', 'land_metal', 'land_pot', 'land_wood', 'land_bell', 'door_shove', 'door_give', 'drag', 'chair'];
+export const THING_BANKS = ['throw_whoosh', 'land_glass', 'land_metal', 'land_pot', 'land_wood', 'land_bell', 'door_shove', 'door_give', 'drag', 'chair', 'window_sash', 'cloth', 'land'];
+export type WindowSound = 'open' | 'out' | 'in';
 export type BlockSound = 'block' | 'clear' | 'shove' | 'gave';
 
 export class ThingSounds {
-  readonly counts = { thrown: 0, landed: 0, blocks: 0 };
+  readonly counts = { thrown: 0, landed: 0, blocks: 0, windows: 0 };
   private readonly out: GainNode; private readonly rng: Rng;
   constructor(private readonly host: AudioHost, private readonly sfx: SfxBank, seed = 2207) {
     const ctx = host.ctx, bus = host.buses.ambience; this.rng = mulberry32(seed);
@@ -51,6 +52,12 @@ export class ThingSounds {
   land(model: string, x: number, y: number, z: number, loud: number, walls: boolean): void {
     if (!this.host.running) return; const list = LANDS[model] ?? [['land_wood', 0, 0]];
     if (this.layers(list, this.source(x, y, z, walls), 0.6 + 0.6 * loud)) this.counts.landed++;
+  }
+  /** a window (stage 4e): the old sash dragged up in its frame, or a body over the sill and down the other side */
+  window(what: WindowSound, x: number, y: number, z: number): void {
+    if (!this.host.running) return; const to = this.source(x, y, z, false);
+    const list: Array<[string, number, number]> = what === 'open' ? [['window_sash', 0, 0], ['window_sash', -5, 0.35], ['creak', -6, 0.2]] : [['cloth', -2, 0], ['cloth', -6, 0.35], ['land', -4, 0.6]];
+    if (this.layers(list, to)) this.counts.windows++;
   }
   /** a door blocked with furniture: dragged into place, dragged away, her shoulder into it, and the last shove that breaks through */
   block(what: BlockSound, x: number, y: number, z: number, walls: boolean): void {

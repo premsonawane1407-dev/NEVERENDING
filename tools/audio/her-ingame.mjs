@@ -23,7 +23,7 @@ await withPage({ width: 960, height: 540, query: '?world=city&play&nogui&nohud&p
     }
     if (!hh.sting?.log.length && H.visible) { o.forced = true; H.pending.push('seen'); for (let k = 0; k < 30 && o.duckAtSting === undefined; k++) { step(1); if (hh.sting?.log.length) { o.duckAtSting = eng.streetDuckNow; } } }   // her sight check needs a drawn frame: the event itself, through the hunt's own path
     o.made = !!her(); o.ready = her()?.ready; o.counts = her()?.counts; o.said = her()?.voice.said; o.stings = hh.sting?.log; step(60 * 8); o.duckAfter = eng.streetDuckNow;
-    o.hooks = { throwLand: typeof app.throwing?.onLand === 'function', throwThrow: typeof app.throwing?.onThrow === 'function', barricade: typeof app.barricade?.onChange === 'function', things: !!hh.things };
+    o.hooks = { throwLand: typeof app.throwing?.onLand === 'function', throwThrow: typeof app.throwing?.onThrow === 'function', barricade: typeof app.barricade?.onChange === 'function', windows: typeof app.windows?.onChange === 'function', things: !!hh.things };
     return o;
   });
   console.log(JSON.stringify(r));
@@ -31,7 +31,7 @@ await withPage({ width: 960, height: 540, query: '?world=city&play&nogui&nohud&p
   check(r.counts?.steps > 6, `her recorded bare feet played (${r.counts?.steps} steps)`);
   check(r.counts?.cues > 2, `her breath and voice played (${JSON.stringify(r.said)}, states ${r.minds.join(' > ')})`);
   check((r.stings?.length ?? 0) > 0 && r.duckAtSting < 0.5 && r.duckAfter > 0.9, `a sting when she was seen${r.forced ? ' (the seen event sent through the hunt)' : ''} (${JSON.stringify(r.stings)}), the street down to ${r.duckAtSting?.toFixed(2)} and back to ${r.duckAfter?.toFixed(2)}`);
-  check(r.hooks.throwLand && r.hooks.throwThrow && r.hooks.barricade && r.hooks.things, `thrown things and blocked doors make their sounds (${JSON.stringify(r.hooks)})`);
+  check(r.hooks.throwLand && r.hooks.throwThrow && r.hooks.barricade && r.hooks.windows && r.hooks.things, `thrown things, blocked doors and windows make their sounds (${JSON.stringify(r.hooks)})`);
   check(messages.length === 0, `console clean${messages.length ? ': ' + messages.slice(0, 5).join(' | ') : ''}`);
 });
 console.log(failed ? `${failed} check(s) failed` : 'all checks passed'); process.exitCode = failed ? 1 : 0;

@@ -154,13 +154,13 @@ or spike (the brief: "protect the player's hearing"; a -1 to -2 dB true-peak cei
 * **Stage 4's things** (`ThingSounds.ts`): a thrown thing swishes as it leaves your hand and lands by what it is (the picture frame's glass breaks, the
   kettle and pot clatter and ring, the alarm clock's bell jangles, the candlestick knocks and rolls), placed where it lands and through a wall when one is
   between you; a blocked door: the drag of the piece into place, each shoulder into the door (a slam on the wood and the piece scraping), and at the last
-  the frame cracking and the piece skidding. Farnell, "Designing Sound", ch. 31: the material decides the ring.
+  the frame cracking and the piece skidding; a window (4e): the old sash dragged up in its frame, then a body over the sill and down. Farnell, "Designing Sound", ch. 31: the material decides the ring.
 * New recordings (Freesound, all CC0 but one CC BY 4.0, "female heavy breathing angry anxious" by jerry.berumen, credited): bare feet on wet tile, on
   hardwood and parquet, on an earth path; her breath, panting, hisses, grunts, growls, groans, a sigh, sniffing, humming (two singers); stings (two
   booms, a piano shock, two orchestral stabs, two scraped metals); rubberduck's CC0 packs on OpenGameArt for glass, metal, wood, pot, bell, door slams
   and cracking, and the swish.
 * Checked: `tests/unit/HerSound.test.ts` (every bank exists, each state's sounds, the humming's rarity, the feet by ground, the stings coming down);
-  `tools/audio/her-render.mjs` renders ten scenes to WAV and measures them; `tools/audio/her-ingame.mjs` in the running game (her steps and breath
+  `tools/audio/her-render.mjs` renders eleven scenes to WAV and measures them; `tools/audio/her-ingame.mjs` in the running game (her steps and breath
   play as she hunts, her states run dormant, stalking, pursuing, attacking, recovering; a sting ducks the street to 0.12 and it comes back; the thrown
   things and blocked doors are hooked).
 * **For the owner's ears:** her voice above all (it must sound like one grown woman, not a cartoon: the growls and grunts are from one performer, the

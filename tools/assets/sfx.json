@@ -1622,6 +1622,24 @@
    "compress": 0,
    "target": -15,
    "fade": 0.1
+  },
+  "window_sash": {
+   "role": "an old sash window dragged up in its frame",
+   "clips": [
+    {
+     "src": "oga:100-cc0-metal-and-wood-sfx",
+     "member": "wood_squeak_*.ogg"
+    },
+    {
+     "src": "oga:100-cc0-metal-and-wood-sfx",
+     "member": "wood_misc_0*.ogg"
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -18,
+   "fade": 0.1
   }
  }
 }

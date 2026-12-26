@@ -383,6 +383,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
         her = new HerSound(engine, body.sfx); sting = new Stinger(engine, body.sfx); sting.builtCluster = () => audio?.sting(); const th = (things = new ThingSounds(engine, body.sfx)), c = { x: 0, z: 0 };
         const walls = (x: number, z: number): boolean => blocked(p.x, p.z, x, z);
         if (app.throwing) { app.throwing.onThrow = () => th.thrown(); app.throwing.onLand = (m, x, y, z, loud) => th.land(m, x, y, z, loud, walls(x, z)); }
+        if (app.windows) app.windows.onChange = (what) => { const f = play.player; th.window(what, f.x - Math.sin(f.yaw) * 0.6, f.y + 1.1, f.z - Math.cos(f.yaw) * 0.6); };
         if (app.barricade) app.barricade.onChange = (what, id) => { const r = gp.doors.get(id); if (!r) return; r.door.centre(c); th.block(what, c.x, lab.groundY(c.x, c.z) + 1, c.z, walls(c.x, c.z)); };
       }
       // her: where she is, what is between you, her breath by her state; hidden, the street falls away as she comes near the place you are in

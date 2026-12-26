@@ -12,7 +12,7 @@ import type { Mind } from '../../hunt/Perception';
 import { HerSound, type Cover } from './HerSound';
 import { HER_BANKS, HUM } from './HerVoice';
 import { STING_BANKS, Stinger, type StingKind } from './Stinger';
-import { THING_BANKS, ThingSounds, type BlockSound } from './ThingSounds';
+import { THING_BANKS, ThingSounds, type BlockSound, type WindowSound } from './ThingSounds';
 
 interface Her { x: number; z: number; speed: number; mind: Mind; surface: string }
 export interface HerScene {
@@ -33,6 +33,7 @@ export const HER_SCENES: Record<string, HerScene> = {
   three_stings: { seconds: 26, indoor: 0, at: [[3, 'seen'], [7, 'seen'], [17, 'close']] },
   struck_by_a_door: { seconds: 9, indoor: 1, her: (t) => ({ x: 0, z: -2.5, speed: 0, mind: t < 1.5 ? 'pursuing' : t < 6 ? 'recovering' : 'searching', surface: 'wood' }), at: [[1.5, 'shove']] },
   thrown_things: { seconds: 16, indoor: 1, at: [[1, 'throw:standing_picture_frame_01'], [4, 'throw:vintage_electric_kettle'], [7, 'throw:pot_enamel_01'], [10, 'throw:alarm_clock_01'], [13, 'throw:wooden_candlestick']] },
+  out_of_a_window: { seconds: 8, indoor: 1, at: [[0.5, 'window:open'], [4, 'window:out']] },
   a_blocked_door_gives: { seconds: 14, indoor: 1, at: [[0.5, 'block:block'], [4, 'block:shove'], [6.5, 'block:shove'], [9, 'block:shove'], [11.5, 'block:gave']] },
 };
 
@@ -60,6 +61,7 @@ export async function renderHer(name: string): Promise<Rendered & { log: unknown
       else if (k === 'shove') { her.effort('shove'); things.block('shove', 0.8, 1, -2, false); }
       else if (k === 'hum') her.shout('her_hum', HUM.db);
       else if (k === 'throw') { things.thrown(); const m = arg!; pending.push([t + 0.8, () => things.land(m, 2.5, 0.1, -6, 0.9, false)]); }
+      else if (k === 'window') things.window(arg as WindowSound, 0.3, 1.1, -0.6);
       else if (k === 'block') things.block(arg as BlockSound, -1, 1, -3, false);
     }
     for (let i = pending.length - 1; i >= 0; i--) if (t >= pending[i]![0]) { pending[i]![1](); pending.splice(i, 1); }
