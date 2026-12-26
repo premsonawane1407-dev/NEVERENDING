@@ -16,6 +16,11 @@ import { BehindEvent, DoorEvent, FogEvent, LampEvent, ScareSound, type EventWorl
 import { windowHost } from './WindowHost';
 import { WindowSighting } from './WindowSighting';
 import { PhoneEvent } from './PhoneEvent';
+import { Weeping } from './Weeping';
+import { distanceTo } from '../NavGrid';
+
+/** The weeping woman between hunts (Weeping.ts; docs/EXPANSION/PLAN.md, "Her three faces"): the crying model. */
+const WEEPING_MODEL = 'huntress_crying';
 
 /** For trying them out: seconds apart, no quiet stretches (the safety rules still hold). */
 const QUICK: ScarePacing = { ...PACING.normal, breather: 3, gap: [6, 9], appearanceEvery: 12, kindCooldown: 0, quietAfter: 99, quietFor: 0 };
@@ -81,6 +86,23 @@ export function createStreetScares(app: LabApp, model: string, style: string, so
     silhouette: new Silhouette(her), window: new WindowSighting(windowHost({ world: lab.city!.world, scene: lab.scene, camera: lab.camera, collision: col, atmosphere: lab.atmosphere, player: (out) => world.player(out) })), lamp, door: new DoorEvent(world), behind: new BehindEvent(world), fog: new FogEvent(world),
     phone: new PhoneEvent({ player: (o) => world.player(o), ground: world.ground, solids: world.solids, audio: sound }),
   };
+  // the weeping woman: her own model on the same stage; the meter reads the player's torch and the sound record
+  const cry = encounterHost(app, WEEPING_MODEL, 'crying', { afraid: false });
+  if (cry) {
+    void app.stage.preload(WEEPING_MODEL);
+    const cam = lab.camera, fwd = { x: 0, z: 0 };
+    const weeping = new Weeping({
+      ...cry, show() { shown = true; cry.show(); }, hide() { shown = false; cry.hide(); }, solids: (x, z, r) => col.query(x, z, r).filter((c) => c.tag !== 'bush' && distanceTo(c, x, z) < r),
+      torchOn(x, y, z) {
+        if (!lab.flashlight.on) return false; cam.updateMatrixWorld(); const e = cam.matrixWorld.elements; fwd.x = -e[8]!; fwd.z = -e[10]!;
+        const dx = x - cam.position.x, dy = y - cam.position.y, dz = z - cam.position.z, d = Math.hypot(dx, dy, dz) || 1, fl = Math.hypot(fwd.x, -e[9]!, fwd.z) || 1;
+        return (dx * fwd.x - dy * e[9]! + dz * fwd.z) / (d * fl) > Math.cos(0.26) && !cry.hidden(x, z);   // within the beam's bright core (~15 degrees)
+      },
+      loudNear(x, z, r) { const s = lab.gameplay.sounds; let m = 0; for (const ev of s.list) if (ev.kind !== 'step' && Math.hypot(ev.x - x, ev.z - z) < r) m = Math.max(m, ev.loud * s.heard(ev, x, z)); return m; },
+    });
+    weeping.onStartle = (x, z) => { app.hunt?.hunt.rise(x, z); };
+    scares.weeping = weeping;
+  }
   if (want.only) for (const k of ALL_KINDS) if (!want.only.includes(k)) delete scares[k];
   const director = new ScareDirector(scares, want.quick ? QUICK : PACING.normal); if (want.quick) director.quietPacing = QUICK;
   let count = 0;

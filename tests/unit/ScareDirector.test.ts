@@ -15,7 +15,7 @@ class FakeScare implements Scare {
   update(dt: number): void { this.left -= dt; if (this.left <= 0) this.busy = false; }
   stop(): void { this.busy = false; }
 }
-const LENGTH: Record<ScareKind, number> = { peek: 10, hide: 8, doorway: 12, silhouette: 15, window: 9, lamp: 5, door: 3, behind: 3, fog: 18, phone: 24 };
+const LENGTH: Record<ScareKind, number> = { peek: 10, hide: 8, doorway: 12, silhouette: 15, window: 9, weeping: 40, lamp: 5, door: 3, behind: 3, fog: 18, phone: 24 };
 const scaresFor = (rnd: () => number): Record<ScareKind, FakeScare> =>
   Object.fromEntries(ALL_KINDS.map((k) => [k, new FakeScare(LENGTH[k], 0.8, rnd)])) as Record<ScareKind, FakeScare>;
 
