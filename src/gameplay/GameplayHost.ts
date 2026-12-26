@@ -2,6 +2,7 @@
  * The world's interactive layer in the running game: the use key (F from behind the shoulder, E in first person, where F is the torch),
  * the prompt, door sounds through the game's sound engine, and who stands where for the doors (src/gameplay/Gameplay.ts).
  */
+import { createThrowing } from './Throwing';
 import { DoorAudio } from '../audio/DoorAudio';
 import type { LabApp } from '../lab/LabApp';
 import { InteractPrompt } from '../ui/InteractPrompt';
@@ -18,7 +19,8 @@ export function attachGameplay(app: LabApp): void {
   g.onDoorUse = (id) => { const r = g.doors.get(id); if (r) play.body.reachDoor(r.door, r.door.locked); };   // her free hand on it, from behind the shoulder (player/locomotion/DoorReach.ts)
   const me: Actor = { x: 0, y: 0, z: 0, look: 0, r: 0.3 };
   let last = -1, inside = 0, lockedByUs = false;
-  const story = attachStory(app); app.story = story;                                         // her house, its evidence, examining, the journal (src/story)
+  const story = attachStory(app); app.story = story;
+  const throwing = createThrowing(app); app.throwing = throwing;                                // small things picked up and thrown to draw her away (stage 4c)                                         // her house, its evidence, examining, the journal (src/story)
   play.onPlayFrame = (dt, pressed, n, third, held) => {
     const p = play.player; me.x = p.x; me.z = p.z; me.y = p.y + 1.0; me.r = p.cfg.radius; g.hurry = p.sprinting || p.speed > 2.6;
     me.look = Math.atan2(-Math.cos(p.yaw), -Math.sin(p.yaw));                                         // the view's heading (the camera looks down -z at yaw 0)
@@ -26,6 +28,7 @@ export function attachGameplay(app: LabApp): void {
     const busy = story?.frame(dt, pressed, n, third) ?? false, examining = story?.examine.active ?? false; g.examining = examining;
     if (examining) { play.grab.lock = true; lockedByUs = true; } else if (lockedByUs) { play.grab.lock = false; lockedByUs = false; }
     g.frame(dt, held || examining ? null : me); last = app.time;
+    throwing?.frame(dt, pressed, n, held || examining || busy);
     // indoors (a house floor under the camera) the characters lose most of the sky's light, as the walls do (interiors/daylight.ts), over about half a second
     const cam = app.lab.camera.position, under = g.floors.at(cam.x, cam.z, cam.y - 1.0, 1.2), want = under && under.surface !== 'concrete' ? 1 : 0; inside += (want - inside) * Math.min(1, dt * 4); setCharacterIndoorLight(1 - 0.7 * inside);
     const key = third ? 'KeyF' : 'KeyE';

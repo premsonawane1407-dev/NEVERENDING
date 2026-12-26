@@ -155,3 +155,12 @@ describe('a door slammed into her', () => {
     r.step(1 / 60); expect(r.events()).toContain('stunned'); r.step(1.4); expect(r.hunt.state).toBe('stagger'); r.step(0.3); expect(r.hunt.state).not.toBe('stagger');
   });
 });
+
+describe('a thrown thing', () => {
+  it('where it lands draws her there to look, and does not tell her where the player is', () => {
+    const r = rig({}, { x: 0, z: -30 }); r.col.addBox(0, -3, 12, 0.3, 0, 'wall'); r.step(1); const known = { ...r.hunt.lastSeen };
+    r.sound(-9, -15, 0.9, 'throw', false);
+    expect(r.step(1, () => r.hunt.state === 'suspicious')).toBe(true); expect(r.hunt.lastSeen.x).toBe(known.x);
+    expect(r.step(30, () => r.hunt.state === 'search')).toBe(true); expect(Math.hypot(r.hunt.x + 9, r.hunt.z + 15)).toBeLessThan(6);
+  });
+});
