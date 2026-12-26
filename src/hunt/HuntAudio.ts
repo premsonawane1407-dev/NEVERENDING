@@ -44,6 +44,8 @@ export class HuntAudio {
   private clock = 0;
   /** 0..1, the heart's push right now (the screen edge follows it) */
   pulse = 0;
+  /** play the built heart and breath (true until your body's recorded ones, audio/body/PlayerSound, have loaded and take over) */
+  ownBody = true;
 
   constructor(host: AudioHost) {
     const ctx = (this.ctx = host.ctx), bus = host.buses.ambience;
@@ -108,14 +110,14 @@ export class HuntAudio {
     this.beat += dt * (58 + 92 * fear) / 60;
     if (this.beat >= 1) {
       this.beat -= 1; const level = alive ? clamp((fear - 0.12) * 1.25, 0, 1) : 0;
-      if (level > 0.02) { this.thump(this.out, t, 68, 38, 0.5 * level, 0.17); this.thump(this.out, t + 0.16, 58, 34, 0.34 * level, 0.15); }
+      if (level > 0.02 && this.ownBody) { this.thump(this.out, t, 68, 38, 0.5 * level, 0.17); this.thump(this.out, t + 0.16, 58, 34, 0.34 * level, 0.15); }
       this.pulse = 1;
     }
     this.breath -= dt;
     if (this.breath <= 0) {
       const hard = clamp(Math.max(effort, fear - 0.2), 0, 1), half = 1.7 - 1.25 * hard;
       this.breath = half; this.inhale = !this.inhale;
-      if (alive && hard > 0.08) this.burst(this.out, t, 'bandpass', this.inhale ? 1500 : 950, 0.035 + 0.13 * hard * hard, half * 0.75, 1.1, this.inhale ? 2100 : 700, half * 0.3);
+      if (alive && hard > 0.08 && this.ownBody) this.burst(this.out, t, 'bandpass', this.inhale ? 1500 : 950, 0.035 + 0.13 * hard * hard, half * 0.75, 1.1, this.inhale ? 2100 : 700, half * 0.3);
     }
   }
 

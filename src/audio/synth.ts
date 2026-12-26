@@ -49,6 +49,21 @@ export function buildReverbIR(ctx: BaseAudioContext, seconds = 2.6, seed = 91): 
   return buf;
 }
 
+/**
+ * A small furnished room's tail: stereo, decaying 60 dB in `rt60` s (0.55 s: measured living rooms and bedrooms are 0.4 to 0.6 s furnished, longer
+ * bare; Diaz and Pedrero, "The reverberation time of furnished rooms in dwellings", Applied Acoustics 66, 2005), the first reflections dense and early
+ * (walls a metre or two away: 3 to 12 ms), the highs damped faster than the lows (soft furnishings, plaster).
+ */
+export function buildRoomIR(ctx: BaseAudioContext, rt60 = 0.55, seed = 57): AudioBuffer {
+  const sr = ctx.sampleRate, n = Math.floor(sr * rt60 * 1.3), buf = ctx.createBuffer(2, n, sr), k = 6.91 / rt60;
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c), r = mulberry32(seed + c * 13); let lp = 0;
+    for (let i = 0; i < n; i++) { const t = i / sr, a = 0.62 * Math.exp(-t / 0.12) + 0.12; lp += a * ((r() * 2 - 1) * Math.exp(-k * t) - lp); d[i] = 0.7 * lp * (t < 0.004 ? t / 0.004 : 1); }
+    for (let j = 0; j < 14; j++) { const at = Math.floor(sr * (0.003 + r() * 0.012 + j * 0.0016)); if (at < n) d[at] = (d[at] ?? 0) + (r() < 0.5 ? -1 : 1) * (0.45 - j * 0.025); }
+  }
+  return buf;
+}
+
 // ------------------------------------------------------------------------------------------------ primitives
 function env(ctx: BaseAudioContext, t: number, peak: number, attack: number, decay: number): GainNode {
   const g = ctx.createGain(); g.gain.setValueAtTime(SILENT, t); g.gain.linearRampToValueAtTime(Math.max(SILENT * 2, peak), t + attack); g.gain.exponentialRampToValueAtTime(SILENT, t + attack + decay); return g;

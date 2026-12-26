@@ -74,6 +74,8 @@ export class PlayerBody {
   get shown(): boolean { return this.k > 0.5 && !!this.figure; }
   get loaded(): string { return this.figure ? this.who : ''; }
   get heading(): number { return this.loco.heading; }
+  /** their body's animator, once loaded (its foot plants time the footsteps heard from behind the shoulder) */
+  get animator(): SurvivorFigure['animator'] | null { return this.figure?.animator ?? null; }
   /** authored clips over their body (characters/animation/ClipLayer.ts); null until the figure has loaded */
   get clips(): ClipLayer | null { return this.figure?.animator.clips ?? null; }
   /** the motion-capture clips they can perform (MocapClips), once the figure has loaded */
