@@ -5,7 +5,7 @@ abandoned property associated with the serial killer", "the final location conta
 "after the player has discovered enough information"; the finale reveals the story "through environmental storytelling and a cinematic
 memory sequence", with three endings (Escape, Truth, Lost) "based on evidence and gameplay decisions".
 
-Built in parts: 7a place D; the final pursuit's start; 7b place E (built) and the memory sequence; 7c the three endings (with her faces: calm in the Truth
+Built in parts: 7a place D; the final pursuit's start; 7b place E; 7c the three endings (all built) and the memory sequence; 7c the three endings (with her faces: calm in the Truth
 ending's memory, weeping in the Escape ending's last shot; `PLAN.md`, "Her three faces").
 
 ## 7a: place D, the empty house he rented (built)
@@ -82,3 +82,31 @@ ending's memory, weeping in the Escape ending's last shot; `PLAN.md`, "Her three
   * In a browser (`node tools/story/final-room-shots.mjs`): his house is 190 m from place D and locked before the final pursuit. Once it
     begins, the lit house is his, its door is open, and arriving does not end the night. The four pieces are on the table. The memory plays
     and gives the view back. THE NIGHT ENDS. Pictures are in the project folder: neverending/screens/expansion/final-room.
+
+## 7c: the three endings (built)
+* **Escape:** the player reaches the lit house before knowing the truth, or reaches his house without every major piece.
+  * The last shot (`src/hunt/EndingShot.ts`) holds for about six seconds on the porch of the lit house, looking back at the street.
+  * She stands on the far sidewalk with her face in her hands, weeping where the player left her, and her weeping is heard.
+  * Then the card: YOU GOT INSIDE. The player lived; the mystery stays.
+* **Truth:** every major piece of all five places is found and the memory has played.
+  * The shot holds on the empty street from his porch. The light that would not go off goes off.
+  * The screen slowly whitens, like a morning coming up.
+  * Then the card: THE NIGHT ENDS.
+* **Lost:** she catches the player during the final pursuit.
+  * The card is THE SAME NIGHT AGAIN.
+  * Begin again puts them back where this night started, not at the last checkpoint. Everything found stays found, and the final pursuit
+    goes on.
+  * Before the final pursuit, being caught is still SHE FOUND YOU and a retry from the checkpoint.
+* **How:** the shots use PlayMode's intro layer, as the memory does. HuntHost keeps the run going under a story memory or an ending shot,
+  instead of resetting it as it does for the menu.
+* **References:**
+  * Silent Hill 2: each ending ends on one held image, then the card.
+  * Resident Evil 7 and Village: a slow fade to white.
+  * Outlast: the last shot looks back at what was escaped.
+  * Amnesia: The Dark Descent: the ending is set by what the player found and did.
+* **Checked:**
+  * `tests/unit/EndingShot.test.ts`.
+  * In a browser, `node tools/story/endings-check.mjs`: the Escape shot holds before its card, and the Lost card and its restart from the
+    night's start work.
+  * `node tools/story/final-room-shots.mjs` checks the Truth shot and THE NIGHT ENDS.
+  * Pictures are in the project folder: neverending/screens/expansion/endings and final-room.

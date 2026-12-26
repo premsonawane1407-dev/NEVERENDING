@@ -69,7 +69,8 @@ await withPage({ width: 1280, height: 720, query: '?world=city&play&nogui&nohud&
     const r = await ev((n) => { const app = window.__lab.app, S = window.__shot; S.step(n); for (let i = 0; i < 3; i++) app.renderer.render(app.lab.scene, app.lab.camera, 1 / 60, app.time, true, app.play.overlay); return { on: app.play.intro.on, her: !!app.stage.current?.visible }; }, Math.round((at - t) * 60)); t = at;
     console.log(name, JSON.stringify(r)); await save(`m-${name}`, true);
   }
-  const end = await ev(() => { const app = window.__lab.app, S = window.__shot; S.step(120); return { remembering: app.story.remembering, won: app.hunt.won, intro: app.play.intro.on, title: document.body.innerText.includes('THE NIGHT ENDS') }; });
+  await ev(() => { const app = window.__lab.app; window.__shot.step(60 * 5); for (let i = 0; i < 3; i++) app.renderer.render(app.lab.scene, app.lab.camera, 1 / 60, app.time, true, app.play.overlay); }); await save('truth-shot', true);
+  const end = await ev(() => { const app = window.__lab.app, S = window.__shot; S.step(60 * 5); return { remembering: app.story.remembering, won: app.hunt.won, intro: app.play.intro.on, title: document.body.innerText.includes('THE NIGHT ENDS') }; });
   console.log(JSON.stringify(end));
   check(!end.remembering && !end.intro, 'the memory ends and gives the view back');
   check(end.won && end.title, 'with every major piece found, the night ends: THE NIGHT ENDS');
