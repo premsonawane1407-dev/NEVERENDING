@@ -258,9 +258,21 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
       case 'wound': audio?.wound(); hurtSide = sideOfHer(); overlay.hit(hurtSide); jolt = 1.5; hurt = 1; break;
       case 'kill': audio?.kill(); hurtSide = sideOfHer(); overlay.hit(hurtSide); jolt = 1.4; capture = 0; break;
       case 'despawn': stage.hide(); audio?.farRev(); release(); overlay.clear(); break;             // gone, but you hear her rev somewhere off
+      case 'shotHit': her?.shout('her_pain', 0); break;                                              // the revolver hit her (src/gun; GUN_PLAN.md)
       default: break;
     }
   };
+
+  // ---------------------------------------------------------------------------------------------------------- the player's revolver (src/gun, GUN_PLAN.md)
+  // the shot is heard over the town (the street's sound record, SoundEvents: `shot`), a hit folds her and stalls the saw (Hunt.shot), a shot heard
+  // while she is away brings her back soon; a dry click and the hammer thumbed back are heard a few metres off
+  play.onShot = (s, o) => {
+    const p = play.player;
+    if (s.result !== 'bang') { gp.sounds.emit('click', p.x, p.z, 0.6, true, 0.1); return; }
+    gp.sounds.emit('shot', p.x, p.z, 1, true, 0.4); hunt.heardShot();
+    if (o?.stop === 'her') hunt.shot(p.x, p.z);
+  };
+  play.onCock = () => { const p = play.player; gp.sounds.emit('click', p.x, p.z, 0.35, true, 0.1); };
 
   // ---------------------------------------------------------------------------------------------------------- the way out
   const goalOn = new URLSearchParams(location.search).get('goal') !== '0', mv = new Vector3();
@@ -317,7 +329,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     }
     if (play.paused) { anim.speed = 0; return; }
     if (!started) {
-      started = true; hunt.tune(level(app.settings.play.difficulty).tune);
+      started = true; hunt.tune(level(app.settings.play.difficulty).tune); gp.sounds.carryOver.shot = hunt.cfg.shotCarry;
       const r = app.resumeRun; app.resumeRun = null;                                   // CONTINUE (menu/MenuDirector): the run's own start and house, not new ones from here
       if (r) { home.x = r.home.x; home.z = r.home.z; home.yaw = r.home.yaw; keepGoal(r.goal); } else { home.x = play.player.x; home.z = play.player.z; home.yaw = play.player.yaw; newGoal(); music?.cue('prologue', 0.55); }   // a new game opens on the arrival theme
       app.story?.begin(!!r);                                                          // the quiet at the start of a run, and the first meeting (src/story)

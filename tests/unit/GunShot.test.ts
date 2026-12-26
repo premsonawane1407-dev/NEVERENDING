@@ -145,3 +145,21 @@ describe('the trigger (src/gun/GunHost.ts)', () => {
 
   it('the found gun as the plan says: the first pull fires', () => { const c = Cylinder.found(2); expect(c.pull()).toBe('bang'); });
 });
+
+import { SoundEvents } from '../../src/gameplay/SoundEvents';
+import { level, GUN_BY_LEVEL } from '../../src/hunt/difficulty';
+
+describe('the shot in the street\'s sound record (G3)', () => {
+  it('carries about 400 m in the open and through walls far better than other sounds; a click only a few metres', () => {
+    const s = new SoundEvents(); const shot = s.emit('shot', 0, 0, 1, true, 0.4), slam = s.emit('slam', 0, 0, 1, true, 0.4), click = s.emit('click', 0, 0, 0.6, true, 0.1);
+    expect(s.heard(shot, 350, 0)).toBeGreaterThan(0); expect(s.heard(shot, 410, 0)).toBe(0);
+    expect(s.heard(shot, 60, 0, 2)).toBeGreaterThan(0.5); expect(s.heard(slam, 20, 0, 2)).toBe(0);   // two walls: the shot is still plain, a slam is gone
+    expect(s.heard(click, 2, 0)).toBeGreaterThan(0); expect(s.heard(click, 4, 0)).toBe(0);
+  });
+  it('the difficulty sets how far it carries, how long she reels and whether she withdraws', () => {
+    const s = new SoundEvents(); s.carryOver.shot = level('easy').tune.shotCarry!; const e = s.emit('shot', 0, 0, 1, true);
+    expect(e.radius).toBe(300);
+    expect(level('extreme').tune.withdrawWithin).toBe(0); expect(level('easy').tune.shotStun).toBe(3.5); expect(level('difficult').tune.shotStun).toBe(2.5);
+    expect(GUN_BY_LEVEL.normal.inGun + GUN_BY_LEVEL.normal.loose).toBe(3); expect(GUN_BY_LEVEL.easy.inGun + GUN_BY_LEVEL.easy.loose).toBe(5); expect(GUN_BY_LEVEL.extreme.inGun).toBe(1);
+  });
+});

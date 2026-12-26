@@ -7,7 +7,7 @@ import type { Path, Point } from './NavGrid';
 import { Memory, SIGHT, hearingError, sightRate, type Mind } from './Perception';
 
 export type HuntState = 'dormant' | 'wander' | 'patrol' | 'suspicious' | 'investigate' | 'observe' | 'startSaw' | 'stalk' | 'charge' | 'attack' | 'stagger' | 'search' | 'leave' | 'capture' | 'dead';
-export type HuntEvent = 'spawn' | 'seen' | 'yank' | 'catch' | 'rev' | 'charge' | 'windup' | 'strike' | 'wound' | 'miss' | 'kill' | 'lost' | 'giveUp' | 'despawn' | 'dead' | 'notice' | 'heard' | 'door' | 'found' | 'stunned' | 'force';
+export type HuntEvent = 'spawn' | 'seen' | 'yank' | 'catch' | 'rev' | 'charge' | 'windup' | 'strike' | 'wound' | 'miss' | 'kill' | 'lost' | 'giveUp' | 'despawn' | 'dead' | 'notice' | 'heard' | 'door' | 'found' | 'stunned' | 'force' | 'shotHit' | 'stall' | 'withdraw';
 
 export interface PlayerSense { x: number; z: number; vx: number; vz: number; yaw: number; speed: number; sprinting: boolean; torch: boolean; /** 0 standing .. 1 crouched */ crouch?: number; /** the hiding place they are in (Hiding.ts), if any */ hidden?: string | null }
 export interface HuntWorld {
@@ -61,6 +61,11 @@ export const HUNT_DEFAULTS = {
   checkChance: 0.25, checkHeard: 0.7, checkFor: 1.6, checkMax: 2,
   /** how far she sees, against what the light allows (difficulty.ts) */
   sight: 1,
+  // the revolver (docs/EXPANSION/GUN_PLAN.md, "What a shot does to her"): a hit folds her for about `shotStun` s (half a second either way) and stalls
+  // the saw; a second hit within `withdrawWithin` s sends her away (0: never) for `withdrawAway` times an ordinary absence; each hit makes her a
+  // little angrier for the rest of the run (`angerStep` per hit, at most `angerMax` hits counted); a shot heard while she is away brings her back
+  // within `shotCalls` s; `shotCarry` is how far the shot is heard (m), `shotExact` the distance inside which she knows exactly where it came from
+  shotStun: 3, withdrawWithin: 15, withdrawAway: 1.8, angerStep: 0.12, angerMax: 4, shotCalls: 6, shotCarry: 400, shotExact: 25,
 };
 export type HuntConfig = typeof HUNT_DEFAULTS;
 
@@ -92,6 +97,12 @@ export class Hunt {
   aware = 0;
   /** the saw is running (started this visit) */
   sawOn = false;
+  /** hits from the player's revolver this run (each makes her angrier: HUNT_DEFAULTS.angerStep) */
+  anger = 0;
+  /** seconds of hunt time (for the gun's withdrawal window) */ private clock = 0; private lastHitAt = -1e9;
+  /** the stagger is a shot's (the saw stalled): after it she pulls the cord, or withdraws */ private shotStagger = false; private withdrawNext = false; private stallFrom = 0;
+  /** the saw is being started again after a shot: when it catches she goes for where it came from */ private restarting = false;
+  /** walking away after the second hit: nothing turns her back, and she is gone longer */ private withdrawing = false;
   private sawHide: { id: string; x: number; z: number; cx: number; cz: number; at: number } | null = null; private wasHidden: string | null = null;
   private heardAt = -1e9; private loud = 0; private doorWait = 0; private fromContact = false; private route: Point[] = []; private ri = 0;
   /** where the player was when she appeared: a retry puts them back there */
@@ -146,11 +157,31 @@ export class Hunt {
   private emit(e: HuntEvent): void { this.events.push(e); }
 
   /** After a death: everything is quiet again for a while. */
-  retry(): void { this.wounds = 0; this.speed = 0; this.lift = this.rev = this.shake = this.yank = this.twist = this.lean = this.headTilt = 0; this.grace = 0; this.wait = this.cfg.afterDeath; this.aware = 0; this.sawOn = false; this.sawHide = null; this.memory.forget(); this.go('dormant'); }
+  retry(): void { this.wounds = 0; this.speed = 0; this.lift = this.rev = this.shake = this.yank = this.twist = this.lean = this.headTilt = 0; this.grace = 0; this.wait = this.cfg.afterDeath; this.aware = 0; this.sawOn = false; this.sawHide = null; this.memory.forget(); this.shotStagger = this.withdrawNext = this.restarting = this.withdrawing = false; this.go('dormant'); }
   /** The player got away: she is gone and stays gone until `restart`. */
   stop(): void { this.retry(); this.enabled = false; this.events.length = 0; }
   /** A new run. */
-  restart(): void { this.retry(); this.enabled = true; this.wait = this.cfg.firstDelay; this.met = false; }
+  restart(): void { this.retry(); this.enabled = true; this.wait = this.cfg.firstDelay; this.met = false; this.anger = 0; this.lastHitAt = -1e9; }
+  /** how much angrier the hits so far have made her (1 = not at all): her time away is divided by it, her searching and her impatience grow with it */
+  get angerK(): number { return 1 + this.cfg.angerStep * Math.min(this.anger, this.cfg.angerMax); }
+
+  /**
+   * The player's revolver hit her (GUN_PLAN.md): she folds for about `shotStun` s and her throttle hand lets go, so the saw stalls; she knows
+   * where the shot came from (`fromX`, `fromZ`: the flash). After it she pulls the saw into life again (one to three pulls) and goes for that
+   * place, unless this is the second hit within `withdrawWithin` s: then she turns and walks away, and stays away longer than usual. Anywhere on
+   * her counts the same (no headshot). Returns what it did ('none' when she is not out there, has them, or is down).
+   */
+  shot(fromX: number, fromZ: number): 'stunned' | 'withdraw' | 'none' {
+    if (this.state === 'dormant' || this.state === 'capture' || this.state === 'dead') return 'none';
+    const c = this.cfg, again = c.withdrawWithin > 0 && this.clock - this.lastHitAt <= c.withdrawWithin;
+    this.lastHitAt = this.clock; this.anger++;
+    this.memory.saw(fromX, fromZ, 0, 0); this.lastSeen.x = fromX; this.lastSeen.z = fromZ;
+    this.stallFrom = this.sawOn ? Math.max(this.rev, 0.25) : 0; if (this.sawOn) this.pending.push('stall'); this.sawOn = false;
+    this.speed = 0; this.woundFor = this.between(c.shotStun - 0.5, c.shotStun + 0.5); this.shotStagger = true; this.withdrawNext = again; this.restarting = false;
+    this.go('stagger'); this.pending.push('shotHit', 'stunned'); return again ? 'withdraw' : 'stunned';
+  }
+  /** A shot heard while she is away (dormant): she comes back soon, to the area (only once she has been met; never while held back). */
+  heardShot(): void { if (this.state === 'dormant' && this.enabled && this.met) this.wait = Math.min(this.wait, this.cfg.shotCalls); }
   /** Seconds until she comes back by herself: 0 when she is due (or held), Infinity while she is out there or the hunt is off. */
   get returnIn(): number { return this.enabled && this.state === 'dormant' ? Math.max(0, this.wait) : Infinity; }
   /**
@@ -159,7 +190,7 @@ export class Hunt {
    */
   stun(secs: number): boolean {
     if (this.state === 'dormant' || this.state === 'capture' || this.state === 'dead' || this.state === 'stagger') return false;
-    this.speed = 0; this.woundFor = secs; this.go('stagger'); this.pending.push('stunned'); return true;   // (reported with the next update's events)
+    this.speed = 0; this.woundFor = secs; this.restarting = false; this.go('stagger'); this.pending.push('stunned'); return true;   // (reported with the next update's events)
   }
   /**
    * She rises where she stood weeping (scares/Weeping.ts): out of nowhere the hunt is on, a few metres off, facing the one who disturbed
@@ -179,7 +210,7 @@ export class Hunt {
   private readonly pending: HuntEvent[] = [];
   update(dt: number): void {
     this.events.length = 0; if (this.pending.length) { this.events.push(...this.pending); this.pending.length = 0; } if (!this.enabled || dt <= 0) return;
-    dt = Math.min(dt, 0.1); this.was = this.t; this.t += dt; this.sinceAttack += dt; this.world.player(this.p);
+    dt = Math.min(dt, 0.1); this.was = this.t; this.t += dt; this.sinceAttack += dt; this.clock += dt; this.world.player(this.p);
     if (this.state === 'dormant') { this.appear(dt); return; }
     if (this.state === 'capture') { this.capture(dt); return; }
     if (this.state === 'dead') { this.speed = 0; this.rev = 0.12; this.shake = 0.3; return; }
@@ -271,7 +302,8 @@ export class Hunt {
     this.seeing = los && this.aware >= SIGHT.contact;
     this.heardNew = false; this.loud = Math.max(0, this.loud - dt * 0.5); this.hearing = false;
     const hear = (x: number, z: number, level: number, walls: number, kind: string, byPlayer: boolean): void => {
-      const side = Math.abs(wrapAngle(Math.atan2(x - this.x, z - this.z) - this.yaw)) / Math.PI, err = hearingError(level, walls, side) * this.rnd(), a = this.between(0, TAU);
+      const side = Math.abs(wrapAngle(Math.atan2(x - this.x, z - this.z) - this.yaw)) / Math.PI, a = this.between(0, TAU);
+      const exact = kind === 'shot' && Math.hypot(x - this.x, z - this.z) < c.shotExact, err = exact ? 0 : hearingError(level, walls, side) * this.rnd();   // a gunshot close by: she knows the spot
       const at = { x: x + Math.sin(a) * err, z: z + Math.cos(a) * err };
       this.memory.heard({ x: at.x, z: at.z, level, kind, byPlayer, at: this.memory.time });
       this.focus = at; this.heardNew = true; this.loud = Math.max(this.loud, level);
@@ -422,13 +454,17 @@ export class Hunt {
     if (crossed(2.25)) this.emit('catch'); if (crossed(2.65) || crossed(3.2)) this.emit('rev');
     const on = this.t >= 2.25, revs = bump((this.t - 2.65) / 0.5) + bump((this.t - 3.2) / 0.5);
     this.rev = on ? 0.18 + 0.8 * revs : 0; this.shake = on ? 0.35 + 0.6 * revs : this.yank * 0.4; this.lift = this.t > 2.5 ? 0.45 + 0.25 * revs : 0;
-    if (this.t > 3.7) { this.sawOn = true; this.stalkSeen = 0; this.blip = this.between(2.5, 4); this.go('stalk'); }
+    if (this.t > 3.7) {
+      this.sawOn = true; this.stalkSeen = 0; this.blip = this.between(2.5, 4);
+      if (this.restarting) { this.restarting = false; if (this.seeing || this.distance < this.cfg.shotExact) { this.burst = 0; this.go('charge'); this.emit('charge'); } else this.beginSearch(true); return; }   // she knows where the shot came from
+      this.go('stalk');
+    }
   }
 
   private stalk(dt: number): void {
     const c = this.cfg, p = this.p; this.revBlips(dt); this.lift = 0.3 + 0.2 * bump(this.blipT / 0.8); this.lean = 3;
     if (this.seeing) this.stalkSeen += dt;
-    if (this.armed && this.seeing && (this.distance < c.chargeWithin || (p.sprinting && this.distance < c.chargeRunnerWithin) || this.stalkSeen > c.patience)) { this.burst = 0; this.go('charge'); this.emit('charge'); return; }
+    if (this.armed && this.seeing && (this.distance < c.chargeWithin || (p.sprinting && this.distance < c.chargeRunnerWithin) || this.stalkSeen > c.patience / this.angerK)) { this.burst = 0; this.go('charge'); this.emit('charge'); return; }
     if (this.seenAge > 2.5 && !this.hearing && (this.seenAge > 8 || this.toLastSeen < 2)) { this.beginSearch(true); return; }   // first she walks to where she last saw you
     if (this.armed || this.distance > c.meetStandoff) this.move(dt, this.lastSeen.x, this.lastSeen.z, c.walk, 2.5, 150);
     else { this.speed = 0; this.face(p.x, p.z, 90, dt); }                                       // close behind you, waiting to be noticed
@@ -477,6 +513,19 @@ export class Hunt {
 
   private stagger(dt: number): void {
     const u = clamp(this.t / this.woundFor, 0, 1); this.speed = 0; this.lift = -0.2 + 0.5 * u; this.twist = -20 * (1 - u); this.lean = 18 * (1 - u); this.rev = 0.3; this.shake = 0.45;
+    if (this.shotStagger) {
+      // shot: she folds lower and longer, and the engine dies as her throttle hand lets go (the revs fall away in about 0.7 s with a cough or two)
+      this.lift = -0.45 + 0.6 * u; this.lean = 26 * (1 - u); this.twist = -28 * (1 - u);
+      const k = Math.max(0, 1 - this.t / 0.7); this.rev = this.stallFrom * k * Math.sqrt(k) + 0.12 * this.stallFrom * (bump((this.t - 0.45) / 0.12) + bump((this.t - 0.62) / 0.1)); this.shake = this.rev > 0.02 ? 0.3 + this.rev : 0;
+      if (u > 0.55) this.face(this.lastSeen.x, this.lastSeen.z, 70, dt);
+      if (this.t >= this.woundFor) {
+        this.shotStagger = false;
+        if (this.withdrawNext) { this.withdrawNext = false; this.beginWithdraw(); return; }
+        // the cord: one to three pulls (the start below skips the first ones), then the saw is going and she comes
+        const pulls = 1 + Math.floor(this.rnd() * 3); this.restarting = true; this.go('startSaw'); this.t = pulls === 3 ? 0 : pulls === 2 ? 0.8 : 1.65; this.was = this.t;
+      }
+      return;
+    }
     if (u > 0.45) this.face(this.p.x, this.p.z, 90, dt);
     if (this.t >= this.woundFor) { if (this.seenAge < 3 || this.hearing) { this.burst = 0; this.go('charge'); this.emit('charge'); } else this.beginSearch(true); }
   }
@@ -516,7 +565,7 @@ export class Hunt {
     const c = this.cfg; this.searched += dt; this.revBlips(dt); this.lift = 0.3; this.lean = 4;
     if (this.contact()) return;
     if (this.heardNew && this.focus) { const f = this.focus, last = this.targets[this.ti]; if (!last || Math.hypot(last.x - f.x, last.z - f.z) > 2) { this.targets = [{ x: f.x, z: f.z }, ...this.targets.slice(this.ti)]; this.ti = 0; this.looking = -1; } }
-    if (this.searched > c.searchFor || this.ti >= this.targets.length) { this.beginPatrol(); return; }
+    if (this.searched > c.searchFor * this.angerK || this.ti >= this.targets.length) { this.beginPatrol(); return; }
     const goal = this.targets[this.ti]!;
     if (this.looking >= 0) {                                                                    // standing, sweeping her head and body across the spot
       this.speed = 0; this.looking += dt; this.turn(this.lookBase + Math.sin((this.looking / c.lookFor) * TAU) * 1.25, 130, dt);
@@ -540,13 +589,25 @@ export class Hunt {
     this.targets = [this.world.spawnPoint(this.cfg.spawnMin, this.cfg.spawnMax) ?? { x: this.x + (dx / d) * 30, z: this.z + (dz / d) * 30 }]; this.go('leave'); this.emit('giveUp');
   }
 
+  /** The second hit: she turns and walks away with the saw dead in her hand, and nothing turns her back this time. */
+  private beginWithdraw(): void {
+    this.withdrawing = true; this.beginLeave();
+    // away from them, not past them (the usual way out is a spawn point, which can be on their side): the first free spot 20 - 40 m off on her side
+    const a0 = Math.atan2(this.x - this.p.x, this.z - this.p.z);
+    search: for (const r of [40, 30, 20]) for (const da of [0, 0.5, -0.5, 1, -1]) { const tx = this.x + Math.sin(a0 + da) * r, tz = this.z + Math.cos(a0 + da) * r; if (this.world.free(tx, tz)) { this.targets = [{ x: tx, z: tz }]; break search; } }
+    this.emit('withdraw');
+  }
+
   private leave(dt: number): void {
-    const c = this.cfg; this.lift = 0.15; this.rev = 0.12; this.shake = 0.3;
-    if (this.seeing && this.distance < 10 && this.sawOn) { this.burst = 0; this.go('charge'); this.emit('charge'); return; }
-    if (this.seeing && !this.sawOn && this.contact()) return;
+    const c = this.cfg; this.lift = 0.15; this.rev = this.sawOn ? 0.12 : 0; this.shake = this.sawOn ? 0.3 : 0;
+    if (this.withdrawing) { this.lean = 10; this.headTilt = 6; }
+    else {
+      if (this.seeing && this.distance < 10 && this.sawOn) { this.burst = 0; this.go('charge'); this.emit('charge'); return; }
+      if (this.seeing && !this.sawOn && this.contact()) return;
+    }
     const g = this.targets[0]!; const left = this.move(dt, g.x, g.z, c.leaveWalk, 2, 150);
     if (!this.world.playerSees(this.x, this.z) && (this.distance > 18 || this.t > 25 || (left < 1 && this.distance > 10))) {
-      this.wounds = 0; this.speed = 0; this.sawOn = false; this.wait = this.between(c.returnMin, c.returnMax); this.go('dormant'); this.emit('despawn');
+      this.wounds = 0; this.speed = 0; this.sawOn = false; this.wait = this.between(c.returnMin, c.returnMax) / this.angerK * (this.withdrawing ? c.withdrawAway : 1); this.withdrawing = false; this.go('dormant'); this.emit('despawn');
     }
   }
 
