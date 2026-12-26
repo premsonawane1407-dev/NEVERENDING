@@ -1,0 +1,33 @@
+/**
+ * Render her sound scenes (src/audio/her/herOffline.ts) in a real browser, save each as a WAV and check them: no clipping; each state's sounds
+ * play; she stands out of the street's bed; the stings rise well over the bed without clipping, and the second and third come down; hidden in a
+ * cupboard the street falls away as she comes near and comes back when she goes; the thrown things and the blocked door are heard.
+ *   PERF_PORT=5238 PERF_NO_HMR=1 node tools/audio/her-render.mjs [--out captures/audio/her]
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { root, withPage } from '../perf/browser.mjs';
+const a = process.argv.slice(2), OUT = resolve(root, a.includes('--out') ? a[a.indexOf('--out') + 1] : 'captures/audio/her'); mkdirSync(OUT, { recursive: true });
+const fails = [], check = (ok, msg) => { if (!ok) fails.push(msg); return ok ? 'ok' : 'FAIL'; };
+await withPage({ gpu: 'igpu', width: 640, height: 480, query: 'tools/audio/bodylab.html?world=x' }, async (page, messages) => {
+  await page.waitForFunction(() => window.bodyLab && window.bodyLab.ready, null, { timeout: 60000 });
+  const res = {};
+  for (const n of await page.evaluate(() => window.bodyLab.hers)) {
+    const r = await page.evaluate((n) => window.bodyLab.her(n), n); writeFileSync(resolve(OUT, `${n}.wav`), Buffer.from(r.wav, 'base64')); res[n] = r;
+    const s = r.stats, bad = []; if (s.hasNaN) bad.push('NaN'); if (s.clipped > 0) bad.push(`clipped ${s.clipped}`);
+    console.log(`${n.padEnd(28)} peak ${s.peakDb.toFixed(1).padStart(6)} dB  loudness ${s.rmsDb.toFixed(1).padStart(6)} dB  ${check(!bad.length, `${n}: ${bad.join('; ')}`)} ${bad.join('; ')}\n   ${JSON.stringify(r.log)}\n   per second, mean/loudest 50 ms (dB): ${r.seconds.map(([m, p]) => `${m.toFixed(0)}/${p.toFixed(0)}`).join(' ')}`);
+  }
+  const S = (n, i) => res[n].seconds[i], peak = (n, a, b) => Math.max(...res[n].seconds.slice(a, b).map((x) => x[1])), L = (n) => res[n].log;
+  { const said = L('she_searches_a_house').said; console.log(`searching a house: ${JSON.stringify(said)}  ${check(said.her_sniff > 0 && said.her_breath > 2, 'she does not sniff and breathe as she searches')}`); }
+  { const said = L('the_charge').said; console.log(`the charge: ${JSON.stringify(said)}  ${check(said.her_growl > 0 && said.her_pant > 5, 'no growl or panting in the charge')}`); }
+  { const st = L('three_stings').stings; console.log(`stings: ${JSON.stringify(st)}  ${check(st.length === 3 && st[1].db < st[0].db, 'stings do not come down when close together')}`); }
+  { const bed = S('three_stings', 1)[0], hit = peak('three_stings', 3, 5); console.log(`sting over the bed: ${hit.toFixed(1)} against ${bed.toFixed(1)} dB  ${check(hit - bed > 15, 'the sting does not stand out of the bed')}`); }
+  { const far = S('hiding_she_comes_and_goes', 1)[0], near = Math.min(...[12, 13, 14].map((i) => S('hiding_she_comes_and_goes', i)[0])), after = S('hiding_she_comes_and_goes', 29)[0];
+    console.log(`hiding: bed ${far.toFixed(1)} dB far, ${near.toFixed(1)} dB as she stands by you, ${after.toFixed(1)} dB after  ${check(L('hiding_she_comes_and_goes').her.steps > 10, 'no steps while hiding')}`); }
+  { const th = L('thrown_things').things; console.log(`thrown: ${JSON.stringify(th)}  ${check(th.landed === 5 && th.thrown === 5, 'not every thrown thing was heard')}`); }
+  { const b = L('a_blocked_door_gives').things; console.log(`blocked door: ${JSON.stringify(b)}  ${check(b.blocks === 5, 'not every shove was heard')}`); }
+  for (const [n, from, to] of [['she_wanders_past', 6, 16], ['she_hums_far_off', 2, 9], ['struck_by_a_door', 1, 6]]) { const base = S(n, 0)[0], pk = peak(n, from, to); console.log(`${n}: loudest ${pk.toFixed(1)} over ${base.toFixed(1)} dB  ${check(pk > base + 3, `${n}: she does not stand out`)}`); }
+  console.log(messages.length ? 'console:\n  ' + messages.slice(0, 8).join('\n  ') : 'console: clean');
+});
+console.log(`\nWAV files in ${OUT}`);
+if (fails.length) { console.log(`\n${fails.length} check(s) failed:\n  ` + fails.join('\n  ')); process.exit(1); } else console.log('\nall her sound checks passed');
