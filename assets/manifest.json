@@ -10695,7 +10695,319 @@
         }
       ],
       "totalBytes": 3290918
+    },
+    {
+      "id": "freesound/241585",
+      "name": "where are you.wav",
+      "source": "freesound",
+      "role": "sound effect: her speech: \"where are you?\" (Reitanna, the singer of her growls and crying)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T18:22:56.791Z",
+      "pageUrl": "https://freesound.org/people/Reitanna/sounds/241585/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "241585.ogg",
+          "bytes": 14438,
+          "sha256": "7728cb37faa51c28da4910f8ac4c1ea45e3da8bcf27b4d94ddd45acfad9ee52a"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/241/241585_950925-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T18:22:56.791Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/her_say_where.ogg"
+        }
+      ],
+      "totalBytes": 14438
+    },
+    {
+      "id": "freesound/241491",
+      "name": "where are you.wav",
+      "source": "freesound",
+      "role": "sound effect: her speech: \"where are you?\", a second take",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T18:22:56.791Z",
+      "pageUrl": "https://freesound.org/people/Reitanna/sounds/241491/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "241491.ogg",
+          "bytes": 22892,
+          "sha256": "ca9d3d92dc8ed39e89cddfa3d9a1bc27bd4e39377d83b92d47415f80dc216f14"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/241/241491_950925-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T18:22:56.791Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/her_say_where.ogg"
+        }
+      ],
+      "totalBytes": 22892
+    },
+    {
+      "id": "freesound/241501",
+      "name": "i knoooow you'rrrre heeeere.wav",
+      "source": "freesound",
+      "role": "sound effect: her speech: \"I know you're here\", drawn out",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T18:22:56.791Z",
+      "pageUrl": "https://freesound.org/people/Reitanna/sounds/241501/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "241501.ogg",
+          "bytes": 37558,
+          "sha256": "86fd606489f05c87559fbb561ca648dd611479f9cbf4185ac8408bb5b2bc5d8e"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/241/241501_950925-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T18:22:56.791Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/her_say_know.ogg"
+        }
+      ],
+      "totalBytes": 37558
+    },
+    {
+      "id": "freesound/242864",
+      "name": "don't be afraid.wav",
+      "source": "freesound",
+      "role": "sound effect: her speech: \"don't be afraid\"",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T18:22:56.791Z",
+      "pageUrl": "https://freesound.org/people/Reitanna/sounds/242864/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "242864.ogg",
+          "bytes": 18199,
+          "sha256": "8fbe6768ed87f65f4a91409822036d06b144cffb9753a2032279bab4478ad8a2"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/242/242864_950925-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T18:22:56.791Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/her_say_afraid.ogg"
+        }
+      ],
+      "totalBytes": 18199
+    },
+    {
+      "id": "freesound/242868",
+      "name": "pleading 'please'.wav",
+      "source": "freesound",
+      "role": "sound effect: her speech: \"please\"",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T18:22:56.791Z",
+      "pageUrl": "https://freesound.org/people/Reitanna/sounds/242868/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "242868.ogg",
+          "bytes": 15243,
+          "sha256": "f5eb350dd594f2b03f15fb6e097d1a7939a5565ce04b064b7963205e4e10a812"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/242/242868_950925-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T18:22:56.791Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/her_say_please.ogg"
+        }
+      ],
+      "totalBytes": 15243
+    },
+    {
+      "id": "freesound/242869",
+      "name": "plead three times.wav",
+      "source": "freesound",
+      "role": "sound effect: her speech: \"please\", three times",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T18:22:56.791Z",
+      "pageUrl": "https://freesound.org/people/Reitanna/sounds/242869/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "242869.ogg",
+          "bytes": 39143,
+          "sha256": "9926296f0b8ed1f81da635939d8116559990a5be3956564ef6cc38b7cc2f9707"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/242/242869_950925-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T18:22:56.791Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/her_say_please.ogg"
+        }
+      ],
+      "totalBytes": 39143
+    },
+    {
+      "id": "freesound/242873",
+      "name": "pleading three times.wav",
+      "source": "freesound",
+      "role": "sound effect: her speech: \"please\", three times, quicker",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T18:22:56.791Z",
+      "pageUrl": "https://freesound.org/people/Reitanna/sounds/242873/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "242873.ogg",
+          "bytes": 21726,
+          "sha256": "952ec7fee722c266699eed9e7b82298215facac754a4fdfe0b9231a6504d9e24"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/242/242873_950925-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T18:22:56.791Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/her_say_please.ogg"
+        }
+      ],
+      "totalBytes": 21726
+    },
+    {
+      "id": "freesound/242637",
+      "name": "yes?.wav",
+      "source": "freesound",
+      "role": "sound effect: her speech: \"yes?\"",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T18:22:56.791Z",
+      "pageUrl": "https://freesound.org/people/Reitanna/sounds/242637/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "242637.ogg",
+          "bytes": 16645,
+          "sha256": "f13ac2c9e9f171d2c1917969b87f9019b8757abdf442085e49808d0075107a10"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/242/242637_950925-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T18:22:56.791Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/her_say_yes.ogg"
+        }
+      ],
+      "totalBytes": 16645
     }
   ],
-  "updated": "2026-12-26T15:35:11.696Z"
+  "updated": "2026-12-26T18:22:56.791Z"
 }

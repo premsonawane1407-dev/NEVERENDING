@@ -118,7 +118,7 @@ or spike (the brief: "protect the player's hearing"; a -1 to -2 dB true-peak cei
   renders five scenes to WAV and measures them (in `bodylab.html` too).
 * **For the owner's ears:** whether the breath at the window and the steps behind are too loud or too quiet, and the silence's length.
 * Rain: see "Rain" below (stage 6).
-* Not built: a voice calling or a whisper (no CC0 recording good enough yet), sounds from upstairs (the houses have one floor).
+* Not built: a voice in the town calling or whispering (her own words are hers alone, "Her words" below), sounds from upstairs (the houses have one floor).
 
 ## Her (`src/audio/her/`, stage 5c)
 
@@ -157,6 +157,38 @@ or spike (the brief: "protect the player's hearing"; a -1 to -2 dB true-peak cei
   When the meter fills, the crying stops dead mid-breath and the street and the music fall away in the same moment (to 15 %): the silence is the
   warning; they come back two seconds after the hunt begins. Checked: `tools/hunt/weeping-check.mjs` in the running game (the crying plays at her, stops,
   the street falls to 0.15 and comes back), and two rendered scenes (`weeping_then_the_silence`, `weeping_alone`). **For the owner's ears:** the crying.
+* **Her words** (`HerSpeech.ts`, the owner on 2026-12-26: "Start her speech"). Five short lines, all from one performer, Reitanna on Freesound
+  (CC0): the same woman whose growls, grunts and soft crying are hers in the hunt, so her voice stays one voice. They are fragments of her last
+  night, as Fatal Frame II's ghosts mutter what they said before they died ("It hurts", one "calling out for a lost loved one": Dread Central,
+  "Dissonant Voices: the unsettling sounds of Fatal Frame II"); and a hunter that talks as she searches says where she is, as Marguerite Baker does
+  in Resident Evil 7 and Eddie Gluskin in Outlast: Whistleblower.
+  * **"Where are you?"** searching for you once she has lost you, called out (a raised voice, heard to 18 m): still looking for the man who never
+    came to the table.
+  * **"I know you're here."** drawn out, when you are hidden and she searches within 8 m of the place you are in; through a cupboard's doors it loses
+    its top like her steps. Hidden, she never asks where you are.
+  * **"Don't be afraid."** low, while she stalks you slowly, inside 7 m: his words from that night in her mouth.
+  * **"Please."** now and then inside her weeping (one stretch in four, never the first, never within 22 s of the last, through her hands), and once
+    in the Escape ending's last shot, 2.4 s in, where the player leaves her on the sidewalk (`WeepSound.plead`).
+  * **"Yes?"** in the memory in his house, as she turns to whoever has come in (the 'look' beat, 0.75 s in, as her eyes come round). Heard as the
+    memory is seen: close, the top taken off (4.2 kHz) and more of the room in it, as Silent Hill 2's and Resident Evil 7's flashbacks set their
+    voices back from the present (`HerSound.remembered`, hooked to `app.story.onMemoryBeat` in HuntHost).
+  * **Sparse.** Each line at most once a hunt, any line at most every 70 s, at most two a hunt, never the same line twice running; a line takes the
+    place of a breath and the breath waits after it. Never in the charge or the attack: Alien: Isolation's alien and Resident Evil 2's Mr. X say
+    nothing, and words in the chase would blunt it. Repetition is what tires players of game voices (Valve's rule-based dialogue remembers what
+    was said and does not say it again soon: Ruskin, "Rule databases for contextual dialog and game logic", GDC 2012; PC Gamer, "Which NPC bark
+    are you most sick of hearing?").
+  * **Levels.** A normal voice is about 60 dB(A) at 1 m and a raised one about 66 (ISO 9921), falling 6 dB per doubling of distance, so a murmur is
+    lost in a night street's bed beyond 8 - 10 m and a call carries about twice as far. Measured in the renders: the call stands about 5 dB over
+    the street's bed in the speech band (0.5 - 3 kHz) at 11 m, "don't be afraid" about 5 dB over it at 6 m, "I know you're here" well over the
+    held-back street at 4 m through the cupboard.
+  * **How the takes were chosen** (the build machine cannot listen): by the performer's own titles and descriptions, then checked with an offline
+    speech recogniser (PocketSphinx) aligning the expected words, and by pitch and level. The "come to me" takes were left out: they are pitched
+    up at 420 - 570 Hz, an excited call, not her. Her speaking pitch in the chosen takes is 190 - 300 Hz, the same voice as her crying.
+  * Checked: `tests/unit/HerSpeech.test.ts` (the banks, each line in its state and range, never in the charge, the limits, a new hunt lets her
+    speak again); `tools/audio/her-render.mjs` six more scenes (`where_are_you`, `i_know_youre_here`, `dont_be_afraid`, `weeping_please`,
+    `escape_ending_please`, `memory_yes`), each line said once where it should be.
+  * **For the owner's ears:** whether each line sounds like her and not like someone playing a game (the "where are you" and "I know you're here"
+    takes were recorded while the performer played horror games; "don't be afraid" and the pleas are acted), and the "yes?" in the memory.
 * **The chase**: her growl, her panting in time, her heavy running steps and the saw (HuntAudio), over your own panic breath (5a); the music steps back
   in the charge as before (MusicPlan, the RE rule).
 * **Stage 4's things** (`ThingSounds.ts`): a thrown thing swishes as it leaves your hand and lands by what it is (the picture frame's glass breaks, the
@@ -173,7 +205,7 @@ or spike (the brief: "protect the player's hearing"; a -1 to -2 dB true-peak cei
   things and blocked doors are hooked).
 * **For the owner's ears:** her voice above all (it must sound like one grown woman, not a cartoon: the growls and grunts are from one performer, the
   breaths from two), the humming, and how loud her steps are at 7 m (measured only 4 dB over the street bed).
-* Not built: her voice calling or speaking (no voice for her yet), her clothes, the saw dragged on the ground.
+* Not built: her clothes, the saw dragged on the ground. (Her words: above.)
 
 ## The torch (`src/audio/body/TorchSound.ts`, `src/fx/TorchFault.ts`, stage 5d)
 

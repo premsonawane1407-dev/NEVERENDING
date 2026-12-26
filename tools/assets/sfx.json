@@ -709,6 +709,46 @@
    "via": "freesound",
    "id": 872569,
    "note": "heavy rain on a roof window, recorded inside under it: the drops on the glass"
+  },
+  "fs:241585": {
+   "via": "freesound",
+   "id": 241585,
+   "note": "her speech: \"where are you?\" (Reitanna, the singer of her growls and crying)"
+  },
+  "fs:241491": {
+   "via": "freesound",
+   "id": 241491,
+   "note": "her speech: \"where are you?\", a second take"
+  },
+  "fs:241501": {
+   "via": "freesound",
+   "id": 241501,
+   "note": "her speech: \"I know you're here\", drawn out"
+  },
+  "fs:242864": {
+   "via": "freesound",
+   "id": 242864,
+   "note": "her speech: \"don't be afraid\""
+  },
+  "fs:242868": {
+   "via": "freesound",
+   "id": 242868,
+   "note": "her speech: \"please\""
+  },
+  "fs:242869": {
+   "via": "freesound",
+   "id": 242869,
+   "note": "her speech: \"please\", three times"
+  },
+  "fs:242873": {
+   "via": "freesound",
+   "id": 242873,
+   "note": "her speech: \"please\", three times, quicker"
+  },
+  "fs:242637": {
+   "via": "freesound",
+   "id": 242637,
+   "note": "her speech: \"yes?\""
   }
  },
  "banks": {
@@ -2675,6 +2715,120 @@
    "max": 0.4,
    "min": 0.12,
    "limit": 30
+  },
+  "her_say_where": {
+   "role": "her speech: \"where are you?\" as she searches",
+   "clips": [
+    {
+     "src": "fs:241585",
+     "whole": true,
+     "from": 0.05,
+     "to": 0.78
+    },
+    {
+     "src": "fs:241491",
+     "whole": true,
+     "from": 0.05,
+     "to": 1.5
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -20,
+   "probe": 4,
+   "fade": 0.08,
+   "min": 0.2
+  },
+  "her_say_know": {
+   "role": "her speech: \"I know you're here\", by the place you hide",
+   "clips": [
+    {
+     "src": "fs:241501",
+     "whole": true
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -20,
+   "probe": 4,
+   "fade": 0.08,
+   "min": 0.2
+  },
+  "her_say_afraid": {
+   "role": "her speech: \"don't be afraid\", as she comes on slowly",
+   "clips": [
+    {
+     "src": "fs:242864",
+     "whole": true
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -20,
+   "probe": 4,
+   "fade": 0.08,
+   "min": 0.2
+  },
+  "her_say_please": {
+   "role": "her speech: \"please\", in her weeping",
+   "clips": [
+    {
+     "src": "fs:242868",
+     "whole": true,
+     "from": 0,
+     "to": 0.8
+    },
+    {
+     "src": "fs:242869",
+     "whole": true,
+     "from": 0.05,
+     "to": 0.85
+    },
+    {
+     "src": "fs:242869",
+     "whole": true,
+     "from": 0.95,
+     "to": 1.5
+    },
+    {
+     "src": "fs:242869",
+     "whole": true,
+     "from": 1.55,
+     "to": 2.75
+    },
+    {
+     "src": "fs:242873",
+     "whole": true
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -20,
+   "probe": 4,
+   "fade": 0.08,
+   "min": 0.2
+  },
+  "her_say_yes": {
+   "role": "her speech: \"yes?\", in the memory, turning to whoever has come in",
+   "clips": [
+    {
+     "src": "fs:242637",
+     "whole": true,
+     "from": 0.12,
+     "to": 0.98
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -20,
+   "probe": 4,
+   "fade": 0.08,
+   "min": 0.2
   }
  }
 }
