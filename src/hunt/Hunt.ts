@@ -7,7 +7,7 @@ import type { Path, Point } from './NavGrid';
 import { Memory, SIGHT, hearingError, sightRate, type Mind } from './Perception';
 
 export type HuntState = 'dormant' | 'wander' | 'patrol' | 'suspicious' | 'investigate' | 'observe' | 'startSaw' | 'stalk' | 'charge' | 'attack' | 'stagger' | 'search' | 'leave' | 'capture' | 'dead';
-export type HuntEvent = 'spawn' | 'seen' | 'yank' | 'catch' | 'rev' | 'charge' | 'windup' | 'strike' | 'wound' | 'miss' | 'kill' | 'lost' | 'giveUp' | 'despawn' | 'dead' | 'notice' | 'heard' | 'door' | 'found';
+export type HuntEvent = 'spawn' | 'seen' | 'yank' | 'catch' | 'rev' | 'charge' | 'windup' | 'strike' | 'wound' | 'miss' | 'kill' | 'lost' | 'giveUp' | 'despawn' | 'dead' | 'notice' | 'heard' | 'door' | 'found' | 'stunned';
 
 export interface PlayerSense { x: number; z: number; vx: number; vz: number; yaw: number; speed: number; sprinting: boolean; torch: boolean; /** 0 standing .. 1 crouched */ crouch?: number; /** the hiding place they are in (Hiding.ts), if any */ hidden?: string | null }
 export interface HuntWorld {
@@ -153,11 +153,20 @@ export class Hunt {
   restart(): void { this.retry(); this.enabled = true; this.wait = this.cfg.firstDelay; this.met = false; }
   /** Seconds until she comes back by herself: 0 when she is due (or held), Infinity while she is out there or the hunt is off. */
   get returnIn(): number { return this.enabled && this.state === 'dormant' ? Math.max(0, this.wait) : Infinity; }
+  /**
+   * Something hit her (a door slammed into her, stage 4b): she reels for `secs` and then goes on from what she knows. Not while she is not
+   * out there, has the player, or is down.
+   */
+  stun(secs: number): boolean {
+    if (this.state === 'dormant' || this.state === 'capture' || this.state === 'dead' || this.state === 'stagger') return false;
+    this.speed = 0; this.woundFor = secs; this.go('stagger'); this.pending.push('stunned'); return true;   // (reported with the next update's events)
+  }
   /** Bring her in sooner (tests, `?hunt=now`). */
   summon(delay = 0): void { if (this.state === 'dormant') this.wait = delay; }
 
+  private readonly pending: HuntEvent[] = [];
   update(dt: number): void {
-    this.events.length = 0; if (!this.enabled || dt <= 0) return;
+    this.events.length = 0; if (this.pending.length) { this.events.push(...this.pending); this.pending.length = 0; } if (!this.enabled || dt <= 0) return;
     dt = Math.min(dt, 0.1); this.was = this.t; this.t += dt; this.sinceAttack += dt; this.world.player(this.p);
     if (this.state === 'dormant') { this.appear(dt); return; }
     if (this.state === 'capture') { this.capture(dt); return; }

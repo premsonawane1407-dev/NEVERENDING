@@ -94,6 +94,9 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   // ---------------------------------------------------------------------------------------------------------- the street, as she knows it
   const eye = new Vector3(), pm = new Matrix4(), frustum = new Frustum(), ball = new Sphere(new Vector3(), 1.15), vel = { x: 0, z: 0 }, contact = makeContact();
   const hiding = createHiding(app);
+  // a door slammed into her (stage 4b): she reels a moment, longer the harder it hit (Amnesia, Resident Evil: a door shut in a pursuer's face)
+  const herBody = { x: 0, z: 0, r: 0.34 };
+  lab.gameplay.onHitHer = (_id, speed) => { hunt.stun(Math.min(2.2, 0.9 + 0.22 * speed)); };
   const gp = lab.gameplay, WALLS = new Set(['wall', 'house', 'door', 'garage']);
   /** how many walls a sound came through on its way from (ax, az) to (bx, bz) (at most three are counted) */
   const wallsBetween = (ax: number, az: number, bx: number, bz: number): number => {
@@ -285,6 +288,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     if (safe && winT < 0 && hunt.state !== 'capture' && hunt.state !== 'dead' && Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) < ARRIVE) win();
     if (winT >= 0) { if (winT < 2.8 && winT + dt >= 2.8) audio?.farRev(); winT += dt; }                  // and out there, she is still looking
     hiding?.frame(dt);
+    if (hunt.visible) { herBody.x = hunt.x; herBody.z = hunt.z; gp.her = herBody; } else gp.her = null;
     for (const e of hunt.events) happen(e);
     const p = play.player, rev = hunt.visible ? hunt.rev : 0;
     if (hunt.visible) {

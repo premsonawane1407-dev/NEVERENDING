@@ -27,6 +27,7 @@ export class Door {
   /** how far open (radians, 0 = shut) */ angle = 0;
   /** where it is heading */ target = 0;
   /** angular speed (rad/s) */ vel = 0;
+  /** the body the leaf ran into on the last update while swinging hard (an index into `bodies`), and how fast (rad/s); -1 when none */ hit = -1; hitSpeed = 0;
   locked: boolean;
   /** set when it moved this frame (the view rewrites its matrix) */ dirty = true;
   private rattleT = 0;
@@ -70,7 +71,8 @@ export class Door {
     const err = aim - this.angle; if ((this.target > 0 ? Math.abs(err) < 1e-4 : this.angle <= 0) && Math.abs(this.vel) < 1e-3) { this.vel = 0; return null; }
     if (this.coast) this.vel *= Math.exp(-0.6 * dt); else { const k = this.pull, c = 2 * Math.sqrt(k) * 0.95; this.vel += (k * err - c * this.vel) * dt; } this.vel = Math.max(-7, Math.min(4.5, this.vel));
     let next = this.angle + this.vel * dt; next = Math.max(0, Math.min(OPEN, next));
-    if (this.blocked(next, bodies)) { this.vel = 0; this.coast = false; return null; }
+    this.hit = -1;
+    const into = this.blocking(next, bodies); if (into >= 0) { if (Math.abs(this.vel) > 2.2) { this.hit = into; this.hitSpeed = Math.abs(this.vel); } this.vel = 0; this.coast = false; return null; }
     const was = this.angle; this.angle = next; this.dirty = true;
     if (was > 0 && next <= 0) { const v = Math.abs(this.vel); this.vel = 0; this.angle = 0; this.coast = false; return v > 3 ? { door: this, sound: 'slam', loud: Math.min(1, 0.55 + v * 0.06) } : { door: this, sound: 'close', loud: this.spec.outer ? 0.3 : 0.22 }; }
     return null;
@@ -79,17 +81,19 @@ export class Door {
   get shake(): number { return this.rattleT > 0 ? Math.sin(this.rattleT * 90) * 0.006 * (this.rattleT / 0.35) : 0; }
 
   /** Would the leaf at `angle` overlap anyone? (a segment from the hinge to the latch edge, against each body's circle) */
-  blocked(angle: number, bodies: readonly Body[]): boolean {
+  blocked(angle: number, bodies: readonly Body[]): boolean { return this.blocking(angle, bodies) >= 0; }
+  /** Which body the leaf at `angle` would push into (index), or -1. */
+  blocking(angle: number, bodies: readonly Body[]): number {
     const d = this.spec.closedAt + this.spec.swing * angle, ux = Math.cos(d), uz = Math.sin(d), w = this.spec.width, half = this.spec.thick / 2;
-    for (const b of bodies) {
-      const rx = b.x - this.spec.hx, rz = b.z - this.spec.hz, t = Math.max(0, Math.min(w, rx * ux + rz * uz)), px = rx - ux * t, pz = rz - uz * t;
+    for (let i = 0; i < bodies.length; i++) {
+      const b = bodies[i]!, rx = b.x - this.spec.hx, rz = b.z - this.spec.hz, t = Math.max(0, Math.min(w, rx * ux + rz * uz)), px = rx - ux * t, pz = rz - uz * t;
       if (px * px + pz * pz < (b.r + half) * (b.r + half)) {
         // only if it is moving into them (a body already inside the swing must still be able to step out)
         const now = this.spec.closedAt + this.spec.swing * this.angle, nx = Math.cos(now), nz = Math.sin(now), t0 = Math.max(0, Math.min(w, rx * nx + rz * nz)), qx = rx - nx * t0, qz = rz - nz * t0;
-        if (px * px + pz * pz < qx * qx + qz * qz) return true;
+        if (px * px + pz * pz < qx * qx + qz * qz) return i;
       }
     }
-    return false;
+    return -1;
   }
 
   /** The leaf as a collision box: centre, half extents along / across it, rotation (CollisionWorld.addBox). */
