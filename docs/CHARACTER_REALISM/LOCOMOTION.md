@@ -255,6 +255,7 @@ a vault or a climb by what is in front of you, and the Resident Evil remakes do 
 - **No climb over tall fences yet.** Searched for a real, licensed clip: CMU has only playground and ladder climbing (subject 1, 13_33) and step-stool
   step-overs (40_07); the LAAS parkour set has vaults and muscle-ups but no licence and only marker data; HDM05 (CC BY-SA) has no climbing; Bandai
   Namco's and Ubisoft's LAFAN1 sets are non-commercial. None shows a 1.9 m fence climbed over, so nothing was built rather than fake it.
+  (Dec 26: built in code instead, as a first-person context action, Space or the use key: docs/EXPANSION/STAGGER.md, "Climbing a tall fence".)
 - Checked with `tools/perf/reaction-shots.mjs`; tests in `tests/unit/Moves.test.ts`.
 
 ## 2i. Stage 3, doors: her free hand on a door (Dec 26)

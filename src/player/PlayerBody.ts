@@ -98,7 +98,8 @@ export class PlayerBody {
     // a move that plays a clip (locomotion/Moves.ts): Space jumps or vaults a low fence, running at a low beam ducks under it
     const clips = this.clips; if (this.move && !clips?.active) this.move = null;
     const jump = this.jumpQueued; this.jumpQueued = false;
-    if (clips && !clips.active) { const mv = chooseMove(this.app.lab.collision, p.x, p.z, this.loco.heading, p.speed, jump, this.loco.crouching); if (mv && this.mocap?.playNow(mv.clip, {}, mv.at)) this.move = mv; }
+    if (clips && !clips.active) { const mv = chooseMove(this.app.lab.collision, p.x, p.z, this.loco.heading, p.speed, jump, this.loco.crouching); if (mv && this.mocap?.playNow(mv.clip, {}, mv.at)) this.move = mv;
+      else if (jump && !mv && !this.loco.crouching) this.app.fenceClimb?.tryStart(this.loco.heading); }   // Space at a fence too tall to vault: climb it (gameplay/FenceClimb.ts)
     p.over = this.move?.over ?? 0;
     // reactions with no key (locomotion/Moves.ts Reactions): a flinch at the first sight of her, a look round after standing still a while
     if (clips) { const held = !!this.app.play.grab?.lock, r = this.reactions.step(dt, p.speed, this.loco.crouching, clips.active, !!this.move, held);

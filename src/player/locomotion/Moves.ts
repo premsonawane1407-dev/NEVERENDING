@@ -2,7 +2,7 @@
  * Moves that play a motion-capture clip (player/MocapClips.ts) instead of the walk: a jump, a vault over a low fence, a duck under a low beam. Chosen from
  * what she is doing and what is just ahead of her, the way TLOU2 picks a vault or a climb from one button by what is in front (and the RE remakes their
  * context actions): Space by a low fence (picket, chain-link: up to 1.3 m) vaults it; Space in the open jumps (a standing jump, or a running leap); running
- * at a beam lower than she stands ducks under it on its own. A privacy fence (1.9 m) or a wall is not vaulted: she would need to climb it.
+ * at a beam lower than she stands ducks under it on its own. A privacy fence (1.9 m) is not vaulted: Space there climbs it (gameplay/FenceClimb.ts).
  */
 import type { Collider, CollisionWorld } from '../../physics/Collision2D';
 

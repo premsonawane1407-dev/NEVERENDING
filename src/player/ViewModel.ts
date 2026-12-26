@@ -122,6 +122,9 @@ export class ViewModel {
   /** How far the hand has come up into view, 0..1 (the NEW GAME reveal); 1 = resting in the grip, which is every moment of ordinary play. */
   private revealK = 1; private readonly rv: RevealPose = { dx: 0, dy: 0, dz: 0, pitch: 0, yaw: 0, roll: 0 };
   setReveal(k: number): void { this.revealK = k < 0 ? 0 : k > 1 ? 1 : k; }
+  /** Over a tall fence (gameplay/FenceClimb.ts): how far the hands are up on its top (0..1) and where the top is (view-camera space: up, ahead, m). */
+  setClimb(k: number, y: number, z: number): void { this.climbK = Math.max(0, Math.min(1, k)); this.climbY = y; this.climbZ = z; }
+  private climbK = 0; private climbY = 0; private climbZ = 0;
   private handSource: Object3D | null = null; private twoHands = true; private skinMat: MeshStandardMaterial | undefined;
   /** Grip tuning (kept public so the tools can sweep it): roll around the barrel, finger tilt, position along the barrel, palm offset from the axis. */
   /** Where the rig rests in view-camera space (m) and how it is turned there (degrees; pitch of the beam end, yaw toward the middle, roll). Public so the tools can sweep it. */
@@ -236,8 +239,15 @@ export class ViewModel {
     const REST = ViewModel.REST, c = this.carry.x, live = this.revealK;                         // (the reactions wait until the hand has come up into view)
     const px = REST.x + 0.03 * sf * m.bob + this.lagX.x + bobX + fo.dx * live + rv.dx, py = REST.y - 0.050 * sf * m.bob + this.lagY.x + bobY + breath - 0.006 * Math.abs(c) + 0.010 * pump + fo.dy * live + rv.dy, pz = REST.z + 0.04 * sf * m.bob + 0.014 * c - 0.022 * pump + fo.dz * live + rv.dz;
     this.rig.position.set(px, py, pz);
+    if (this.climbK > 0) {
+      // the hands on the top boards: the grip of the torch hand where the top is ahead, a little right of the middle, the support hand beside it; out of the reach of the
+      // near plane. Eased by how far they are up (they come up from below the frame and go back down under it)
+      const k = this.climbK * this.climbK * (3 - 2 * this.climbK), ty = Math.max(-0.32, Math.min(0.3, this.climbY - 0.03)), tz = Math.min(-0.2, Math.max(-0.55, this.climbZ));
+      this.rig.position.set(px + (0.06 - px) * k, py + (ty - py) * k, pz + (tz - pz) * k);
+    }
     const shake = m.sway > 0 ? 1 : 0;                                                        // reduce-motion turns sway off: no tremor either
     this.e.set((-14 * sf * m.bob - 3 * c + 7 * pump + fo.pitch * live * shake + rv.pitch) * DEG + this.lagPitch.x, (7 * sf * m.bob + fo.yaw * live * shake + rv.yaw) * DEG + this.lagYaw.x, (-6 * sf * m.roll - 4 * this.turnRoll.x + fo.roll * live * shake + rv.roll) * DEG, 'YXZ');
+    if (this.climbK > 0) { const k = this.climbK; this.e.x += -18 * DEG * k; this.e.z += 10 * DEG * k; }   // pressed flat on the top: the torch along it, the knuckles up
     this.q.setFromEuler(this.e); this.rig.quaternion.copy(this.baseQ).multiply(this.q);
     // the wrist aims, the forearm comes after: the forearm is turned back by part of the lag and roll, and by the look pose, about the wrist (HandRig.setForearm)
     const h0 = this.hands[0];
