@@ -191,3 +191,17 @@
 * 100 CC0 SFX #2 — rubberduck — https://opengameart.org/content/100-cc0-sfx-2 — CC0-1.0
 * Detective Special Revolver — LonesomeDucky — https://opengameart.org/content/detective-special-revolver — CC0-1.0
 * real soft crying.wav — Reitanna — https://freesound.org/people/Reitanna/sounds/241544/ — CC0-1.0
+* Weapon_Revolver_Shots_Stereo.wav —  — https://freesound.org/people/Nox_Sound/sounds/541818/ — CC0-1.0
+* Revolver calibre 38 - dois disparos —  — https://freesound.org/people/reishugo/sounds/346905/ — CC0-1.0
+* 357 Magnum Revolver Gunshot —  — https://freesound.org/people/Shark_Anthony/sounds/683186/ — CC0-1.0
+* snub_nose_357_magnum_noisegate-17.80.wav —  — https://freesound.org/people/DarkShroom/sounds/645316/ — CC0-1.0
+* gunshot indoors.wav —  — https://freesound.org/people/chris_81/sounds/388051/ — CC0-1.0
+* Small pistol gunshot indoors —  — https://freesound.org/people/acidsnowflake/sounds/402789/ — CC0-1.0
+* Weapon_Revolver_Hammer_Mono.wav —  — https://freesound.org/people/Nox_Sound/sounds/540065/ — CC0-1.0
+* Weapon_Revolver_DryFire_Mono.wav —  — https://freesound.org/people/Nox_Sound/sounds/540066/ — CC0-1.0
+* Revolver Dryfire —  — https://freesound.org/people/AugustSandberg/sounds/508745/ — CC0-1.0
+* Revolver Cylinder Turn - Remington 1875 —  — https://freesound.org/people/Guy_Personface/sounds/795318/ — CC0-1.0
+* Clean Revolver Reload —  — https://freesound.org/people/Dredile/sounds/177863/ — CC0-1.0
+* 22lr Revolver ejecting bullets from cylinder —  — https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/693125/ — CC0-1.0
+* Brass bullet shell casing drop onto concrete, multiple takes —  — https://freesound.org/people/GrayJoy/sounds/210102/ — CC0-1.0
+* Bouncing Shell Casings (Various Sizes) —  — https://freesound.org/people/GryffDavid/sounds/318964/ — CC0-1.0

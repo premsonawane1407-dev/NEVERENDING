@@ -12,6 +12,7 @@ import { SIGHT_RANGE, TALL, warm } from '../characters/encounter/SightingHost';
 import type { LabApp } from '../lab/LabApp';
 import { armWithSaw, PROP } from './armSaw';
 import { level } from './difficulty';
+import { GunSound } from '../audio/GunSound';
 import { menuRequested } from '../menu/entry';
 import { makeContact } from '../physics/Collision2D';
 import { patchMaterial } from '../world/materials';
@@ -204,6 +205,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   anim.overlay = (r) => { if (hunt.visible || scares?.herShown || app.story?.herShown) applySawPose(r, live, time); };
   let engine: AudioEngine | null = null, audio: HuntAudio | null = null, music: Music | null = null, levels = '';
   /** your own body's recorded sounds (audio/body): feet, clothes, breath, heart; HuntAudio's built ones stand in until they have loaded */
+  let gunSnd: GunSound | null = null;
   let body: PlayerSound | null = null, gaitAt = -9, indoor = 0;
   /** the town's own sounds between her hunts (audio/town): a house settling, something inside a house, a breath at a window, steps behind you, the silence */
   let town: TownSounds | null = null, nearHouse: NearHouse | null = null, nearWindow: NearWindow | null = null, scanIn = 0; const wins: WindowSite[] = [];
@@ -233,6 +235,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     const made = borrowed ? app.menu?.audioEngine ?? null : new AudioEngine(app.settings.audio);
     if (!made) return;
     engine = made; audio = new HuntAudio(made); music = new Music(made); body = new PlayerSound(made); void made.resume();
+    if (play.gun.state.owned) gunSnd = new GunSound(made, 4417, body.sfx);
   };
   const hush = (on: boolean): void => { music?.mute(on); body?.mute(on); if (borrowed) audio?.mute(on); else void (on ? engine?.suspend() : engine?.resume()); };
   window.addEventListener('pointerdown', wake); window.addEventListener('keydown', wake);                   // browsers only allow sound after a click or a key
@@ -266,14 +269,17 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   // ---------------------------------------------------------------------------------------------------------- the player's revolver (src/gun, GUN_PLAN.md)
   // the shot is heard over the town (the street's sound record, SoundEvents: `shot`), a hit folds her and stalls the saw (Hunt.shot), a shot heard
   // while she is away brings her back soon; a dry click and the hammer thumbed back are heard a few metres off
+  const gunSound = (): GunSound | null => (gunSnd ??= engine && body ? new GunSound(engine, 4417, body.sfx) : null);   // (made when the gun is first used, if it was given after the sounds began)
+  const soft = (): boolean => { const sf = play.player.surface as string; return sf === 'grass' || sf === 'carpet' || sf === 'leaves' || sf === 'dirt'; };
   play.onShot = (s, o) => {
     const p = play.player;
-    if (s.result !== 'bang') { gp.sounds.emit('click', p.x, p.z, 0.6, true, 0.1); return; }
-    gp.sounds.emit('shot', p.x, p.z, 1, true, 0.4); hunt.heardShot();
+    if (s.result !== 'bang') { gp.sounds.emit('click', p.x, p.z, 0.6, true, 0.1); gunSound()?.dry(); return; }
+    gp.sounds.emit('shot', p.x, p.z, 1, true, 0.4); hunt.heardShot(); gunSound()?.shot(indoor);
     if (o?.stop === 'her') hunt.shot(p.x, p.z);
   };
-  play.onCasings = (n) => { const p = play.player; gp.sounds.emit('fall', p.x, p.z, Math.min(0.2, 0.06 * n), true, 0.6); };   // brass on the floor: a light clatter, a few metres
-  play.onCock = () => { const p = play.player; gp.sounds.emit('click', p.x, p.z, 0.35, true, 0.1); };
+  play.onCasings = (n) => { const p = play.player; gp.sounds.emit('fall', p.x, p.z, Math.min(0.2, 0.06 * n), true, 0.6); gunSound()?.eject(); gunSound()?.casings(n, soft()); };   // brass on the floor: a light clatter, a few metres
+  play.onReload = (e) => { if (e === 'opened') gunSound()?.mech('open'); else if (e === 'closed') gunSound()?.mech('close'); else if (e === 'loaded') gunSound()?.mech('round'); };
+  play.onCock = () => { const p = play.player; gp.sounds.emit('click', p.x, p.z, 0.35, true, 0.1); gunSound()?.cock(); };
 
   // ---------------------------------------------------------------------------------------------------------- the way out
   const goalOn = new URLSearchParams(location.search).get('goal') !== '0', mv = new Vector3();
