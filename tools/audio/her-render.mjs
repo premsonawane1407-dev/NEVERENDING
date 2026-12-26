@@ -31,6 +31,13 @@ await withPage({ gpu: 'igpu', width: 640, height: 480, query: 'tools/audio/bodyl
     console.log(`weeping: ${far.toFixed(1)} dB far off, ${near.toFixed(1)} dB close, the silence ${hush.toFixed(1)} dB, ${JSON.stringify(wl)}  ${check(wl.stretches > 2 && near > S(n, 3)[0] + 6 && near - hush > 15, 'the weeping is not heard over the street or the silence is not silent')}`); }
   { const n = 'weeping_alone', pk = peak(n, 1, 12); console.log(`weeping alone at 3 m: loudest ${pk.toFixed(1)} dB  ${check(pk > -20 && pk < -3, 'the weeping alone is too quiet or too loud')}`); }
   for (const [n, from, to] of [['she_wanders_past', 6, 16], ['she_hums_far_off', 2, 9], ['struck_by_a_door', 1, 6]]) { const base = S(n, 0)[0], pk = peak(n, from, to); console.log(`${n}: loudest ${pk.toFixed(1)} over ${base.toFixed(1)} dB  ${check(pk > base + 3, `${n}: she does not stand out`)}`); }
+  // her few words (src/audio/her/HerSpeech.ts)
+  { const w = L('where_are_you').words; console.log(`searching: ${JSON.stringify(w)}  ${check((w.where ?? 0) === 1, 'she does not ask where you are, once')}`); }
+  { const w = L('i_know_youre_here').words; console.log(`hidden: ${JSON.stringify(w)}  ${check((w.know ?? 0) === 1 && !w.where, 'she does not say she knows you are here, once')}`); }
+  { const w = L('dont_be_afraid').words; console.log(`stalking: ${JSON.stringify(w)}  ${check((w.afraid ?? 0) === 1, 'she does not say "don\'t be afraid", once')}`); }
+  { const w = L('weeping_please').weep, e = L('escape_ending_please').weep; console.log(`pleading: weeping ${w.pleas}, escape ${e.pleas}  ${check(w.pleas >= 1 && w.pleas <= 3 && e.pleas === 1, 'the pleading in the weeping is missing or too often')}`); }
+  { const pk = peak('memory_yes', 0, 2); console.log(`the memory's word: loudest ${pk.toFixed(1)} dB  ${check(pk > -26 && pk < -3, 'the memory\'s word is too quiet or too loud')}`); }
+  for (const [n, a, b] of [['where_are_you', 0, 22], ['i_know_youre_here', 0, 22], ['dont_be_afraid', 0, 16], ['weeping_please', 0, 30]]) console.log(`${n}: per second loudest ${res[n].seconds.slice(a, b).map((x) => x[1].toFixed(0)).join(' ')}`);
   console.log(messages.length ? 'console:\n  ' + messages.slice(0, 8).join('\n  ') : 'console: clean');
 });
 console.log(`\nWAV files in ${OUT}`);

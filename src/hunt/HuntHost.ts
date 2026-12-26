@@ -28,6 +28,7 @@ import { HerSound, type Cover } from '../audio/her/HerSound';
 import { Stinger } from '../audio/her/Stinger';
 import { ThingSounds } from '../audio/her/ThingSounds';
 import { WeepSound } from '../audio/her/WeepSound';
+import { MEMORY_LINE, PLEAD } from '../audio/her/HerSpeech';
 import type { Weeping } from './scares/Weeping';
 import type { GroundSample } from '../world/Grading';
 import { TownSounds, type NearHouse, type NearWindow, type TownView } from '../audio/town/TownSounds';
@@ -276,7 +277,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   let town: TownSounds | null = null, nearHouse: NearHouse | null = null, nearWindow: NearWindow | null = null, scanIn = 0; const wins: WindowSite[] = [];
   const view: TownView = { x: 0, y: 0, z: 0, fx: 0, fz: -1, speed: 0, surface: 'asphalt' };
   /** her own recorded sounds (audio/her): bare feet by the ground, breath and voice by her state; the stings; the things thrown and the blocked doors */
-  let her: HerSound | null = null, sting: Stinger | null = null, things: ThingSounds | null = null, hideDuck = 1, weep: WeepSound | null = null, weepWas = 'off'; const herG: GroundSample = { y: 0, surface: 'asphalt' };
+  let memHooked = false; let her: HerSound | null = null, sting: Stinger | null = null, things: ThingSounds | null = null, hideDuck = 1, weep: WeepSound | null = null, weepWas = 'off'; const herG: GroundSample = { y: 0, surface: 'asphalt' };
   let hollowSnd: HollowSound | null = null;
   const herStep = (speed: number): void => {
     if (isHollow()) { if (hollowSnd?.ready) { lab.ground.sample(sound.x, sound.z, herG); hollowSnd.step(speed, herG.surface, !!app.glass?.at(sound.x, sound.z)); } return; }
@@ -405,7 +406,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     const L = endingAt(S.kind, S.t, S.place, S.side), I = play.intro, p = play.player; p.eye(1, shotEye);
     I.ox = L.cam.x - shotEye.x; I.oy = L.cam.y - shotEye.y; I.oz = L.cam.z - shotEye.z; I.yaw = L.cam.yaw - p.yaw; I.pitch = L.cam.pitch - p.pitch;
     if (L.her) {                                                                                     // the Escape: her weeping where the player left her
-      if (!S.her) { S.her = true; if (isHollow()) { void stage.show(HOLLOW_MODEL); stage.current?.setStyle('hollow-still'); } else { void stage.show('huntress_crying'); stage.current?.setStyle('crying'); weep?.weep(); } }   // his Escape: he stands where you left him, watching
+      if (!S.her) { S.her = true; if (isHollow()) { void stage.show(HOLLOW_MODEL); stage.current?.setStyle('hollow-still'); } else { void stage.show('huntress_crying'); stage.current?.setStyle('crying'); weep?.weep(); weep?.plead(PLEAD.escape); } }   // his Escape: he stands where you left him, watching
       const y = lab.groundY(L.her.x, L.her.z); stage.setPose(L.her.x, y, L.her.z, L.her.yaw); stage.gaze = false; const a = stage.current?.animator; if (a) a.speed = 0; weep?.at(L.her.x, y, L.her.z, false);
     }
     if (!L.lit && safe) { safe.dispose(); safe = null; }                                             // the Truth: the light that would not go off goes off
@@ -548,6 +549,8 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
         if (app.windows) app.windows.onChange = (what) => { const f = play.player; th.window(what, f.x - Math.sin(f.yaw) * 0.6, f.y + 1.1, f.z - Math.cos(f.yaw) * 0.6); };
         if (app.barricade) app.barricade.onChange = (what, id) => { const r = gp.doors.get(id); if (!r) return; r.door.centre(c); th.block(what, c.x, lab.groundY(c.x, c.z) + 1, c.z, walls(c.x, c.z)); };
       }
+      // her one word in the story's memory, as she turns to whoever has come in (audio/her/HerSpeech.ts)
+      if (!memHooked && app.story) { memHooked = true; app.story.onMemoryBeat.push((beat) => { if (beat === 'look') her?.remembered(MEMORY_LINE.bank, MEMORY_LINE.db, MEMORY_LINE.at); }); }
       // her: where she is, what is between you, her breath by her state; hidden, the street falls away as she comes near the place you are in
       const there = hunt.visible || !!scares?.herShown || !!story?.herShown, cover: Cover = hid ? (hiding!.current!.kind === 'bed' ? 'bed' : 'cupboard') : sound.occluded ? 'building' : 'none';
       let hisDuck = 1;
@@ -557,7 +560,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
         hollowSnd.frame(dt, hunt.visible ? hunt.mind : 'dormant', Math.hypot(sound.x - p.x, sound.z - p.z), hunt.visible); hisDuck = hollowSnd.duck;
       } else {
         if (there) her.at(sound.x, lab.groundY(sound.x, sound.z), sound.z, cover);
-        her.frame(dt, hunt.visible ? hunt.mind : 'dormant', Math.hypot(sound.x - p.x, sound.z - p.z), hunt.memory.age);
+        her.frame(dt, hunt.visible ? hunt.mind : 'dormant', Math.hypot(sound.x - p.x, sound.z - p.z), hunt.memory.age, hid);
       }
       sting?.frame(dt);
       // her weeping between hunts (scares/Weeping.ts): the crying at her, the dead stop and the silence before she rises

@@ -2178,5 +2178,45 @@ export const SFX_BANKS: Record<string, SfxBankData> = {
    [10.8911, 0.2678],
    [11.2389, 0.2381]
   ]
+ },
+ "her_say_where": {
+  "file": "sfx/her_say_where.ogg",
+  "role": "her speech: \"where are you?\" as she searches",
+  "clips": [
+   [0, 0.73],
+   [0.81, 1.45]
+  ]
+ },
+ "her_say_know": {
+  "file": "sfx/her_say_know.ogg",
+  "role": "her speech: \"I know you're here\", by the place you hide",
+  "clips": [
+   [0, 2.74]
+  ]
+ },
+ "her_say_afraid": {
+  "file": "sfx/her_say_afraid.ogg",
+  "role": "her speech: \"don't be afraid\", as she comes on slowly",
+  "clips": [
+   [0, 1.1542]
+  ]
+ },
+ "her_say_please": {
+  "file": "sfx/her_say_please.ogg",
+  "role": "her speech: \"please\", in her weeping",
+  "clips": [
+   [0, 0.8],
+   [0.88, 0.8],
+   [1.76, 0.55],
+   [2.39, 1.2],
+   [3.67, 1.4328]
+  ]
+ },
+ "her_say_yes": {
+  "file": "sfx/her_say_yes.ogg",
+  "role": "her speech: \"yes?\", in the memory, turning to whoever has come in",
+  "clips": [
+   [0, 0.86]
+  ]
  }
 };

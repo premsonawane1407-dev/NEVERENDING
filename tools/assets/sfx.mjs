@@ -36,7 +36,7 @@ async function fetchRetry(url, binary) {
   throw new Error(`fetch failed: ${url}`);
 }
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
-const unesc = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+const unesc = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#(0?39|x27);/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 
 // ------------------------------------------------------------------------------------------------ sources
 /** Read the page, check the licence, download (and unpack). Returns { dir, files: [abs paths], meta } */

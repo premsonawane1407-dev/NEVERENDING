@@ -17,7 +17,8 @@
  *    (Guyton and Hall, ch. 42). Her charge breath is paced by her strides (runners lock breath to stride, 2:1 or 3:1: Bramble and Carrier 1983).
  */
 import type { Mind } from '../../hunt/Perception';
-import type { Rng } from '../rng';
+import { mulberry32, type Rng } from '../rng';
+import { HerSpeech, LINE_BANK, SPEECH, SPEECH_BANKS } from './HerSpeech';
 
 export interface HerCue { bank: string; /** linear */ gain: number; /** s from now */ delay: number; rate: number; /** cut short (s) */ length?: number }
 interface Breath { /** seconds between sounds (min..max) */ every: [number, number]; banks: Array<[string, number]>; /** dB */ db: number }
@@ -52,29 +53,32 @@ export const HUM = { after: 45, far: 11, chance: 0.12, cool: 80, db: -4 };
 /** Her effort on a blow (the wind-up) and on a shoulder into a blocked door. */
 export const EFFORT = { swing: -1, shove: -3 };
 /** All the banks she uses (HerSound loads them). */
-export const HER_BANKS = ['glass_crunch', 'her_breath', 'her_sniff', 'her_grunt', 'her_hiss', 'her_pant', 'her_growl', 'her_pain', 'her_sigh', 'her_hum', 'her_step_wet', 'her_step_wood', 'her_step_soft'];
+export const HER_BANKS = [...SPEECH_BANKS, 'glass_crunch', 'her_breath', 'her_sniff', 'her_grunt', 'her_hiss', 'her_pant', 'her_growl', 'her_pain', 'her_sigh', 'her_hum', 'her_step_wet', 'her_step_wood', 'her_step_soft'];
 
 export class HerVoice {
   private mind: Mind = 'dormant'; private wait = 2; private hush = 0; private humAgo = 1e9;
   /** what was said (tests and checks): by bank */ readonly said: Record<string, number> = {};
-  constructor(private readonly rng: Rng) {}
+  /** her few words (HerSpeech.ts) */ readonly speech: HerSpeech;
+  constructor(private readonly rng: Rng) { this.speech = new HerSpeech(mulberry32(Math.floor(rng() * 1e9))); }
   private span([a, b]: [number, number]): number { return a + (b - a) * this.rng(); }
   private weighted(banks: Array<[string, number]>): string { let s = 0; for (const [, w] of banks) s += w; let r = this.rng() * s; for (const [b, w] of banks) { r -= w; if (r <= 0) return b; } return banks[0]![0]; }
   private cue(bank: string, db: number, delay = 0, length?: number): HerCue { this.said[bank] = (this.said[bank] ?? 0) + 1; return { bank, gain: DB(db + (this.rng() * 2 - 1) * 1.5), delay, rate: 0.96 + this.rng() * 0.08, ...(length ? { length } : {}) }; }
 
   /**
-   * Advance by `dt`. `mind`: her state now; `distance`: to the listener (m); `quiet`: seconds since she last knew anything new of the player.
-   * Returns what to play now (often nothing).
+   * Advance by `dt`. `mind`: her state now; `distance`: to the listener (m); `quiet`: seconds since she last knew anything new of the player;
+   * `hidden`: the player is in a hiding place. Returns what to play now (often nothing).
    */
-  update(dt: number, mind: Mind, distance: number, quiet: number): HerCue[] {
+  update(dt: number, mind: Mind, distance: number, quiet: number, hidden = false): HerCue[] {
     const out: HerCue[] = []; this.humAgo += dt;
     if (mind !== this.mind) {
       const was = this.mind; this.mind = mind; const e = ON_ENTER[mind], b = HER[mind];
       if (e && was !== 'dormant') { out.push(this.cue(e.bank, e.db, e.delay)); this.hush = e.hush ?? 0; }
       if (b) this.wait = Math.max(this.hush, e?.delay ?? 0) + this.span(b.every) * 0.6;
     }
+    const line = this.speech.update(dt, mind, distance, hidden);                     // a word now and then, in place of the next breath
     const b = HER[mind]; if (!b) return out;
     if (this.hush > 0) { this.hush -= dt; }
+    if (line) { const c = this.cue(LINE_BANK[line], SPEECH[line].db, 0.05); c.rate = 0.985 + this.rng() * 0.03; out.push(c); this.wait = Math.max(this.wait, 2.6 + SPEECH.breath); return out; }
     this.wait -= dt; if (this.wait > 0) return out;
     this.wait = this.span(b.every);
     if ((mind === 'wandering' || mind === 'patrol') && quiet > HUM.after && distance > HUM.far && this.humAgo > HUM.cool && this.rng() < HUM.chance) {
