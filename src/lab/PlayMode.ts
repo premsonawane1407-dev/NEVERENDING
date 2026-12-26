@@ -12,6 +12,7 @@ import { UiSounds } from '../audio/UiSounds';
 import { PAUSE_STREET_DUCK, type AudioEngine } from '../audio/AudioEngine';
 import type { LabApp } from './LabApp';
 import { clipsGalleryRequested, MOCAP } from '../player/MocapClips';
+import { GunHost, GUN_KEYS, gunRequested } from '../gun/GunHost';
 
 /**
  * First-person play layer over the Lab street (Phase 2). Per rendered frame:
@@ -30,6 +31,8 @@ export class PlayMode {
   readonly motion = new CameraMotion();
   readonly loop = new FixedLoop(1 / 120, 10);
   readonly view: ViewModel;
+  /** the revolver (src/gun, docs/EXPANSION/GUN_PLAN.md): nothing happens until it is given (the story, or ?gun) */
+  readonly gun = new GunHost();
   /** you, seen from behind, when the third-person view is chosen */
   readonly body: PlayerBody;
   /** what is said, as captions */
@@ -93,6 +96,7 @@ export class PlayMode {
     this.input.onLockChange = (locked) => { if (!this.active || this.intro.on) return; if (locked) { this.everLocked = true; this.menu.setNotice(null); } this.setPaused(!locked); };
     this.input.onLockDenied = (r) => { if (r.permanent) { this.menu.setNotice('This window does not allow mouse capture, so mouse-look cannot work here. Open this page in Microsoft Edge or Google Chrome to play.'); if (this.active && !this.menu.visible) this.syncMenu(); } };
     this.refreshComfort();
+    if (gunRequested()) this.gun.give();
   }
 
   /** Lab street: the fixed START; city (?world=city): the street the city picked. */
@@ -138,6 +142,7 @@ export class PlayMode {
     if (this.thirdWanted && !this.paused) { for (let i = 0; i < n; i++) { const k = this.pressed[i]; if (k === 'KeyV') this.body.orbit.swapShoulder(); else if (k === 'Mouse1') this.body.orbit.recenter(); else if (k === 'KeyC' && !this.grab.lock) this.body.loco.crouch.toggle(); else if (k === 'F8') this.body.toggleDebug(); else if (k === 'Space' && !this.grab.lock) this.body.jumpQueued = true; else if (this.clipKeys && k && /^Digit[1-7]$/.test(k)) { const m = MOCAP[Number(k.slice(5)) - 1]; if (m) void this.body.mocap?.play(m.name); } } const w = this.input.consumeWheel(); if (w) this.body.orbit.zoomBy(w); } else this.input.consumeWheel();
     this.body.leanKeys = this.thirdWanted && !this.paused && !this.grab.lock ? (this.input.isDown('KeyE') ? 1 : 0) - (this.input.isDown('KeyQ') ? 1 : 0) : 0;
     if (!this.paused && !this.intro.on) this.onPlayFrame?.(frameDt, this.pressed, n, this.thirdWanted, this.grab.lock);
+    this.updateGun(this.paused ? 0 : frameDt, n);
     if (this.paused) { this.applyCamera(this.loop.alpha); this.updateView(0); this.voice.frame(0); return; }
     // 1. aim: raw delta, immediately
     this.input.consumeMouse(this.mouse); if (!this.intro.on && !this.grab.lock && (this.mouse.x !== 0 || this.mouse.y !== 0)) { p.look(this.mouse.x, this.mouse.y); this.body.orbit.recentering = false; }
@@ -167,6 +172,14 @@ export class PlayMode {
   }
 
   private frameDt = 0;
+  private readonly gunFeel = { fear: 0, effort: 0, crouch: 0, speed: 0, hiding: false };
+  /** The revolver's frame: its keys (1 / H to draw and put away, the right button held to raise), whether the hands are needed for something else. */
+  private updateGun(dt: number, n: number): void {
+    const g = this.gun; if (!g.state.owned) return;
+    const app = this.app, p = this.player, busy = this.paused || this.intro.on || this.grab.lock || !!app.story?.busy || !!app.throwing?.holding || !!app.windows?.climbing;
+    const f = this.gunFeel; f.fear = this.vs.fear; f.speed = p.speed; f.effort = p.sprinting ? 1 : Math.min(0.6, (p.speed / p.cfg.walkSpeed) * 0.15); f.crouch = Number.isFinite(p.height) ? Math.max(0, Math.min(1, (1.75 - p.height) / 0.55)) : 0; f.hiding = !!app.hunt?.hiding?.current;
+    g.update(dt, this.pressed, this.paused ? 0 : n, !this.paused && this.input.isDown(GUN_KEYS.aim), busy, f);
+  }
   /** `?clips`: keys 1 to 7 play the motion-capture clips (player/MocapClips) */
   private readonly clipKeys = clipsGalleryRequested();
   /** the third-person view is chosen, and nothing else (the menu's camera, playing as the Huntress) owns the picture */
@@ -176,7 +189,7 @@ export class PlayMode {
   private updateView(frameDt: number): void {
     const p = this.player, s = this.vs; s.dt = frameDt; s.stepPhase = p.stepPhase; s.speed = p.speed; s.walkSpeed = p.cfg.walkSpeed; s.sprintFactor = p.sprintFactor; s.yawRate = this.yawRate; s.pitchRate = this.pitchRate; s.time = this.app.time;
     s.pitch = p.pitch; if (!this.body.shown && frameDt > 0) s.fear = this.body.feel(frameDt);
-    this.view.setWho(this.app.settings.play.protagonist); this.view.setAspect(this.app.lab.camera.aspect); this.view.setReveal(this.intro.on ? this.intro.viewK : 1); this.view.update(s, this.mult);
+    this.view.setWho(this.app.settings.play.protagonist); this.view.setAspect(this.app.lab.camera.aspect); this.view.setReveal(this.intro.on ? this.intro.viewK : 1); this.view.update(s, this.mult, this.gun.state.owned ? this.gun.pose : null);
     if (this.body.torch(this.app.lab.camera)) return;                                        // from behind, the torch is in the hand you can see
     const g = this.app.lab.flashlight.group; g.position.copy(this.view.headPos); g.quaternion.copy(this.view.aim);
   }

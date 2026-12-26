@@ -188,3 +188,4 @@
 * metalScreech.wav — spukkin — https://freesound.org/people/spukkin/sounds/70888/ — CC0-1.0
 * 75 CC0 breaking / falling / hit sfx — rubberduck — https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx — CC0-1.0
 * 100 CC0 SFX #2 — rubberduck — https://opengameart.org/content/100-cc0-sfx-2 — CC0-1.0
+* Detective Special Revolver — LonesomeDucky — https://opengameart.org/content/detective-special-revolver — CC0-1.0

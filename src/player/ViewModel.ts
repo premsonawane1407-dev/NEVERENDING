@@ -4,6 +4,8 @@ import { makeSpring, springStep } from '../camera/Spring';
 import { HANDS_SPEC, HandRig, type GripPose } from './HandRig';
 import { revealPose, type RevealPose } from './HandReveal';
 import { fpOffsets, type FpOffsets } from './fpTorch';
+import { GunView } from '../gun/GunView';
+import type { Chamber } from '../gun/cylinder';
 
 /**
  * First-person hand + flashlight. Rendered in its OWN pass (own FOV and near plane, depth cleared) so it can never clip
@@ -15,6 +17,19 @@ import { fpOffsets, type FpOffsets } from './fpTorch';
 export interface ViewState { dt: number; stepPhase: number; speed: number; walkSpeed: number; sprintFactor: number; yawRate: number; pitchRate: number; time: number;
   /** camera pitch (radians, + up), how frightened 0..1 (player/acting.ts), crouched 0..1, looking closely at something 0..1 (left 0 until there is crouching and inspecting to drive them) */
   pitch?: number; fear?: number; crouch?: number; inspect?: number }
+
+/**
+ * The revolver's part in the view (src/gun, docs/EXPANSION/GUN_PLAN.md): how far it is drawn and raised, where the aim has wandered, the finger,
+ * the recoil and the mechanism. With `drawn` 0 the view is the torch alone, exactly as before.
+ */
+export interface GunPose {
+  /** 0 away .. 1 in the right hand with the torch in the left */ drawn: number;
+  /** 0 lowered .. 1 up at the eyes */ aim: number;
+  /** degrees: where the aim has wandered (src/gun/aim.ts) */ swayYaw: number; swayPitch: number;
+  /** 0 finger along the frame .. 1 on the trigger; 0..1 through the pull */ onTrigger: number; pull: number;
+  /** 0..1 the recoil's kick now (1 at the shot) */ recoil: number;
+  hammer: number; trigger: number; crane: number; turn: number; eject: number; chambers: readonly Chamber[];
+}
 
 const DEG = Math.PI / 180;
 /** Barrel radius of the processed flashlight body (m). */
@@ -49,6 +64,42 @@ export class ViewModel {
   private ambient!: AmbientLight; private key!: DirectionalLight; private spill!: PointLight; private level = 1; private spillOn = true; private beam = 1;
   private applyLights(): void { this.ambient.intensity = 0.18 * this.level; this.key.intensity = 0.55 * this.level; this.scene.environmentIntensity = 0.42 * this.level; const lit = this.spillOn ? this.level + (1 - this.level) * this.beam : this.level; this.spill.intensity = 0.26 * lit; HandRig.rimLevel.value = lit; }   // torch off: unchanged at dusk (as before), nearly nothing at night
   readonly hands: HandRig[] = [];
+  /** the revolver and its hand, once it is attached (attachGun); and the left hand that holds the torch while the gun is in the right (reverse grip, the Harries hold) */
+  gun: GunView | null = null; private leftHand: HandRig | null = null; private readonly flip = new Group();
+  /** where the gun is held, in view-camera space: aimed, the rear sight on the line of sight this far ahead (m), a touch below the middle; lowered, a low ready */
+  static readonly GUN = {
+    eye: 0.58, below: 0.004,
+    low: { x: 0.16, y: -0.21, z: -0.42, pitch: -30, yaw: 8, roll: -8 },
+    /** the torch in the left hand, reverse grip: carried by the chest while the gun is low; under the gun hand when it is up (relative to the gun's grip) */
+    torchLow: { x: -0.13, y: -0.12, z: -0.4, pitch: 2, yaw: -4, roll: 8 },
+    torchUp: { x: -0.012, y: -0.06, z: 0.035 },
+    /** recoil at the shot: degrees of muzzle flip, metres back (src/gun: a snub .38, 15 - 20 degrees) */ flip: 17, back: 0.03,
+  };
+  /** the left hand's grip on the torch while the gun is in the right (the support grip of GRIP, which wraps from underneath: the beam comes out past the thumb) */
+  static readonly LEFT_GRIP: GripParams = { dir: 1, psi: 260, phi: 40, z: -0.005, depth: 0.0, squeeze: 0.06, wrap: true };   // (no wrist bend at build: aimForearm sets the forearm each frame)
+  /** where each elbow is (view-camera space, m) for each hold: the forearm comes from it to the hand (arms near straight when aimed: the isosceles stance, the support elbow pointing down in the Harries hold) */
+  static readonly ELBOWS = { gunLow: { x: 0.22, y: -0.6, z: -0.12 }, gunUp: { x: 0.15, y: -0.17, z: -0.3 }, torchLow: { x: -0.26, y: -0.46, z: -0.16 }, torchUp: { x: -0.13, y: -0.24, z: -0.32 } };
+
+  /** Give the view the revolver (public/assets/models/revolver.glb's scene). Its hand and the torch's left hand are built from the same rigged hand. */
+  attachGun(model: Object3D): void {
+    if (this.gun) { this.gun.root.removeFromParent(); }
+    this.gun = new GunView(model, this.handSource, this.skinMat); this.gun.root.visible = false; this.scene.add(this.gun.root);
+    this.gun.dress(this.sleeveMat, this.cuffMat); this.buildLeftHand();
+  }
+  private buildLeftHand(): void {
+    this.leftHand?.root.removeFromParent(); this.leftHand = null; const src = this.handSource; if (!src || !this.gun) return;
+    // the left hand round the torch's barrel, the fingers wrapped from underneath (the grip of the owner's first reference picture, mirrored)
+    this.flip.rotation.set(0, 0, 0); if (!this.flip.parent) this.rig.add(this.flip);
+    const h = new HandRig(src, true, 0.19, this.skinMat, HANDS_SPEC), g = ViewModel.LEFT_GRIP;
+    const psi = g.psi * DEG, phi = g.phi * DEG, n = new Vector3(Math.cos(psi), Math.sin(psi), 0), t = new Vector3(-Math.sin(psi) * g.dir, Math.cos(psi) * g.dir, 0);
+    const fingers = t.clone().multiplyScalar(Math.cos(phi)).add(new Vector3(0, 0, -Math.sin(phi)));
+    this.flip.add(h.root); h.place(fingers, n, n.clone().multiplyScalar(TORCH_R + g.depth).add(new Vector3(0, 0, g.z)).addScaledVector(fingers, -(g.slide ?? 0)));
+    this.rig.updateMatrixWorld(true); h.bendWrist(g.ulnar ?? 0, g.ext ?? 0);
+    const toFlip = new Matrix4().copy(this.flip.matrixWorld).invert();
+    const fit = h.fitGrip(toFlip, n, TORCH_R, { squeeze: g.squeeze, clearance: g.sink != null ? -g.sink : undefined });
+    if (g.wrap) h.wrapFist(toFlip, TORCH_R, fit); h.pose({ curl: fit.curl }); h.captureBase(); h.dress(this.sleeveMat, this.cuffMat);
+    h.root.visible = false; this.leftHand = h; this.rig.traverse((o) => { o.frustumCulled = false; });
+  }
   /** How far the hand has come up into view, 0..1 (the NEW GAME reveal); 1 = resting in the grip, which is every moment of ordinary play. */
   private revealK = 1; private readonly rv: RevealPose = { dx: 0, dy: 0, dz: 0, pitch: 0, yaw: 0, roll: 0 };
   setReveal(k: number): void { this.revealK = k < 0 ? 0 : k > 1 ? 1 : k; }
@@ -108,7 +159,7 @@ export class ViewModel {
     if (id === this.who) return; this.who = id; this.sleeveMat?.dispose(); this.cuffMat?.dispose(); this.sleeveMat = this.cuffMat = null;
     const d = ViewModel.SLEEVES[id] ?? null;
     if (d) { this.sleeveMat = new MeshStandardMaterial({ color: d.color, roughness: d.roughness, metalness: 0, envMapIntensity: 0.5 }); if (d.cuff != null) this.cuffMat = new MeshStandardMaterial({ color: d.cuff, roughness: 0.75, metalness: 0, envMapIntensity: 0.5 }); }
-    this.hands[0]?.dress(this.sleeveMat, this.cuffMat);
+    this.hands[0]?.dress(this.sleeveMat, this.cuffMat); this.gun?.dress(this.sleeveMat, this.cuffMat); this.leftHand?.dress(this.sleeveMat, this.cuffMat);
   }
 
   /** Show the second, supporting hand (from the owner's first reference image). Off by default: two of three references show one hand. */
@@ -137,7 +188,7 @@ export class ViewModel {
   /** Aspect must follow the main camera. */
   setAspect(a: number): void { this.camera.aspect = a; this.camera.updateProjectionMatrix(); }
 
-  update(s: ViewState, m: Multipliers): void {
+  update(s: ViewState, m: Multipliers, g: GunPose | null = null): void {
     const dt = s.dt;
     // lag behind aim changes (hand + beam trail the head slightly) — comfort-scaled by `sway`
     springStep(this.lagX, Math.max(-0.045, Math.min(0.045, -s.yawRate * 0.0085)) * m.sway, 10, 0.7, dt);
@@ -176,8 +227,63 @@ export class ViewModel {
       this.fe.set(-this.lagPitch.x * k + fo.wristPitch * live * DEG, -this.lagYaw.x * k, 4 * this.turnRoll.x * k * DEG, 'YXZ');
       h0.setForearm(this.fq.setFromEuler(this.fe));
     }
+    const gunMode = this.poseGun(g, bobX, bobY, breath, m, live);
     // beam origin/direction follow the torch
     this.v.copy(this.head).applyQuaternion(this.rig.quaternion).add(this.rig.position); this.headPos.copy(this.v);
-    this.dq.copy(this.rig.quaternion); this.aim.copy(this.alignQ).multiply(this.dq);
+    this.dq.copy(this.rig.quaternion); if (gunMode) this.aim.copy(this.dq); else this.aim.copy(this.alignQ).multiply(this.dq);
+  }
+
+  private readonly gq = new Quaternion(); private readonly gq2 = new Quaternion(); private readonly gp = new Vector3(); private readonly gp2 = new Vector3(); private readonly pivot = new Vector3();
+  private readonly ge = new Euler(0, 0, 0, 'YXZ'); private readonly m4 = new Matrix4(); private readonly up = new Vector3(0, 1, 0); private readonly target = new Vector3(0, 0, -CONVERGE_M);
+  /**
+   * The revolver's part (GUN_PLAN.md): drawing, the torch passes to the left hand below the frame (first half: the torch goes down out of view; second
+   * half: the gun and the torch, now in the left hand in a reverse grip, come up). Lowered, the gun is at a low ready, bottom right, and the torch is
+   * carried by the chest; raised, the sights come onto the line of sight and the torch hand goes under the gun hand, its beam on the same point (the
+   * Harries hold). Returns true while the torch is in the left hand (its beam is then aimed by this, not by the resting alignment).
+   */
+  private poseGun(g: GunPose | null, bobX: number, bobY: number, breath: number, m: Multipliers, live: number): boolean {
+    const G = this.gun, right = this.hands[0], left = this.leftHand;
+    if (!G || !g || g.drawn <= 0) { if (G) G.root.visible = false; if (left) left.root.visible = false; if (right) right.root.visible = true; return false; }
+    const k = g.drawn, E = (x: number): number => { const t = x < 0 ? 0 : x > 1 ? 1 : x; return t * t * (3 - 2 * t); };
+    if (k < 0.5) {                                                                               // the torch goes down and out of the picture
+      const d = E(k / 0.5); this.rig.position.y -= 0.42 * d; this.rig.position.x += 0.04 * d;
+      this.rig.rotateX(-0.7 * d); G.root.visible = false; if (left) left.root.visible = false; if (right) right.root.visible = true; return false;
+    }
+    const u = E((k - 0.5) / 0.5), a = E(g.aim), V = ViewModel.GUN, rv = G.revolver, drop = 0.45 * (1 - u);
+    G.root.visible = true; if (right) right.root.visible = false; if (left) left.root.visible = true;
+    // the gun: lowered (low ready) and aimed (the rear sight on the line of sight, the sight line along the view), blended
+    this.ge.set(V.low.pitch * DEG, V.low.yaw * DEG, V.low.roll * DEG, 'YXZ'); this.gq.setFromEuler(this.ge);
+    this.gp.set(V.low.x, V.low.y, V.low.z).sub(this.gp2.copy(rv.grip.centre).applyQuaternion(this.gq));
+    this.gp2.subVectors(rv.frontSight, rv.rearSight).normalize(); this.gq2.setFromUnitVectors(this.gp2, this.v.set(0, 0, -1));
+    const aimPos = this.v.set(0, -V.below, -V.eye).sub(this.gp2.copy(rv.rearSight).applyQuaternion(this.gq2));
+    G.root.position.copy(this.gp).lerp(aimPos, a); G.root.quaternion.copy(this.gq).slerp(this.gq2, a);
+    // walking: the low gun bobs with the stride, the raised one much less (the arms take it); drawing, it comes up from below the frame
+    G.root.position.x += bobX * (1 - 0.75 * a); G.root.position.y += (bobY + breath) * (1 - 0.6 * a) - drop;
+    // the aim's wander and the recoil turn the gun about the hands (the grip)
+    this.pivot.copy(rv.grip.centre).applyQuaternion(G.root.quaternion).add(G.root.position);
+    const sway = (0.35 + 0.65 * a) * (m.sway > 0 ? 1 : 0.5), flip = V.flip * g.recoil;
+    this.ge.set((g.swayPitch * sway + flip) * DEG, -g.swayYaw * sway * DEG, 0, 'YXZ'); this.gq.setFromEuler(this.ge);
+    G.root.position.sub(this.pivot).applyQuaternion(this.gq).add(this.pivot); G.root.quaternion.premultiply(this.gq); G.root.position.z += V.back * g.recoil;
+    rv.pose(g.hammer, g.trigger, g.crane, g.turn, g.eject, g.chambers); G.finger(g.onTrigger, g.pull);
+    // the torch, in the left hand: carried by the chest, or under the gun hand; its beam on the point the gun looks at
+    const T = V.torchLow; this.gp.set(T.x, T.y, T.z); this.pivot.copy(rv.grip.centre).applyQuaternion(G.root.quaternion).add(G.root.position).add(this.gp2.set(V.torchUp.x, V.torchUp.y, V.torchUp.z));
+    this.rig.position.copy(this.gp).lerp(this.pivot, a); this.rig.position.x += bobX * (1 - 0.6 * a); this.rig.position.y += (bobY + breath) * (1 - 0.5 * a) - drop;
+    this.target.set(0, 0, -CONVERGE_M);
+    this.m4.lookAt(this.rig.position, this.target, this.up); this.rig.quaternion.setFromRotationMatrix(this.m4);
+    this.ge.set(T.pitch * (1 - a) * DEG + g.swayPitch * 0.6 * a * DEG, T.yaw * (1 - a) * DEG, T.roll * (1 - a) * DEG, 'YXZ'); this.rig.quaternion.multiply(this.gq.setFromEuler(this.ge));
+    // the forearms come from the elbows (each turned about its wrist; the hands stay on the gun and the torch)
+    const EL = ViewModel.ELBOWS; this.scene.updateMatrixWorld(true);
+    if (G.hand) this.forearmTo(G.hand, EL.gunLow, EL.gunUp, a);
+    if (left) this.forearmTo(left, EL.torchLow, EL.torchUp, a);
+    void live; return true;
+  }
+  private readonly fw = new Vector3(); private readonly fe2 = new Vector3(); private readonly fqq = new Quaternion();
+  private forearmTo(h: HandRig, low: { x: number; y: number; z: number }, up: { x: number; y: number; z: number }, a: number): void {
+    const parent = h.root.parent; if (!parent) return;
+    h.setForearm(this.fqq.identity()); h.root.updateMatrixWorld(true);
+    h.wristWorld(this.fw);
+    this.fe2.set(low.x + (up.x - low.x) * a, low.y + (up.y - low.y) * a, low.z + (up.z - low.z) * a).sub(this.fw);   // toward the elbow, view space
+    parent.getWorldQuaternion(this.fqq); this.fe2.applyQuaternion(this.fqq.invert());                                   // into the hand's parent's space
+    h.aimForearm(this.fe2);
   }
 }

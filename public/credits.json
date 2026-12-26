@@ -1970,6 +1970,17 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "url": "https://opengameart.org/content/100-cc0-sfx-2",
       "text": "\"100 CC0 SFX #2\" by rubberduck — https://opengameart.org/content/100-cc0-sfx-2 — CC0-1.0"
+    },
+    {
+      "id": "opengameart/detective-special-revolver",
+      "title": "Detective Special Revolver",
+      "authors": [
+        "LonesomeDucky"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://opengameart.org/content/detective-special-revolver",
+      "text": "\"Detective Special Revolver\" (https://opengameart.org/content/detective-special-revolver) by LonesomeDucky, CC0."
     }
   ]
 }

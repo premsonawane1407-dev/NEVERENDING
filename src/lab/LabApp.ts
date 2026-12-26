@@ -80,6 +80,8 @@ export class LabApp {
     // the hands ("First Person hands rigged", CC BY); without the file the torch is shown on its own
     const hand = await this.loader.model('hands_fp').catch(() => { console.info('[view-model] hands model not found - playing with the torch only.'); return null; });
     this.play = new PlayMode(this, canvas, { flashlight, hand });
+    // the revolver (src/gun): loaded only when it can be had (the story's place for it is stage 7; ?gun hands it over at the start)
+    if (this.play.gun.state.owned) { const gun = await this.loader.model('revolver').catch(() => null); if (gun) { this.play.view.attachGun(gun); this.play.body.gunModel = gun; } }
     attachGameplay(this);                                                                                     // doors, walk-in houses, the use key (src/gameplay)
     // time of day: the saved choice (not with ?fresh / ?env=, which tools and look-dev use); the lens and the characters follow the preset
     this.lab.onEnvironment = (p, tick) => {
