@@ -9958,7 +9958,49 @@
         }
       ],
       "totalBytes": 665893
+    },
+    {
+      "id": "freesound/452614",
+      "name": "drawer wood old heavy deep open close.wav",
+      "source": "freesound",
+      "role": "sound effect: an old, heavy, deep wooden drawer opened and closed, four times (kyles)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T09:04:24.892Z",
+      "pageUrl": "https://freesound.org/people/kyles/sounds/452614/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "452614.ogg",
+          "bytes": 191366,
+          "sha256": "18983d734e34538290ffeaa10fea9feeb617f5fd7267d94e6d86840e15606e5d"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/452/452614_612689-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T09:04:24.896Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/drawer_open.ogg"
+        },
+        {
+          "path": "public/assets/audio/sfx/drawer_close.ogg"
+        }
+      ],
+      "totalBytes": 191366
     }
   ],
-  "updated": "2026-12-26T08:57:07.955Z"
+  "updated": "2026-12-26T09:04:24.896Z"
 }

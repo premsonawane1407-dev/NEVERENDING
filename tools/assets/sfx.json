@@ -634,6 +634,11 @@
    "via": "freesound",
    "id": 407308,
    "note": "an old interior door's squeaky handle turned, metal creaking (kyles)"
+  },
+  "fs:452614": {
+   "via": "freesound",
+   "id": 452614,
+   "note": "an old, heavy, deep wooden drawer opened and closed, four times (kyles)"
   }
  },
  "banks": {
@@ -2308,6 +2313,76 @@
      "split": true,
      "gap": 0.3,
      "rel": 0.35
+    }
+   ]
+  },
+  "drawer_open": {
+   "role": "a heavy wooden drawer pulled out on its runners",
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -18,
+   "probe": 0.3,
+   "fade": 0.12,
+   "clips": [
+    {
+     "src": "fs:452614",
+     "whole": true,
+     "from": 0.0,
+     "to": 1.6
+    },
+    {
+     "src": "fs:452614",
+     "whole": true,
+     "from": 4.5,
+     "to": 6.1
+    },
+    {
+     "src": "fs:452614",
+     "whole": true,
+     "from": 9.2,
+     "to": 10.8
+    },
+    {
+     "src": "fs:452614",
+     "whole": true,
+     "from": 13.8,
+     "to": 15.6
+    }
+   ]
+  },
+  "drawer_close": {
+   "role": "a heavy wooden drawer pushed shut: the slide and the knock home",
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -18,
+   "probe": 0.3,
+   "fade": 0.12,
+   "clips": [
+    {
+     "src": "fs:452614",
+     "whole": true,
+     "from": 2.05,
+     "to": 3.4
+    },
+    {
+     "src": "fs:452614",
+     "whole": true,
+     "from": 6.35,
+     "to": 7.8
+    },
+    {
+     "src": "fs:452614",
+     "whole": true,
+     "from": 11.0,
+     "to": 12.6
+    },
+    {
+     "src": "fs:452614",
+     "whole": true,
+     "from": 16.35,
+     "to": 17.9
     }
    ]
   }
