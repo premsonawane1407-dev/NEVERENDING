@@ -31,6 +31,7 @@
 * "Footsteps on different surfaces" by congusbongus (https://opengameart.org/content/footsteps-on-different-surfaces), CC-BY 3.0. Derived from footstep-concrete.wav and footstep-grass.wav by swuing (freesound.org/people/swuing/sounds/38873/ and /38874/, CC BY 3.0), Squeaky footstep.wav by ceberation (freesound.org/people/ceberation/sounds/235524/, CC BY 3.0) and the Gravel Footsteps pack by Ali_6868 (freesound.org/people/Ali_6868/packs/21608/, CC0). Cut into single sounds, levelled and re-encoded.
 * "12 Player Movement SFX" by leohpaz (https://opengameart.org/content/12-player-movement-sfx), CC-BY 4.0. Cut into single sounds, levelled and re-encoded.
 * "female heavy breathing angry anxious mouth upclose closed open" by jerry.berumen (https://freesound.org/people/jerry.berumen/sounds/772833/), CC-BY 4.0. Cut into single sounds, levelled and re-encoded.
+* "woman crying sobbing cry sob sad.wav" by bulbastre (https://freesound.org/people/bulbastre/sounds/127005/), CC-BY 4.0. Cut into single sounds, levelled and re-encoded.
 
 ## Courtesy credits (CC0 / public domain — credit not required)
 * beach_parking — Greg Zaal, Rico Cilliers — https://polyhaven.com/a/beach_parking — CC0-1.0
@@ -189,3 +190,4 @@
 * 75 CC0 breaking / falling / hit sfx — rubberduck — https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx — CC0-1.0
 * 100 CC0 SFX #2 — rubberduck — https://opengameart.org/content/100-cc0-sfx-2 — CC0-1.0
 * Detective Special Revolver — LonesomeDucky — https://opengameart.org/content/detective-special-revolver — CC0-1.0
+* real soft crying.wav — Reitanna — https://freesound.org/people/Reitanna/sounds/241544/ — CC0-1.0

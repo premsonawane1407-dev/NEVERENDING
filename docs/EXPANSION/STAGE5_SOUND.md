@@ -149,6 +149,14 @@ or spike (the brief: "protect the player's hearing"; a -1 to -2 dB true-peak cei
   peaks about 16 dB over the street bed and under the engine's limiter (measured -2.4 dBFS at the loudest); each sting within two minutes of the last is 3 dB
   quieter, to 9 dB down (a startle habituates: Davis 1970; repeated loud stings only tire: Sony ASWG-R001), and a second within 6 s is the small one,
   with no boom. Kinds: seen, close (seen within 6 m), found, again. Cat People (1942, the bus), Psycho (1960, the strings), RE2 (2019), Alien: Isolation.
+* **Her weeping between hunts** (`WeepSound.ts`; the encounter is `hunt/scares/Weeping.ts`, PR 39): real crying (Freesound 241544, CC0, by
+  the singer whose growls and grunts are hers in the hunt, so it stays one voice; and 127005, CC BY 4.0, an actress's sobbing), in six-second stretches
+  that follow one another with a crossfade, never the same twice running. It comes from where she stands, at her head, through her hands (a low-pass at
+  4.5 kHz: hands over the mouth cut 2 - 8 kHz by 5 - 15 dB, as the face-covering measurements show, Corey et al. 2020, JASA 148(4)), so it is heard down
+  the street before she is seen (Left 4 Dead's Witch, Silent Hill's crying in the fog). Disturbed, she cries harder (up to 5 dB, a little quicker).
+  When the meter fills, the crying stops dead mid-breath and the street and the music fall away in the same moment (to 15 %): the silence is the
+  warning; they come back two seconds after the hunt begins. Checked: `tools/hunt/weeping-check.mjs` in the running game (the crying plays at her, stops,
+  the street falls to 0.15 and comes back), and two rendered scenes (`weeping_then_the_silence`, `weeping_alone`). **For the owner's ears:** the crying.
 * **The chase**: her growl, her panting in time, her heavy running steps and the saw (HuntAudio), over your own panic breath (5a); the music steps back
   in the charge as before (MusicPlan, the RE rule).
 * **Stage 4's things** (`ThingSounds.ts`): a thrown thing swishes as it leaves your hand and lands by what it is (the picture frame's glass breaks, the
@@ -160,7 +168,7 @@ or spike (the brief: "protect the player's hearing"; a -1 to -2 dB true-peak cei
   booms, a piano shock, two orchestral stabs, two scraped metals); rubberduck's CC0 packs on OpenGameArt for glass, metal, wood, pot, bell, door slams
   and cracking, and the swish.
 * Checked: `tests/unit/HerSound.test.ts` (every bank exists, each state's sounds, the humming's rarity, the feet by ground, the stings coming down);
-  `tools/audio/her-render.mjs` renders eleven scenes to WAV and measures them; `tools/audio/her-ingame.mjs` in the running game (her steps and breath
+  `tools/audio/her-render.mjs` renders thirteen scenes to WAV and measures them; `tools/audio/her-ingame.mjs` in the running game (her steps and breath
   play as she hunts, her states run dormant, stalking, pursuing, attacking, recovering; a sting ducks the street to 0.12 and it comes back; the thrown
   things and blocked doors are hooked).
 * **For the owner's ears:** her voice above all (it must sound like one grown woman, not a cartoon: the growls and grunts are from one performer, the

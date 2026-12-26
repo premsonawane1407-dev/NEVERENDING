@@ -489,6 +489,16 @@
    ],
    "author": "rubberduck",
    "note": "a thrown thing leaving the hand"
+  },
+  "fs:241544": {
+   "via": "freesound",
+   "id": 241544,
+   "note": "her weeping under the street lamp: real soft crying (the same singer as her growls)"
+  },
+  "fs:127005": {
+   "via": "freesound",
+   "id": 127005,
+   "note": "her weeping under the street lamp: sobbing"
   }
  },
  "banks": {
@@ -1640,6 +1650,133 @@
    "compress": 0,
    "target": -18,
    "fade": 0.1
+  },
+  "her_sob": {
+   "role": "her weeping, face in her hands, under a street lamp",
+   "clips": [
+    {
+     "src": "fs:241544",
+     "whole": true,
+     "from": 5,
+     "to": 11
+    },
+    {
+     "src": "fs:241544",
+     "whole": true,
+     "from": 11,
+     "to": 17
+    },
+    {
+     "src": "fs:241544",
+     "whole": true,
+     "from": 17,
+     "to": 23
+    },
+    {
+     "src": "fs:241544",
+     "whole": true,
+     "from": 23,
+     "to": 29
+    },
+    {
+     "src": "fs:241544",
+     "whole": true,
+     "from": 29,
+     "to": 35
+    },
+    {
+     "src": "fs:241544",
+     "whole": true,
+     "from": 35,
+     "to": 41
+    },
+    {
+     "src": "fs:241544",
+     "whole": true,
+     "from": 41,
+     "to": 47
+    },
+    {
+     "src": "fs:241544",
+     "whole": true,
+     "from": 47,
+     "to": 53
+    },
+    {
+     "src": "fs:241544",
+     "whole": true,
+     "from": 53,
+     "to": 59
+    },
+    {
+     "src": "fs:241544",
+     "whole": true,
+     "from": 59,
+     "to": 65
+    },
+    {
+     "src": "fs:241544",
+     "whole": true,
+     "from": 65,
+     "to": 71
+    },
+    {
+     "src": "fs:241544",
+     "whole": true,
+     "from": 71,
+     "to": 77
+    },
+    {
+     "src": "fs:127005",
+     "whole": true,
+     "from": 0.4,
+     "to": 6.4
+    },
+    {
+     "src": "fs:127005",
+     "whole": true,
+     "from": 6.4,
+     "to": 12.4
+    },
+    {
+     "src": "fs:127005",
+     "whole": true,
+     "from": 12.4,
+     "to": 18.4
+    },
+    {
+     "src": "fs:127005",
+     "whole": true,
+     "from": 18.4,
+     "to": 24.4
+    },
+    {
+     "src": "fs:127005",
+     "whole": true,
+     "from": 24.4,
+     "to": 30.4
+    },
+    {
+     "src": "fs:127005",
+     "whole": true,
+     "from": 30.4,
+     "to": 36.4
+    },
+    {
+     "src": "fs:127005",
+     "whole": true,
+     "from": 36.4,
+     "to": 42.4
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -24,
+   "max": 7,
+   "min": 2,
+   "fade": 0.25,
+   "kbps": 48
   }
  }
 }

@@ -10,7 +10,7 @@ const run = (v: HerVoice, mind: Mind, seconds: number, distance = 10, quiet = 0,
 
 describe('her sounds (audio/her)', () => {
   it('every bank she, the stings and the thrown things use is built', () => {
-    for (const b of [...HER_BANKS, ...STING_BANKS, ...THING_BANKS, 'creak']) expect(SFX_BANKS[b]?.clips.length ?? 0, b).toBeGreaterThan(0);
+    for (const b of [...HER_BANKS, ...STING_BANKS, ...THING_BANKS, 'creak', 'her_sob']) expect(SFX_BANKS[b]?.clips.length ?? 0, b).toBeGreaterThan(0);
     for (const list of Object.values(LANDS)) for (const [b] of list) expect(THING_BANKS).toContain(b);
   });
   it('silent while dormant; a slow breath every few seconds when she wanders; panting in time when she runs', () => {

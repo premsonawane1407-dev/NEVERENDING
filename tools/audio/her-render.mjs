@@ -27,6 +27,9 @@ await withPage({ gpu: 'igpu', width: 640, height: 480, query: 'tools/audio/bodyl
   { const th = L('thrown_things').things; console.log(`thrown: ${JSON.stringify(th)}  ${check(th.landed === 5 && th.thrown === 5, 'not every thrown thing was heard')}`); }
   { const b = L('a_blocked_door_gives').things; console.log(`blocked door: ${JSON.stringify(b)}  ${check(b.blocks === 5, 'not every shove was heard')}`); }
   { const w = L('out_of_a_window').things; console.log(`window: ${JSON.stringify(w)}  ${check(w.windows === 2, 'the window was not heard')}`); }
+  { const n = 'weeping_then_the_silence', far = peak(n, 1, 7), near = peak(n, 15, 21), hush = Math.min(...[21, 22].map((i) => S(n, i)[0])), wl = L(n).weep;
+    console.log(`weeping: ${far.toFixed(1)} dB far off, ${near.toFixed(1)} dB close, the silence ${hush.toFixed(1)} dB, ${JSON.stringify(wl)}  ${check(wl.stretches > 2 && near > S(n, 3)[0] + 6 && near - hush > 15, 'the weeping is not heard over the street or the silence is not silent')}`); }
+  { const n = 'weeping_alone', pk = peak(n, 1, 12); console.log(`weeping alone at 3 m: loudest ${pk.toFixed(1)} dB  ${check(pk > -20 && pk < -3, 'the weeping alone is too quiet or too loud')}`); }
   for (const [n, from, to] of [['she_wanders_past', 6, 16], ['she_hums_far_off', 2, 9], ['struck_by_a_door', 1, 6]]) { const base = S(n, 0)[0], pk = peak(n, from, to); console.log(`${n}: loudest ${pk.toFixed(1)} over ${base.toFixed(1)} dB  ${check(pk > base + 3, `${n}: she does not stand out`)}`); }
   console.log(messages.length ? 'console:\n  ' + messages.slice(0, 8).join('\n  ') : 'console: clean');
 });

@@ -12,6 +12,7 @@ import type { Mind } from '../../hunt/Perception';
 import { HerSound, type Cover } from './HerSound';
 import { HER_BANKS, HUM } from './HerVoice';
 import { STING_BANKS, Stinger, type StingKind } from './Stinger';
+import { WeepSound } from './WeepSound';
 import { THING_BANKS, ThingSounds, type BlockSound, type WindowSound } from './ThingSounds';
 
 interface Her { x: number; z: number; speed: number; mind: Mind; surface: string }
@@ -19,7 +20,9 @@ export interface HerScene {
   seconds: number; indoor: number; cover?: Cover;
   /** where she is and what she is doing at t */ her?: (t: number) => Her | null;
   /** one-shots: [t, what] */ at?: Array<[number, string]>;
+  /** her weeping (WeepSound): where she weeps and how disturbed she is at t; the hush and the rising are one-shots `hush`, `rise` */ weep?: (t: number) => { x: number; z: number; meter: number };
   /** hidden: the street falls away as she comes near (as HuntHost does) */ hidden?: boolean;
+  /** no street bed (to measure her alone) */ quiet?: boolean;
 }
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * Math.max(0, Math.min(1, k));
 export const HER_SCENES: Record<string, HerScene> = {
@@ -33,6 +36,8 @@ export const HER_SCENES: Record<string, HerScene> = {
   three_stings: { seconds: 26, indoor: 0, at: [[3, 'seen'], [7, 'seen'], [17, 'close']] },
   struck_by_a_door: { seconds: 9, indoor: 1, her: (t) => ({ x: 0, z: -2.5, speed: 0, mind: t < 1.5 ? 'pursuing' : t < 6 ? 'recovering' : 'searching', surface: 'wood' }), at: [[1.5, 'shove']] },
   thrown_things: { seconds: 16, indoor: 1, at: [[1, 'throw:standing_picture_frame_01'], [4, 'throw:vintage_electric_kettle'], [7, 'throw:pot_enamel_01'], [10, 'throw:alarm_clock_01'], [13, 'throw:wooden_candlestick']] },
+  weeping_then_the_silence: { seconds: 30, indoor: 0, weep: (t) => ({ x: -2, z: lerp(-24, -3, t / 21), meter: Math.max(0, Math.min(1, (t - 15) / 6)) }), at: [[0.2, 'weep'], [21, 'hush'], [22.4, 'rise'], [22.6, 'seen']] },
+  weeping_alone: { seconds: 12, indoor: 0, quiet: true, weep: () => ({ x: -1, z: -3, meter: 0 }), at: [[0.2, 'weep']] },
   out_of_a_window: { seconds: 8, indoor: 1, at: [[0.5, 'window:open'], [4, 'window:out']] },
   a_blocked_door_gives: { seconds: 14, indoor: 1, at: [[0.5, 'block:block'], [4, 'block:shove'], [6.5, 'block:shove'], [9, 'block:shove'], [11.5, 'block:gave']] },
 };
@@ -42,9 +47,9 @@ export async function renderHer(name: string): Promise<Rendered & { log: unknown
   const SR = 44100, ctx = new OfflineAudioContext(2, Math.ceil(sc.seconds * SR), SR), engine = new AudioEngine(defaultSettings().audio, ctx as unknown as AudioContext);
   Object.defineProperty(engine, 'running', { get: () => true });                           // (offline the context reads 'suspended' at each step)
   engine.setSpace(sc.indoor, 0.001);
-  const bed = new Ambience(engine, mulberry32(5)); bed.start(); bed.set({ presence: 1, wind: 1, hum: 0.5, rumble: 0 }, 0.001, 0);
-  const sfx = new SfxBank(ctx, mulberry32(7)); await Promise.all([...HER_BANKS, ...STING_BANKS, ...THING_BANKS, 'creak'].map((b) => sfx.load(b)));
-  const her = new HerSound(engine, sfx, 31), sting = new Stinger(engine, sfx, 32), things = new ThingSounds(engine, sfx, 33);
+  const bed = new Ambience(engine, mulberry32(5)); if (!sc.quiet) bed.start(); bed.set({ presence: 1, wind: 1, hum: 0.5, rumble: 0 }, 0.001, 0);
+  const sfx = new SfxBank(ctx, mulberry32(7)); await Promise.all([...HER_BANKS, ...STING_BANKS, ...THING_BANKS, 'creak', 'her_sob'].map((b) => sfx.load(b)));
+  const her = new HerSound(engine, sfx, 31), sting = new Stinger(engine, sfx, 32), things = new ThingSounds(engine, sfx, 33), weep = new WeepSound(engine, sfx, 34);
   const l = ctx.listener; l.positionX.value = 0; l.positionY.value = 1.45; l.positionZ.value = 0; l.forwardZ.value = -1;
   const dt = 0.05; let t = 0, stepIn = 0, duck = 1;
   const tick = (): void => {
@@ -54,9 +59,11 @@ export async function renderHer(name: string): Promise<Rendered & { log: unknown
       if (h.speed > 0.2) { stepIn -= dt; if (stepIn <= 0) { stepIn = 0.75 / (0.75 + 0.35 * h.speed); her.step(h.speed, h.surface); } } else stepIn = 0.1;
       if (sc.hidden && !sting.holding) { const want = d < 9 ? 0.15 + 0.85 * Math.max(0, Math.min(1, (d - 2.5) / 6.5)) : 1; if (Math.abs(want - duck) > 0.03) { duck = want; engine.setStreetDuck(duck, 0.8); } }
     }
-    for (const [at, what] of sc.at ?? []) if (t >= at && t < at + dt) {
+    const w = sc.weep?.(t); if (w) { weep.at(w.x, 0, w.z, false); weep.frame(dt, w.meter); }
+    for (const [at, what] of sc.at ?? []) if (t >= at && !done.has(at + what)) { done.add(at + what);
       const [k, arg] = what.split(':');
-      if (k === 'seen' || k === 'close' || k === 'found') sting.play(k as StingKind, k === 'found' ? () => her.shout('her_growl') : k === 'close' ? () => her.shout('her_hiss', -2) : undefined);
+      if (k === 'weep') weep.weep(); else if (k === 'hush') weep.hush(); else if (k === 'rise') weep.risen();
+      else if (k === 'seen' || k === 'close' || k === 'found') sting.play(k as StingKind, k === 'found' ? () => her.shout('her_growl') : k === 'close' ? () => her.shout('her_hiss', -2) : undefined);
       else if (k === 'swing') her.effort('swing');
       else if (k === 'shove') { her.effort('shove'); things.block('shove', 0.8, 1, -2, false); }
       else if (k === 'hum') her.shout('her_hum', HUM.db);
@@ -67,9 +74,9 @@ export async function renderHer(name: string): Promise<Rendered & { log: unknown
     for (let i = pending.length - 1; i >= 0; i--) if (t >= pending[i]![0]) { pending[i]![1](); pending.splice(i, 1); }
     sting.frame(dt); bed.update(dt);
   };
-  const pending: Array<[number, () => void]> = [];
+  const pending: Array<[number, () => void]> = []; const done = new Set<string>();
   const chain = (at: number): void => { if (at >= sc.seconds - 0.1) return; void ctx.suspend(at).then(() => { t = at; tick(); chain(+(at + dt).toFixed(3)); void ctx.resume(); }); };
   chain(dt);
   const r = take(await ctx.startRendering());
-  return { ...r, log: { her: her.counts, said: her.voice.said, stings: sting.log, things: things.counts } };
+  return { ...r, log: { her: her.counts, said: her.voice.said, stings: sting.log, things: things.counts, weep: weep.counts } };
 }

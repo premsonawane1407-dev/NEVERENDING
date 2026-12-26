@@ -25,6 +25,8 @@ import { protagonist } from '../player/protagonists';
 import { HerSound, type Cover } from '../audio/her/HerSound';
 import { Stinger } from '../audio/her/Stinger';
 import { ThingSounds } from '../audio/her/ThingSounds';
+import { WeepSound } from '../audio/her/WeepSound';
+import type { Weeping } from './scares/Weeping';
 import type { GroundSample } from '../world/Grading';
 import { TownSounds, type NearHouse, type NearWindow, type TownView } from '../audio/town/TownSounds';
 import { windowsNear } from './scares/WindowHost';
@@ -80,6 +82,8 @@ export interface HuntController {
   readonly herSound: HerSound | null;
   readonly sting: Stinger | null;
   readonly things: ThingSounds | null;
+  /** her weeping between hunts (audio/her/WeepSound.ts) */
+  readonly weep: WeepSound | null;
   /** Another run after getting inside; false unless the card is up. */
   again(): boolean;
   /** Start over from where the player stood when she appeared; false unless they are dead and the card is up. */
@@ -205,7 +209,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   let town: TownSounds | null = null, nearHouse: NearHouse | null = null, nearWindow: NearWindow | null = null, scanIn = 0; const wins: WindowSite[] = [];
   const view: TownView = { x: 0, y: 0, z: 0, fx: 0, fz: -1, speed: 0, surface: 'asphalt' };
   /** her own recorded sounds (audio/her): bare feet by the ground, breath and voice by her state; the stings; the things thrown and the blocked doors */
-  let her: HerSound | null = null, sting: Stinger | null = null, things: ThingSounds | null = null, hideDuck = 1; const herG: GroundSample = { y: 0, surface: 'asphalt' };
+  let her: HerSound | null = null, sting: Stinger | null = null, things: ThingSounds | null = null, hideDuck = 1, weep: WeepSound | null = null, weepWas = 'off'; const herG: GroundSample = { y: 0, surface: 'asphalt' };
   const herStep = (speed: number): void => { if (her?.ready) { lab.ground.sample(sound.x, sound.z, herG); if (her.step(speed, herG.surface)) return; } audio?.step(speed); };
   anim.onFootfall = (_foot, speed) => { if ((hunt.visible || scares?.herShown || app.story?.herShown) && !play.paused) herStep(speed); };       // her steps are only ever heard where she really is (a scare or the first meeting shows her too)
   const ownStep = play.player.onFootstep;
@@ -395,6 +399,10 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
       if (there) her.at(sound.x, lab.groundY(sound.x, sound.z), sound.z, cover);
       her.frame(dt, hunt.visible ? hunt.mind : 'dormant', Math.hypot(sound.x - p.x, sound.z - p.z), hunt.memory.age);
       sting?.frame(dt);
+      // her weeping between hunts (scares/Weeping.ts): the crying at her, the dead stop and the silence before she rises
+      weep ??= new WeepSound(engine, body.sfx); const W = (scares?.scares.weeping as Weeping | undefined) ?? null, ws = W?.state ?? 'off';
+      if (ws !== weepWas) { if (ws === 'weeping') weep.weep(); else if (ws === 'hush') weep.hush(); else if (weepWas === 'hush') weep.risen(); else weep.gone(); weepWas = ws; }
+      if (W?.busy) weep.at(W.x, lab.groundY(W.x, W.z), W.z, blocked(p.x, p.z, W.x, W.z)); weep.frame(dt, W?.meter ?? 0);
       const wantDuck = hid && herD < 9 ? 0.15 + 0.85 * Math.max(0, Math.min(1, (herD - 2.5) / 6.5)) : 1;
       if (!sting?.holding && Math.abs(wantDuck - hideDuck) > 0.03) { hideDuck = wantDuck; engine.setStreetDuck(hideDuck, 0.8); engine.setBusDuck('music', 0.4 + 0.6 * hideDuck, 0.8); }
       if ((scanIn -= dt) <= 0) {
@@ -414,5 +422,5 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     overlay.update(dt, hunt.fear, body?.ready ? body.pulse : audio?.pulse ?? 0, hunt.visible && hunt.wounds > 0);
   });
 
-  return { hunt, world, overlay, retry, again, hiding, her: { name, fx }, get scares() { return scares; }, get audio() { return audio; }, get body() { return body; }, get town() { return town; }, get herSound() { return her; }, get sting() { return sting; }, get things() { return things; }, get music() { return music; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; }, get home() { return started ? { ...home } : null; } };
+  return { hunt, world, overlay, retry, again, hiding, her: { name, fx }, get scares() { return scares; }, get audio() { return audio; }, get body() { return body; }, get town() { return town; }, get herSound() { return her; }, get sting() { return sting; }, get things() { return things; }, get weep() { return weep; }, get music() { return music; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; }, get home() { return started ? { ...home } : null; } };
 }
