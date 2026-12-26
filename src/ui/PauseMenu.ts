@@ -29,6 +29,8 @@ const CSS = `
 #pause .pm-eyebrow{font-size:clamp(9.5px,.78vw,12px);letter-spacing:.46em;text-transform:uppercase;color:#85857c}
 #pause h1{margin:1.4vh 0 0;font:400 clamp(24px,2.6vw,44px)/1.08 "Iowan Old Style","Palatino Linotype","Book Antiqua",Georgia,serif;letter-spacing:.13em;text-transform:uppercase;color:#ece8dc;overflow-wrap:anywhere}
 #pause .pm-sub{margin:1.2vh 0 0;font-size:clamp(10.5px,.84vw,13px);letter-spacing:.08em;color:#8f8f86;line-height:1.6}
+#pause .pm-carry{display:none;margin:1.6vh 0 0;font-size:clamp(10.5px,.84vw,13px);letter-spacing:.2em;text-transform:uppercase;color:#b1b0a6;line-height:1.6}
+#pause .pm-carry small{display:block;letter-spacing:.08em;text-transform:none;color:#8f8f86}
 #pause .notice{display:none;margin:1.6vh 0 0;padding:.9em 1.2em;border-left:2px solid ${ACCENT};background:rgba(168,67,58,.09);color:#d8c8c2;font-size:clamp(11px,.9vw,14px);letter-spacing:.06em;line-height:1.55}
 #pause .pm-list{margin:2vh 0 0;display:flex;flex-wrap:wrap;gap:.2em 2.6em}
 #pause .pm-item{position:relative;max-width:100%;min-height:44px;padding:.6em 0;border:0;background:none;text-align:left;font:inherit;font-size:clamp(13px,1.15vw,18px);letter-spacing:.32em;text-transform:uppercase;color:#b1b0a6;cursor:pointer;outline:none}
@@ -125,6 +127,7 @@ export class PauseMenu {
         <div class="pm-eyebrow" id="pm-eyebrow">The Neverending</div>
         <h1 id="pm-title">Paused</h1><p class="pm-sub" id="pm-sub">Click Resume to carry on. Scroll down for the camera, light and comfort.</p>
         <p id="pm-notice" class="notice" role="alert"></p>
+        <p id="pm-carry" class="pm-carry"></p>
         <div class="pm-list"><button type="button" class="pm-item" id="pm-resume"><span class="t">Resume</span></button><button type="button" class="pm-item" id="pm-lab"><span class="t">Back to the lab</span></button><button type="button" class="pm-item" id="pm-menu" style="display:none"><span class="t">Back to main menu</span></button></div>
       </div>
       <div class="pm-side">
@@ -149,7 +152,7 @@ export class PauseMenu {
         ${sw('pm-reduce', 'Reduce motion', 'a calmer camera: less bob, no sway, no sprint lens effects')}
         <div id="pm-sliders"></div>
         <div class="pm-sec">Controls</div>
-        <div class="keys"><b>W A S D</b><span>move</span><b>Mouse</b><span>look</span><b>Shift</b><span>sprint (no stamina)</span><b>F</b><span>flashlight (from behind the shoulder: T)</span><b>Esc</b><span>pause</span></div>
+        <div class="keys"><b>W A S D</b><span>move</span><b>Mouse</b><span>look</span><b>Shift</b><span>sprint (no stamina)</span><b>F</b><span>flashlight (from behind the shoulder: T)</span><b>Esc</b><span>pause</span><b>1 or H</b><span>draw or put away the revolver, once you have it</span><b>Right mouse</b><span>raise it (held)</span><b>Left mouse</b><span>pull the trigger; middle mouse thumbs the hammer back</span><b>R</b><span>open the cylinder to check it (held: reload)</span></div>
       </div></div>`;
     document.body.appendChild(this.el);
     this.title = this.el.querySelector('#pm-title') as HTMLElement; this.resumeBtn = this.el.querySelector('#pm-resume') as HTMLButtonElement;
@@ -221,6 +224,14 @@ export class PauseMenu {
     this.resumeBtn.focus({ preventScroll: true });
   }
   /** A visible explanation (e.g. "this window cannot capture the mouse"); null clears it. */
+  /**
+   * What the player carries (GUN_PLAN, "On the screen"): the revolver and the loose rounds in the coat, never what is in the cylinder (that is
+   * checked by hand, with R). Null hides the line.
+   */
+  setCarried(c: { revolver: boolean; loose: number } | null): void {
+    const n = this.el.querySelector('#pm-carry') as HTMLElement; if (!c?.revolver) { n.style.display = 'none'; n.textContent = ''; return; }
+    n.innerHTML = `Carried: Revolver (.38)${c.loose ? `, ${c.loose === 1 ? 'one loose round' : `${c.loose} loose rounds`}` : ''}<small>What is in the cylinder you only know by opening it (R).</small>`; n.style.display = 'block';
+  }
   setNotice(text: string | null): void { const n = this.el.querySelector('#pm-notice') as HTMLElement; n.textContent = text ?? ''; n.style.display = text ? 'block' : 'none'; }
   get notice(): string { return (this.el.querySelector('#pm-notice') as HTMLElement).textContent ?? ''; }
   hide(): void { this.shown = false; cancelAnimationFrame(this.raf); this.el.classList.remove('pm-in'); this.el.style.display = 'none'; void this.el.offsetWidth; }   // the flush makes a show in the same task start from nothing, not fade out from the old state

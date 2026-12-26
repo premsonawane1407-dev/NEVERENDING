@@ -393,7 +393,11 @@ banks, so each waits for whatever the other stages have open on those files to m
   placed with the rest in each house plan) and `tools/gun/story-check.mjs` in a browser at night and at dusk: the revolver 0.17 m from the
   page on the same surface, offered as "Take the revolver", examined and kept with two live and four fired, in the journal and kept, drawn in
   the house; the box found where the story left it and one round in the coat. Pictures in the project folder, `neverending/screens/gun/g6`.
-* **Not yet**: the pause card's "Revolver (.38)" line (the journal lists it); the gun waiting for the final pursuit.
+* **The pause card** (`ui/PauseMenu.ts setCarried`, from `PlayMode.syncMenu`): once the gun is carried, a line under the title, "Carried:
+  Revolver (.38), one loose round", with "What is in the cylinder you only know by opening it (R)" under it: never the chambers. The
+  controls list has the gun's keys (1 or H, the right button held, the left to fire, the middle to cock, R to check and hold R to reload).
+* **Not yet**: the gun waiting for the final pursuit (the big-change thread is building place E and the endings, with a start-of-pursuit
+  signal; the revolver will lie in place D only from then).
 
 ## Choices for the owner
 1. The revolver (recommended, the detective's Colt Detective Special look) or Poly Haven's semi-automatic pistol (the best-looking model).
