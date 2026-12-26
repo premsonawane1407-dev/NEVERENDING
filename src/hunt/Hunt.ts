@@ -161,6 +161,18 @@ export class Hunt {
     if (this.state === 'dormant' || this.state === 'capture' || this.state === 'dead' || this.state === 'stagger') return false;
     this.speed = 0; this.woundFor = secs; this.go('stagger'); this.pending.push('stunned'); return true;   // (reported with the next update's events)
   }
+  /**
+   * She rises where she stood weeping (scares/Weeping.ts): out of nowhere the hunt is on, a few metres off, facing the one who disturbed
+   * her, the saw starting (Left 4 Dead's Witch attacks whoever startled her). Only from dormant; false otherwise.
+   */
+  rise(x: number, z: number): boolean {
+    if (this.state !== 'dormant' || !this.enabled) return false; this.world.player(this.p); const p = this.p;
+    this.x = x; this.z = z; this.yaw = Math.atan2(p.x - x, p.z - z); this.metFor = this.lagFor = 0; this.met = true;
+    this.checkpoint.x = p.x; this.checkpoint.z = p.z; this.checkpoint.yaw = p.yaw;
+    this.seenBy = 0; this.announced = false; this.wounds = 0; this.sinceAttack = 9; this.sawOn = false; this.memory.forget();
+    this.lift = 0; this.rev = 0; this.shake = 0; this.memory.saw(p.x, p.z, 0, 0); this.lastSeen.x = p.x; this.lastSeen.z = p.z; this.seenAge = 0;
+    this.seeing = true; this.aware = SIGHT.contact; this.go('startSaw'); this.pending.push('spawn'); return true;
+  }
   /** Bring her in sooner (tests, `?hunt=now`). */
   summon(delay = 0): void { if (this.state === 'dormant') this.wait = delay; }
 

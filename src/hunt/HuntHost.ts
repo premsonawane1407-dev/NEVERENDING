@@ -108,7 +108,11 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   const anim = model.animator; if (!anim || !anim.rig.has('Chainsaw')) { console.warn('[hunt] the chainsaw model has no saw bone: the hunt is off'); return null; }
   const rig = anim.rig, saw = rig.get('Chainsaw'), bar = saw.userData['bar'] as SawBar | null | undefined;
   const fx = bar ? new SawFx(saw, bar, lab.scene) : null; if (fx) for (const m of fx.solids) patchMaterial(m, { feature: 'none', fog: 'normal' });
-  if (!new URLSearchParams(location.search).has('nocharwarm')) warm(app, name);
+  if (!new URLSearchParams(location.search).has('nocharwarm')) {
+    warm(app, name);
+    // her other two faces (docs/EXPANSION/PLAN.md, "Her three faces"): the calm one at the first meeting, the weeping one between hunts; drawn once now, so no stall when she first shows
+    for (const face of ['huntress_calm', 'huntress_crying']) { await stage.preload(face); warm(app, face); }
+  }
 
   // ---------------------------------------------------------------------------------------------------------- the street, as she knows it
   const eye = new Vector3(), pm = new Matrix4(), frustum = new Frustum(), ball = new Sphere(new Vector3(), 1.15), vel = { x: 0, z: 0 }, contact = makeContact();

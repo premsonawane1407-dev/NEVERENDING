@@ -76,6 +76,7 @@ await withPage({ width: 1280, height: 720, query: `?world=city&play&nogui&nohud&
   console.log('meeting at:', placed.stage); check(!placed.inView, 'she was not in the player\'s view when she was put there');
   check(await stepUntil('opening', 300), 'the door eases open'); await ev(() => window.__shot.step(80)); await save('2-door-opening'); shots.push('2-door-opening');
   const stare = await stepUntil('stare', 400); check(stare, 'the player sees her standing there');
+  const face = await ev(() => window.__lab.app.stage.activeName); check(face === 'huntress_calm', `she is met as she was that evening, dressed for her date, no saw (${face})`);
   await ev(() => window.__shot.step(120)); await save('3-she-stands'); shots.push('3-she-stands');
   const look = await ev(() => { const app = window.__lab.app, f = app.story.first; return { seen: +f.seen.toFixed(2), x: f.x, z: f.z, phase: f.phase }; });
   console.log('standing:', JSON.stringify(look));

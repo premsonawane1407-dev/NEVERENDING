@@ -23,6 +23,30 @@ games; the principles taken and the rules that follow from them are in `RE_REFER
 
 Approved 2026-12-26, being built in stages G1 to G6: one revolver late in the story, a stun and never a kill (`GUN_PLAN.md`).
 
+## Her three faces (owner, 2026-12-26: "Add them to the plan")
+The game has four Huntress models: the armed hunter (her body with the separate chainsaw), the older all-in-one chainsaw model, a calm one
+(no saw, standing, dressed for her date) and a weeping one (her face in her hands). Until now play used only the armed one. Each is now
+given a place in the story, the way horror games let an antagonist's look say what state she is in and what the player is facing:
+Resident Evil Village (Lady Dimitrescu first met as a composed hostess, then the hunter), Resident Evil 7 (Mia, first seen as the woman
+Ethan came for), Silent Hill 2 (Maria, the same woman in another state), P.T. (Lisa), Fatal Frame (ghosts seen as they were in life and
+as they died), The Evil Within, Left 4 Dead (the Witch: a weeping woman the players must not go near, startled by closeness and light,
+told by her crying before she is seen; designed so the player chooses to stay away), Amnesia: The Dark Descent (what is seen changes with
+what the player knows).
+* **Calm: the first meeting (stage 2b) and the Truth ending (stage 7).** In her house she stands in the doorway as she was that evening,
+  ready for her date, with no saw: the woman the evidence has been describing. The player does not yet know that the hunter is her; the
+  first hunt shows the saw. In the Truth ending's memory sequence she is seen as she was before she went out. (Built now, `StoryHost`.)
+* **Weeping: a lure between hunts (stage 4/5, a street appearance) and the Escape ending (stage 7).** Once the player has met her, between
+  hunts, she may be found standing on the sidewalk under a lamp, her face in her hands, weeping. She does not come at the player. Go close
+  (within about 7 m), shine the torch on her, or be loud near her, and she stops; then the hunt starts right there, with the saw, from a
+  few metres away. Leave her alone and after a while she is gone (only ever out of sight). The Escape ending's last shot: the street seen
+  from the lit house, and her weeping under the lamp where the player left her: the player lived, the mystery stays. (The lure is built
+  now: `src/hunt/scares/Weeping.ts`, a street appearance the scare director paces like the others, after the first meeting with her;
+  her weeping sound is the sound work's: `app.hunt.scares.scares.weeping.onChange('weep' | 'hush' | 'startle' | 'gone')`. Checked:
+  `tests/unit/Weeping.test.ts`, and in a browser `node tools/hunt/weeping-check.mjs`: placed 26 to 31 m down the street out of sight,
+  still weeping watched from 14 m with the torch off, silent 0.8 s after the player came within 3 m, then the hunt started on her spot with
+  the saw.)
+* **The all-in-one chainsaw model** stays only for `?saw=old`; the armed hunter replaces it everywhere.
+
 ## Decisions
 * The Huntress stays as the antagonist (her floral dress already reads as dressed for a date); her name is found, not told.
 * No Rapier, Yuka or Howler: the game's own collision, path search and Web Audio are working; the directive itself asks to keep working dependencies.

@@ -15,6 +15,9 @@ import { FIRST, FirstEncounter, stagesOf, type FirstHost, type Stage } from './F
 import { EncounterSound } from './EncounterSound';
 import { Exploration, exploreRequested } from './Exploration';
 
+/** She is met in her house as she was that evening, dressed for her date, with no saw (the calm model; docs/EXPANSION/PLAN.md, "Her three faces"). */
+const FIRST_MODEL = 'huntress_calm';
+
 export interface StoryController {
   readonly story: Story; readonly examine: Examine; readonly ui: StoryUI | null;
   frame(dt: number, pressed: readonly string[], n: number, third: boolean): boolean; get busy(): boolean;
@@ -29,6 +32,7 @@ export interface StoryController {
 
 export function attachStory(app: LabApp): StoryController | null {
   const lab = app.lab, city = lab.city, furnisher = lab.furnisher; if (!city || !furnisher) return null;
+  void app.stage?.preload(FIRST_MODEL);
   const storage = typeof localStorage !== 'undefined' && !new URLSearchParams(location.search).has('fresh') ? localStorage : null;
   const examine = new Examine(lab.camera, lab.scene), ui = typeof document !== 'undefined' ? new StoryUI() : null;
   let cued = false;
@@ -55,7 +59,7 @@ export function attachStory(app: LabApp): StoryController | null {
   const walls = new Set(['house', 'wall']);
   const herHouse = () => { const k = story.her?.key; return k === undefined ? null : furnisher.house(k); };
   const build = (): FirstEncounter | null => {
-    const hunt = app.hunt; if (!hunt) return null; const her = encounterHost(app, hunt.her.name, 'chainsaw', { afraid: false }); if (!her) return null;
+    const hunt = app.hunt; if (!hunt) return null; const her = encounterHost(app, FIRST_MODEL, 'calm', { afraid: false }); if (!her) return null;
     const col = lab.collision, gp = lab.gameplay;
     const host: FirstHost = {
       ...her,

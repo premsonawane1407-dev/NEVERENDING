@@ -26,6 +26,8 @@ the hunt, "no chase" at the first meeting.
   The door chosen is one the player can see from where they stand, 3.4 to 10.5 m off, straight through its opening (or down the hall), with
   room for her clear of furniture and of the door's swing. If the player opens the door during the footsteps it is spoiled (she was never
   there) and can come again later. Never while she is hunting or a street scare is showing her.
+* **Her face at the meeting (2026-12-26):** she is met as she was that evening, dressed for her date, with no saw: the calm model
+  (`huntress_calm`). The saw is first seen when the hunt begins. Why and the references: `PLAN.md`, "Her three faces".
 * **Not built from the plan yet:** "upstairs". The walk-in houses have one floor; the footsteps come from a room on the same floor. Stairs
   and an upper floor are a larger change to the houses (stage 1) and are noted for later.
 * `?meet=now`: the meeting as soon as the player is inside her house, for trying it.

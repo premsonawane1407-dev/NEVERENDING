@@ -16,6 +16,11 @@ export class CharacterStage {
     let m = this.models.get(name); if (!m) { m = new CharacterModel(await this.loader.character(name), undefined, style); this.models.set(name, m); this.anchor.add(m.root); }
     this.active = m; this.activeName = name; for (const v of this.models.values()) v.root.visible = v === m; return m;
   }
+  /** Load a character and make its model now, without showing it or hiding the one shown (so showing it later is instant). */
+  async preload(name: string, style = name.includes('chainsaw') ? 'chainsaw' : name.includes('hunter') ? 'hunter' : name.includes('crying') ? 'crying' : 'calm'): Promise<void> {
+    if (this.models.has(name)) return; const m = new CharacterModel(await this.loader.character(name), undefined, style); if (this.models.has(name)) return;
+    this.models.set(name, m); m.root.visible = this.activeName === name; this.anchor.add(m.root);
+  }
   /** A character built by the caller (her with the separate saw, src/hunt/armSaw.ts): shown by `show(name)` like any other. */
   add(name: string, model: CharacterModel): void { this.models.set(name, model); this.anchor.add(model.root); model.root.visible = this.activeName === name; }
   /** a character file's scene, not yet made into a model (for the caller to change first) */
