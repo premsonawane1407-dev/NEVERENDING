@@ -395,6 +395,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     }
     const story = app.story;
     hunt.holdReturn = (scares?.director.holdHunt ?? false) || (story?.holdHunt ?? false);   // a street scare is playing, or the quiet at the start of a run, or the first meeting: she waits
+    lab.weather.mood.hunting = hunt.visible; lab.weather.mood.final = !!story?.finalPursuit; hunt.masking = lab.weather.rain;   // the rain: harder while she is out (atmosphere/Weather.ts), and it covers quiet sounds
     hunt.update(dt); time += dt; safe?.update(time);
     scares?.frame(dt, { idle: hunt.enabled && hunt.state === 'dormant' && winT < 0 && !(story?.meeting ?? false), met: hunt.met, returnIn: Math.max(hunt.returnIn, story?.quietLeft ?? 0), paused: false, goalDistance: safe ? Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) : Infinity, quiet: !hunt.met && (story?.quietLeft ?? 0) > 0 });
     if (safe && winT < 0 && !ctl.finalGoal?.() && hunt.state !== 'capture' && hunt.state !== 'dead' && Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) < ARRIVE) win();
