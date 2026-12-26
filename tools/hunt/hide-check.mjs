@@ -46,10 +46,10 @@ await withPage({ width: 1280, height: 720, query: '?world=city&play&nogui&nohud&
     const st0 = H.state;
     let seen = false; const st1 = new Set(); for (let i = 0; i < 180; i++) { step(1); st1.add(H.state); if (H.seeing) seen = true; }
     // and now she saw them get in: they get out, she has them, they get back in
-    hide.out(); step(2); H.sawOn = true; { const dx = p.x - q.cx, dz = p.z - q.cz, d = Math.hypot(dx, dz) || 1; H.x = p.x + (dx / d) * 1.3; H.z = p.z + (dz / d) * 1.3; H.yaw = Math.atan2(-dx, -dz); } H.path = []; step(3);   // close: she has them
+    hide.out(); step(2); H.sawOn = true; { const dx = p.x - q.cx, dz = p.z - q.cz, d = Math.hypot(dx, dz) || 1; H.x = p.x + (dx / d) * 1.3; H.z = p.z + (dz / d) * 1.3; H.yaw = Math.atan2(-dx, -dz); } H.path = []; for (let i = 0; i < 120 && !H.seeing; i++) step(1); const sawFirst = H.seeing, st2 = H.state;   // close: she has them (her sight takes a moment to settle on someone)
     const item = app.lab.gameplay.interactions.items.get(`hide:${s.id}`); item.use(); step(1);
-    let found = false, states = new Set(), tr = []; for (let i = 0; i < 1800 && !found; i++) { step(1); states.add(H.state); if (H.events.includes('found')) found = true; if (i % 60 === 0) tr.push(`${H.state} ${Math.hypot(H.x - q.x, H.z - q.z).toFixed(1)} ${(H.targets[H.ti]?.check ?? '-')}`); }
-    return { st0, st1: [...st1], seen, found, states: [...states], out: !hide.current, solid: !!s.col, tr };
+    let found = false, states = new Set(); for (let i = 0; i < 1800 && !found; i++) { step(1); states.add(H.state); if (H.events.includes('found')) found = true; }
+    return { st0, st1: [...st1], seen, sawFirst, st2, found, states: [...states], out: !hide.current, solid: !!s.col, sawHide: H.sawHide, hidden: app.hunt.hiding.current?.id ?? null, d: Math.hypot(H.x - p.x, H.z - p.z) };
   });
   console.log(JSON.stringify(r2));
   check(r2.st0 !== 'dormant' && !r2.seen, `she stood in front of it, looking at it, and saw nobody (${r2.st1.join(', ')})`);

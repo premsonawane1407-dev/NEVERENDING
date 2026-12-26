@@ -45,9 +45,9 @@ await withPage({ width: 1280, height: 720, query: '?world=city&play&nogui&nohud&
     H.x = door.mx - door.nx * 1.6; H.z = door.mz - door.nz * 1.6; H.yaw = Math.atan2(door.nx, door.nz); H.aware = 0; H.path = []; H.pathAge = 9;
     gp.sounds.list.length = 0; H.heardAt = 1e9;   // (the drag was before she came)
     const goal = { x: door.mx + door.nx * 2.0, z: door.mz + door.nz * 2.0 }; H.memory.told(goal.x, goal.z); H.route = [goal]; H.ri = 0;
-    let forces = 0, through = false, states = new Set(), crack = 0;
-    for (let i = 0; i < 1500 && !through; i++) { step(1); states.add(H.state); if (H.events.includes('force')) forces++; const d = [...gp.doors.values()].find((q) => gp.blocks.has(q.door.spec.id) || q.door.spec.id); crack = Math.max(crack, 0); if ((H.x - door.mx) * door.nx + (H.z - door.mz) * door.nz > 0.5) through = true; if (i % 60 === 0) { const g = H.state === 'search' ? H.targets[H.ti] : H.state === 'investigate' ? (H.memory.target ?? H.lastSeen) : H.route[H.ri]; (window.__tr ??= []).push(`${H.state} side ${((H.x - door.mx) * door.nx + (H.z - door.mz) * door.nz).toFixed(1)} d ${Math.hypot(H.x - door.mx, H.z - door.mz).toFixed(1)} goalside ${g ? ((g.x - door.mx) * door.nx + (g.z - door.mz) * door.nz).toFixed(1) : '-'} sp ${H.speed.toFixed(1)} dw ${H.doorWait.toFixed(1)}`); } }
-    return { forces, through, states: [...states], still: gp.blocks.size, tr: window.__tr };
+    let forces = 0, through = false, states = new Set();
+    for (let i = 0; i < 1500 && !through; i++) { step(1); states.add(H.state); if (H.events.includes('force')) forces++; if ((H.x - door.mx) * door.nx + (H.z - door.mz) * door.nz > 0.5) through = true; }
+    return { forces, through, states: [...states], still: gp.blocks.size };
   }, r);
   console.log(JSON.stringify(r2));
   check(r2.forces >= 2 && r2.still === 0, `she shoved it ${r2.forces} times and it gave (${r2.through ? 'she came through' : 'she went round another way'}; ${r2.states.join(', ')})`);

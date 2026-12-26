@@ -517,7 +517,8 @@ export class Hunt {
       return;
     }
     const left = this.move(dt, goal.x, goal.z, c.searchWalk, 2.5, 170);
-    if (goal.check && this.stuckT > 1.0 && this.speed < 0.1 && left > 1.3) { this.ti++; this.path = []; this.pathAge = 9; this.stuckT = 0; return; }   // she cannot get to it: no looking in from across the room
+    const reach = goal.check && goal.cx !== undefined && goal.cz !== undefined && Math.hypot(goal.cx - this.x, goal.cz - this.z) < 1.9;   // stuck beside the piece itself (a bed's side to a wardrobe, a tight room): she bends to it from there
+    if (goal.check && this.stuckT > 1.0 && this.speed < 0.1 && left > 1.3 && !reach) { this.ti++; this.path = []; this.pathAge = 9; this.stuckT = 0; return; }   // she cannot get to it: no looking in from across the room
     if (left < (goal.check ? 0.45 : 0.8) || (this.stuckT > 1.0 && this.speed < 0.1)) { this.looking = 0; this.lookBase = this.yaw; this.stuckT = 0; }
     this.tryAttack();
   }

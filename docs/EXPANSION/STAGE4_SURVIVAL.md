@@ -80,5 +80,28 @@ without fighting her.
   standing open and the piece pushed aside is a tight fit for it.
 * Hooks for sound: `app.barricade.onChange('block' | 'clear' | 'shove' | 'gave', doorId)`; the shoves also go to `onDoorSound` as slams.
 
+## 4e: escaping through a window (built)
+* Every ground-floor window of a walk-in house that a person fits through (the lower half at least 0.55 m tall and 0.5 m wide, the sill
+  no higher than 1.12 m, after the IRC R310 escape-opening sizes) can be opened from inside or out: "Open the window" slides the lower
+  sash up behind the upper one over 1.1 s, a scrape she can hear (the sound record). The glass of the lower half goes and the raised sash's
+  rail shows across the middle. Then "Climb out" (or "Climb in") takes the player over the sill in 2.1 s: a step to the sill, head down
+  under the sash (the eye drops 0.3 to 0.75 m by the opening's height), out and up on the far side, with a thump as they land. The view is
+  first person while climbing. A foundation shrub under the window does not stop it; anything solid where the climb lands does.
+* She does not follow through it: the opening is small, she is a big woman with a running chainsaw, and her paths are planned on the floor
+  where the wall under a window is a wall, so she goes round by a door. The escape is the length of her detour; she still sees through the
+  glass and hears the sash and the landing.
+* References: Dead by Daylight (window vaults: the survivor's slow vault 1.5 s, the killer's 1.7 s; windows are where a chase turns), The
+  Last of Us Part II and the Resident Evil remakes (context actions with the camera kept in the head), Outlast (climbing through to break
+  a line of sight), IRC R310 (Minnesota DLI and St Paul handouts: 24 in clear height, 20 in width, 44 in sill).
+* Checked: unit tests (`tests/unit/Windows.test.ts`: what fits, the climb's line and dip) and in a browser (`node tools/hunt/window-check.mjs`:
+  a 1.10 x 1.30 m window with a 0.74 m sill opened with a noise, the player climbed out 0.53 m clear of the wall, and she, sent after them
+  from inside the room, did not come through it but went round).
+* Hooks for sound: `app.windows.onChange('open' | 'out' | 'in', windowId)`; the sash and the landing are in the sound record as
+  `disturb` events.
+
+* Fixed on the way (4a): when she saw the player get under a bed but could not stand at its open side (the bed in a tight corner, her
+  floor grid too coarse there), she gave up on it; now, stuck within 1.9 m of the piece, she bends to it from where she is. The hiding
+  browser check also waits for her sight to settle on the player before they hide, instead of three frames.
+
 ## Next
-* 4d windows and narrow passages to escape through.
+* 4f narrow passages to escape through (gaps between houses and fences the player fits through sideways and she does not).

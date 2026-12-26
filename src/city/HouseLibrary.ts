@@ -92,6 +92,8 @@ export class HouseLibrary {
     if (!o) { const parts = buildHouse(v.spec, { hollow: true }); const shell = houseShell(v.spec.kind, parts.wallTop ?? parts.height, parts.windowList); o = { parts, shell, geo: buildInteriorGeo(shell) }; this.opened.set(variant, o); }
     return o;
   }
+  /** The glass of the walk-in houses' ground-floor windows (one material for all of them), once a walk-in house has been built. */
+  get interiorGlass(): Material | null { return this.imats?.glass ?? null; }
   private interiorMats(): NonNullable<HouseLibrary['imats']> {
     if (this.imats) return this.imats; const env = this.env;
     const uv = <T extends MeshStandardMaterial>(m: T): T => { m.defines = { ...(m.defines ?? {}), USE_UV: '' }; return m; };

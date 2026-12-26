@@ -27,7 +27,7 @@ export const FURNITURE_GRADE: GradeOpts = { sat: 0.7, gain: 0.78, knee: 0.6, met
 /** Material.clone() does not carry onBeforeCompile (three copies properties, not the hook), so a copy would lose fog, grime and grade. */
 export function cloneMaterial<T extends Material>(m: T): T { const c = m.clone() as T; c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; return c; }
 export type House = NonNullable<Unit['indoors']>[number];
-interface Live { group: Group; colliders: Collider[]; mats: Material[]; spots: HideSpot[]; loose: Pickable[]; movable: Movable[] }
+interface Live { group: Group; colliders: Collider[]; mats: Material[]; spots: HideSpot[]; loose: Pickable[]; movable: Movable[]; wins: HouseWindow[] }
 /**
  * A place in a house a person can hide in (hunt/Hiding.ts): a tall cupboard (stand inside, door pulled to) or an iron-framed bed (lie under it).
  * World coordinates: `x, z` its middle, `front` the way its open side faces (atan2 heading), `hx, hz` half its size along its own width and
@@ -41,6 +41,12 @@ export const THROWABLE: Record<string, string> = { alarm_clock_01: 'the alarm cl
 export interface Pickable { id: string; model: string; obj: Object3D }
 /** A piece of furniture a person can drag (gameplay/Barricade.ts): low and not too big; `col` its collider (world), `obj` its model. */
 export interface Movable { id: string; model: string; obj: Object3D; col: Collider; house: string }
+/**
+ * A ground-floor window of a walk-in house (gameplay/Windows.ts): world `x, z` the middle of the opening (in the wall's middle), `y` the
+ * middle of the glass, `out` the heading the outside faces, `w, h` the glass, `sill` the bottom of the opening above the room's floor (m),
+ * `floor` the floor's height (world).
+ */
+export interface HouseWindow { id: string; house: string; x: number; z: number; y: number; out: number; w: number; h: number; sill: number; floor: number }
 /** The story's say in a house (src/story/Story.ts): what it leaves there, and its objects placed and taken away with the house. */
 export interface FurnishStory { itemsFor(key: number): StoryItem[]; isHers(key: number): boolean; /** the restaurant of the story (place B): furnished as one */ isRestaurant?(key: number): boolean; placed(houseId: string, group: Group, items: readonly Placed[]): void | Promise<void>; dropped(houseId: string): void }
 
@@ -61,6 +67,10 @@ export class Furnisher {
   /** The hiding places of the furnished houses within `r` of (x, z). */
   hideSpots(x: number, z: number, r: number): HideSpot[] { const out: HideSpot[] = []; for (const l of this.live.values()) for (const p of l.spots) if (Math.hypot(p.x - x, p.z - z) < r) out.push(p); return out; }
   /** The pieces a person can drag within `r` of (x, z), by their colliders' middles. */
+  /** The glass of the walk-in houses' windows (gameplay/Windows.ts slides it up when one is opened). */
+  get glass(): Material | null { return this.lib.interiorGlass; }
+  /** The ground-floor windows of the furnished houses within `r` of (x, z). */
+  windows(x: number, z: number, r: number): HouseWindow[] { const out: HouseWindow[] = []; for (const l of this.live.values()) for (const w of l.wins) if (Math.hypot(w.x - x, w.z - z) < r) out.push(w); return out; }
   movables(x: number, z: number, r: number): Movable[] { const out: Movable[] = []; for (const l of this.live.values()) for (const m of l.movable) { const c = m.col; if (c.kind === 'box' && Math.hypot(c.cx - x, c.cz - z) < r) out.push(m); } return out; }
   /** Drag a piece so that its middle is at (x, z) (world): the model and its collider go together, turned as they were. */
   slide(m: Movable, x: number, z: number): void {
@@ -131,7 +141,8 @@ export class Furnisher {
       if (col && sz && !kind && !it.tip && !it.box?.tall && sz.h < 1.25 && Math.max(sz.w, sz.d) < 1.7) movable.push({ id: `${h.id}:move${movable.length}`, model: it.model, obj: o, col, house: h.id });
       if (kind && sz && !it.tip) spots.push({ id: `${h.id}:hide${spots.length}`, kind, x: h.x + it.x * c + it.z * s, z: h.z - it.x * s + it.z * c, y: h.y, front: it.ry + h.yaw, hx: sz.w / 2, hz: sz.d / 2, col });
     }
-    g.updateMatrixWorld(true); this.group.add(g); this.live.set(h.id, { group: g, colliders, mats, spots, loose, movable }); this.stats.pieces += items.length;
+    const wins: HouseWindow[] = ov.shell.glass.map((w, i) => ({ id: `${h.id}:win${i}`, house: h.id, x: h.x + w.x * c + w.z * s, z: h.z - w.x * s + w.z * c, y: h.y + w.y, out: w.ry + h.yaw, w: w.w, h: w.h, sill: w.y - w.h / 2 - FLOOR_Y, floor: h.y + FLOOR_Y }));
+    g.updateMatrixWorld(true); this.group.add(g); this.live.set(h.id, { group: g, colliders, mats, spots, loose, movable, wins }); this.stats.pieces += items.length;
     if (story.length) void this.story?.placed(h.id, g, story);
   }
   /** Place, turn and (for a knocked-over piece) tip one model, resting on the floor. */
