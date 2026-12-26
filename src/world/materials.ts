@@ -89,6 +89,9 @@ vec3 labFogAdd(vec3 c){ return c * (1.0 - labFogFactor()); }
 const VERT_PARS = /* glsl */ `varying float vFogDist; varying float vFogWorldY; varying vec3 vWPos;`;
 const VERT_BODY = /* glsl */ `
 { vec4 labWp = vec4(transformed, 1.0);
+#ifdef USE_BATCHING
+  labWp = batchingMatrix * labWp;
+#endif
 #ifdef USE_INSTANCING
   labWp = instanceMatrix * labWp;
 #endif

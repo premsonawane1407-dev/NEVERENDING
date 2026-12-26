@@ -14,6 +14,7 @@ import type { CityWorld, EdgeCtx } from './CityWorld';
 import { frameToWorld, frameYaw } from './EdgeField';
 import type { PoleModels } from './Furniture';
 import { TreeLod, type TreeLayer, type TreeTier } from './TreeLod';
+import { CityBatch } from './CityBatch';
 import { dressEdge, type CarSpot, type EdgeDress, type Spot } from './LotDress';
 import { PACK_REPLACES, posHash, type CarKind, type PackPiece } from './PackSpecs';
 import type { PackModel, StreetPack } from './StreetPack';
@@ -72,6 +73,8 @@ export function* buildEdgeLots(world: CityWorld, ctx: EdgeCtx, assets: CityAsset
   // ---- houses (one mesh per material for the whole street)
   const hg = world.lib.build(dress.houses.map((h) => { fm.at(h.x, h.z); return { variant: h.variant, x: fm.rx, y: h.y, z: fm.rz, yaw: h.ry + fm.yaw(h.z), neglect: h.neglect, open: h.access.enterable }; }));
   root.add(hg); hg.traverse((o) => { const g = (o as Mesh).geometry as BufferGeometry | undefined; if (g) countTris(g); });
+  const releases: Array<() => void> = [], at = new Matrix4().makeTranslation(ox, 0, oz);
+  if (CityBatch.current) for (const c of [...hg.children]) { const r = CityBatch.current.take(c as Mesh, at); if (r) { releases.push(r); hg.remove(c); } }   // (drawn with every other street's, CityBatch.ts)
   // houses from the downloaded models: one InstancedMesh per material and variant
   for (const v of world.lib.variants) {
     if (!v.glb) continue; const list = dress.houses.filter((h) => h.variant === v.index); if (!list.length) continue;
@@ -120,6 +123,8 @@ export function* buildEdgeLots(world: CityWorld, ctx: EdgeCtx, assets: CityAsset
   const pm = buildProps(procedural); if (pm) { root.add(pm); countTris(pm.geometry); }
   if (pack) for (const it of dress.pack) { if (!pack.pieces.has(it.piece)) continue; fm.at(it.x, it.z); packed.push({ piece: it.piece, x: fm.rx, y: gy(fm.rx, fm.rz), z: fm.rz, ry: it.ry + fm.yaw(it.z), s: it.s ?? 1 }); }
   const instancePiece = (m: PackModel, ms: Matrix4[], name: string): void => {
+    const pool = TreeLod.pool;                                                             // (drawn with every other street's, TreeLod.ts)
+    if (pool) { const w = ms.map((mx) => new Matrix4().multiplyMatrices(at, mx)); for (const l of m.layers) { releases.push(pool.addStatic({ geo: l.geo, mat: l.mat, cast: true }, w)); triangles += (l.geo.getAttribute('position').count / 3) * ms.length; } return; }
     for (const l of m.layers) { const im = new InstancedMesh(l.geo, l.mat, ms.length); ms.forEach((mx, i) => im.setMatrixAt(i, mx)); im.name = name; im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); root.add(im); triangles += (l.geo.getAttribute('position').count / 3) * ms.length; }
   };
   if (pack && packed.length) {
@@ -135,6 +140,7 @@ export function* buildEdgeLots(world: CityWorld, ctx: EdgeCtx, assets: CityAsset
   const place = (list: Spot[], yOff: number, scaleY: boolean): Matrix4[] => list.map((p) => { fm.at(p.x, p.z); q.setFromAxisAngle(up, prng() * 6.283); return new Matrix4().compose(new Vector3(fm.rx, gy(fm.rx, fm.rz) + yOff, fm.rz), q, new Vector3(p.s, p.s * (scaleY ? 0.92 + prng() * 0.16 : 1), p.s)); });
   const instance = (parts: TreeParts, list: Spot[], cast: boolean): void => {
     if (!list.length) return; const ms = place(list, -0.02, true);
+    if (TreeLod.pool) { const w = ms.map((m) => new Matrix4().multiplyMatrices(at, m)); releases.push(TreeLod.pool.addStatic({ geo: parts.bark, mat: assets.foliage.bark, cast }, w), TreeLod.pool.addStatic({ geo: parts.leaves, mat: assets.foliage.leaf, depth: assets.foliage.leafDepth, cast }, w)); triangles += (((parts.bark.index?.count ?? 0) + (parts.leaves.index?.count ?? 0)) / 3) * ms.length; return; }   // (pooled, TreeLod.ts)
     const bark = new InstancedMesh(parts.bark, assets.foliage.bark, ms.length), leaf = new InstancedMesh(parts.leaves, assets.foliage.leaf, ms.length);
     ms.forEach((m, i) => { bark.setMatrixAt(i, m); leaf.setMatrixAt(i, m); }); for (const m of [bark, leaf]) { m.castShadow = cast; m.receiveShadow = true; m.computeBoundingSphere(); }
     leaf.customDepthMaterial = assets.foliage.leafDepth; root.add(bark, leaf); triangles += (((parts.bark.index?.count ?? 0) + (parts.leaves.index?.count ?? 0)) / 3) * ms.length;
@@ -202,7 +208,7 @@ export function* buildEdgeLots(world: CityWorld, ctx: EdgeCtx, assets: CityAsset
   // ---- walk-in houses: their walls (collision), floors, doors; and the handle of every other house's front door (it is locked)
   const inside = buildInteriors(world, dress, fm, ox, oz, colliders); if (inside.doors) root.add(inside.doors.leaves, inside.doors.knobs);
   root.userData['porch'] = dress.porchLights.map((l) => { fm.at(l.x, l.z); return { x: ox + fm.rx, y: l.y, z: oz + fm.rz }; });
-  const unit: Unit = { group: root, colliders, circles, triangles, doors: inside.doors ?? undefined, floors: inside.floors, knobs: inside.knobs, gaps, indoors: inside.indoors, tick: (x, z) => { for (const l of lods) l.refresh(x, z); }, dispose: () => { for (const l of lods) l.dispose(); disposeGroup(root); } };
+  const unit: Unit = { group: root, colliders, circles, triangles, doors: inside.doors ?? undefined, floors: inside.floors, knobs: inside.knobs, gaps, indoors: inside.indoors, tick: (x, z) => { for (const l of lods) l.refresh(x, z); }, dispose: () => { for (const l of lods) l.dispose(); for (const r of releases) r(); disposeGroup(root); } };
   return unit;
 }
 
