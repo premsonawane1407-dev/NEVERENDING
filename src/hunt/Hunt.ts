@@ -188,6 +188,8 @@ export class Hunt {
    * Something hit her (a door slammed into her, stage 4b): she reels for `secs` and then goes on from what she knows. Not while she is not
    * out there, has the player, or is down.
    */
+  /** Push her over the ground by (dx, dz), sliding along anything in the way (her stagger: hunt/Stagger.ts moves her as her balance does). */
+  shove(dx: number, dz: number): void { if (this.state !== 'dormant' && (dx || dz)) this.world.move(this, dx, dz); }
   stun(secs: number): boolean {
     if (this.state === 'dormant' || this.state === 'capture' || this.state === 'dead' || this.state === 'stagger') return false;
     this.speed = 0; this.woundFor = secs; this.restarting = false; this.go('stagger'); this.pending.push('stunned'); return true;   // (reported with the next update's events)

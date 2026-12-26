@@ -41,6 +41,8 @@ import { SawFx } from './SawFx';
 import { createHiding, HIDE, type Hiding } from './Hiding';
 import { createStreetScares, type StreetScares } from './scares/StreetScares';
 import { applySawPose, easePose, restPose } from './sawPose';
+import { doorPush, SHOT_PUSH, Stagger, type Blow } from './Stagger';
+import { applyStagger } from './staggerPose';
 import type { SawBar } from './splitWelds';
 import { ENDING, endingAt, type EndingKind, type EndingPlace } from './EndingShot';
 
@@ -101,6 +103,9 @@ export interface HuntController {
   readonly things: ThingSounds | null;
   /** her weeping between hunts (audio/her/WeepSound.ts) */
   readonly weep: WeepSound | null;
+  /** her balance when something hits her (Stagger.ts), and a blow by hand (for the checks: `tools/hunt/stagger-shots.mjs`) */
+  readonly stagger: Stagger;
+  hit(kind: Blow, dirX: number, dirZ: number, dv: number): void;
   /** Another run after getting inside; false unless the card is up. */
   again(): boolean;
   /** Start over from where the player stood when she appeared; false unless they are dead and the card is up. */
@@ -140,7 +145,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   const hiding = createHiding(app);
   // a door slammed into her (stage 4b): she reels a moment, longer the harder it hit (Amnesia, Resident Evil: a door shut in a pursuer's face)
   const herBody = { x: 0, z: 0, r: 0.34 };
-  lab.gameplay.onHitHer = (_id, speed) => { hunt.stun(Math.min(2.2, 0.9 + 0.22 * speed)); };
+  lab.gameplay.onHitHer = (_id, speed, push) => { hunt.stun(Math.min(2.2, 0.9 + 0.22 * speed)); hitHer('door', push.dx, push.dz, doorPush(push.edge, push.r, push.width, push.outer)); };
   const gp = lab.gameplay, WALLS = new Set(['wall', 'house', 'door', 'garage']);
   /** how many walls a sound came through on its way from (ax, az) to (bx, bz) (at most three are counted) */
   const wallsBetween = (ax: number, az: number, bx: number, bz: number): number => {
@@ -218,7 +223,20 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   const overlay = new HuntOverlay();
   const live = restPose(), want = restPose();
   let time = 0, scares: StreetScares | null = null, herWas = false;
-  anim.overlay = (r) => { if (hunt.visible || scares?.herShown || app.story?.herShown) applySawPose(r, live, time); };
+  // her balance when something hits her (Stagger.ts): it moves her and lays its steps, knees and trunk on her before the saw pose
+  const stagger = new Stagger(), ankle = { Left: 0.08, Right: 0.08 }, _fl = new Vector3(), _fr = new Vector3();
+  const hitHer = (kind: Blow, dx: number, dz: number, dv: number): void => {
+    if (!hunt.visible || hunt.state === 'capture' || hunt.state === 'dead') return;
+    const rig = anim.rig; rig.update(); rig.worldPos('LeftFoot', _fl); rig.worldPos('RightFoot', _fr);
+    if (!stagger.driving) { ankle.Left = Math.max(0.02, _fl.y - lab.groundY(_fl.x, _fl.z)); ankle.Right = Math.max(0.02, _fr.y - lab.groundY(_fr.x, _fr.z)); }
+    stagger.blow(kind, dx, dz, dv, hunt.x, hunt.z, hunt.yaw, _fl, _fr);
+  };
+  stagger.onStep = (_side, hard) => { if (hunt.visible && !play.paused) herStep(hard ? 1.7 : 0.7); };
+  anim.overlay = (r) => {
+    if (!(hunt.visible || scares?.herShown || app.story?.herShown)) return;
+    if (hunt.visible && stagger.weight > 0) applyStagger(r, stagger, (x, z) => lab.groundY(x, z), ankle);
+    applySawPose(r, live, time);
+  };
   let engine: AudioEngine | null = null, audio: HuntAudio | null = null, music: Music | null = null, levels = '';
   /** your own body's recorded sounds (audio/body): feet, clothes, breath, heart; HuntAudio's built ones stand in until they have loaded */
   let gunSnd: GunSound | null = null;
@@ -271,12 +289,12 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   const head = new Vector3(), at = new Vector3(), ahead = new Vector3();
   const sound: SawSound = { rev: 0, x: 0, y: 0, z: 0, occluded: false };
   let jolt = 0, hurt = 0, hurtSide = 1, held = 0, fall = 0, capture = 0, effort = 0, wasPaused = false;
-  const release = (): void => { const g = play.grab; g.lock = false; g.slow = 1; g.ox = g.oy = g.oz = g.yaw = g.pitch = g.roll = 0; jolt = hurt = held = fall = capture = 0; };
+  const release = (): void => { stagger.clear(); const g = play.grab; g.lock = false; g.slow = 1; g.ox = g.oy = g.oz = g.yaw = g.pitch = g.roll = 0; jolt = hurt = held = fall = capture = 0; };
   const sideOfHer = (): number => (wrapAngle(Math.atan2(-(hunt.x - play.player.x), -(hunt.z - play.player.z)) - play.player.yaw) > 0 ? -1 : 1);
 
   const happen = (e: HuntEvent): void => {
     switch (e) {
-      case 'spawn': void stage.show(name); stage.current?.setStyle('chainsaw'); Object.assign(live, restPose()); release(); overlay.clear(); break;
+      case 'spawn': stagger.clear(); void stage.show(name); stage.current?.setStyle('chainsaw'); Object.assign(live, restPose()); release(); overlay.clear(); break;
       case 'seen': { const d = Math.hypot(hunt.x - play.player.x, hunt.z - play.player.z); if (!sting?.play(d < 6 ? 'close' : 'seen', d < 6 ? () => her?.shout('her_hiss', -2) : undefined)) audio?.sting(); body?.startle(); play.body.reactions.happen('seen'); break; }
       case 'found': hiding?.out(); if (!sting?.play('found', () => her?.shout('her_growl', 0))) audio?.sting(); body?.startle(); break;                                    // she pulled the door open, or looked under: out you come
       case 'yank': audio?.yank(); break;
@@ -285,7 +303,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
       case 'force': her?.effort('shove'); break;
       case 'wound': if (lab.flashlight.on) play.torchFault.jolt('blow'); audio?.wound(); hurtSide = sideOfHer(); overlay.hit(hurtSide); jolt = 1.5; hurt = 1; break;
       case 'kill': audio?.kill(); hurtSide = sideOfHer(); overlay.hit(hurtSide); jolt = 1.4; capture = 0; break;
-      case 'despawn': stage.hide(); audio?.farRev(); release(); overlay.clear(); break;             // gone, but you hear her rev somewhere off
+      case 'despawn': stagger.clear(); stage.hide(); audio?.farRev(); release(); overlay.clear(); break;             // gone, but you hear her rev somewhere off
       case 'shotHit': her?.shout('her_pain', 0); break;                                              // the revolver hit her (src/gun; GUN_PLAN.md)
       default: break;
     }
@@ -300,7 +318,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     const p = play.player;
     if (s.result !== 'bang') { gp.sounds.emit('click', p.x, p.z, 0.6, true, 0.1); gunSound()?.dry(); return; }
     gp.sounds.emit('shot', p.x, p.z, 1, true, 0.4); hunt.heardShot(); gunSound()?.shot(indoor);
-    if (o?.stop === 'her') hunt.shot(p.x, p.z);
+    if (o?.stop === 'her' && hunt.shot(p.x, p.z) !== 'none') hitHer('shot', hunt.x - p.x, hunt.z - p.z, SHOT_PUSH);   // a bullet hardly pushes: the fold and the knees are what show
   };
   play.onCasings = (n) => { const p = play.player; gp.sounds.emit('fall', p.x, p.z, Math.min(0.2, 0.06 * n), true, 0.6); gunSound()?.eject(); gunSound()?.casings(n, soft()); };   // brass on the floor: a light clatter, a few metres
   play.onReload = (e) => { if (e === 'opened') gunSound()?.mech('open'); else if (e === 'closed') gunSound()?.mech('close'); else if (e === 'loaded') gunSound()?.mech('round'); };
@@ -401,6 +419,14 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     hunt.holdReturn = (scares?.director.holdHunt ?? false) || (story?.holdHunt ?? false);   // a street scare is playing, or the quiet at the start of a run, or the first meeting: she waits
     lab.weather.mood.hunting = hunt.visible; lab.weather.mood.final = !!story?.finalPursuit; hunt.masking = lab.weather.rain;   // the rain: harder while she is out (atmosphere/Weather.ts), and it covers quiet sounds
     hunt.update(dt); time += dt; safe?.update(time);
+    if (stagger.busy) {
+      if (!hunt.visible || hunt.state === 'capture' || hunt.state === 'dead') stagger.clear();
+      else {
+        if (stagger.driving && hunt.state !== 'stagger' && hunt.speed > 0.2) stagger.release();   // she has gone on: the gait takes her legs back
+        stagger.update(dt, hunt.yaw);
+        if (stagger.driving) { hunt.shove(stagger.x - hunt.x, stagger.z - hunt.z); if (Math.hypot(stagger.x - hunt.x, stagger.z - hunt.z) > 0.005) stagger.stopAt(hunt.x, hunt.z); }   // a wall stops her
+      }
+    }
     scares?.frame(dt, { idle: hunt.enabled && hunt.state === 'dormant' && winT < 0 && !(story?.meeting ?? false), met: hunt.met, returnIn: Math.max(hunt.returnIn, story?.quietLeft ?? 0), paused: false, goalDistance: safe ? Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) : Infinity, quiet: !hunt.met && (story?.quietLeft ?? 0) > 0 });
     if (safe && winT < 0 && !ctl.finalGoal?.() && hunt.state !== 'capture' && hunt.state !== 'dead' && Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) < ARRIVE) win();
     runShot(dt);
@@ -507,5 +533,5 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     if (kind === 'escape') { win(); return; }
     winT = 0; hunt.stop(); scares?.reset(); stage.hide(); release(); startShot('truth');
   };
-  return { get finalGoal() { return ctl.finalGoal; }, set finalGoal(f) { ctl.finalGoal = f; }, refreshGoal: () => { if (started && winT < 0) newGoal(); }, end, hunt, world, overlay, retry, again, hiding, her: { name, fx }, get scares() { return scares; }, get audio() { return audio; }, get body() { return body; }, get torchSound() { return torch; }, get town() { return town; }, get rain() { return rain; }, get herSound() { return her; }, get sting() { return sting; }, get things() { return things; }, get weep() { return weep; }, get music() { return music; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; }, get home() { return started ? { ...home } : null; } };
+  return { get finalGoal() { return ctl.finalGoal; }, set finalGoal(f) { ctl.finalGoal = f; }, refreshGoal: () => { if (started && winT < 0) newGoal(); }, end, hunt, world, overlay, retry, again, hiding, stagger, hit: hitHer, her: { name, fx }, get scares() { return scares; }, get audio() { return audio; }, get body() { return body; }, get torchSound() { return torch; }, get town() { return town; }, get rain() { return rain; }, get herSound() { return her; }, get sting() { return sting; }, get things() { return things; }, get weep() { return weep; }, get music() { return music; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; }, get home() { return started ? { ...home } : null; } };
 }

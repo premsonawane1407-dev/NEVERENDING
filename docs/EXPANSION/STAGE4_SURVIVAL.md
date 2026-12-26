@@ -35,6 +35,7 @@ without fighting her.
   itself and bangs into the frame). A leaf swung shut hard into her stops on her and hits her: she reels for 1.2 to 2.2 s, longer the
   harder it hit, then goes on from what she knows (Hunt.stun, the mind's "recovering"). Eased shut, a door just stops against her. The
   bang is heard (the sound record). A door opening swings past her, so a door she opens herself never jams on her.
+  Since Dec 26 the blow also pushes her: she is shoved off the leaf, her knees give and she steps back to catch it (STAGGER.md).
 * References: Amnesia: The Dark Descent (2010) and Amnesia: The Bunker (2023), physics doors that can be slammed and held; Resident Evil 2
   (2019) and 3 (2020), doors as the one thing between the player and a pursuer; Dead by Daylight (2016), a pallet dropped on the killer
   stuns for about two seconds, the length this follows. A swung door's edge moves at a few metres a second (1.45 rad/s at 0.9 m is
