@@ -47,6 +47,7 @@ export class LabApp {
   story: import('../story/StoryHost').StoryController | null = null;
   /** picking up small things and throwing them (gameplay/Throwing.ts) */ throwing: import('../gameplay/Throwing').Throwing | null = null;
   /** furniture dragged against a door (gameplay/Barricade.ts) */ barricade: import('../gameplay/Barricade').Barricade | null = null;
+  /** gaps in board fences squeezed through (gameplay/Squeeze.ts) */ squeeze: import('../gameplay/Squeeze').Squeeze | null = null;
   /** ground-floor windows opened and climbed through (gameplay/Windows.ts) */ windows: import('../gameplay/Windows').Windows | null = null; private huntReady: Promise<void> = Promise.resolve(); private becoming = false;
   /** CONTINUE hands the hunt the saved run's start and lit house through this (src/hunt/HuntHost takes it, once, when play begins); null for a new game. */
   resumeRun: { home: { x: number; z: number; yaw: number }; goal: SafeHouse | null } | null = null;

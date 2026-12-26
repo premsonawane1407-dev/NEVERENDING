@@ -5,7 +5,7 @@
 import { Box3, BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type Material, type Object3D } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../core/Rng';
-import { buildFencesSliced } from '../world/Fences';
+import { buildFencesSliced, FENCE_GAP } from '../world/Fences';
 import { buildMailboxes, placeCars } from '../world/Props';
 import { prepareScannedTrees, type ScannedTree } from '../world/ScannedTrees';
 import { buildBush, buildTree, createFoliageMaterials, type FoliageMaterials, type TreeOpts, type TreeParts } from '../world/TreeGen';
@@ -93,11 +93,21 @@ export function* buildEdgeLots(world: CityWorld, ctx: EdgeCtx, assets: CityAsset
   }
 
   yield;
+  const gaps: NonNullable<Unit['gaps']> = [];
   // ---- fences (world runs; colliders are oriented boxes along each run)
   if (dress.fences.length) {
     const runs = dress.fences.map((r) => { const a = fm.at(r.x0, r.z0), x0 = a.rx, z0 = a.rz; const b = fm.at(r.x1, r.z1); return { style: r.style, x0, z0, x1: b.rx, z1: b.rz }; });
     const fb = yield* buildFencesSliced(runs, 4242 + (e.id.length << 3), gy); root.add(fb.group); fb.group.traverse((o) => { const g = (o as Mesh).geometry as BufferGeometry | undefined; if (g) countTris(g); });
-    for (const r of runs) { const dx = r.x1 - r.x0, dz = r.z1 - r.z0, len = Math.hypot(dx, dz); if (len < 0.4) continue; const t = r.style === 'privacy' ? 0.08 : 0.06; colliders.push({ cx: ox + (r.x0 + r.x1) / 2, cz: oz + (r.z0 + r.z1) / 2, hx: len / 2, hz: t, rot: Math.atan2(dz, dx), tag: 'fence', top: r.style === 'privacy' ? 1.88 : r.style === 'picket' ? 1.2 : 1.24 }); }
+    for (const [ri, r] of runs.entries()) {
+      const dx = r.x1 - r.x0, dz = r.z1 - r.z0, len = Math.hypot(dx, dz); if (len < 0.4) continue; const t = r.style === 'privacy' ? 0.08 : 0.06, top = r.style === 'privacy' ? 1.88 : r.style === 'picket' ? 1.2 : 1.24, ux = dx / len, uz = dz / len;
+      // a run with a gap in it (Fences.ts FENCE_GAP) is two colliders with the slot between: too narrow to walk through, wide enough to squeeze (gameplay/Squeeze.ts)
+      const cuts = fb.gaps.filter((g) => g.run === ri).map((g) => g.s).sort((a, b) => a - b); let s0 = 0;
+      for (const s1 of [...cuts.map((c) => c - FENCE_GAP.width / 2), len]) {
+        if (s1 - s0 > 0.05) { const m = (s0 + s1) / 2; colliders.push({ cx: ox + r.x0 + ux * m, cz: oz + r.z0 + uz * m, hx: (s1 - s0) / 2, hz: t, rot: Math.atan2(dz, dx), tag: 'fence', top }); }
+        s0 = s1 + FENCE_GAP.width;
+      }
+    }
+    for (const g of fb.gaps) gaps.push({ id: `gap:${Math.round((ox + g.x) * 10)}:${Math.round((oz + g.z) * 10)}`, x: ox + g.x, z: oz + g.z, ux: g.ux, uz: g.uz, y: gy(g.x, g.z) });
   }
 
   yield;
@@ -192,7 +202,7 @@ export function* buildEdgeLots(world: CityWorld, ctx: EdgeCtx, assets: CityAsset
   // ---- walk-in houses: their walls (collision), floors, doors; and the handle of every other house's front door (it is locked)
   const inside = buildInteriors(world, dress, fm, ox, oz, colliders); if (inside.doors) root.add(inside.doors.leaves, inside.doors.knobs);
   root.userData['porch'] = dress.porchLights.map((l) => { fm.at(l.x, l.z); return { x: ox + fm.rx, y: l.y, z: oz + fm.rz }; });
-  const unit: Unit = { group: root, colliders, circles, triangles, doors: inside.doors ?? undefined, floors: inside.floors, knobs: inside.knobs, indoors: inside.indoors, tick: (x, z) => { for (const l of lods) l.refresh(x, z); }, dispose: () => { for (const l of lods) l.dispose(); disposeGroup(root); } };
+  const unit: Unit = { group: root, colliders, circles, triangles, doors: inside.doors ?? undefined, floors: inside.floors, knobs: inside.knobs, gaps, indoors: inside.indoors, tick: (x, z) => { for (const l of lods) l.refresh(x, z); }, dispose: () => { for (const l of lods) l.dispose(); disposeGroup(root); } };
   return unit;
 }
 

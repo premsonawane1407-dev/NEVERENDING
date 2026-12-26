@@ -103,5 +103,21 @@ without fighting her.
   floor grid too coarse there), she gave up on it; now, stuck within 1.9 m of the piece, she bends to it from where she is. The hiding
   browser check also waits for her sight to settle on the player before they hide, instead of three frames.
 
+## 4f: squeezing through a gap in a fence (built)
+* About one board fence in three (privacy fences of 6 m or more) has boards missing in one section away from its ends: a slot 0.34 m wide,
+  with the fallen board lying in the grass below it (`world/Fences.ts`, `FENCE_GAP`; decided by its own generator, so the other boards
+  are as before). The slot is too narrow to walk through (the player is 0.6 m wide), and the fence's collider is two pieces with it
+  between. "Squeeze through" turns the player side-on and works them through it in 2.2 s, clothes on the boards making a noise she can
+  hear close by; first person while in the slot, looking where they are going.
+* She cannot follow: an adult side-on needs about the depth of their chest (ANSUR II: about 0.25 m); she is big and the saw is wider than
+  the slot, and her paths are planned on the floor where the slot is a wall, so she goes round the end of the fence.
+* References: The Last of Us (squeeze-through gaps as a slow, committed context action), Resident Evil 2 (2019) and 3 (2020) (gaps the
+  player uses and Mr. X and Nemesis must go round), Outlast 2 (crawl spaces and gaps pursuers cannot use), ANSUR II (US Army anthropometric
+  survey, chest depth).
+* Checked: unit tests (`tests/unit/FenceGap.test.ts`) and in a browser (`node tools/hunt/squeeze-check.mjs`: a 0.34 m slot; walking at it the
+  player stays on their side; "Squeeze through" took them through, with a noise; she, set after them from the side they left, did not
+  come through it but went round, crossing the fence line 6.4 m along).
+* Hooks for sound: `app.squeeze.onChange('through', gapId)`; the noise is a `disturb` event in the sound record.
+
 ## Next
-* 4f narrow passages to escape through (gaps between houses and fences the player fits through sideways and she does not).
+Stage 4 is complete. Next: stage 6 (look and weather), then stage 7 (story and the three endings) and 8 (polish).
