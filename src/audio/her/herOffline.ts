@@ -11,6 +11,7 @@ import { defaultSettings } from '../../core/Settings';
 import type { Mind } from '../../hunt/Perception';
 import { HerSound, type Cover } from './HerSound';
 import { HER_BANKS, HUM } from './HerVoice';
+import { MEMORY_LINE, PLEAD } from './HerSpeech';
 import { STING_BANKS, Stinger, type StingKind } from './Stinger';
 import { WeepSound } from './WeepSound';
 import { THING_BANKS, ThingSounds, type BlockSound, type WindowSound } from './ThingSounds';
@@ -39,6 +40,13 @@ export const HER_SCENES: Record<string, HerScene> = {
   weeping_then_the_silence: { seconds: 30, indoor: 0, weep: (t) => ({ x: -2, z: lerp(-24, -3, t / 21), meter: Math.max(0, Math.min(1, (t - 15) / 6)) }), at: [[0.2, 'weep'], [21, 'hush'], [22.4, 'rise'], [22.6, 'seen']] },
   weeping_alone: { seconds: 12, indoor: 0, quiet: true, weep: () => ({ x: -1, z: -3, meter: 0 }), at: [[0.2, 'weep']] },
   out_of_a_window: { seconds: 8, indoor: 1, at: [[0.5, 'window:open'], [4, 'window:out']] },
+  // her few words (HerSpeech.ts)
+  where_are_you: { seconds: 22, indoor: 0, her: (t) => ({ x: -9 + 4 * Math.sin(t * 0.2), z: -10 + 3 * Math.cos(t * 0.25), speed: 0.9, mind: 'searching', surface: 'asphalt' }) },
+  i_know_youre_here: { seconds: 22, indoor: 1, cover: 'cupboard', hidden: true, her: (t) => { const z = t < 6 ? lerp(-10, -3.5, t / 6) : -3.5 + 0.6 * Math.sin(t * 0.6); return { x: 1 + 0.8 * Math.sin(t * 0.4), z, speed: t < 6 ? 1.0 : 0.5, mind: 'searching', surface: 'wood' }; } },
+  dont_be_afraid: { seconds: 16, indoor: 0, her: (t) => ({ x: 1, z: lerp(-10, -3.5, t / 16), speed: 0.7, mind: 'stalking', surface: 'asphalt' }) },
+  weeping_please: { seconds: 30, indoor: 0, weep: () => ({ x: -1.5, z: -5, meter: 0 }), at: [[0.2, 'weep'], [3, 'plead']] },
+  escape_ending_please: { seconds: 6.4, indoor: 0, weep: () => ({ x: 6, z: -15, meter: 0 }), at: [[0.05, 'weep'], [0.05, 'plead:escape']] },
+  memory_yes: { seconds: 4, indoor: 1, quiet: true, at: [[0.3, 'memory']] },
   a_blocked_door_gives: { seconds: 14, indoor: 1, at: [[0.5, 'block:block'], [4, 'block:shove'], [6.5, 'block:shove'], [9, 'block:shove'], [11.5, 'block:gave']] },
 };
 
@@ -55,14 +63,14 @@ export async function renderHer(name: string): Promise<Rendered & { log: unknown
   const tick = (): void => {
     const h = sc.her?.(t) ?? null;
     if (h) {
-      const d = Math.hypot(h.x, h.z); her.at(h.x, 0, h.z, sc.cover ?? 'none'); her.frame(dt, h.mind, d, 999);
+      const d = Math.hypot(h.x, h.z); her.at(h.x, 0, h.z, sc.cover ?? 'none'); her.frame(dt, h.mind, d, 999, !!sc.hidden);
       if (h.speed > 0.2) { stepIn -= dt; if (stepIn <= 0) { stepIn = 0.75 / (0.75 + 0.35 * h.speed); her.step(h.speed, h.surface); } } else stepIn = 0.1;
       if (sc.hidden && !sting.holding) { const want = d < 9 ? 0.15 + 0.85 * Math.max(0, Math.min(1, (d - 2.5) / 6.5)) : 1; if (Math.abs(want - duck) > 0.03) { duck = want; engine.setStreetDuck(duck, 0.8); } }
     }
     const w = sc.weep?.(t); if (w) { weep.at(w.x, 0, w.z, false); weep.frame(dt, w.meter); }
     for (const [at, what] of sc.at ?? []) if (t >= at && !done.has(at + what)) { done.add(at + what);
       const [k, arg] = what.split(':');
-      if (k === 'weep') weep.weep(); else if (k === 'hush') weep.hush(); else if (k === 'rise') weep.risen();
+      if (k === 'weep') weep.weep(); else if (k === 'plead') weep.plead(arg === 'escape' ? PLEAD.escape : 0); else if (k === 'memory') her.remembered(MEMORY_LINE.bank, MEMORY_LINE.db, 0); else if (k === 'hush') weep.hush(); else if (k === 'rise') weep.risen();
       else if (k === 'seen' || k === 'close' || k === 'found') sting.play(k as StingKind, k === 'found' ? () => her.shout('her_growl') : k === 'close' ? () => her.shout('her_hiss', -2) : undefined);
       else if (k === 'swing') her.effort('swing');
       else if (k === 'shove') { her.effort('shove'); things.block('shove', 0.8, 1, -2, false); }
@@ -78,5 +86,5 @@ export async function renderHer(name: string): Promise<Rendered & { log: unknown
   const chain = (at: number): void => { if (at >= sc.seconds - 0.1) return; void ctx.suspend(at).then(() => { t = at; tick(); chain(+(at + dt).toFixed(3)); void ctx.resume(); }); };
   chain(dt);
   const r = take(await ctx.startRendering());
-  return { ...r, log: { her: her.counts, said: her.voice.said, stings: sting.log, things: things.counts, weep: weep.counts } };
+  return { ...r, log: { her: her.counts, said: her.voice.said, words: her.voice.speech.said, stings: sting.log, things: things.counts, weep: weep.counts } };
 }

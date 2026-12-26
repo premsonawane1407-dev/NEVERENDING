@@ -236,3 +236,11 @@
 * downspout-rainwater2.aif —  — https://freesound.org/people/alienistcog/sounds/124976/ — CC0-1.0
 * walking small street wet asphalt.wav —  — https://freesound.org/people/Federico_Casazza/sounds/539556/ — CC0-1.0
 * Interior | Heavy rain on velux window / skylight / rooflight / roof window —  — https://freesound.org/people/Anya_Media/sounds/872569/ — CC0-1.0
+* where are you.wav —  — https://freesound.org/people/Reitanna/sounds/241585/ — CC0-1.0
+* where are you.wav —  — https://freesound.org/people/Reitanna/sounds/241491/ — CC0-1.0
+* i knoooow you'rrrre heeeere.wav —  — https://freesound.org/people/Reitanna/sounds/241501/ — CC0-1.0
+* don't be afraid.wav —  — https://freesound.org/people/Reitanna/sounds/242864/ — CC0-1.0
+* pleading 'please'.wav —  — https://freesound.org/people/Reitanna/sounds/242868/ — CC0-1.0
+* plead three times.wav —  — https://freesound.org/people/Reitanna/sounds/242869/ — CC0-1.0
+* pleading three times.wav —  — https://freesound.org/people/Reitanna/sounds/242873/ — CC0-1.0
+* yes?.wav —  — https://freesound.org/people/Reitanna/sounds/242637/ — CC0-1.0

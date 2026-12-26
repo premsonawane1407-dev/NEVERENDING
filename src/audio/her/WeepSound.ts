@@ -12,10 +12,13 @@
  *  - the hush (the owner's note: "goes quiet before the hunt"): the crying stops dead mid-breath, and in the same moment the street and the music
  *    fall away, so the silence is the warning; they come back once the hunt has begun (and her sting, if she is seen, takes it from there).
  *  - gone: it fades out as she goes.
+ *  - now and then a word in it: "please", as she pleaded that night (HerSpeech.ts, PLEAD): one stretch in four, never the first, never within
+ *    22 s of the last, through the same hands; and once in the Escape ending's last shot, where the player leaves her (HuntHost).
  */
 import type { AudioEngine } from '../AudioEngine';
 import type { SfxBank, SfxVoice } from '../SfxBank';
 import { mulberry32, type Rng } from '../rng';
+import { PLEAD } from './HerSpeech';
 
 export const WEEP = {
   /** level against the street (linear), and how much louder fully disturbed (dB) */ level: 4, harder: 5,
@@ -26,16 +29,16 @@ export const WEEP = {
 };
 
 export class WeepSound {
-  readonly counts = { stretches: 0, hushes: 0 };
+  readonly counts = { stretches: 0, hushes: 0, pleas: 0 };
   private readonly panner: PannerNode; private readonly lp: BiquadFilterNode; private readonly gain: GainNode; private readonly rng: Rng;
-  private on = false; private voice: SfxVoice | null = null; private restoreIn = -1; private walled = false;
+  private on = false; private voice: SfxVoice | null = null; private restoreIn = -1; private walled = false; private pleaded = -1e9; private pleas: SfxVoice[] = [];
   constructor(private readonly engine: AudioEngine, private readonly sfx: SfxBank, seed = 515) {
     const ctx = engine.ctx, bus = engine.buses.ambience; this.rng = mulberry32(seed);
     this.panner = ctx.createPanner(); this.panner.panningModel = 'HRTF'; this.panner.distanceModel = 'inverse'; this.panner.refDistance = 1.5; this.panner.rolloffFactor = 1; this.panner.maxDistance = 120;
     this.lp = ctx.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = WEEP.hands; this.lp.Q.value = 0.5;
     this.gain = ctx.createGain(); this.gain.gain.value = 0;
     this.gain.connect(this.lp); this.lp.connect(this.panner); this.panner.connect(bus.dry); const wet = ctx.createGain(); wet.gain.value = 0.4; this.panner.connect(wet); wet.connect(bus.wet);
-    sfx.preload('her_sob');
+    sfx.preload('her_sob', 'her_say_please');
   }
   get ready(): boolean { return this.sfx.ready('her_sob'); }
   get weeping(): boolean { return this.on; }
@@ -51,6 +54,7 @@ export class WeepSound {
   hush(): void {
     const e = this.engine, t = e.now; this.on = false; this.counts.hushes++;
     if (this.voice) { const g = this.voice.gain.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + 0.06); this.voice.src.stop(t + 0.08); this.voice = null; }
+    for (const v of this.pleas) { try { v.src.stop(t + 0.06); } catch { /* not started yet or already stopped */ } } this.pleas = [];
     e.setStreetDuck(WEEP.duck, WEEP.fall); e.setBusDuck('music', WEEP.duck, WEEP.fall); this.restoreIn = -1;
   }
   /** the hunt has begun: bring the street back after a moment (a sting may take over first) */
@@ -62,6 +66,12 @@ export class WeepSound {
     if (this.restoreIn < 0 && this.counts.hushes) this.restoreIn = 0;
   }
 
+  /** a "please" in her crying, `delay` s from now (the Escape ending's shot; and now and then by itself, in `frame`) */
+  plead(delay = 0): boolean {
+    const e = this.engine, at = e.now + 0.02 + delay; if (!e.running) return false;
+    const v = this.sfx.play('her_say_please', this.gain, at, { gain: 10 ** ((PLEAD.db + (this.rng() * 2 - 1)) / 20), rate: 0.99 + this.rng() * 0.02 });
+    if (!v) return false; this.pleaded = at; this.counts.pleas++; this.pleas = [...this.pleas.filter((p) => p.end > e.now), v]; return true;
+  }
   /** Once a frame (game time): the next stretch of crying when the last runs out; `meter` 0..1 how disturbed she is. */
   frame(dt: number, meter: number): void {
     const e = this.engine;
@@ -71,6 +81,9 @@ export class WeepSound {
     if (this.voice && this.voice.end - e.now > WEEP.overlap + 0.05) return;
     const at = this.voice ? Math.max(e.now, this.voice.end - WEEP.overlap) : e.now + 0.02;
     const v = this.sfx.play('her_sob', this.gain, at, { gain: 10 ** (((this.rng() * 2 - 1) * 1.5) / 20), rate: (0.97 + this.rng() * 0.05) * (1 + 0.04 * meter) });
-    if (v) { this.voice = v; this.counts.stretches++; }
+    if (v) {
+      this.voice = v; this.counts.stretches++;
+      if (this.counts.stretches > 1 && at - this.pleaded > PLEAD.cool && this.rng() < 1 / PLEAD.one) this.plead(at - e.now + 0.8 + this.rng() * 2.6);
+    }
   }
 }

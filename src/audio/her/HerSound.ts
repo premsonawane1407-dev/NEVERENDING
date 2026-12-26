@@ -25,7 +25,7 @@ export class HerSound {
   readonly counts = { steps: 0, cues: 0, creaks: 0 };
   private readonly head: PannerNode; private readonly feet: PannerNode; private readonly headIn: GainNode; private readonly feetIn: GainNode;
   private readonly cover: BiquadFilterNode; private readonly coverGain: GainNode; private readonly rng: Rng;
-  private x = 0; private y = 0; private z = 0; private covered: Cover = 'none';
+  private x = 0; private y = 0; private z = 0; private covered: Cover = 'none'; private memIn: GainNode | null = null;
 
   constructor(private readonly host: AudioHost, private readonly sfx: SfxBank, seed = 4421) {
     const ctx = host.ctx, bus = host.buses.ambience; this.rng = mulberry32(seed); this.voice = new HerVoice(mulberry32(seed + 1));
@@ -61,10 +61,25 @@ export class HerSound {
   }
   /** one sound of hers now, from `bank` at `db` (a sting's foreground) */
   shout(bank: string, db = 0): boolean { return this.say({ bank, gain: 10 ** (db / 20), delay: 0, rate: 0.97 + this.rng() * 0.06 }); }
+  /**
+   * A word of hers in the story's memory (the 'look' beat: HerSpeech.MEMORY_LINE). Not from where she stands in the world: the memory is seen
+   * drained and soft (Memory.ts), so it is heard the same way, close but with the top taken off and more of the room in it, as Silent Hill 2's
+   * and Resident Evil 7's flashbacks set their voices back from the present.
+   */
+  remembered(bank: string, db: number, delay: number): boolean {
+    const h = this.host; if (!h.running) return false;
+    if (!this.memIn) {
+      const ctx = h.ctx, bus = h.buses.ambience, lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200; lp.Q.value = 0.5;
+      this.memIn = ctx.createGain(); this.memIn.gain.value = HER_LEVEL.voice; this.memIn.connect(lp); lp.connect(bus.dry);
+      const wet = ctx.createGain(); wet.gain.value = 0.8; lp.connect(wet); wet.connect(bus.wet);
+    }
+    const v = this.sfx.play(bank, this.memIn, h.now + 0.01 + delay, { gain: 10 ** (db / 20), rate: 1 }); if (v) this.counts.cues++; return !!v;
+  }
   /** a blow or a shoulder into a door */
   effort(kind: keyof typeof EFFORT): void { this.say(this.voice.effort(kind)); }
-  /** Once a frame while she is out there: her breath and voice by her state. `quiet`: s since she last learnt anything of the player. */
-  frame(dt: number, mind: Mind, distance: number, quiet: number): void { for (const c of this.voice.update(dt, mind, distance, quiet)) this.say(c); }
+  /** Once a frame while she is out there: her breath and voice by her state (and now and then a word: HerSpeech.ts). `quiet`: s since she last
+   *  learnt anything of the player; `hidden`: the player is in a hiding place. */
+  frame(dt: number, mind: Mind, distance: number, quiet: number, hidden = false): void { for (const c of this.voice.update(dt, mind, distance, quiet, hidden)) this.say(c); }
   /** where she is now (for checks) */
   get where(): { x: number; y: number; z: number } { return { x: this.x, y: this.y, z: this.z }; }
 }
