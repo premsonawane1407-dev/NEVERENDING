@@ -251,6 +251,7 @@ a vault or a climb by what is in front of you, and the Resident Evil remakes do 
   (77_05 "look around with flashlight" was tried first: the actor searches bent low the whole time, which read as hunched over, so it was replaced.)
 - **No stagger when she is hit yet.** The CMU stumbles are a small stumble on a turn (91_59) and walking into someone (22_12 / 23_12), not a blow; tried and
   dropped. The hunt's camera jolt carries the hit until a real hit reaction is found.
+  (Dec 26: the Huntress now staggers by physics instead, steps and all, docs/EXPANSION/STAGGER.md; the same could later drive the survivor.)
 - **No climb over tall fences yet.** Searched for a real, licensed clip: CMU has only playground and ladder climbing (subject 1, 13_33) and step-stool
   step-overs (40_07); the LAAS parkour set has vaults and muscle-ups but no licence and only marker data; HDM05 (CC BY-SA) has no climbing; Bandai
   Namco's and Ubisoft's LAFAN1 sets are non-commercial. None shows a 1.9 m fence climbed over, so nothing was built rather than fake it.

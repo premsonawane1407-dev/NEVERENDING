@@ -48,7 +48,11 @@ export class Gameplay {
   /** gaps in board fences on the streets loaded now (gameplay/Squeeze.ts) */
   readonly gaps = new Map<string, NonNullable<Unit['gaps']>[number]>();
   /** a door swung hard into her: its id and how fast it was going (rad/s) */
-  onHitHer?: (id: string, speed: number) => void;
+  /**
+   * A door leaf swung hard into her: `speed` its turn (rad/s); `push` the way it pushes her (unit, level: from the leaf toward her), how fast the leaf
+   * moved where it met her (m/s), how far that is from the hinge, the leaf's width (m) and whether it is an outside door.
+   */
+  onHitHer?: (id: string, speed: number, push: { dx: number; dz: number; edge: number; r: number; width: number; outer: boolean }) => void;
 
   constructor(private readonly collision: CollisionWorld) {}
 
@@ -125,6 +129,12 @@ export class Gameplay {
 
   /** The bodies a door's leaf meets: anyone, and whatever is pushed against it. */
   private withBlock(list: Body[], id: string): Body[] { const b = this.blocks.get(id); return b ? [...list, b.body] : list; }
+  /** where along a leaf it met someone, and which way it pushes them: away from the leaf, on their side of it */
+  private pushOf(door: { dir: number; hitSpeed: number; spec: { hx: number; hz: number; width: number; outer?: boolean } }, b: Body): { dx: number; dz: number; edge: number; r: number; width: number; outer: boolean } {
+    const ux = Math.cos(door.dir), uz = Math.sin(door.dir), rx = b.x - door.spec.hx, rz = b.z - door.spec.hz, w = door.spec.width;
+    const t = Math.max(0.05, Math.min(w, rx * ux + rz * uz)); let px = rx - ux * t, pz = rz - uz * t; const L = Math.hypot(px, pz) || 1; px /= L; pz /= L;
+    return { dx: px, dz: pz, edge: door.hitSpeed * t, r: t, width: w, outer: !!door.spec.outer };
+  }
   /** The use button: true when something was in reach. */
   use(): boolean { return this.interactions.use(); }
 
@@ -135,7 +145,7 @@ export class Gameplay {
     this.bodies.length = Math.min(this.bodies.length, 1); if (this.her && this.bodies.length) this.bodies.push(this.her);
     for (const r of this.doors.values()) {
       const list = this.withBlock(r.door.target > 0 ? this.bodies.slice(0, 1) : this.bodies, r.door.spec.id), was = r.door.angle, e = r.door.update(dt, list); if (e) this.noise(e, !r.by, r.by);   // she stops a door shutting on her; one opening swings past her
-      if (r.door.hit >= 0 && this.her && list[r.door.hit] === this.her) { this.onHitHer?.(r.door.spec.id, r.door.hitSpeed); this.sounds.emit('slam', this.her.x, this.her.z, 0.8, true); }
+      if (r.door.hit >= 0 && this.her && list[r.door.hit] === this.her) { this.onHitHer?.(r.door.spec.id, r.door.hitSpeed, this.pushOf(r.door, this.her)); this.sounds.emit('slam', this.her.x, this.her.z, 0.8, true); }
       if (r.door.angle !== was) this.place(r);
     }
     for (const s of this.sets) s.sync();
