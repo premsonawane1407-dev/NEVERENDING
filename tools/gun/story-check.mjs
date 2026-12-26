@@ -46,6 +46,8 @@ await withPage({ width: 1280, height: 720, query: `?world=city&play&nogui&nohud&
   const apart = Math.hypot(lying.gun.x - lying.page.x, lying.gun.z - lying.page.z), dy = Math.abs(lying.gun.y - lying.page.y);
   check(apart > 0.08 && apart < 0.3 && dy < 0.01, `the revolver lies beside the page on the same surface (${apart.toFixed(2)} m apart, ${dy.toFixed(3)} m higher)`);
   check(!lying.owned, 'the player has no gun before taking it');
+  const carry0 = await ev(() => { const play = window.__lab.app.play; play.setPaused(true); const t = document.querySelector('#pm-carry'); const r = { shown: t?.style.display === 'block', text: t?.textContent ?? '' }; play.setPaused(false); window.__shot.step(2); return r; });
+  check(!carry0.shown, 'the pause card carries no revolver line before it is found');
   // a close look from above with the room's own light (the torch's hot spot washes a small table out at arm's length)
   await ev(async (it) => { const app = window.__lab.app, S = window.__shot, p = app.play.player; await S.standBy(it, 0.6); app.lab.flashlight.setOn(false); p.pitch = -1.05; S.step(8); }, lying.gun); await save('g6-on-the-table');
   await ev(() => { window.__lab.app.lab.flashlight.setOn(true); window.__shot.step(4); });
@@ -86,6 +88,9 @@ await withPage({ width: 1280, height: 720, query: `?world=city&play&nogui&nohud&
   check(got.f === 'D.rounds' && got.held, 'the box is offered and looked at'); await save('g6-rounds-box');
   const pocket = await ev(async () => { const app = window.__lab.app, S = window.__shot, g = app.play.gun; S.tap('KeyE'); await S.wait(() => !app.story.examine.active, 200); S.step(5); return { loose: g.loose, kept: app.story.story.state.gun }; });
   check(pocket.loose === got.before + 1 && pocket.kept?.loose === pocket.loose, `one loose round in the coat on Normal, and kept (${JSON.stringify(pocket)})`);
+  const carry = await ev(() => { const play = window.__lab.app.play; play.setPaused(true); const t = document.querySelector('#pm-carry'); return { shown: t?.style.display === 'block', text: t?.textContent ?? '' }; });
+  check(carry.shown && /Revolver \(\.38\), one loose round/.test(carry.text) && !/live|fired/i.test(carry.text), `the pause card lists the revolver and the loose round, not the cylinder ("${carry.text}")`); await save('g6-pause-card', true);
+  await ev(() => { window.__lab.app.play.setPaused(false); window.__shot.step(2); });
   await ev(() => { window.__shot.tap('KeyJ'); window.__shot.step(5); }); await save('g6-journal', true);
   const errs = messages.filter((m) => /error/i.test(m)).slice(0, 8); if (errs.length) console.log('page errors:', errs);
 });
