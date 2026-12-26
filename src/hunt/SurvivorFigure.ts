@@ -5,7 +5,7 @@
  */
 import { CircleGeometry, Color, CylinderGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector3, type Object3D } from 'three';
 import { CALM, HumanAnimator, type Style } from '../characters/animation/HumanAnimator';
-import { solveLeg } from '../characters/animation/LegIK';
+import { solveLeg, solveTwoBone } from '../characters/animation/LegIK';
 import type { RigBones } from '../characters/animation/RigBones';
 import type { AtmosphereSystem } from '../atmosphere/AtmosphereSystem';
 import type { AtmoLight } from '../atmosphere/types';
@@ -165,10 +165,21 @@ export class SurvivorFigure {
       this.gripAt.set(axisAt.x, axisAt.y, axisAt.z).addScaledVector(aim, GRIP.ahead);
     } else { rig.update(); hand.getWorldPosition(this.at); const g = gripPoint(this.at, hf, this.knuckle); this.gripAt.set(g.x, g.y, g.z).addScaledVector(aim, GRIP.ahead); }
     this.gripDir.copy(aim); this.gripped = true;
-    if (!m) return;
-    if (m.guard > 0.01) { this.lay(rig, 'LeftArm', 'LeftForeArm', 0.2, -0.86, 0.32, m.guard); this.lay(rig, 'LeftForeArm', 'LeftHand', -0.74, 0.56, 0.36, m.guard); }
-    if (m.clutch > 0.01) { this.lay(rig, 'LeftArm', 'LeftForeArm', 0.26, -0.95, -0.04, m.clutch); this.lay(rig, 'LeftForeArm', 'LeftHand', -0.74, -0.1, 0.56, m.clutch); }
+    if (m) {
+      if (m.guard > 0.01) { this.lay(rig, 'LeftArm', 'LeftForeArm', 0.2, -0.86, 0.32, m.guard); this.lay(rig, 'LeftForeArm', 'LeftHand', -0.74, 0.56, 0.36, m.guard); }
+      if (m.clutch > 0.01) { this.lay(rig, 'LeftArm', 'LeftForeArm', 0.26, -0.95, -0.04, m.clutch); this.lay(rig, 'LeftForeArm', 'LeftHand', -0.74, -0.1, 0.56, m.clutch); }
+    }
+    // the free hand out to something (a door's handle, player/locomotion/DoorReach.ts): the arm solved to it, blended in by `reach.weight`; the elbow out and down
+    const R = this.reach; if (R.weight > 0.01 && rig.has('LeftHand')) {
+      rig.update(); const arm = rig.get('LeftArm'), fore = rig.get('LeftForeArm'), hand = rig.get('LeftHand'), qa = arm.quaternion.clone(), qf = fore.quaternion.clone(), qh = hand.quaternion.clone();
+      this.b.set(0.7, -0.55, -0.2).applyAxisAngle(this.up, this.yaw);                                     // her left is +x in her own frame
+      solveTwoBone(rig, 'LeftArm', 'LeftForeArm', 'LeftHand', this.a.set(R.x, R.y, R.z), this.b);
+      rig.add('LeftHand', 0, 0, -35);                                                                       // the wrist bent back a little: the palm to the door
+      const w = R.weight; arm.quaternion.copy(qa.slerp(arm.quaternion.clone(), w)); fore.quaternion.copy(qf.slerp(fore.quaternion.clone(), w)); hand.quaternion.copy(qh.slerp(hand.quaternion.clone(), w)); rig.update();
+    }
   }
+  /** her free (left) hand reaching to a point (world), with this much of the arm (0 = not at all); set each frame by whoever drives it */
+  readonly reach = { x: 0, y: 0, z: 0, weight: 0 };
 
   /** match the light they are standing in */
   private calibrate(torch: boolean, lamp: number): void {

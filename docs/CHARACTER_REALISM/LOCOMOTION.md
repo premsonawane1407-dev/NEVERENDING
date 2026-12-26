@@ -256,6 +256,22 @@ a vault or a climb by what is in front of you, and the Resident Evil remakes do 
   Namco's and Ubisoft's LAFAN1 sets are non-commercial. None shows a 1.9 m fence climbed over, so nothing was built rather than fake it.
 - Checked with `tools/perf/reaction-shots.mjs`; tests in `tests/unit/Moves.test.ts`.
 
+## 2i. Stage 3, doors: her free hand on a door (Dec 26)
+
+`src/player/locomotion/DoorReach.ts`, wired in `gameplay/GameplayHost.ts` (the doors' own `onDoorUse` hook) and `hunt/SurvivorFigure.ts` (the arm):
+
+- **F from further than an arm's length:** she first walks up to the door at a steady walk, the last step toward it, so she ends facing it (you walk up to a
+  door face on). She stands about 0.36 m off it, with her left shoulder in front of the handle. A movement key cancels the walk and uses the door at once.
+- **The hand first, then the door:** her left hand goes out to the handle in about a third of a second (a short aimed reach), and the door starts to swing
+  (or rattles, when locked) only as the hand gets there, the way a hand turns a knob before a door moves. The hand rides the leaf as it swings away, then
+  lets go where it left it and comes back once the door has gone out of reach. A locked door: hand on the knob, the rattle, hand back.
+- **The torch stays in her right hand**, as Leon in the RE2 remake opens doors with his free hand. TLOU2's door work (Kurt Margenau and Maksym Zhuravlov,
+  2021) is the reference for the hand riding the door instead of a canned clip. The handle is taken 0.95 m above the floor she stands on (knobs are
+  0.86 to 1.0 m up).
+- Third person only; in first person, or when she cannot be seen, the door is used at once as before.
+- Checked with `tools/perf/door-reach-shots.mjs` in a real walk-in house: an unlocked front door and a locked one, F pressed from 1.35 m.
+  Tests in `tests/unit/DoorReach.test.ts`.
+
 ## 3. The plan from here (each stage run and checked in the browser before the next)
 
 | Stage | What | Needs from Ram |
