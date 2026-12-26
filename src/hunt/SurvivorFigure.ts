@@ -17,6 +17,7 @@ import { bodyLook, paleness, type BodyLook } from '../player/look';
 import { barrelRadius, beamPitch, GRIP, gripPoint, handOnForearm, layThumb, seatBarrel, solveArm, wrapFinger, wristFor, type V3 } from '../player/torchGrip';
 import type { PreyState } from './Prey';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { newLook, reloadLook } from '../gun/reloadPose';
 import { Revolver } from '../gun/Revolver';
 import type { GunPose } from '../player/ViewModel';
 
@@ -224,7 +225,16 @@ export class SurvivorFigure {
       if (k < 0.5) C.copy(belly); else if (k < 0.75) C.copy(belly).lerp(hip, E((k - 0.5) / 0.25)); else C.copy(hip).lerp(C, E((k - 0.75) / 0.25));
       if (k < 0.75) this.gF.copy(flat).multiplyScalar(0.3).addScaledVector(up, -0.95).normalize();
     }
-    const F = this.gF, U = this.gU.copy(up).addScaledVector(F, -up.dot(F)).normalize(), X = this.gX.crossVectors(U, this.gv.copy(F).negate());
+    // checking and reloading (src/gun/reload.ts, reloadPose.ts): the gun brought in front of the chest, turned for each step (muzzle up for the
+    // ejector, down for the rounds, the open side tipped toward the face)
+    const RL = g.reload, LK = this.look, rh = RL && (RL.active || LK.hold > 0.001) ? E(LK.hold) : 0;
+    if (rh > 0) {
+      const p = LK.pitch * Math.PI / 180, held = this.gD.copy(chest).addScaledVector(flat, 0.3).addScaledVector(up, -0.16).addScaledVector(right, 0.03);
+      C.lerp(held, rh); this.gv.copy(flat).multiplyScalar(Math.cos(p)).addScaledVector(up, Math.sin(p)).addScaledVector(right, -0.25).normalize(); this.gF.lerp(this.gv, rh).normalize();
+    }
+    const F = this.gF, U = this.gU.copy(up).addScaledVector(F, -up.dot(F)).normalize();
+    if (rh > 0) U.applyAxisAngle(F, -LK.roll * Math.PI / 180 * rh);
+    const X = this.gX.crossVectors(U, this.gv.copy(F).negate());
     this.gm.makeBasis(X, U, this.gv.copy(F).negate()); this.gq.setFromRotationMatrix(this.gm);
     // the right arm to the wrist's place against the grip
     const W = this.gW.set(H.wrist.x, H.wrist.y, H.wrist.z).add(rev.grip.centre).applyQuaternion(this.gq).add(C).sub(this.gv.copy(rev.grip.centre).applyQuaternion(this.gq));
@@ -246,17 +256,37 @@ export class SurvivorFigure {
     if (show) {
       this.root.worldToLocal(rev.root.position.copy(C).sub(this.gv.copy(rev.grip.centre).applyQuaternion(this.gq)));
       this.root.getWorldQuaternion(this.q2); rev.root.quaternion.copy(this.q2.invert().multiply(this.gq));
-      rev.pose(g.hammer, g.trigger, g.crane, g.turn, g.eject, g.chambers);
+      rev.pose(g.hammer, g.trigger, rh > 0 ? LK.crane : g.crane, g.turn, rh > 0 ? LK.eject : g.eject, g.chambers);
+    }
+    if (RL) {
+      // the pocket: the left hip, in the gun's frame
+      const hipW = this.gv.copy(chest).addScaledVector(right, -0.2).addScaledVector(up, -0.5).addScaledVector(flat, 0.08), C0 = this.gv2.copy(C).sub(this.at.copy(rev.grip.centre).applyQuaternion(this.gq));
+      const pk = hipW.sub(C0).applyQuaternion(this.q2.copy(this.gq).invert()); reloadLook(rev, RL, LK, pk);
+      if (!RL.active && LK.hold <= 0.001) LK.hold = 0;
     }
     // the torch in the left hand (from the middle of the draw on): carried by the chest, or under the gun hand; its light on the gun's line
-    const T = this.gT, D = this.gD;
+    const T = this.gT, D = this.gD, G0 = this.gGun.copy(C).sub(this.gv.copy(rev.grip.centre).applyQuaternion(this.gq));
     if (k < 0.5) { T.copy(chest).addScaledVector(flat, 0.24).addScaledVector(up, -0.36).addScaledVector(right, -0.02); D.copy(flat); }
     else {
       const carry = this.gW.copy(chest).addScaledVector(flat, 0.3).addScaledVector(right, -0.13).addScaledVector(up, -0.2);
       T.set(H.torchUp.x, H.torchUp.y, H.torchUp.z).applyQuaternion(this.gq).add(C).lerp(carry, 1 - E(a));
       D.copy(flat).addScaledVector(up, -0.15).normalize().lerp(fwd, E(a)).normalize();
     }
-    if (rig.has('LeftHand')) {
+    if (rh > 0) {
+      // the torch by the gun's open side, then under the left arm (its light where the elbow points)
+      const near = this.gv.copy(LK.torchAt).applyQuaternion(this.gq).add(G0); T.lerp(near, E(LK.torchNear));
+      const pit = this.gv2.copy(SL).addScaledVector(up, -0.16).addScaledVector(flat, 0.06).addScaledVector(right, 0.05); T.lerp(pit, E(LK.tuck));
+      D.lerp(this.gv.copy(flat).addScaledVector(up, -0.35).addScaledVector(right, 0.15).normalize(), E(LK.tuck)).normalize();
+    }
+    const freeHand = rh > 0 && LK.free > 0.5;
+    if (rig.has('LeftHand') && freeHand) {
+      // the free left hand at work on the gun (its palm where reloadPose puts it)
+      const WL = this.gW.copy(LK.hand.at).applyQuaternion(this.gq).add(G0);
+      this.gv.set(0.6, -0.6, -0.3).applyAxisAngle(up, this.yaw); solveTwoBone(rig, 'LeftArm', 'LeftForeArm', 'LeftHand', this.a.copy(WL), this.gv);
+      const lf = this.gv.copy(LK.hand.fingers).applyQuaternion(this.gq), lb = this.gv2.copy(LK.hand.back).applyQuaternion(this.gq); lb.addScaledVector(lf, -lb.dot(lf)).normalize();
+      const lt = this.at.crossVectors(lf, lb); this.m4.makeBasis(lf, lb, lt); this.q.setFromRotationMatrix(this.m4).multiply(this.handBindL);
+      const lh = rig.get('LeftHand'); lh.parent!.getWorldQuaternion(this.q2); lh.quaternion.copy(this.q2.invert().multiply(this.q)); rig.update();
+    } else if (rig.has('LeftHand')) {
       const WL = this.gW.copy(T).addScaledVector(D, -0.075).addScaledVector(up, -0.025);
       this.gv.set(0.7, -0.55, -0.2).applyAxisAngle(up, this.yaw);
       solveTwoBone(rig, 'LeftArm', 'LeftForeArm', 'LeftHand', this.a.copy(WL), this.gv);
@@ -268,6 +298,7 @@ export class SurvivorFigure {
     }
     this.gripAt.copy(T); this.gripDir.copy(D); this.gripped = true;
   }
+  private readonly look = newLook(); private readonly gGun = new Vector3();
   /** Close one hand's fingers round a cylinder (axis through `at` along `axis`, radius r), as the torch hand does (torchGrip.wrapFinger); the index left straight when `indexOff`. */
   private closeHand(rig: RigBones, side: 'Left' | 'Right', at: Vector3, axis: Vector3, r: number, back: Vector3, indexOff: boolean): void {
     const P = (n: string): Vector3 => rig.worldPos(n, new Vector3()), V = (p: V3): Vector3 => new Vector3(p.x, p.y, p.z);

@@ -3,6 +3,7 @@ import { RECOIL, recoilCurve } from './shot';
 import { BreathModel, HeartModel } from '../audio/body/Breathing';
 import { Cylinder, type PullResult } from './cylinder';
 import { GunState } from './GunState';
+import { Reload } from './reload';
 import type { GunPose } from '../player/ViewModel';
 
 /**
@@ -24,7 +25,7 @@ import type { GunPose } from '../player/ViewModel';
 /** what the body is doing: how frightened (0..1), how hard it works (0 still .. 0.15 walking .. 0.6 running .. 1 sprinting), crouched 0..1, speed m/s */
 export interface BodyFeel { fear: number; effort: number; crouch: number; speed: number; hiding: boolean }
 
-export const GUN_KEYS = { toggle: ['Digit1', 'KeyH'], aim: 'Mouse2', fire: 'Mouse0', cock: 'Mouse1' };
+export const GUN_KEYS = { toggle: ['Digit1', 'KeyH'], aim: 'Mouse2', fire: 'Mouse0', cock: 'Mouse1', reload: 'KeyR' };
 
 /**
  * The trigger's times (s) and travel (0..1). A Detective Special's double-action pull is about 11 to 12 lb through a long stroke; at a careful pace
@@ -46,16 +47,18 @@ export interface GunControls {
   /** the aim button is down */ aim: boolean;
   /** the fire button is down */ fire: boolean;
   /** the hands are needed for something else (climbing through a window, throwing, examining, in her grip) */ busy: boolean;
+  /** R is held (a short press checks the cylinder, held it reloads) */ reload?: boolean;
 }
 
 export class GunHost {
   readonly state = new GunState();
+  /** checking and reloading (src/gun/reload.ts) */ readonly reload = new Reload();
   cylinder = Cylinder.found(2);
   private breathPhase = 0; private time = 0;
   /** the same breath and heart models the body's sounds use (audio/body/Breathing.ts), run here so that the aim follows the breathing without the sound engine */
   private readonly breath = new BreathModel(seeded(31)); private readonly heart = new HeartModel();
   private readonly sway: AimSway = { yaw: 0, pitch: 0 };
-  readonly pose: GunPose = { drawn: 0, aim: 0, swayYaw: 0, swayPitch: 0, onTrigger: 0, pull: 0, recoil: 0, flash: 0, hammer: 0, trigger: 0, crane: 0, turn: 0, eject: 0, chambers: this.cylinder.chambers };
+  readonly pose: GunPose = { drawn: 0, aim: 0, swayYaw: 0, swayPitch: 0, onTrigger: 0, pull: 0, recoil: 0, flash: 0, hammer: 0, trigger: 0, crane: 0, turn: 0, eject: 0, chambers: this.cylinder.chambers, reload: this.reload };
   /** the cylinder's turn as drawn (chambers turned from the modelled position; follows `cylinder.top`) */
   private turnShown = 0;
   /** the trigger's travel 0..1 */ private pullT = 0;
@@ -70,13 +73,15 @@ export class GunHost {
   /** shots and clicks so far (for the tools) */ shots = 0; clicks = 0;
   /** the hammer was thumbed back this frame */ cockedNow = false;
   /** how much of the aim's wander there is (difficulty: hunt/difficulty.ts GUN_BY_LEVEL) */ swayK = 1;
+  /** loose rounds in the coat pocket */ loose = 0;
+  /** fired cases dropped this frame (they fall to the floor: a clatter she can hear a few metres off) */ casingsNow = 0;
   /** the view's jolt from the last shot (degrees, + up, + right): PlayMode adds it to the camera */ readonly kick = { pitch: 0, yaw: 0 };
   private kickSide = 0; private flashFrame = 9;
   private readonly rng = seeded(97);
 
   /** Hand the gun over (found): as the detective left it, `live` rounds left (difficulty: two, one on Extreme). */
-  give(live = 2): void {
-    this.state.owned = true; this.cylinder = Cylinder.found(live); this.pose.chambers = this.cylinder.chambers; this.turnShown = this.turnFor(this.cylinder.top);
+  give(live = 2, loose = this.loose): void {
+    this.state.owned = true; this.loose = loose; this.cylinder = Cylinder.found(live); this.pose.chambers = this.cylinder.chambers; this.turnShown = this.turnFor(this.cylinder.top);
     this.pullT = 0; this.returning = this.needRelease = this.locked = false; this.partTurn = this.hammerShown = 0; this.sinceShot = Infinity;
   }
 
@@ -88,9 +93,15 @@ export class GunHost {
    * After it, `shot` says whether the hammer fell this frame.
    */
   update(dt: number, pressed: readonly string[], n: number, c: GunControls, feel: BodyFeel): GunPose {
-    this.time += dt; this.shot = null; this.cockedNow = false; let toggle = false, cockKey = false;
-    for (let i = 0; i < n; i++) { const k = pressed[i]!; if (GUN_KEYS.toggle.includes(k)) toggle = true; else if (k === GUN_KEYS.cock) cockKey = true; }
-    const st = this.state, cyl = this.cylinder, T = TRIGGER; st.update(dt, { toggle, aim: c.aim, busy: c.busy });
+    this.time += dt; this.shot = null; this.cockedNow = false; this.casingsNow = 0; let toggle = false, cockKey = false, rKey = false;
+    for (let i = 0; i < n; i++) { const k = pressed[i]!; if (GUN_KEYS.toggle.includes(k)) toggle = true; else if (k === GUN_KEYS.cock) cockKey = true; else if (k === GUN_KEYS.reload) rKey = true; }
+    const st = this.state, cyl = this.cylinder, T = TRIGGER, rl = this.reload;
+    // checking and reloading: only with the gun lowered in the hand; raising it, putting it away or the hands being needed stops it (the cylinder is shut first)
+    const was = rl.active;
+    rl.update(dt, { press: rKey, held: !!c.reload, stop: c.aim || toggle || c.busy || !st.owned, fear: feel.fear }, st.phase === 'lowered' && !c.busy && this.pullT <= 0, cyl, () => this.loose, () => (this.loose > 0 ? (this.loose--, true) : false));
+    for (const e of rl.events) if (e === 'ejected') this.casingsNow = rl.dropped;
+    const handsOnIt = rl.active || was;
+    st.update(dt, { toggle: toggle && !handsOnIt, aim: c.aim && !handsOnIt, busy: c.busy });
     if (dt > 0) this.sinceShot += dt;
     this.breath.update(dt, { effort: feel.effort, fear: feel.fear, hiding: feel.hiding, near: false, alive: true }); this.heart.update(dt, feel.fear, this.breath.debt, true);
     this.breathPhase = advanceBreath(this.breathPhase, this.breath.rate, dt);
@@ -98,7 +109,7 @@ export class GunHost {
     const p = this.pose; p.drawn = st.drawn; p.aim = st.aim; p.swayYaw = this.sway.yaw * this.swayK; p.swayPitch = this.sway.pitch * this.swayK;
 
     // the hammer: thumbed back (only with the gun in the hand and the trigger forward); eased down without a shot when the gun is put away
-    if (cockKey && !c.busy && st.drawn >= 1 && st.phase !== 'stowing' && this.pullT <= 0 && !this.returning && !cyl.cocked && !cyl.open) {
+    if (cockKey && !c.busy && !rl.active && st.drawn >= 1 && st.phase !== 'stowing' && this.pullT <= 0 && !this.returning && !cyl.cocked && !cyl.open) {
       const from = this.turnFor(cyl.top) + this.partTurn; if (cyl.cock()) { this.turnShown = from; this.partTurn = 0; this.cockedNow = true; }
     }
     if (st.phase === 'stowing' && cyl.cocked && this.pullT <= 0) cyl.decock();

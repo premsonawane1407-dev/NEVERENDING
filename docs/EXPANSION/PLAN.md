@@ -21,7 +21,7 @@ games; the principles taken and the rules that follow from them are in `RE_REFER
 7. Story and the three endings.
 8. Polish and frame rate.
 
-Approved 2026-12-26, being built in stages G1 to G6: one revolver late in the story, a stun and never a kill (`GUN_PLAN.md`; G1 the gun in the hands, G2 the shot and G3 her side built 2026-12-26).
+Approved 2026-12-26, being built in stages G1 to G6: one revolver late in the story, a stun and never a kill (`GUN_PLAN.md`; G1 the gun in the hands, G2 the shot, G3 her side and G4 checking and reloading built 2026-12-26).
 
 ## Her three faces (owner, 2026-12-26: "Add them to the plan")
 The game has four Huntress models: the armed hunter (her body with the separate chainsaw), the older all-in-one chainsaw model, a calm one

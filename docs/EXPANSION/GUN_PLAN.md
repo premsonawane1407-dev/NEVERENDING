@@ -321,6 +321,36 @@ banks, so each waits for whatever the other stages have open on those files to m
   her at 9 m, she folds and the saw dies; she pulls the cord and comes on; the second hit sends her walking away with the saw dead; she is
   gone for 69 s; a shot then brings her back within 6 s. Pictures in the project folder, `neverending/screens/gun/g3`.
 
+## G4: checking and reloading (built 2026-12-26)
+* **The steps** (`src/gun/reload.ts`): with the gun lowered in the hand, a short press of R checks: the cylinder is swung out by the torch hand
+  (its light thrown past the open cylinder onto the chambers), tipped toward the face for 0.85 s, and shut; nothing changes in it. Held past
+  0.35 s, when there is anything to do (fired cases, or a loose round and room), the check becomes a reload: the torch goes under the left
+  arm (its beam now where the elbow points, down and to the left: the room goes dark where you were looking), the muzzle up and the left
+  thumb on the ejector rod knocks the fired cases out at the top of its stroke (the live rounds are pushed out with them and go back in),
+  the muzzle down and each loose round taken from the coat pocket and pushed into the chamber that comes under the hammer soonest
+  (0.55 s to fetch, 0.65 s to push home: the plan's 1.2 s each, up to 60 percent slower at full fear), the cylinder shut with the palm and
+  the torch back into the hand. Pressing R again, raising the gun, putting it away or the hands being needed stops it: the hand finishes
+  what it is doing, the cylinder is shut, and the rounds already in stay in. Nothing fires while the cylinder is open; the hammer cannot be
+  cocked during it, and a cocked gun cannot be opened.
+* **The hands** (`src/gun/reloadPose.ts`, the same for both views, in the gun's own frame): the gun is brought in front of the chest and
+  turned for each step (opening and shutting: muzzle a little down, the open side tipped 22 to 28 degrees toward the face; the ejector:
+  muzzle up 50 degrees; loading: muzzle down 12 degrees, tipped 32); the free left hand (the same rigged hand, open) goes from the pocket
+  to under the cylinder, to the rod (cupped, thumb out), to the pocket and back with a round between thumb and fingers, up behind the
+  chamber and thumbs it in, then flat against the cylinder's side to shut it. The places come from reload footage of a Colt Detective
+  Special and The Last of Us Part II's revolver reload (one hand holds the frame and cylinder, the other slots the rounds, at a human pace).
+  First person: `ViewModel.poseReload`, the wrists allowed to bend further during it; third person: `SurvivorFigure.poseGun`, the left arm
+  solved to the free hand, the torch under the arm, the pocket at the left hip.
+* **The cases**: knocked out at the rod's stroke, they fall to the floor: a light clatter in the street's sound record (`fall`, a few
+  metres). Their own recording comes with G5.
+* **Rounds by difficulty** (`GUN_BY_LEVEL`): `?gun` now hands over the found gun and the loose rounds of the difficulty (one on Normal), so the
+  reload can be tried until the story places them (G6).
+* **Checked**: `tests/unit/GunReload.test.ts` (a check changes nothing; a reload empties the cases and loads the round with the live ones
+  kept; about 1.2 s a round, slower frightened; stopped part way the rounds in stay in and it is shut; nothing to do makes it only a check;
+  only lowered, no firing while open, raising stops it) and `tools/gun/reload-check.mjs` in a browser at night, first and third person,
+  with a picture of each step in the project folder, `neverending/screens/gun/g4`.
+* **Not yet**: the cases are not drawn falling (they leave the chambers at the rod's stroke); fingers are shaped by set curls, not fitted by
+  contact as on the grip and the torch.
+
 ## Choices for the owner
 1. The revolver (recommended, the detective's Colt Detective Special look) or Poly Haven's semi-automatic pistol (the best-looking model).
 2. Where it comes from: the detective in place D (recommended), Clara's father in her house, or no story at all.
