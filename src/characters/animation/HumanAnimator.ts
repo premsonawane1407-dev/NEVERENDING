@@ -55,6 +55,19 @@ export const WEEPER: Style = { breathHz: 0.36, breathDepth: 1.3, sway: 0.6, tens
 export const CHAINSAW: Style = { breathHz: 0.34, breathDepth: 1.7, sway: 0.4, tension: 0.9, slump: 0, headDown: 0, tremble: 0, sob: 0, fingerCurl: 0, armDrop: 0, elbow: 0, stance: 0, grip: true, toeOut: 0, headBind: 20, gait: { lean: 4, yaw: 2.5, roll: 1.6, narrow: 0.04, clearance: 0.045, track: 0.15, cross: 0.004, hipIn: 0.7, sway: 0.016, limp: 0.6, limpSide: -1 },
   runGait: { lean: 13, clearance: 0.17, yaw: 6, roll: 2.4, headLevel: 0.9, limp: 0.6, limpSide: -1 } };   // a heavy, lumbering run behind the saw
 
+/**
+ * The Hollow (docs/PREPRODUCTION/HOLLOW_CONCEPT.md section 5; tools/characters/hollow.mjs): no breath and no sway, the trunk carried without the
+ * counter-rotation of a person's walk, the head level and locked (it keeps its target while the body moves under it), an uneven, testing pace (each step
+ * up to a third quicker or slower than the last), the left stride the longer (the right leg is the "bad" one of the limp model), long arms hanging nearly
+ * dead. His legs are 1.37 m, so his stride is scaled 1.6 times (Gait `stride`). The poses that are his alone (the head off its neck, elbows and knees bent
+ * the wrong way, the reach) are HollowPose.ts.
+ */
+export const HOLLOW: Style = { breathHz: 0.04, breathDepth: 0.05, sway: 0.06, tension: 0.3, slump: 0.18, headDown: 4, tremble: 0, sob: 0, fingerCurl: 0.14, armDrop: 87, elbow: 3, stance: -0.015, toeOut: 3,
+  gait: { stride: 1.6, lean: 4, yaw: 0.2, roll: 0.5, pitch: 0.15, arm: 0.1, armDrop: 87, elbow: 4, elbowSwing: 0.1, headLevel: 1, tempo: 0.33, limp: 0.32, limpSide: -1, clearance: 0.07, sway: 0.004, narrow: 0.22, cross: 0.02, hipIn: 1, heel: 6, toeOff: 18 },
+  runGait: { stride: 1.6, lean: 30, yaw: 0.4, roll: 1, pitch: 0.6, arm: 0.22, armDrop: 72, elbow: 8, elbowSwing: 0.1, armAcross: 0, headLevel: 1, tempo: 0.2, limp: 0.28, limpSide: -1, clearance: 0.2, heel: 2, toeOff: 34 } };
+/** observing: completely still (section 5, "Observing") */
+export const HOLLOW_STILL: Style = { ...HOLLOW, sway: 0, breathDepth: 0, tension: 0.25, headDown: 2 };
+
 /** the numeric style values that ease in blendTo */
 const BLEND = ['breathHz', 'breathDepth', 'sway', 'tension', 'slump', 'headDown', 'tremble', 'sob', 'fingerCurl', 'armDrop', 'elbow', 'stance'] as const;
 const FINGERS = ['Index', 'Middle', 'Ring', 'Pinky'] as const;
@@ -73,7 +86,7 @@ export interface CrouchPose { drop: number; back: number; hips: number; trunk: n
 const CROUCH_GAIT: Partial<GaitStyle> = { clearance: 0.035, stance: 0.68, heel: 4, toeOff: 16, roll: 3.6, sway: 0.038, narrow: 0, track: 0.12, headLevel: 0.95, back: 0.04 };
 function crouchGait(gs: GaitStyle, k: number): GaitStyle {
   if (k <= 0.001) return gs;
-  for (const key of Object.keys(CROUCH_GAIT) as Array<keyof GaitStyle>) gs[key] += (CROUCH_GAIT[key]! - gs[key]) * k;
+  for (const key of Object.keys(CROUCH_GAIT) as Array<keyof GaitStyle>) gs[key] = (gs[key] ?? 1) + (CROUCH_GAIT[key]! - (gs[key] ?? 1)) * k;
   gs.yaw *= 1 + 0.35 * k; gs.pitch *= 1 + 0.5 * k; gs.lean *= 1 - 0.6 * k; gs.bob *= 1 - k;   // (the trunk's bend is the posture's, not the gait's)
   return gs;
 }
@@ -108,6 +121,7 @@ export class HumanAnimator {
   time = 0;
   /** Speed over the ground in m/s, set by whatever moves the character (the animator does not move the root). 0 = standing: the idle layers only. */
   speed = 0;
+  private stepRate = 1; private stepSeed = 977;
   /** how far forward this arm is in the gait's swing this frame (degrees, + forward) */
   armSwing(side: 'Left' | 'Right'): number { return this.swing[side]; }
   /** walking backwards: the same stride run the other way (`speed` stays positive) */
@@ -417,9 +431,12 @@ export class HumanAnimator {
     this.gaitW += (gaitTo - this.gaitW) * (1 - Math.exp(-dt / (this.spinGate > 0.5 && gaitTo < this.gaitW ? 0.05 : this.planter ? 0.07 : 0.12)));   // (handed to the feet quickly once it spins)
     if (this.gaitW > (this.planter ? 0.06 : 0.002)) {                                     // (the planted feet take over a little earlier: their own steps carry the end of a stop)
       // (the one you play: a stride fading in is shorter, so it is stepped quicker and the foot on the ground still keeps pace with the ground)
-      const before = this.gaitPhase; this.gaitPhase = advancePhase(this.gaitPhase, (this.backwards ? -dt : dt) / (this.planter ? Math.max(this.gaitW, 0.35) : 1), this.gaitV); if (this.gaitPhase < 0) this.gaitPhase += 1; const gs = crouchGait(styleFor(this.gaitV, { ...WALK, ...st.gait }, { ...RUN, ...st.runGait }), this.posture ? this.crouchK : 0); this.elbowSwing = gs.elbowSwing; this.gaitElbow = gs.elbow;
+      const gs = crouchGait(styleFor(this.gaitV, { ...WALK, ...st.gait }, { ...RUN, ...st.runGait }), this.posture ? this.crouchK : 0); const before = this.gaitPhase; this.gaitPhase = advancePhase(this.gaitPhase, (this.backwards ? -dt : dt) * this.stepRate / (this.planter ? Math.max(this.gaitW, 0.35) : 1), this.gaitV, gs.stride ?? 1); if (this.gaitPhase < 0) this.gaitPhase += 1; this.elbowSwing = gs.elbowSwing; this.gaitElbow = gs.elbow;
       const foot = { Left: this.footTarget.Left.clone(), Right: this.footTarget.Right.clone() }, wide = st.stance + CROUCH.stance * this.crouchK; foot.Left.x += wide; foot.Right.x -= wide;
-      if (this.onFootfall && !this.backwards && this.gaitW > 0.5) { const off = legTiming(gs, this.gaitW, this.gaitV).offset; if (this.gaitPhase < before) this.onFootfall('Left', this.gaitV); else if (before < off && this.gaitPhase >= off) this.onFootfall('Right', this.gaitV); }
+      { const off = legTiming(gs, this.gaitW, this.gaitV).offset, left = this.gaitPhase < before, right = !left && before < off && this.gaitPhase >= off;
+        // an uneven pace (style.gait.tempo): each step is taken a little quicker or slower than the last, at random (the Hollow's stalk: HOLLOW_CONCEPT section 5)
+        if ((left || right) && gs.tempo > 0) { this.stepSeed = (this.stepSeed * 1103515245 + 12345) >>> 0; this.stepRate = 1 + gs.tempo * ((this.stepSeed / 4294967296) * 2 - 1); } else if (gs.tempo <= 0) this.stepRate = 1;
+        if (this.onFootfall && !this.backwards && this.gaitW > 0.5) { if (left) this.onFootfall('Left', this.gaitV); else if (right) this.onFootfall('Right', this.gaitV); } }
       poseGait({ rig, root, foot, armBind: this.armBind, noArms: !!(st.grip || this.armIK), swingOut: this.swing, toeOut: st.toeOut ?? this.toeOutDeg, layer: true, elbowBase: st.elbow }, this.gaitPhase, this.gaitV, { weight: this.gaitW, style: gs });
       if (this.planter) this.lockFeet(gs, st.toeOut ?? this.toeOutDeg);
       if (this.planted) { this.planted = false; this.planter!.active = false; this.inertialize(0.28); }   // planted feet handed to the walk: no pop where they were left

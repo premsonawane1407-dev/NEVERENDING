@@ -11007,6 +11007,59 @@
         }
       ],
       "totalBytes": 16645
+    },
+    {
+      "id": "makehuman/hollow",
+      "name": "The Hollow (from the MakeHuman base mesh)",
+      "source": "makehuman",
+      "role": "antagonist: the Hollow (docs/CHARACTER_REALISM/HOLLOW_MODEL.md)",
+      "pageUrl": "https://github.com/makehumancommunity/makehuman",
+      "authors": [
+        "MakeHuman Community (base mesh, targets, skin weights)",
+        "THE NEVERENDING (reshaped by code)"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseNote": "MakeHuman: \"Targets, proxies and the base mesh are considered graphical assets, covered by CC0\" (static.makehumancommunity.org/oldsite/faq/what_changed_regarding_the_license_in_2020.html); the weights file says license CC0. The skin textures are baked by code (no third-party images).",
+      "origin": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/master/makehuman/data/3dobjs/base.obj",
+          "bytes": 1749303,
+          "sha256": "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c",
+          "note": "fetched by tools/characters/hollow-mesh.mjs into .cache/makehuman (base)"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/master/makehuman/data/rigs/default.mhskel",
+          "bytes": 117790,
+          "sha256": "99f179bce0aa850b45d4191a1d0d234c5851f881c057439470ded3bddf729a24",
+          "note": "fetched by tools/characters/hollow-mesh.mjs into .cache/makehuman (skel)"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/master/makehuman/data/rigs/default_weights.mhw",
+          "bytes": 897521,
+          "sha256": "0f3641d651ae3d00ad6b4ccee43142edb109d3bd909d27d9e4139ef1beed8625",
+          "note": "fetched by tools/characters/hollow-mesh.mjs into .cache/makehuman (weights)"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/master/makehuman/data/targets/macrodetails/universal-male-young-minmuscle-minweight.target",
+          "bytes": 182223,
+          "sha256": "3af713db636eb41f32af5010981bad30efe743a3ab1d4a61c619c664b610a51a",
+          "note": "fetched by tools/characters/hollow-mesh.mjs into .cache/makehuman (thin)"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T18:52:50.000Z",
+          "step": "tools/characters/hollow.mjs: thinned with the MakeHuman target, re-skeletoned to the game's bone names and reshaped to HOLLOW_CONCEPT.md (2.65 m), head drawn onto a faceless skull, chest cavity, Catmull-Clark x1, LOD0 44 k / LOD1 7 k / LOD2 1.7 k triangles, 2048 px base / normal / roughness baked procedurally (tools/characters/hollow-skin.mjs), meshopt"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/characters/hollow.glb",
+          "bytes": 5863756
+        }
+      ],
+      "sha256": "ce041ba5c4669ede4e0bcd197c1d67411229a417bc0632a9680a89e5db2165fe"
     }
   ],
   "updated": "2026-12-26T18:22:56.791Z"

@@ -14,7 +14,7 @@ export type CameraPreset = 'documentary' | 'bodycam';
 export type ViewMode = 'first' | 'third';
 /** How hard the Huntress is to get away from (the numbers: hunt/difficulty.ts). */
 export type Difficulty = 'easy' | 'normal' | 'difficult' | 'extreme';
-export interface PlaySettings { /** who you play (player/protagonists.ts) */ protagonist: string; /** the last difficulty chosen at New Game */ difficulty: Difficulty }
+export interface PlaySettings { /** who you play (player/protagonists.ts) */ protagonist: string; /** the last difficulty chosen at New Game */ difficulty: Difficulty; /** who hunts you in New Game, chosen in the Antagonists studio (hunt/hollow.ts) */ antagonist: 'huntress' | 'hollow' }
 
 export interface GraphicsSettings {
   preset: GraphicsPreset;
@@ -90,7 +90,7 @@ export function defaultSettings(): Settings {
     camera: { view: 'first', preset: 'documentary', motion: { master: 100, bob: 100, sway: 100, roll: 100, breathing: 100, impacts: 100, reduceMotion: false }, intensity: 60, circularMask: false, letterbox: false, fisheye: 100, timestampOverlay: false },
     accessibility: { reducedFlashing: false, captions: true },
     audio: { master: 90, ui: 85, ambience: 80, music: 70 },   // measured balance: a choice peaks about -9 dBFS, the street sits about -33 dBFS RMS
-    play: { protagonist: 'survivor', difficulty: 'normal' },
+    play: { protagonist: 'survivor', difficulty: 'normal', antagonist: 'huntress' },
   };
 }
 
@@ -137,7 +137,7 @@ export function validateSettings(raw: unknown): Settings {
     },
     accessibility: { reducedFlashing: bool(a['reducedFlashing'], d.accessibility.reducedFlashing), captions: bool(a['captions'], d.accessibility.captions) },
     audio: { master: num(au['master'], 0, 100, d.audio.master), ui: num(au['ui'], 0, 100, d.audio.ui), ambience: num(au['ambience'], 0, 100, d.audio.ambience), music: num(au['music'], 0, 100, d.audio.music) },
-    play: { protagonist: typeof pl['protagonist'] === 'string' ? pl['protagonist'] : d.play.protagonist, difficulty: oneOf(pl['difficulty'], ['easy', 'normal', 'difficult', 'extreme'] as const, d.play.difficulty) },
+    play: { protagonist: typeof pl['protagonist'] === 'string' ? pl['protagonist'] : d.play.protagonist, difficulty: oneOf(pl['difficulty'], ['easy', 'normal', 'difficult', 'extreme'] as const, d.play.difficulty), antagonist: oneOf(pl['antagonist'], ['huntress', 'hollow'] as const, d.play.antagonist) },
   };
 }
 

@@ -30,6 +30,7 @@ export interface SavedRun {
   goal: SavedGoal | null;
   difficulty: Difficulty;
   /** a protagonist id (player/protagonists.ts) */ protagonist: string;
+  /** who was hunting (hunt/hollow.ts); older saves have none: the Huntress */ antagonist?: 'huntress' | 'hollow';
 }
 
 const LIMIT = 1e6;   // metres: anything further out is damage, not a place
@@ -56,7 +57,7 @@ export function validateRun(raw: unknown): SavedRun | null {
     version: 1, savedAt: r['savedAt'] as number, seed: r['seed'] as number,
     place: { x: p['x'] as number, z: p['z'] as number, yaw: p['yaw'] as number, pitch: p['pitch'] as number },
     home: { x: h['x'] as number, z: h['z'] as number, yaw: h['yaw'] as number },
-    goal, difficulty: d as Difficulty, protagonist: who,
+    goal, difficulty: d as Difficulty, protagonist: who, ...(r['antagonist'] === 'hollow' ? { antagonist: 'hollow' as const } : {}),
   };
 }
 

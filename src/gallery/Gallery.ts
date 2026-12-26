@@ -17,6 +17,8 @@ import type { SawBar } from '../hunt/splitWelds';
 import type { LabApp } from '../lab/LabApp';
 import { PROTAGONISTS } from '../player/protagonists';
 import { PLAYERS, ROSTER, type Antagonist, type Form, type Move, type SawAct } from './roster';
+import { HollowPose, hollowRest } from '../characters/animation/HollowPose';
+import { HOLLOW_MODEL } from '../hunt/hollow';
 import { buildStudio, type StudioSet } from './studioSet';
 
 export type StudioMode = 'antagonists' | 'protagonists';
@@ -67,7 +69,7 @@ const CSS = `
 .gl-name span{display:block;margin-top:.9em;font-size:11px;letter-spacing:.38em;text-transform:uppercase;color:#85857c}
 .gl-root .gl-name button{pointer-events:auto;font-size:30px;letter-spacing:0;line-height:1}
 .gl-root.near .gl-name,.gl-root.near .gl-hint{opacity:.16}.gl-name,.gl-hint{transition:opacity .4s}
-.gl-back{position:absolute;left:5vw;bottom:5vh}.gl-play{position:absolute;right:5vw;bottom:5vh}
+.gl-back{position:absolute;left:5vw;bottom:5vh}.gl-play{position:absolute;right:5vw;bottom:5vh}.gl-pick{position:absolute;right:5vw;bottom:calc(5vh + 46px)}
 .gl-hint{position:absolute;left:0;right:0;bottom:1.8vh;text-align:center;font-size:9.5px;letter-spacing:.32em;text-transform:uppercase;color:#47473f;pointer-events:none}
 .gl-load{position:absolute;left:0;right:0;top:44%;text-align:center;letter-spacing:.46em;text-transform:uppercase;color:#6f6e66;pointer-events:none}
 `;
@@ -95,7 +97,7 @@ export class Gallery {
     const root = (this.root = document.createElement('div')); root.className = 'gl-root'; root.dataset['gallery'] = 'root';
     root.innerHTML = `<div class="gl-drag"></div><div class="gl-words left" data-k="forms"></div><div class="gl-words right" data-k="moves"></div>
       <div class="gl-name"><button type="button" class="gl-prev" aria-label="Previous">&#8249;</button><div aria-live="polite"><b></b><span></span></div><button type="button" class="gl-next" aria-label="Next">&#8250;</button></div>
-      <div class="gl-load"></div><button type="button" class="gl-back">Back</button><button type="button" class="gl-play">Play as her</button>
+      <div class="gl-load"></div><button type="button" class="gl-back">Back</button><button type="button" class="gl-play">Play as her</button><button type="button" class="gl-pick">Choose</button>
       <div class="gl-hint"></div>`;
     document.body.appendChild(root);
     this.q('.gl-back').addEventListener('click', () => this.close());
@@ -103,6 +105,8 @@ export class Gallery {
       if (this.mode === 'protagonists') { this.app.settings.play.protagonist = this.roster[this.who]!.id; this.app.applyAll(); this.button(); return; }
       const play = this.onPlay; if (!play) return; this.onClose = null; this.close(); play();
     });
+    // antagonists: who hunts you in a new game (Settings play.antagonist, read by the hunt when a run begins: hunt/hollow.ts)
+    this.q('.gl-pick').addEventListener('click', () => { const a = this.roster[this.who]; if (this.mode !== 'antagonists' || !a?.hunts) return; this.app.settings.play.antagonist = a.id === 'hollow' ? 'hollow' : 'huntress'; this.app.applyAll(); this.button(); });
     this.q('.gl-prev').addEventListener('click', () => this.cycle(-1)); this.q('.gl-next').addEventListener('click', () => this.cycle(1));
     const drag = this.q('.gl-drag'); let held = -1;
     drag.addEventListener('pointerdown', (e) => { held = e.pointerId; drag.setPointerCapture(e.pointerId); });
@@ -112,7 +116,7 @@ export class Gallery {
       if (e.buttons & 2) this.lift = clamp(this.lift + e.movementY * 0.0007 * this.dist, -0.8, 0.8);
       else { this.yaw -= e.movementX * 0.007; this.pitch = clamp(this.pitch + e.movementY * 0.004, -0.14, 1.05); }
     });
-    drag.addEventListener('wheel', (e) => { e.preventDefault(); this.dist = clamp(this.dist * Math.exp(e.deltaY * 0.0011), 0.75, 5.6); }, { passive: false });
+    drag.addEventListener('wheel', (e) => { e.preventDefault(); this.dist = clamp(this.dist * Math.exp(e.deltaY * 0.0011), 0.75, 5.6 * Math.max(1, (this.roster[this.who]?.height ?? 1.7) / 1.7)); }, { passive: false });
     drag.addEventListener('contextmenu', (e) => e.preventDefault());
     this.anchor.name = 'gallery-anchor';
   }
@@ -158,7 +162,10 @@ export class Gallery {
     const b = this.q<HTMLButtonElement>('.gl-play'), a = this.roster[this.who]!, chosen = this.mode === 'protagonists' && this.app.settings.play.protagonist === a.id;
     b.textContent = this.mode === 'antagonists' ? 'Play as her' : chosen ? 'Chosen' : 'Choose';
     b.disabled = chosen; b.classList.toggle('sel', chosen);
-    b.style.display = a.forms.length && (this.mode === 'protagonists' || this.onPlay) ? '' : 'none';
+    b.style.display = a.forms.length && (this.mode === 'protagonists' || (this.onPlay && a.id === 'huntress')) ? '' : 'none';   // (playing as him is not built: only she can be played)
+    const k = this.q<HTMLButtonElement>('.gl-pick'), hunts = this.mode === 'antagonists' && !!a.hunts && a.forms.length > 0, mine = hunts && this.app.settings.play.antagonist === (a.id === 'hollow' ? 'hollow' : 'huntress');
+    k.style.display = hunts ? '' : 'none'; k.textContent = mine ? 'Hunts you' : 'Choose'; k.disabled = mine; k.classList.toggle('sel', mine);
+    k.title = 'Who hunts you in a new game';
   }
 
   /** their street shading is made to survive the torch; here the one lamp is allowed to light them, with next to nothing filling the shadows */
@@ -184,7 +191,7 @@ export class Gallery {
     let p = this.models.get(key);
     if (!p) {
       p = form.playable ? this.person(model) : (async (): Promise<Shown> => {
-        const m = model === 'armed' ? await armedModel(this.app) : new CharacterModel(await this.app.stage.scene(model));
+        const m = model === 'armed' ? await armedModel(this.app) : new CharacterModel(await this.app.stage.scene(model), undefined, model === HOLLOW_MODEL ? 'hollow' : 'calm');
         m.root.visible = false; this.anchor.add(m.root);
         this.relight(m.root);
         let fx: SawFx | null = null;
@@ -193,6 +200,10 @@ export class Gallery {
           const saw = anim.rig.get('Chainsaw'), bar = saw.userData['bar'] as SawBar | null | undefined;
           if (bar) fx = new SawFx(saw, bar, new Group());         // the chain runs; the exhaust is left out (indoors it hangs as a grey lump)
           anim.overlay = (rig) => applySawPose(rig, this.live, this.clock);
+        }
+        if (model === HOLLOW_MODEL && anim) {                                                       // his pose layer, as the move asks (watching, the pause, the reach)
+          const pose = new HollowPose(7), st = hollowRest();
+          anim.overlay = (rig, dt) => { const want = { ...hollowRest(), ...(this.move?.hollow ?? {}) }, k = Math.min(1, dt * 4); st.reach += (want.reach - st.reach) * k; st.pause += (want.pause - st.pause) * k; st.hunt += (want.hunt - st.hunt) * k; st.still += ((this.move && this.move.speed > 0 ? 0 : 1) - st.still) * k; pose.apply(rig, st, dt); };
         }
         return { root: m.root, animator: m.animator, fx, setStyle: (name) => m.setStyle(name), step: (camera, dt, move) => { if (m.animator) m.animator.speed = move.speed; m.update(camera, dt, move.gaze !== false && move.speed === 0); } };
       })();
@@ -204,6 +215,7 @@ export class Gallery {
   /** Choose who, which form and which move; the lights cut while the change is made. */
   private pick(who: number, form: number, move: number): void {
     const a = this.roster[who]!, f = a.forms[form], mv = f?.moves[move] ?? null, changedBody = who !== this.who || form !== this.form || !this.shown;
+    if (who !== this.who || !this.shown) this.dist = Math.min(6.4, 4.3 * Math.max(1, (a.height ?? 1.7) / 1.7));   // stand back for a tall one
     this.who = who; this.form = form; this.moveAt = move; this.lists();
     this.q('.gl-name b').textContent = a.name; this.q('.gl-name span').textContent = f ? f.line : a.line;
     this.button();
@@ -247,7 +259,7 @@ export class Gallery {
     set.follow(this.anchor.position.x * (pace > 0 ? 1 : 0), this.anchor.position.z * (pace > 0 ? 1 : 0)); set.update(this.clock, dt);
     this.root.classList.toggle('near', this.dist < 2);                          // close up, the words get out of her face
     // the camera follows her, and looks higher the closer it comes
-    const near = clamp((2.6 - this.dist) / 1.6, 0, 1), eye = s ? 0.86 + 0.6 * near : 1.2;
+    const tall = (this.roster[this.who]?.height ?? 1.7) / 1.7, near = clamp((2.6 * tall - this.dist) / 1.6, 0, 1), eye = s ? (0.86 + 0.6 * near) * tall : 1.2;   // (the Hollow is 2.65 m: the view rises and stands back with him)
     const gx = s && pace > 0 ? this.anchor.position.x : 0, gz = s && pace > 0 ? this.anchor.position.z : 0, k = this.fresh ? 1 : 1 - Math.exp(-dt * 6);
     this.target.x += (gx - this.target.x) * k; this.target.z += (gz - this.target.z) * k; this.target.y += (eye + this.lift - this.target.y) * k;
     const c = Math.cos(this.pitch), d = s ? this.dist : this.dist * 1.2;      // (The Hollow is very tall)

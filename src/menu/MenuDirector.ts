@@ -341,7 +341,7 @@ export class MenuDirector {
    */
   continueRun(): boolean {
     const run = this.saved; if (!run || !this.flow.acceptsMenuInput || this.cont) return false;
-    const st = this.app.settings; st.play.difficulty = run.difficulty; st.play.protagonist = run.protagonist; this.app.applyAll();   // (which also saves the settings)
+    const st = this.app.settings; st.play.difficulty = run.difficulty; st.play.protagonist = run.protagonist; st.play.antagonist = run.antagonist ?? 'huntress'; this.app.applyAll();   // (which also saves the settings)
     this.app.resumeRun = { home: { ...run.home }, goal: run.goal ? { ...run.goal, house: { ...run.goal.house } } : null };
     if (!this.startNewGame()) { this.app.resumeRun = null; return false; }
     this.cont = { run, frames: 0, placed: false }; this.contK = 1; this.note('continue'); this.apply();
@@ -371,7 +371,7 @@ export class MenuDirector {
     const app = this.app, p = app.play.player, h = app.hunt, home = h?.home ?? { x: p.x, z: p.z, yaw: p.yaw }, g = h?.goal ?? null;
     const run: SavedRun = {
       version: 1, savedAt: Date.now(), seed: this.seed, place: { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch }, home: { x: home.x, z: home.z, yaw: home.yaw },
-      goal: g ? { x: g.x, z: g.z, variant: g.variant, house: { ...g.house } } : null, difficulty: app.settings.play.difficulty, protagonist: app.settings.play.protagonist,
+      goal: g ? { x: g.x, z: g.z, variant: g.variant, house: { ...g.house } } : null, difficulty: app.settings.play.difficulty, protagonist: app.settings.play.protagonist, antagonist: app.hunt?.who ?? app.settings.play.antagonist,
     };
     if (!saveRun(this.storage, run)) return false;
     this.saved = run; this.sinceSave = 0; return true;

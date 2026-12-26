@@ -46,6 +46,10 @@ import { doorPush, SHOT_PUSH, Stagger, type Blow } from './Stagger';
 import { applyStagger } from './staggerPose';
 import type { SawBar } from './splitWelds';
 import { ENDING, endingAt, type EndingKind, type EndingPlace } from './EndingShot';
+import { asAntagonist, HOLLOW_MODEL, hollowHunt, type AntagonistId } from './hollow';
+import { HollowPose, hollowRest } from '../characters/animation/HollowPose';
+import { HollowSound } from '../audio/hollow/HollowSound';
+import type { CharacterModel as Model } from '../characters/CharacterModel';
 
 /** the first model, hands and saw in one piece (`?saw=old`), and the empty-handed one fitted with the owner's separate saw */
 const FUSED = 'huntress_chainsaw', ARMED = 'huntress_armed';
@@ -65,6 +69,10 @@ export function huntRequested(): 'hunt' | 'now' | null {
 
 export interface HuntController {
   readonly hunt: Hunt;
+  /** who is hunting in this run (the Antagonists studio's choice when the run began: hunt/hollow.ts) */
+  readonly who: AntagonistId;
+  /** the Hollow's own sounds (null until sound has started, or he has not hunted yet) */
+  readonly hollowSound: HollowSound | null;
   readonly world: HuntWorld;
   readonly overlay: HuntOverlay;
   readonly audio: HuntAudio | null;
@@ -132,13 +140,21 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   const lab = app.lab, col = lab.collision, cam = lab.camera, stage = app.stage, play = app.play;
   const name = new URLSearchParams(location.search).get('saw') === 'old' ? FUSED : await armed(app);
   const model = await stage.show(name); stage.hide();
-  const anim = model.animator; if (!anim || !anim.rig.has('Chainsaw')) { console.warn('[hunt] the chainsaw model has no saw bone: the hunt is off'); return null; }
-  const rig = anim.rig, saw = rig.get('Chainsaw'), bar = saw.userData['bar'] as SawBar | null | undefined;
+  const herAnim = model.animator; if (!herAnim || !herAnim.rig.has('Chainsaw')) { console.warn('[hunt] the chainsaw model has no saw bone: the hunt is off'); return null; }
+  const saw = herAnim.rig.get('Chainsaw'), bar = saw.userData['bar'] as SawBar | null | undefined;
+  // the Hollow (tools/characters/hollow.mjs): made now as well, so that a run can be his (the studio's choice is read when each run begins)
+  let hollow: Model | null = null;
+  try { await stage.preload(HOLLOW_MODEL, 'hollow'); const h = await stage.show(HOLLOW_MODEL, 'hollow'); stage.hide(); hollow = h.animator ? h : null; } catch (e) { console.warn('[hunt] no Hollow model: only the Huntress hunts', e); }
+  /** who this run is: the body, its rig and the bone his or her sounds come from */
+  let who: AntagonistId = 'huntress', anim = herAnim, rig = herAnim.rig, voiceBone = saw;
+  const isHollow = (): boolean => who === 'hollow';
+  const storyNow = (): typeof app.story => (who === 'hollow' ? null : app.story);       // the story is hers: in his nights it does not run
   const fx = bar ? new SawFx(saw, bar, lab.scene) : null; if (fx) for (const m of fx.solids) patchMaterial(m, { feature: 'none', fog: 'normal' });
   if (!new URLSearchParams(location.search).has('nocharwarm')) {
     warm(app, name);
     // her other two faces (docs/EXPANSION/PLAN.md, "Her three faces"): the calm one at the first meeting, the weeping one between hunts; drawn once now, so no stall when she first shows
     for (const face of ['huntress_calm', 'huntress_crying']) { await stage.preload(face); warm(app, face); }
+    if (hollow) warm(app, HOLLOW_MODEL);
   }
 
   // ---------------------------------------------------------------------------------------------------------- the street, as she knows it
@@ -233,10 +249,17 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     stagger.blow(kind, dx, dz, dv, hunt.x, hunt.z, hunt.yaw, _fl, _fr);
   };
   stagger.onStep = (_side, hard) => { if (hunt.visible && !play.paused) herStep(hard ? 1.7 : 0.7); };
-  anim.overlay = (r) => {
-    if (!(hunt.visible || scares?.herShown || app.story?.herShown)) return;
+  herAnim.overlay = (r) => {
+    if (isHollow() || !(hunt.visible || scares?.herShown || storyNow()?.herShown)) return;
     if (hunt.visible && stagger.weight > 0) applyStagger(r, stagger, (x, z) => lab.groundY(x, z), ankle);
     applySawPose(r, live, time);
+  };
+  // his: the head off its neck, the joints the wrong way, the reach (characters/animation/HollowPose.ts)
+  const hPose = new HollowPose((Math.random() * 1e9) | 0), hState = hollowRest();
+  if (hollow?.animator) hollow.animator.overlay = (r, dt) => {
+    if (!isHollow() || !(hunt.visible || scares?.herShown)) return;
+    if (hunt.visible && stagger.weight > 0) applyStagger(r, stagger, (x, z) => lab.groundY(x, z), ankle);
+    hPose.apply(r, hState, dt);
   };
   let engine: AudioEngine | null = null, audio: HuntAudio | null = null, music: Music | null = null, levels = '';
   /** your own body's recorded sounds (audio/body): feet, clothes, breath, heart; HuntAudio's built ones stand in until they have loaded */
@@ -255,8 +278,12 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   const view: TownView = { x: 0, y: 0, z: 0, fx: 0, fz: -1, speed: 0, surface: 'asphalt' };
   /** her own recorded sounds (audio/her): bare feet by the ground, breath and voice by her state; the stings; the things thrown and the blocked doors */
   let memHooked = false; let her: HerSound | null = null, sting: Stinger | null = null, things: ThingSounds | null = null, hideDuck = 1, weep: WeepSound | null = null, weepWas = 'off'; const herG: GroundSample = { y: 0, surface: 'asphalt' };
-  const herStep = (speed: number): void => { if (her?.ready) { lab.ground.sample(sound.x, sound.z, herG); if (her.step(speed, herG.surface, !!app.glass?.at(sound.x, sound.z))) return; } audio?.step(speed); };
-  anim.onFootfall = (_foot, speed) => { if ((hunt.visible || scares?.herShown || app.story?.herShown) && !play.paused) herStep(speed); };       // her steps are only ever heard where she really is (a scare or the first meeting shows her too)
+  let hollowSnd: HollowSound | null = null;
+  const herStep = (speed: number): void => {
+    if (isHollow()) { if (hollowSnd?.ready) { lab.ground.sample(sound.x, sound.z, herG); hollowSnd.step(speed, herG.surface, !!app.glass?.at(sound.x, sound.z)); } return; }
+    if (her?.ready) { lab.ground.sample(sound.x, sound.z, herG); if (her.step(speed, herG.surface, !!app.glass?.at(sound.x, sound.z))) return; } audio?.step(speed); };
+  herAnim.onFootfall = (_foot, speed) => { if (!isHollow() && (hunt.visible || scares?.herShown || storyNow()?.herShown) && !play.paused) herStep(speed); };
+  if (hollow?.animator) hollow.animator.onFootfall = (_foot, speed) => { if (isHollow() && (hunt.visible || scares?.herShown) && !play.paused) herStep(speed); };       // her steps are only ever heard where she really is (a scare or the first meeting shows her too)
   const ownStep = play.player.onFootstep;
   play.player.onFootstep = (foot, surface, speed, sprinting) => {
     ownStep?.(foot, surface, speed, sprinting);
@@ -284,7 +311,18 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   const hush = (on: boolean): void => { music?.mute(on); body?.mute(on); if (borrowed) audio?.mute(on); else void (on ? engine?.suspend() : engine?.resume()); };
   window.addEventListener('pointerdown', wake); window.addEventListener('keydown', wake);                   // browsers only allow sound after a click or a key
   if (navigator.userActivation?.hasBeenActive) wake();
-  scares = createStreetScares(app, name, 'chainsaw', () => engine);                                       // between her hunts (scares/; plan of 2026-12-25)
+  const herScares = createStreetScares(app, name, 'chainsaw', () => engine);                                       // between her hunts (scares/; plan of 2026-12-25)
+  const hisScares = hollow ? createStreetScares(app, HOLLOW_MODEL, 'hollow-still', () => engine, { weeping: false }) : null;   // his: seen far off, at a window, round a corner; never weeping
+  scares = herScares;
+  /** a run begins: whose it is, from the studio's choice (or the saved run's, for Continue) */
+  const use = (id: AntagonistId): void => {
+    who = id === 'hollow' && hollow?.animator ? 'hollow' : 'huntress';
+    const m = who === 'hollow' ? hollow! : model; anim = m.animator!; rig = anim.rig; voiceBone = who === 'hollow' ? (rig.has('Spine2') ? rig.get('Spine2') : rig.get('Hips')) : saw;
+    const other = who === 'hollow' ? herScares : hisScares; other?.reset();
+    scares = who === 'hollow' ? hisScares : herScares;
+    hunt.profile(who === 'hollow' ? hollowHunt(level(app.settings.play.difficulty).tune) : {});
+  };
+  const bodyName = (): string => (isHollow() ? HOLLOW_MODEL : name);
 
   // ---------------------------------------------------------------------------------------------------------- what happens to the player
   const head = new Vector3(), at = new Vector3(), ahead = new Vector3();
@@ -295,17 +333,20 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
 
   const happen = (e: HuntEvent): void => {
     switch (e) {
-      case 'spawn': stagger.clear(); void stage.show(name); stage.current?.setStyle('chainsaw'); Object.assign(live, restPose()); release(); overlay.clear(); break;
-      case 'seen': { const d = Math.hypot(hunt.x - play.player.x, hunt.z - play.player.z); if (!sting?.play(d < 6 ? 'close' : 'seen', d < 6 ? () => her?.shout('her_hiss', -2) : undefined)) audio?.sting(); body?.startle(); play.body.reactions.happen('seen'); break; }
-      case 'found': hiding?.out(); if (!sting?.play('found', () => her?.shout('her_growl', 0))) audio?.sting(); body?.startle(); break;                                    // she pulled the door open, or looked under: out you come
+      case 'spawn': stagger.clear(); void stage.show(bodyName()); stage.current?.setStyle(isHollow() ? 'hollow' : 'chainsaw'); Object.assign(live, restPose()); Object.assign(hState, hollowRest()); release(); overlay.clear(); break;
+      case 'seen': { const d = Math.hypot(hunt.x - play.player.x, hunt.z - play.player.z); if (!sting?.play(d < 6 ? 'close' : 'seen', d < 6 ? () => (isHollow() ? hollowSnd?.cue('seen') : her?.shout('her_hiss', -2)) : undefined)) audio?.sting(); body?.startle(); play.body.reactions.happen('seen'); break; }
+      case 'found': hiding?.out(); if (!sting?.play('found', () => (isHollow() ? hollowSnd?.cue('seen') : her?.shout('her_growl', 0)))) audio?.sting(); body?.startle(); break;
+      case 'freeze': hollowSnd?.cue('freeze'); break;                                                // he stops dead under your eyes (Hunt.unnaturalPause)
+      case 'unfreeze': hollowSnd?.cue('unfreeze'); break;
+      case 'lunge': hollowSnd?.cue('lunge'); break;                                    // she pulled the door open, or looked under: out you come
       case 'yank': audio?.yank(); break;
       case 'catch': audio?.catches(); break;
-      case 'windup': audio?.swing(); her?.effort('swing'); break;
-      case 'force': her?.effort('shove'); break;
+      case 'windup': if (!isHollow()) { audio?.swing(); her?.effort('swing'); } break;
+      case 'force': if (isHollow()) hollowSnd?.cue('hit'); else her?.effort('shove'); break;
       case 'wound': if (lab.flashlight.on) play.torchFault.jolt('blow'); audio?.wound(); hurtSide = sideOfHer(); overlay.hit(hurtSide); jolt = 1.5; hurt = 1; break;
-      case 'kill': audio?.kill(); hurtSide = sideOfHer(); overlay.hit(hurtSide); jolt = 1.4; capture = 0; break;
-      case 'despawn': stagger.clear(); stage.hide(); audio?.farRev(); release(); overlay.clear(); break;             // gone, but you hear her rev somewhere off
-      case 'shotHit': her?.shout('her_pain', 0); break;                                              // the revolver hit her (src/gun; GUN_PLAN.md)
+      case 'kill': if (isHollow()) hollowSnd?.cue('take'); else audio?.kill(); hurtSide = sideOfHer(); overlay.hit(hurtSide); jolt = 1.4; capture = 0; break;
+      case 'despawn': stagger.clear(); stage.hide(); if (!isHollow()) audio?.farRev(); release(); overlay.clear(); break;             // gone, but you hear her rev somewhere off
+      case 'shotHit': if (isHollow()) hollowSnd?.cue('hit'); else her?.shout('her_pain', 0); break;                                              // the revolver hit her (src/gun; GUN_PLAN.md)
       default: break;
     }
   };
@@ -365,14 +406,14 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     const L = endingAt(S.kind, S.t, S.place, S.side), I = play.intro, p = play.player; p.eye(1, shotEye);
     I.ox = L.cam.x - shotEye.x; I.oy = L.cam.y - shotEye.y; I.oz = L.cam.z - shotEye.z; I.yaw = L.cam.yaw - p.yaw; I.pitch = L.cam.pitch - p.pitch;
     if (L.her) {                                                                                     // the Escape: her weeping where the player left her
-      if (!S.her) { S.her = true; void stage.show('huntress_crying'); stage.current?.setStyle('crying'); weep?.weep(); weep?.plead(PLEAD.escape); }   // and once, "please", as the player leaves her
+      if (!S.her) { S.her = true; if (isHollow()) { void stage.show(HOLLOW_MODEL); stage.current?.setStyle('hollow-still'); } else { void stage.show('huntress_crying'); stage.current?.setStyle('crying'); weep?.weep(); weep?.plead(PLEAD.escape); } }   // his Escape: he stands where you left him, watching
       const y = lab.groundY(L.her.x, L.her.z); stage.setPose(L.her.x, y, L.her.z, L.her.yaw); stage.gaze = false; const a = stage.current?.animator; if (a) a.speed = 0; weep?.at(L.her.x, y, L.her.z, false);
     }
     if (!L.lit && safe) { safe.dispose(); safe = null; }                                             // the Truth: the light that would not go off goes off
     if (S.screen) { S.screen.style.background = L.white > L.black ? '#f2efe8' : '#000'; S.screen.style.opacity = Math.max(L.black, L.white).toFixed(3); }
     if (S.t >= (S.kind === 'escape' ? ENDING.escape.length : ENDING.truth.length)) {
       shot = null; Object.assign(play.intro, { on: false, ox: 0, oy: 0, oz: 0, yaw: 0, pitch: 0, roll: 0, breath: 1, viewK: 0 }); lab.flashlight.setOn(S.torch);
-      if (S.her) { stage.hide(); weep?.gone(); } S.screen?.remove(); card(S.kind);
+      if (S.her) { stage.hide(); if (!isHollow()) weep?.gone(); } S.screen?.remove(); card(S.kind);
     }
   };
   const win = (): void => { winT = 0; hunt.stop(); scares?.reset(); stage.hide(); release(); startShot('escape'); audio?.door(); };
@@ -386,7 +427,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   const retry = (): boolean => {
     if (hunt.state !== 'dead' || !overlay.ready || play.paused) return false;
     const c = hunt.checkpoint; hunt.retry(); scares?.reset(); release(); overlay.clear(); stage.hide();
-    if (app.story?.finalPursuit) { play.player.teleport(home.x, home.z, home.yaw, 0); newGoal(); return true; }     // the Lost ending: the same night again, from where it began
+    if (storyNow()?.finalPursuit) { play.player.teleport(home.x, home.z, home.yaw, 0); newGoal(); return true; }     // the Lost ending: the same night again, from where it began
     play.player.teleport(c.x, c.z, c.yaw, 0.02); if (safe) overlay.objective(AIM, 5);
     return true;
   };
@@ -398,7 +439,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
       if (started) { started = false; winT = -1; safe?.dispose(); safe = null; hunt.restart(); scares?.reset(); release(); overlay.clear(); }
       return;
     }
-    const cutscene = !!shot || !!app.story?.remembering;                            // (the story's memory or an ending's last shot has the camera: the run goes on under it)
+    const cutscene = !!shot || !!storyNow()?.remembering;                            // (the story's memory or an ending's last shot has the camera: the run goes on under it)
     if (!play.active || (play.intro.on && !cutscene)) {                             // the menu has the camera, or the street has been left: nothing is out there
       if (started) { started = false; winT = -1; safe?.dispose(); safe = null; hunt.restart(); scares?.reset(); release(); overlay.clear(); stage.hide(); fx?.update(0, 0, true); }
       if (engine && !wasPaused) { wasPaused = true; hush(true); }
@@ -410,13 +451,15 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     }
     if (play.paused) { anim.speed = 0; return; }
     if (!started) {
-      started = true; hunt.tune(level(app.settings.play.difficulty).tune); gp.sounds.carryOver.shot = hunt.cfg.shotCarry;
-      const r = app.resumeRun; app.resumeRun = null;                                   // CONTINUE (menu/MenuDirector): the run's own start and house, not new ones from here
+      const r = app.resumeRun; app.resumeRun = null;
+      use(asAntagonist(new URLSearchParams(location.search).get('antagonist') ?? app.settings.play.antagonist));   // (`?antagonist=hollow`: his night straight away, for trying it)                              // who hunts this run (MenuDirector puts a saved run's back into the settings for Continue)
+      if (app.story) app.story.off = isHollow();
+      started = true; hunt.tune(level(app.settings.play.difficulty).tune); gp.sounds.carryOver.shot = hunt.cfg.shotCarry;                                   // CONTINUE (menu/MenuDirector): the run's own start and house, not new ones from here
       if (r) { home.x = r.home.x; home.z = r.home.z; home.yaw = r.home.yaw; keepGoal(r.goal); } else { home.x = play.player.x; home.z = play.player.z; home.yaw = play.player.yaw; newGoal(); music?.cue('prologue', 0.55); }   // a new game opens on the arrival theme
-      app.story?.begin(!!r);                                                          // the quiet at the start of a run, and the first meeting (src/story)
+      storyNow()?.begin(!!r);                                                          // the quiet at the start of a run, and the first meeting (src/story)
       scares?.tune(app.settings.play.difficulty);
     }
-    const story = app.story;
+    const story = isHollow() ? null : app.story;
     hunt.holdReturn = (scares?.director.holdHunt ?? false) || (story?.holdHunt ?? false);   // a street scare is playing, or the quiet at the start of a run, or the first meeting: she waits
     lab.weather.mood.hunting = hunt.visible; lab.weather.mood.final = !!story?.finalPursuit; hunt.masking = lab.weather.rain;   // the rain: harder while she is out (atmosphere/Weather.ts), and it covers quiet sounds
     hunt.update(dt); time += dt; safe?.update(time);
@@ -431,7 +474,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     scares?.frame(dt, { idle: hunt.enabled && hunt.state === 'dormant' && winT < 0 && !(story?.meeting ?? false), met: hunt.met, returnIn: Math.max(hunt.returnIn, story?.quietLeft ?? 0), paused: false, goalDistance: safe ? Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) : Infinity, quiet: !hunt.met && (story?.quietLeft ?? 0) > 0 });
     if (safe && winT < 0 && !ctl.finalGoal?.() && hunt.state !== 'capture' && hunt.state !== 'dead' && Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) < ARRIVE) win();
     runShot(dt);
-    if (winT >= 0) { if (winT < 2.8 && winT + dt >= 2.8 && endKind !== 'truth') audio?.farRev(); winT += dt; }                  // and out there, she is still looking (not once the night has ended)
+    if (winT >= 0) { if (winT < 2.8 && winT + dt >= 2.8 && endKind !== 'truth' && !isHollow()) audio?.farRev(); winT += dt; }                  // and out there, she is still looking (not once the night has ended)
     hiding?.frame(dt);
     if (hunt.visible) { herBody.x = hunt.x; herBody.z = hunt.z; gp.her = herBody; } else gp.her = null;
     for (const e of hunt.events) happen(e);
@@ -440,6 +483,12 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
       stage.setPose(hunt.x, lab.groundY(hunt.x, hunt.z), hunt.z, hunt.yaw); anim.speed = hunt.speed; stage.gaze = GAZE.has(hunt.state);   // her eyes on the player only once she has them (Perception.ts: she does not know where they are before)
       want.lift = hunt.lift; want.shake = hunt.shake; want.yank = hunt.yank; want.twist = hunt.twist; want.lean = hunt.lean; want.headTilt = hunt.headTilt;
       easePose(live, want, dt);
+      if (isHollow()) {                                                                               // his pose: still or moving, held under your eyes, the long arm out to take you
+        const reach = hunt.state === 'attack' ? Math.min(1, hunt.t / 0.2) : hunt.state === 'capture' ? 1 : 0, ease = Math.min(1, dt * (reach > hState.reach ? 14 : 3));
+        hState.reach += (reach - hState.reach) * ease; hState.pause = hunt.pause; hState.still += ((hunt.speed < 0.15 ? 1 : 0) - hState.still) * Math.min(1, dt * 5);
+        hState.hunt += ((hunt.state === 'charge' ? 1 : 0) - hState.hunt) * Math.min(1, dt * 4); hState.tilt = hunt.state === 'observe' || hunt.state === 'search' ? hunt.headTilt * 0.35 : 0;
+        stage.current?.setStyle(hunt.speed < 0.05 && (hunt.state === 'observe' || hunt.pause > 0.5) ? 'hollow-still' : 'hollow');
+      }
     } else if (scares?.herShown || story?.herShown) {                                                   // a scare shows her: the saw hangs from her hands, the engine off
       if (!herWas) { Object.assign(live, restPose()); Object.assign(want, restPose()); }
       easePose(live, want, dt);
@@ -451,7 +500,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     const g = play.grab, taken = hunt.state === 'capture' || hunt.state === 'dead';
     if (hunt.state === 'capture') {
       for (const beat of [0.75, 1.35]) if (capture < beat && hunt.t >= beat) jolt = 1.2;
-      if (capture < 1.6 && hunt.t >= 1.6) { if (app.story?.finalPursuit) overlay.lost(); else overlay.death(); }   // caught in the final pursuit: the Lost ending
+      if (capture < 1.6 && hunt.t >= 1.6) { if (story?.finalPursuit) overlay.lost(); else overlay.death(); }   // caught in the final pursuit: the Lost ending
       capture = hunt.t; const u = Math.min(1, Math.max(0, (hunt.t - 1.5) / 0.8)); fall = u * u * (3 - 2 * u);
     } else if (hunt.state === 'dead') fall = 1;
     held = taken ? Math.min(1, held + dt / 0.35) : 0;
@@ -473,7 +522,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     effort += ((p.sprinting ? 1 : 0) - effort) * Math.min(1, dt * (p.sprinting ? 0.5 : 0.22));
     if (audio && engine) {
       cam.getWorldPosition(at); cam.getWorldDirection(ahead); engine.setListener(at.x, at.y, at.z, ahead.x, ahead.y, ahead.z);
-      saw.getWorldPosition(head); const there = hunt.visible || shownByScare;
+      voiceBone.getWorldPosition(head); const there = hunt.visible || shownByScare;
       sound.rev = rev; if (there) { sound.x = head.x; sound.y = head.y; sound.z = head.z; } sound.occluded = there && blocked(at.x, at.z, sound.x, sound.z);
       audio.ownBody = !body?.ready; audio.frame(dt, sound, hunt.fear, effort, hunt.state !== 'dead');
     }
@@ -504,14 +553,21 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
       if (!memHooked && app.story) { memHooked = true; app.story.onMemoryBeat.push((beat) => { if (beat === 'look') her?.remembered(MEMORY_LINE.bank, MEMORY_LINE.db, MEMORY_LINE.at); }); }
       // her: where she is, what is between you, her breath by her state; hidden, the street falls away as she comes near the place you are in
       const there = hunt.visible || !!scares?.herShown || !!story?.herShown, cover: Cover = hid ? (hiding!.current!.kind === 'bed' ? 'bed' : 'cupboard') : sound.occluded ? 'building' : 'none';
-      if (there) her.at(sound.x, lab.groundY(sound.x, sound.z), sound.z, cover);
-      her.frame(dt, hunt.visible ? hunt.mind : 'dormant', Math.hypot(sound.x - p.x, sound.z - p.z), hunt.memory.age, hid);
+      let hisDuck = 1;
+      if (isHollow()) {                                                                               // his: no voice, no breath; the cracks of his joints, and the street gone quiet round him
+        hollowSnd ??= new HollowSound(engine, body.sfx);
+        if (there) hollowSnd.at(sound.x, lab.groundY(sound.x, sound.z), sound.z, cover);
+        hollowSnd.frame(dt, hunt.visible ? hunt.mind : 'dormant', Math.hypot(sound.x - p.x, sound.z - p.z), hunt.visible); hisDuck = hollowSnd.duck;
+      } else {
+        if (there) her.at(sound.x, lab.groundY(sound.x, sound.z), sound.z, cover);
+        her.frame(dt, hunt.visible ? hunt.mind : 'dormant', Math.hypot(sound.x - p.x, sound.z - p.z), hunt.memory.age, hid);
+      }
       sting?.frame(dt);
       // her weeping between hunts (scares/Weeping.ts): the crying at her, the dead stop and the silence before she rises
       weep ??= new WeepSound(engine, body.sfx); const W = (scares?.scares.weeping as Weeping | undefined) ?? null, ws = W?.state ?? 'off';
       if (ws !== weepWas) { if (ws === 'weeping') weep.weep(); else if (ws === 'hush') weep.hush(); else if (weepWas === 'hush') weep.risen(); else weep.gone(); weepWas = ws; }
       if (W?.busy) weep.at(W.x, lab.groundY(W.x, W.z), W.z, blocked(p.x, p.z, W.x, W.z)); weep.frame(dt, W?.meter ?? 0);
-      const wantDuck = hid && herD < 9 ? 0.15 + 0.85 * Math.max(0, Math.min(1, (herD - 2.5) / 6.5)) : 1;
+      const wantDuck = Math.min(hisDuck, hid && herD < 9 ? 0.15 + 0.85 * Math.max(0, Math.min(1, (herD - 2.5) / 6.5)) : 1);
       if (!sting?.holding && Math.abs(wantDuck - hideDuck) > 0.03) { hideDuck = wantDuck; engine.setStreetDuck(hideDuck, 0.8); engine.setBusDuck('music', 0.4 + 0.6 * hideDuck, 0.8); }
       if ((scanIn -= dt) <= 0) {
         scanIn = 0.25; nearHouse = null; nearWindow = null;
@@ -528,7 +584,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     }
     // the score (audio/MusicPlan.ts): near silence while exploring, the safe-room theme at the lit house, tension when she is about
     const toGoal = safe ? Math.hypot(safe.spot.x - p.x, safe.spot.z - p.z) : Infinity;
-    music?.frame(dt, { fear: hunt.fear, state: hunt.state, safe: winT >= 0 || (toGoal < 14 && hunt.fear < 0.05), hush: app.story?.meeting ?? false });
+    music?.frame(dt, { fear: hunt.fear, state: hunt.state, safe: winT >= 0 || (toGoal < 14 && hunt.fear < 0.05), hush: (story?.meeting ?? false) || (isHollow() && hunt.pause > 0.5) });   // he holds still: so does the score
     overlay.marker(safe && winT < 0 && !taken ? markAt(safe.spot) : null);
     overlay.update(dt, hunt.fear, body?.ready ? body.pulse : audio?.pulse ?? 0, hunt.visible && hunt.wounds > 0);
   });
@@ -537,5 +593,5 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     if (kind === 'escape') { win(); return; }
     winT = 0; hunt.stop(); scares?.reset(); stage.hide(); release(); startShot('truth');
   };
-  return { get finalGoal() { return ctl.finalGoal; }, set finalGoal(f) { ctl.finalGoal = f; }, refreshGoal: () => { if (started && winT < 0) newGoal(); }, end, hunt, world, overlay, retry, again, hiding, stagger, hit: hitHer, her: { name, fx }, get scares() { return scares; }, get audio() { return audio; }, get body() { return body; }, get torchSound() { return torch; }, get town() { return town; }, get rain() { return rain; }, get herSound() { return her; }, get sting() { return sting; }, get things() { return things; }, get weep() { return weep; }, get music() { return music; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; }, get home() { return started ? { ...home } : null; } };
+  return { get who() { return who; }, get hollowSound() { return hollowSnd; }, get finalGoal() { return ctl.finalGoal; }, set finalGoal(f) { ctl.finalGoal = f; }, refreshGoal: () => { if (started && winT < 0) newGoal(); }, end, hunt, world, overlay, retry, again, hiding, stagger, hit: hitHer, her: { name, fx }, get scares() { return scares; }, get audio() { return audio; }, get body() { return body; }, get torchSound() { return torch; }, get town() { return town; }, get rain() { return rain; }, get herSound() { return her; }, get sting() { return sting; }, get things() { return things; }, get weep() { return weep; }, get music() { return music; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; }, get home() { return started ? { ...home } : null; } };
 }

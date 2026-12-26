@@ -1,5 +1,6 @@
 # build / tooling
 node_modules/
+.cache/
 dist/
 .tools/
 *.log
@@ -32,4 +33,6 @@ public/assets/characters/*
 !public/assets/characters/huntress_chainsaw.glb
 !public/assets/characters/huntress_crying.glb
 !public/assets/characters/huntress_hunter.glb
+# the Hollow: built by code from the CC0 MakeHuman base (tools/characters/hollow.mjs)
+!public/assets/characters/hollow.glb
 captures/char/

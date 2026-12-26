@@ -1,6 +1,8 @@
 # THE HOLLOW — CONCEPT SHEET (proposal for your approval)
 
-> Status: **proposal; no 3-D model has been created or acquired** (DECISIONS Q6 + condition 7). Approving this sheet is the gate before any Hollow mesh work in Phase 4.
+> **Update 2026-12-26: built.** The owner asked for the model and for him in the game; he is made by code from the CC0 MakeHuman base mesh to the numbers below and hunts in the street. How, what changed from this sheet and the references: [`../CHARACTER_REALISM/HOLLOW_MODEL.md`](../CHARACTER_REALISM/HOLLOW_MODEL.md).
+>
+> Original status: **proposal; no 3-D model has been created or acquired** (DECISIONS Q6 + condition 7). Approving this sheet is the gate before any Hollow mesh work in Phase 4.
 > Companion drawing: [`HOLLOW_CONCEPT_SCHEMATIC.svg`](HOLLOW_CONCEPT_SCHEMATIC.svg) — front + side proportion schematic drawn **to scale from the table below** (a *schematic*, not final art; the generator uses the same numbers).
 > Everything here is **original design intent from your Q6 brief**. Numbers are **proposals** to be judged on screen.
 
