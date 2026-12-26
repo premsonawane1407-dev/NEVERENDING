@@ -22,6 +22,10 @@ import { PlayerSound } from '../audio/body/PlayerSound';
 import { clipFoley } from '../audio/body/clipFoley';
 import type { StepSurface } from '../audio/body/Footsteps';
 import { protagonist } from '../player/protagonists';
+import { HerSound, type Cover } from '../audio/her/HerSound';
+import { Stinger } from '../audio/her/Stinger';
+import { ThingSounds } from '../audio/her/ThingSounds';
+import type { GroundSample } from '../world/Grading';
 import { TownSounds, type NearHouse, type NearWindow, type TownView } from '../audio/town/TownSounds';
 import { windowsNear } from './scares/WindowHost';
 import type { WindowSite } from './scares/WindowSighting';
@@ -72,6 +76,10 @@ export interface HuntController {
   readonly body: PlayerSound | null;
   /** the town's own sounds between her hunts (null until sound has started) */
   readonly town: TownSounds | null;
+  /** her own recorded sounds, the stings, and the sounds of things thrown and doors blocked (audio/her; null until sound has started) */
+  readonly herSound: HerSound | null;
+  readonly sting: Stinger | null;
+  readonly things: ThingSounds | null;
   /** Another run after getting inside; false unless the card is up. */
   again(): boolean;
   /** Start over from where the player stood when she appeared; false unless they are dead and the card is up. */
@@ -192,7 +200,10 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   /** the town's own sounds between her hunts (audio/town): a house settling, something inside a house, a breath at a window, steps behind you, the silence */
   let town: TownSounds | null = null, nearHouse: NearHouse | null = null, nearWindow: NearWindow | null = null, scanIn = 0; const wins: WindowSite[] = [];
   const view: TownView = { x: 0, y: 0, z: 0, fx: 0, fz: -1, speed: 0, surface: 'asphalt' };
-  anim.onFootfall = (_foot, speed) => { if ((hunt.visible || scares?.herShown || app.story?.herShown) && !play.paused) audio?.step(speed); };       // her steps are only ever heard where she really is (a scare or the first meeting shows her too)
+  /** her own recorded sounds (audio/her): bare feet by the ground, breath and voice by her state; the stings; the things thrown and the blocked doors */
+  let her: HerSound | null = null, sting: Stinger | null = null, things: ThingSounds | null = null, hideDuck = 1; const herG: GroundSample = { y: 0, surface: 'asphalt' };
+  const herStep = (speed: number): void => { if (her?.ready) { lab.ground.sample(sound.x, sound.z, herG); if (her.step(speed, herG.surface)) return; } audio?.step(speed); };
+  anim.onFootfall = (_foot, speed) => { if ((hunt.visible || scares?.herShown || app.story?.herShown) && !play.paused) herStep(speed); };       // her steps are only ever heard where she really is (a scare or the first meeting shows her too)
   const ownStep = play.player.onFootstep;
   play.player.onFootstep = (foot, surface, speed, sprinting) => {
     ownStep?.(foot, surface, speed, sprinting);
@@ -230,11 +241,12 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   const happen = (e: HuntEvent): void => {
     switch (e) {
       case 'spawn': void stage.show(name); stage.current?.setStyle('chainsaw'); Object.assign(live, restPose()); release(); overlay.clear(); break;
-      case 'seen': audio?.sting(); body?.startle(); play.body.reactions.happen('seen'); break;
-      case 'found': hiding?.out(); audio?.sting(); body?.startle(); break;                                    // she pulled the door open, or looked under: out you come
+      case 'seen': { const d = Math.hypot(hunt.x - play.player.x, hunt.z - play.player.z); if (!sting?.play(d < 6 ? 'close' : 'seen', d < 6 ? () => her?.shout('her_hiss', -2) : undefined)) audio?.sting(); body?.startle(); play.body.reactions.happen('seen'); break; }
+      case 'found': hiding?.out(); if (!sting?.play('found', () => her?.shout('her_growl', 0))) audio?.sting(); body?.startle(); break;                                    // she pulled the door open, or looked under: out you come
       case 'yank': audio?.yank(); break;
       case 'catch': audio?.catches(); break;
-      case 'windup': audio?.swing(); break;
+      case 'windup': audio?.swing(); her?.effort('swing'); break;
+      case 'force': her?.effort('shove'); break;
       case 'wound': audio?.wound(); hurtSide = sideOfHer(); overlay.hit(hurtSide); jolt = 1.5; hurt = 1; break;
       case 'kill': audio?.kill(); hurtSide = sideOfHer(); overlay.hit(hurtSide); jolt = 1.4; capture = 0; break;
       case 'despawn': stage.hide(); audio?.farRev(); release(); overlay.clear(); break;             // gone, but you hear her rev somewhere off
@@ -364,9 +376,23 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
       }
       clipFoley(play.body.clips?.current ?? null, (e) => { if (e === 'takeoff') body?.takeoff(p.surface as StepSurface); else { body?.land(p.surface as StepSurface, e === 'land-heavy' ? 1 : 0.5); gp.sounds.emit('fall', p.x, p.z, e === 'land-heavy' ? 0.55 : 0.35, true, 0.2); } });
       if (p.bumpImpact > 0.6) body.bump(p.bumpImpact);
-      const her = hunt.visible ? Math.hypot(hunt.x - p.x, hunt.z - p.z) : Infinity, hid = !!hiding?.current;
+      const herD = hunt.visible ? Math.hypot(hunt.x - p.x, hunt.z - p.z) : Infinity, hid = !!hiding?.current;
       // the town: what is near (a walk-in house, a window), looked up four times a second
       town ??= new TownSounds(engine, body.sfx); town.quietDistant = (sec) => app.menu?.quietDistant(sec);
+      if (!her) {
+        her = new HerSound(engine, body.sfx); sting = new Stinger(engine, body.sfx); sting.builtCluster = () => audio?.sting(); const th = (things = new ThingSounds(engine, body.sfx)), c = { x: 0, z: 0 };
+        const walls = (x: number, z: number): boolean => blocked(p.x, p.z, x, z);
+        if (app.throwing) { app.throwing.onThrow = () => th.thrown(); app.throwing.onLand = (m, x, y, z, loud) => th.land(m, x, y, z, loud, walls(x, z)); }
+        if (app.windows) app.windows.onChange = (what) => { const f = play.player; th.window(what, f.x - Math.sin(f.yaw) * 0.6, f.y + 1.1, f.z - Math.cos(f.yaw) * 0.6); };
+        if (app.barricade) app.barricade.onChange = (what, id) => { const r = gp.doors.get(id); if (!r) return; r.door.centre(c); th.block(what, c.x, lab.groundY(c.x, c.z) + 1, c.z, walls(c.x, c.z)); };
+      }
+      // her: where she is, what is between you, her breath by her state; hidden, the street falls away as she comes near the place you are in
+      const there = hunt.visible || !!scares?.herShown || !!story?.herShown, cover: Cover = hid ? (hiding!.current!.kind === 'bed' ? 'bed' : 'cupboard') : sound.occluded ? 'building' : 'none';
+      if (there) her.at(sound.x, lab.groundY(sound.x, sound.z), sound.z, cover);
+      her.frame(dt, hunt.visible ? hunt.mind : 'dormant', Math.hypot(sound.x - p.x, sound.z - p.z), hunt.memory.age);
+      sting?.frame(dt);
+      const wantDuck = hid && herD < 9 ? 0.15 + 0.85 * Math.max(0, Math.min(1, (herD - 2.5) / 6.5)) : 1;
+      if (!sting?.holding && Math.abs(wantDuck - hideDuck) > 0.03) { hideDuck = wantDuck; engine.setStreetDuck(hideDuck, 0.8); engine.setBusDuck('music', 0.4 + 0.6 * hideDuck, 0.8); }
       if ((scanIn -= dt) <= 0) {
         scanIn = 0.25; nearHouse = null; nearWindow = null;
         for (const h of lab.furnisher?.known.values() ?? []) { const d = Math.hypot(h.x - p.x, h.z - p.z) - h.r; if (d < 16 && (!nearHouse || d < nearHouse.d)) nearHouse = { id: h.id, x: h.x, y: h.y, z: h.z, d }; }
@@ -375,7 +401,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
       cam.getWorldDirection(ahead); { const l = Math.hypot(ahead.x, ahead.z) || 1; view.fx = ahead.x / l; view.fz = ahead.z / l; } view.x = p.x; view.y = p.y; view.z = p.z; view.speed = p.speed; view.surface = p.surface as StepSurface;
       const calm = hunt.state === 'dormant' && winT < 0 && !(story?.meeting ?? false) && !(scares?.director.busy ?? false) && !hiding?.current;
       town.frame(dt, view, { indoor, calm, walking: p.speed > 0.6, house: nearHouse, window: nearWindow });
-      body.frame(dt, { x: p.x, y: p.y, z: p.z, yaw: play.body.shown ? play.body.heading : p.yaw, indoor, effort: p.sprinting ? 1 : p.speed > 2.3 ? 0.6 : p.speed > 0.25 ? 0.15 : 0, fear: hunt.fear, hiding: hid, near: hid && her < 4.5, alive: hunt.state !== 'dead' }, p.surface as StepSurface, p.speed);
+      body.frame(dt, { x: p.x, y: p.y, z: p.z, yaw: play.body.shown ? play.body.heading : p.yaw, indoor, effort: p.sprinting ? 1 : p.speed > 2.3 ? 0.6 : p.speed > 0.25 ? 0.15 : 0, fear: hunt.fear, hiding: hid, near: hid && herD < 4.5, alive: hunt.state !== 'dead' }, p.surface as StepSurface, p.speed);
     }
     // the score (audio/MusicPlan.ts): near silence while exploring, the safe-room theme at the lit house, tension when she is about
     const toGoal = safe ? Math.hypot(safe.spot.x - p.x, safe.spot.z - p.z) : Infinity;
@@ -384,5 +410,5 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     overlay.update(dt, hunt.fear, body?.ready ? body.pulse : audio?.pulse ?? 0, hunt.visible && hunt.wounds > 0);
   });
 
-  return { hunt, world, overlay, retry, again, hiding, her: { name, fx }, get scares() { return scares; }, get audio() { return audio; }, get body() { return body; }, get town() { return town; }, get music() { return music; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; }, get home() { return started ? { ...home } : null; } };
+  return { hunt, world, overlay, retry, again, hiding, her: { name, fx }, get scares() { return scares; }, get audio() { return audio; }, get body() { return body; }, get town() { return town; }, get herSound() { return her; }, get sting() { return sting; }, get things() { return things; }, get music() { return music; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; }, get home() { return started ? { ...home } : null; } };
 }

@@ -326,6 +326,169 @@
    "via": "freesound",
    "id": 440865,
    "note": "a big dog barking 30 - 40 m away, outdoors"
+  },
+  "fs:338106": {
+   "via": "freesound",
+   "id": 338106,
+   "note": "her bare feet: barefoot on wet tile"
+  },
+  "fs:205835": {
+   "via": "freesound",
+   "id": 205835,
+   "note": "her bare feet: slow on a parquet floor"
+  },
+  "fs:76932": {
+   "via": "freesound",
+   "id": 76932,
+   "note": "her bare feet: heavy on a hardwood floor"
+  },
+  "fs:498691": {
+   "via": "freesound",
+   "id": 498691,
+   "note": "her bare feet: on a wooden floor"
+  },
+  "fs:720441": {
+   "via": "freesound",
+   "id": 720441,
+   "note": "her bare feet: on earth and dry grass"
+  },
+  "fs:772833": {
+   "via": "freesound",
+   "id": 772833,
+   "note": "her breath: angry, anxious, through the mouth (wild tracks for a zombie film)"
+  },
+  "fs:653098": {
+   "via": "freesound",
+   "id": 653098,
+   "note": "her breath: struggling, ragged"
+  },
+  "fs:215365": {
+   "via": "freesound",
+   "id": 215365,
+   "note": "her anger: growls and snarls"
+  },
+  "fs:241560": {
+   "via": "freesound",
+   "id": 241560,
+   "note": "her anger: a snarl"
+  },
+  "fs:343920": {
+   "via": "freesound",
+   "id": 343920,
+   "note": "her panting as she runs"
+  },
+  "fs:343927": {
+   "via": "freesound",
+   "id": 343927,
+   "note": "her breath hissed through the teeth"
+  },
+  "fs:343928": {
+   "via": "freesound",
+   "id": 343928,
+   "note": "her breath hissed through the teeth"
+  },
+  "fs:344004": {
+   "via": "freesound",
+   "id": 344004,
+   "note": "her effort: a heavy grunt"
+  },
+  "fs:252231": {
+   "via": "freesound",
+   "id": 252231,
+   "note": "her effort: a rough grunt"
+  },
+  "fs:344010": {
+   "via": "freesound",
+   "id": 344010,
+   "note": "her growl"
+  },
+  "fs:351160": {
+   "via": "freesound",
+   "id": 351160,
+   "note": "her long breath out as she gives up"
+  },
+  "fs:351163": {
+   "via": "freesound",
+   "id": 351163,
+   "note": "her groan"
+  },
+  "fs:128772": {
+   "via": "freesound",
+   "id": 128772,
+   "note": "her groans when struck"
+  },
+  "fs:352964": {
+   "via": "freesound",
+   "id": 352964,
+   "note": "her sniffing"
+  },
+  "fs:202101": {
+   "via": "freesound",
+   "id": 202101,
+   "note": "her sniffing"
+  },
+  "fs:183565": {
+   "via": "freesound",
+   "id": 183565,
+   "note": "her humming, a folk tune of the singer's own"
+  },
+  "fs:816686": {
+   "via": "freesound",
+   "id": 816686,
+   "note": "her humming, far off"
+  },
+  "fs:559529": {
+   "via": "freesound",
+   "id": 559529,
+   "note": "a sting: low boom"
+  },
+  "fs:430977": {
+   "via": "freesound",
+   "id": 430977,
+   "note": "a sting: big impact"
+  },
+  "fs:460042": {
+   "via": "freesound",
+   "id": 460042,
+   "note": "a sting: piano shock"
+  },
+  "fs:578382": {
+   "via": "freesound",
+   "id": 578382,
+   "note": "a sting: orchestral stab"
+  },
+  "fs:840810": {
+   "via": "freesound",
+   "id": 840810,
+   "note": "a sting: stab"
+  },
+  "fs:278132": {
+   "via": "freesound",
+   "id": 278132,
+   "note": "a sting: scraped metal"
+  },
+  "fs:70888": {
+   "via": "freesound",
+   "id": 70888,
+   "note": "a sting: scrap metal dragged in a tank"
+  },
+  "oga:75-cc0-breaking-falling-hit-sfx": {
+   "via": "opengameart",
+   "page": "75-cc0-breaking-falling-hit-sfx",
+   "files": [
+    "sfx_breaking_and_falling.zip"
+   ],
+   "author": "rubberduck",
+   "note": "thrown things landing: glass, metal, wood"
+  },
+  "oga:100-cc0-sfx-2": {
+   "via": "opengameart",
+   "page": "100-cc0-sfx-2",
+   "files": [
+    "sfx_100_v2.zip"
+   ],
+   "author": "rubberduck",
+   "note": "a thrown thing leaving the hand"
   }
  },
  "banks": {
@@ -960,6 +1123,523 @@
    "max": 3,
    "fade": 0.2,
    "min": 0.2
+  },
+  "her_step_wet": {
+   "role": "her bare foot on the wet road, concrete or tiles",
+   "clips": [
+    {
+     "src": "fs:338106",
+     "split": true,
+     "gap": 0.25
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -20,
+   "max": 0.5
+  },
+  "her_step_wood": {
+   "role": "her bare foot on a house's boards",
+   "clips": [
+    {
+     "src": "fs:76932",
+     "split": true,
+     "gap": 0.25
+    },
+    {
+     "src": "fs:205835",
+     "split": true,
+     "gap": 0.25
+    },
+    {
+     "src": "fs:498691",
+     "split": true,
+     "gap": 0.25
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -19,
+   "max": 0.55
+  },
+  "her_step_soft": {
+   "role": "her bare foot on grass and earth",
+   "clips": [
+    {
+     "src": "fs:720441",
+     "split": true,
+     "gap": 0.3,
+     "to": 90
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -21,
+   "max": 0.6,
+   "limit": 40
+  },
+  "her_breath": {
+   "role": "her breath, slow and heavy",
+   "clips": [
+    {
+     "src": "fs:772833",
+     "split": true,
+     "gap": 0.12,
+     "rel": 0.08
+    },
+    {
+     "src": "fs:653098",
+     "split": true,
+     "gap": 0.15,
+     "to": 120
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -21,
+   "max": 2.2,
+   "min": 0.25,
+   "fade": 0.08,
+   "limit": 60
+  },
+  "her_sniff": {
+   "role": "her sniffing the air",
+   "clips": [
+    {
+     "src": "fs:352964",
+     "split": true,
+     "gap": 0.3
+    },
+    {
+     "src": "fs:202101",
+     "split": true,
+     "gap": 0.25
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -20,
+   "max": 1.6,
+   "min": 0.15,
+   "fade": 0.06
+  },
+  "her_hiss": {
+   "role": "her breath through the teeth",
+   "clips": [
+    {
+     "src": "fs:343927",
+     "whole": true
+    },
+    {
+     "src": "fs:343928",
+     "whole": true
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -22,
+   "fade": 0.06
+  },
+  "her_pant": {
+   "role": "her panting as she runs",
+   "clips": [
+    {
+     "src": "fs:343920",
+     "split": true,
+     "gap": 0.08,
+     "rel": 0.06
+    },
+    {
+     "src": "fs:772833",
+     "split": true,
+     "gap": 0.1,
+     "rel": 0.08,
+     "from": 20
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -19,
+   "max": 0.9,
+   "min": 0.15,
+   "fade": 0.05,
+   "limit": 30
+  },
+  "her_grunt": {
+   "role": "her effort: a blow, a shove",
+   "clips": [
+    {
+     "src": "fs:344004",
+     "whole": true
+    },
+    {
+     "src": "fs:252231",
+     "whole": true
+    },
+    {
+     "src": "fs:215365",
+     "split": true,
+     "gap": 0.25
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -18,
+   "max": 1.0,
+   "min": 0.15,
+   "fade": 0.05,
+   "limit": 14
+  },
+  "her_growl": {
+   "role": "her growl, her snarl of anger",
+   "clips": [
+    {
+     "src": "fs:344010",
+     "whole": true
+    },
+    {
+     "src": "fs:241560",
+     "whole": true
+    },
+    {
+     "src": "fs:351163",
+     "whole": true
+    },
+    {
+     "src": "fs:215365",
+     "split": true,
+     "gap": 0.35,
+     "pick": [
+      1,
+      3,
+      5,
+      7,
+      9
+     ]
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -17,
+   "max": 2.5,
+   "min": 0.3,
+   "fade": 0.08
+  },
+  "her_pain": {
+   "role": "her groan when something hits her",
+   "clips": [
+    {
+     "src": "fs:128772",
+     "split": true,
+     "gap": 0.2
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -18,
+   "max": 1.6,
+   "min": 0.2,
+   "fade": 0.08
+  },
+  "her_sigh": {
+   "role": "her long breath out when she gives up",
+   "clips": [
+    {
+     "src": "fs:351160",
+     "whole": true
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -20,
+   "fade": 0.1
+  },
+  "her_hum": {
+   "role": "her humming to herself",
+   "clips": [
+    {
+     "src": "fs:816686",
+     "whole": true,
+     "from": 0,
+     "to": 6.5
+    },
+    {
+     "src": "fs:816686",
+     "whole": true,
+     "from": 6.5,
+     "to": 13.0
+    },
+    {
+     "src": "fs:816686",
+     "whole": true,
+     "from": 13,
+     "to": 19.5
+    },
+    {
+     "src": "fs:816686",
+     "whole": true,
+     "from": 19.5,
+     "to": 26.0
+    },
+    {
+     "src": "fs:816686",
+     "whole": true,
+     "from": 26,
+     "to": 32.5
+    },
+    {
+     "src": "fs:183565",
+     "whole": true,
+     "from": 0.2,
+     "to": 6.6000000000000005
+    },
+    {
+     "src": "fs:183565",
+     "whole": true,
+     "from": 6.6,
+     "to": 13.0
+    },
+    {
+     "src": "fs:183565",
+     "whole": true,
+     "from": 13.0,
+     "to": 19.4
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -22,
+   "max": 7,
+   "min": 2,
+   "fade": 0.3
+  },
+  "sting_impact": {
+   "role": "a sting's hit: a low boom with a hard front",
+   "clips": [
+    {
+     "src": "fs:559529",
+     "whole": true
+    },
+    {
+     "src": "fs:430977",
+     "whole": true
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 3,
+   "target": -14,
+   "fade": 0.4
+  },
+  "sting_stab": {
+   "role": "a sting's texture: a dissonant stab",
+   "clips": [
+    {
+     "src": "fs:460042",
+     "whole": true
+    },
+    {
+     "src": "fs:578382",
+     "whole": true
+    },
+    {
+     "src": "fs:840810",
+     "whole": true,
+     "to": 3.6
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -17,
+   "fade": 0.4
+  },
+  "sting_scrape": {
+   "role": "a sting's texture: scraped metal",
+   "clips": [
+    {
+     "src": "fs:70888",
+     "whole": true
+    },
+    {
+     "src": "fs:278132",
+     "whole": true,
+     "from": 3.0,
+     "to": 7.5
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -20,
+   "fade": 0.5
+  },
+  "throw_whoosh": {
+   "role": "a thrown thing leaving the hand",
+   "clips": [
+    {
+     "src": "oga:100-cc0-sfx-2",
+     "member": "sfx100v2_air_02.ogg"
+    },
+    {
+     "src": "oga:100-cc0-sfx-2",
+     "member": "sfx100v2_air_03.ogg"
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -24,
+   "fade": 0.05
+  },
+  "land_glass": {
+   "role": "glass breaking where a thrown thing lands",
+   "clips": [
+    {
+     "src": "oga:75-cc0-breaking-falling-hit-sfx",
+     "member": "bfh1_glass_breaking_*.ogg"
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -16,
+   "fade": 0.1
+  },
+  "land_metal": {
+   "role": "a metal thing landing and rolling",
+   "clips": [
+    {
+     "src": "oga:75-cc0-breaking-falling-hit-sfx",
+     "member": "bfh1_metal_falling_*.ogg"
+    },
+    {
+     "src": "oga:75-cc0-breaking-falling-hit-sfx",
+     "member": "bfh1_metal_hit_*.ogg"
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -17,
+   "fade": 0.1
+  },
+  "land_pot": {
+   "role": "an enamel pot landing",
+   "clips": [
+    {
+     "src": "oga:100-cc0-sfx",
+     "member": "pot_0*.ogg"
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -16,
+   "fade": 0.1
+  },
+  "land_wood": {
+   "role": "a wooden thing landing",
+   "clips": [
+    {
+     "src": "oga:75-cc0-breaking-falling-hit-sfx",
+     "member": "bfh1_wood_falling_*.ogg"
+    },
+    {
+     "src": "oga:75-cc0-breaking-falling-hit-sfx",
+     "member": "bfh1_wood_hit_*.ogg"
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -17,
+   "fade": 0.1
+  },
+  "land_bell": {
+   "role": "an alarm clock's bell jangling as it lands",
+   "clips": [
+    {
+     "src": "oga:100-cc0-sfx",
+     "member": "bell_01.ogg"
+    },
+    {
+     "src": "oga:100-cc0-sfx",
+     "member": "bell_02.ogg"
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -22,
+   "fade": 0.1,
+   "max": 0.8
+  },
+  "door_shove": {
+   "role": "a shoulder into a blocked door",
+   "clips": [
+    {
+     "src": "oga:100-cc0-metal-and-wood-sfx",
+     "member": "wood_slam_*.ogg"
+    },
+    {
+     "src": "oga:100-cc0-metal-and-wood-sfx",
+     "member": "wood_hit_0*.ogg"
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -15,
+   "fade": 0.1
+  },
+  "door_give": {
+   "role": "the frame of a blocked door cracking as it gives",
+   "clips": [
+    {
+     "src": "oga:100-cc0-metal-and-wood-sfx",
+     "member": "wood_cracking_*.ogg"
+    },
+    {
+     "src": "oga:75-cc0-breaking-falling-hit-sfx",
+     "member": "bfh1_wood_breaking_*.ogg"
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -15,
+   "fade": 0.1
+  },
+  "window_sash": {
+   "role": "an old sash window dragged up in its frame",
+   "clips": [
+    {
+     "src": "oga:100-cc0-metal-and-wood-sfx",
+     "member": "wood_squeak_*.ogg"
+    },
+    {
+     "src": "oga:100-cc0-metal-and-wood-sfx",
+     "member": "wood_misc_0*.ogg"
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -18,
+   "fade": 0.1
   }
  }
 }

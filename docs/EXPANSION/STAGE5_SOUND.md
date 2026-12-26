@@ -8,7 +8,8 @@ window, hiding audio, and a rare silence) is built in parts, one pull request ea
   wall, breathing that follows effort, fear and hiding, a heart that is heard only when it pounds, and the room's reverb indoors.
 * **5b: the town and the houses** (built 2026-12-26, "The town" below): the street heard through the walls indoors, a house settling round you,
   something moving inside a house you pass, a breath behind a window, footsteps behind you that stop when you stop, and the rare silence.
-* 5c: her: her feet by ground, breath and voice by state, presence sounds, stingers built as the brief asks, hiding and the chase.
+* **5c: her** (built 2026-12-26, "Her" below): her bare feet by the ground, her breath and voice for each of her twelve states, the stings built as
+  the brief asks, hiding (her steps come, stop and go, and the street falls away as she nears), the chase, and the sounds of stage 4's thrown things and blocked doors.
 
 Everything the game made before stays: the menu's and the street's synthesised sounds (`src/audio/synth.ts`, `Ambience.ts`), the saw
 (`src/hunt/HuntAudio.ts`), the doors (`DoorAudio.ts`) and the music. Where a recorded sound replaces a built one, the built one still plays until the
@@ -119,6 +120,53 @@ or spike (the brief: "protect the player's hearing"; a -1 to -2 dB true-peak cei
 * Not built: rain and storms (stage 6 brings the weather, and its sound with it), the torch's own sounds (the torch has no switch or battery in play yet),
   a voice calling or a whisper (no CC0 recording good enough yet), sounds from upstairs (the houses have one floor).
 
+## Her (`src/audio/her/`, stage 5c)
+
+* **Heard before she is seen, and what is heard says what she is doing** (`HerVoice.ts`). Her breath and voice follow her state of mind (the hunt's
+  twelve words, `Hunt.mind`): wandering or on patrol a slow heavy breath every 3.5 - 5.5 s (an adult at rest breathes 12 - 16 times a minute: Guyton and
+  Hall); and only when she has known nothing of you for 45 s and is more than 11 m off, now and then, humming to herself (at most every 80 s);
+  suspicious, the breath stops for a moment and she sniffs; investigating, sniffing and breathing; searching, a harder breath and a grunt as she pulls
+  things about; stalking, a slow breath with now and then a hiss through the teeth; the charge, a growl and then panting every 0.6 - 0.8 s, in time with
+  her running (runners lock breath to stride: Bramble and Carrier 1983); a blow or a shoulder into a blocked door, an effort grunt; struck by a door, a
+  groan; lost you, one snarl; giving up, a long breath out, then quiet. References: Alien: Isolation (the alien's sounds tell the player what it is
+  doing: PC Gamer, "Seeing with your ears: the audio of Alien: Isolation", 2014); Resident Evil 2 (2019, Mr. X's steps give his place away through the
+  walls); Outlast (the pursuers' breathing and grunts); Dead by Daylight (The Huntress hums a lullaby heard further off than her heartbeat radius, so she
+  is heard coming before she is near: deadbydaylight.wiki.gg, "Terror Radius" and "The Huntress"). Our humming is an ordinary folk tune of the singer's own.
+* **Her bare feet** by the ground under her (`lab.ground` at her feet): wet slaps on the road, concrete and tiles, a heavier thud on boards, soft on grass
+  and earth; louder and lower as she runs (about 2 dB per m/s above a walk). On boards her weight sometimes makes a board creak a moment after the foot.
+  Heard from her feet and her head (two HRTF panners), muffled by a building between you, as her saw is.
+* **Hiding** (the owner's idea): her steps are her real ones, so they come, stop where she stops and go. Through a cupboard's doors they lose their
+  top (a 1.6 kHz low-pass, 5 dB down: thin boards and the gap between the doors, after the mass law for 15 - 20 mm of wood, Long, "Architectural
+  Acoustics", ch. 9); under a bed nothing is between you. As she comes within 9 m of where you hide the street and the music fall away (to 15 % at 2.5 m),
+  so what is left is her, the boards and your held breath (5a), and they come back as she goes. Alien: Isolation's lockers do the same. Measured:
+  the street bed at -40 dB falls to -58 dB as she stands by the cupboard.
+* **Stings** (`Stinger.ts`), built each time from parts so no two are the same: the street and the music go in the same instant (20 ms) and come back
+  over 3.5 s; her own sound (a hiss when she is close, a growl when she finds you); a recorded low boom with a hard front; a texture, never the same
+  kind twice running (a dissonant stab, scraped metal, or the game's own unresolved string cluster); the reverb tail. The silence comes with the hit,
+  not as a short gap before it: a gap of 30 - 300 ms in the background just before a startling sound weakens the startle (gap prepulse inhibition: Ison
+  and Hoffman 1983; Turner et al. 2006); a startle grows with level and a rise under 10 ms (Blumenthal et al. 2005, "Committee report: guidelines for
+  human startle eyeblink EMG studies"). Found in hiding, the silence before is long (the street has been going as she came), which is safe. Loudness:
+  peaks about 16 dB over the street bed and under the engine's limiter (measured -2.4 dBFS at the loudest); each sting within two minutes of the last is 3 dB
+  quieter, to 9 dB down (a startle habituates: Davis 1970; repeated loud stings only tire: Sony ASWG-R001), and a second within 6 s is the small one,
+  with no boom. Kinds: seen, close (seen within 6 m), found, again. Cat People (1942, the bus), Psycho (1960, the strings), RE2 (2019), Alien: Isolation.
+* **The chase**: her growl, her panting in time, her heavy running steps and the saw (HuntAudio), over your own panic breath (5a); the music steps back
+  in the charge as before (MusicPlan, the RE rule).
+* **Stage 4's things** (`ThingSounds.ts`): a thrown thing swishes as it leaves your hand and lands by what it is (the picture frame's glass breaks, the
+  kettle and pot clatter and ring, the alarm clock's bell jangles, the candlestick knocks and rolls), placed where it lands and through a wall when one is
+  between you; a blocked door: the drag of the piece into place, each shoulder into the door (a slam on the wood and the piece scraping), and at the last
+  the frame cracking and the piece skidding; a window (4e): the old sash dragged up in its frame, then a body over the sill and down. Farnell, "Designing Sound", ch. 31: the material decides the ring.
+* New recordings (Freesound, all CC0 but one CC BY 4.0, "female heavy breathing angry anxious" by jerry.berumen, credited): bare feet on wet tile, on
+  hardwood and parquet, on an earth path; her breath, panting, hisses, grunts, growls, groans, a sigh, sniffing, humming (two singers); stings (two
+  booms, a piano shock, two orchestral stabs, two scraped metals); rubberduck's CC0 packs on OpenGameArt for glass, metal, wood, pot, bell, door slams
+  and cracking, and the swish.
+* Checked: `tests/unit/HerSound.test.ts` (every bank exists, each state's sounds, the humming's rarity, the feet by ground, the stings coming down);
+  `tools/audio/her-render.mjs` renders eleven scenes to WAV and measures them; `tools/audio/her-ingame.mjs` in the running game (her steps and breath
+  play as she hunts, her states run dormant, stalking, pursuing, attacking, recovering; a sting ducks the street to 0.12 and it comes back; the thrown
+  things and blocked doors are hooked).
+* **For the owner's ears:** her voice above all (it must sound like one grown woman, not a cartoon: the growls and grunts are from one performer, the
+  breaths from two), the humming, and how loud her steps are at 7 m (measured only 4 dB over the street bed).
+* Not built: her voice calling or speaking (no voice for her yet), her clothes, the saw dragged on the ground, the torch's own sounds (no switch in play).
+
 ## Listening and checking
 
 * `npm run dev`, then open `/tools/audio/bodylab.html`: a button per scene renders it and plays it.
@@ -132,9 +180,8 @@ or spike (the brief: "protect the player's hearing"; a -1 to -2 dB true-peak cei
 **For the owner's ears** (the machine could not listen): the breath recordings (whether any sounds wrong for the Survivor), the creeping take on wood,
 the asphalt steps (soft sneakers), and the landings.
 
-## Left for 5b and 5c, and not yet possible
+## Not yet possible
 
 * Surfaces the game does not have yet: carpet (a CC0 carpet walk, Freesound 234855, is picked out; rugs first need a floor surface of their own), broken glass, metal, mud, wet
   pavement (stage 6 brings rain and wet roads).
 * Swallowing, throat and pain sounds after a fall; brushing against walls and pushing through bushes; stairs (the houses have one floor).
-* Everything in 5c above.

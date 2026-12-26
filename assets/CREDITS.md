@@ -30,6 +30,7 @@
 * Evidence photograph (porch.jpg) rendered from the game's own street, whose models and textures are credited individually above; changes: rendered and aged as instant film.
 * "Footsteps on different surfaces" by congusbongus (https://opengameart.org/content/footsteps-on-different-surfaces), CC-BY 3.0. Derived from footstep-concrete.wav and footstep-grass.wav by swuing (freesound.org/people/swuing/sounds/38873/ and /38874/, CC BY 3.0), Squeaky footstep.wav by ceberation (freesound.org/people/ceberation/sounds/235524/, CC BY 3.0) and the Gravel Footsteps pack by Ali_6868 (freesound.org/people/Ali_6868/packs/21608/, CC0). Cut into single sounds, levelled and re-encoded.
 * "12 Player Movement SFX" by leohpaz (https://opengameart.org/content/12-player-movement-sfx), CC-BY 4.0. Cut into single sounds, levelled and re-encoded.
+* "female heavy breathing angry anxious mouth upclose closed open" by jerry.berumen (https://freesound.org/people/jerry.berumen/sounds/772833/), CC-BY 4.0. Cut into single sounds, levelled and re-encoded.
 
 ## Courtesy credits (CC0 / public domain — credit not required)
 * beach_parking — Greg Zaal, Rico Cilliers — https://polyhaven.com/a/beach_parking — CC0-1.0
@@ -157,3 +158,33 @@
 * 100 CC0 metal and wood SFX — rubberduck — https://opengameart.org/content/100-cc0-metal-and-wood-sfx — CC0-1.0
 * 100 CC0 SFX — rubberduck — https://opengameart.org/content/100-cc0-sfx — CC0-1.0
 * Angry big dog barking - Far [d15].wav — v23 — https://freesound.org/people/v23/sounds/440865/ — CC0-1.0
+* Footsteps, barefoot on wet tile.wav — SpliceSound — https://freesound.org/people/SpliceSound/sounds/338106/ — CC0-1.0
+* footsteps barefoot parquet — Yuval — https://freesound.org/people/Yuval/sounds/205835/ — CC0-1.0
+* heavy barefoot on wood_bip.wav — iggy1345 — https://freesound.org/people/iggy1345/sounds/76932/ — CC0-1.0
+* Clean footsteps, barefoot.wav — dstnsounds — https://freesound.org/people/dstnsounds/sounds/498691/ — CC0-1.0
+* bare foot on a summer path — bruno.auzet — https://freesound.org/people/bruno.auzet/sounds/720441/ — CC0-1.0
+* Human-suffocating-breaths-female-01.WAV — roisin.gleeson — https://freesound.org/people/roisin.gleeson/sounds/653098/ — CC0-1.0
+* angry noises.wav — Reitanna — https://freesound.org/people/Reitanna/sounds/215365/ — CC0-1.0
+* angry UUUGH!.wav — Reitanna — https://freesound.org/people/Reitanna/sounds/241560/ — CC0-1.0
+* running pant.wav — Reitanna — https://freesound.org/people/Reitanna/sounds/343920/ — CC0-1.0
+* hiss2.wav — Reitanna — https://freesound.org/people/Reitanna/sounds/343927/ — CC0-1.0
+* hiss3.wav — Reitanna — https://freesound.org/people/Reitanna/sounds/343928/ — CC0-1.0
+* heavy grunt.wav — Reitanna — https://freesound.org/people/Reitanna/sounds/344004/ — CC0-1.0
+* rough grunt.wav — Reitanna — https://freesound.org/people/Reitanna/sounds/252231/ — CC0-1.0
+* growly.wav — Reitanna — https://freesound.org/people/Reitanna/sounds/344010/ — CC0-1.0
+* deep sigh and exhale.wav — Reitanna — https://freesound.org/people/Reitanna/sounds/351160/ — CC0-1.0
+* groan crescendo.wav — Reitanna — https://freesound.org/people/Reitanna/sounds/351163/ — CC0-1.0
+* Anguish groans_female.wav — dmoran87 — https://freesound.org/people/dmoran87/sounds/128772/ — CC0-1.0
+* HumanSniffing.wav — Shain_T — https://freesound.org/people/Shain_T/sounds/352964/ — CC0-1.0
+* Sniffing.wav — spookymodem — https://freesound.org/people/spookymodem/sounds/202101/ — CC0-1.0
+* woman humming  — PSsoundproject — https://freesound.org/people/PSsoundproject/sounds/183565/ — CC0-1.0
+* woman humming distant echo — Pennywind — https://freesound.org/people/Pennywind/sounds/816686/ — CC0-1.0
+* Cinematic Boom — Rizzard — https://freesound.org/people/Rizzard/sounds/559529/ — CC0-1.0
+* Big impact.wav — AudioPapkin — https://freesound.org/people/AudioPapkin/sounds/430977/ — CC0-1.0
+* Piano Shock Impact — DianneLaChauveSouris — https://freesound.org/people/DianneLaChauveSouris/sounds/460042/ — CC0-1.0
+* Shock Stab 12 — nomiqbomi — https://freesound.org/people/nomiqbomi/sounds/578382/ — CC0-1.0
+* Stingers and Stabs 004 — OverlookHotelRecords — https://freesound.org/people/OverlookHotelRecords/sounds/840810/ — CC0-1.0
+* MetalScrape4.wav — warrenXG — https://freesound.org/people/warrenXG/sounds/278132/ — CC0-1.0
+* metalScreech.wav — spukkin — https://freesound.org/people/spukkin/sounds/70888/ — CC0-1.0
+* 75 CC0 breaking / falling / hit sfx — rubberduck — https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx — CC0-1.0
+* 100 CC0 SFX #2 — rubberduck — https://opengameart.org/content/100-cc0-sfx-2 — CC0-1.0
