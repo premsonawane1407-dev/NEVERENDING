@@ -9559,7 +9559,406 @@
         }
       ],
       "totalBytes": 1392527
+    },
+    {
+      "id": "freesound/637490",
+      "name": "door wood interior residential knob spring lock open close gently +creaks.flac",
+      "source": "freesound",
+      "role": "sound effect: a house's interior wooden door: knob, spring latch, opened and closed gently, its hinges creaking (kyles)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T08:57:07.955Z",
+      "pageUrl": "https://freesound.org/people/kyles/sounds/637490/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "637490.ogg",
+          "bytes": 284066,
+          "sha256": "2b3610bfb0a92e462cd9b9cbbb926bf7ecb247f8dcfb2bd4f8dce8c628529f3a"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/637/637490_612689-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T08:57:07.955Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/door_latch.ogg"
+        },
+        {
+          "path": "public/assets/audio/sfx/door_creak.ogg"
+        },
+        {
+          "path": "public/assets/audio/sfx/door_drift.ogg"
+        }
+      ],
+      "totalBytes": 284066
+    },
+    {
+      "id": "freesound/637492",
+      "name": "door wood interior solid bathroom open close.flac",
+      "source": "freesound",
+      "role": "sound effect: a solid interior wooden door (a bathroom's) opened and shut (kyles)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T08:56:59.585Z",
+      "pageUrl": "https://freesound.org/people/kyles/sounds/637492/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "637492.ogg",
+          "bytes": 279550,
+          "sha256": "004b96c44e8f41f906c256ae569bb60d1d917de95cc3edf3098c1641987c8a65"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/637/637492_612689-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T08:56:59.585Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/door_shut.ogg"
+        }
+      ],
+      "totalBytes": 279550
+    },
+    {
+      "id": "freesound/637484",
+      "name": "door wood creak open slow.flac",
+      "source": "freesound",
+      "role": "sound effect: a wooden door's hinges creaking as it is opened slowly (kyles)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T08:57:07.955Z",
+      "pageUrl": "https://freesound.org/people/kyles/sounds/637484/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "637484.ogg",
+          "bytes": 129578,
+          "sha256": "e021eee65cb7b19dd5ef5e8d5292aa9f610713bc33966fdeaad4ea1a2a4af5fe"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/637/637484_612689-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T08:57:07.955Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/door_creak.ogg"
+        },
+        {
+          "path": "public/assets/audio/sfx/door_drift.ogg"
+        }
+      ],
+      "totalBytes": 129578
+    },
+    {
+      "id": "freesound/637489",
+      "name": "door wood interior residential bathroom stuck knob rattle.flac",
+      "source": "freesound",
+      "role": "sound effect: a residential interior door's stuck knob rattled (kyles)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T08:56:59.585Z",
+      "pageUrl": "https://freesound.org/people/kyles/sounds/637489/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "637489.ogg",
+          "bytes": 55897,
+          "sha256": "d29e60bb6d20e9f719d9a49676412dd55b6978f27cf85ee2b07fb739ba55c2ed"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/637/637489_612689-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T08:56:59.585Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/door_rattle.ogg"
+        }
+      ],
+      "totalBytes": 55897
+    },
+    {
+      "id": "freesound/216875",
+      "name": "Locked doorknob rattle 3.wav",
+      "source": "freesound",
+      "role": "sound effect: a locked doorknob tried insistently (studio)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T08:56:59.585Z",
+      "pageUrl": "https://freesound.org/people/CastIronCarousel/sounds/216875/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "216875.ogg",
+          "bytes": 54813,
+          "sha256": "1f625bcb1330636d4c83dc09966070fff82492eedecf8aa16e185658129ffd1d"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/216/216875_4049088-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T08:56:59.585Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/door_rattle.ogg"
+        }
+      ],
+      "totalBytes": 54813
+    },
+    {
+      "id": "freesound/235473",
+      "name": "Locked_Door_Handle_Rattle_multiple.wav",
+      "source": "freesound",
+      "role": "sound effect: a locked door's handle rattled, someone trying to get in",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T08:56:59.585Z",
+      "pageUrl": "https://freesound.org/people/jcdecha/sounds/235473/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "235473.ogg",
+          "bytes": 105195,
+          "sha256": "eb2661ecca4083bb6a2f1fc1f325e35ac8221c1973bd1a56abe2aa00d189f5d7"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/235/235473_3843719-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T08:56:59.585Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/door_rattle.ogg"
+        }
+      ],
+      "totalBytes": 105195
+    },
+    {
+      "id": "freesound/136537",
+      "name": "InteriorDoorSlam.wav",
+      "source": "freesound",
+      "role": "sound effect: an internal wooden door slammed (theatre Foley)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T08:56:59.585Z",
+      "pageUrl": "https://freesound.org/people/jmdh/sounds/136537/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "136537.ogg",
+          "bytes": 22218,
+          "sha256": "211448d25f28918923448c0997d14dd99bbde4656775c9d108964bcb3e022f92"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/136/136537_2417094-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T08:56:59.585Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/door_slam.ogg"
+        }
+      ],
+      "totalBytes": 22218
+    },
+    {
+      "id": "freesound/138084",
+      "name": "wooden_Door_slamming_small_room.wav",
+      "source": "freesound",
+      "role": "sound effect: a wooden door slammed shut in a small room, five times",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T08:56:59.585Z",
+      "pageUrl": "https://freesound.org/people/daboy291/sounds/138084/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "138084.ogg",
+          "bytes": 362882,
+          "sha256": "fe1c0359302a33ede0c29493720540640425b6ab246753b66a56f2e3110b3bca"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/138/138084_1839281-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T08:56:59.585Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/door_slam.ogg"
+        }
+      ],
+      "totalBytes": 362882
+    },
+    {
+      "id": "freesound/407309",
+      "name": "door wood int lock unlock deadbolt with old key on and offmic.wav",
+      "source": "freesound",
+      "role": "sound effect: an interior door's deadbolt locked and unlocked with an old key (kyles)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T08:56:59.585Z",
+      "pageUrl": "https://freesound.org/people/kyles/sounds/407309/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "407309.ogg",
+          "bytes": 1049131,
+          "sha256": "4a2c7a33687eb37c062fd0a2d159f801176d7c999b5a24d0ffb5cae35438493e"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/407/407309_612689-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T08:56:59.585Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/door_unlock.ogg"
+        }
+      ],
+      "totalBytes": 1049131
+    },
+    {
+      "id": "freesound/407308",
+      "name": "door wood int old squeaky handle turn metal creak various.wav",
+      "source": "freesound",
+      "role": "sound effect: an old interior door's squeaky handle turned, metal creaking (kyles)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T08:56:59.585Z",
+      "pageUrl": "https://freesound.org/people/kyles/sounds/407308/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "407308.ogg",
+          "bytes": 665893,
+          "sha256": "dbd703979a0cdf743d3f0691612d6a8402ee29804972dd721474e31b55e22fd9"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/407/407308_612689-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T08:56:59.585Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/door_handle.ogg"
+        }
+      ],
+      "totalBytes": 665893
     }
   ],
-  "updated": "2026-12-26T08:39:50.008Z"
+  "updated": "2026-12-26T08:57:07.955Z"
 }

@@ -43,3 +43,11 @@ describe('the torch\'s loose contact (fx/TorchFault.ts)', () => {
 describe('the torch\'s recordings', () => {
   it('every bank it plays exists, with enough clicks to never repeat', () => { for (const b of TORCH_BANKS) expect(SFX_BANKS[b], b).toBeDefined(); expect(SFX_BANKS.torch_click!.clips.length).toBeGreaterThanOrEqual(20); });
 });
+
+import { DOOR_BANKS, DOOR_LAYERS, DOOR_TRIM } from '../../src/audio/DoorAudio';
+describe('the doors\' recordings (DoorAudio.ts)', () => {
+  it('every door sound has recorded layers from banks that exist, and a level trim', () => {
+    for (const b of DOOR_BANKS) expect(SFX_BANKS[b], b).toBeDefined();
+    for (const [s, layers] of Object.entries(DOOR_LAYERS)) { expect(layers.length, s).toBeGreaterThan(0); for (const [b] of layers) expect(DOOR_BANKS).toContain(b); expect(DOOR_TRIM[s as keyof typeof DOOR_TRIM]).toBeDefined(); }
+  });
+});
