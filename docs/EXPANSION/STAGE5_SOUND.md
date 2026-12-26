@@ -199,6 +199,42 @@ or spike (the brief: "protect the player's hearing"; a -1 to -2 dB true-peak cei
 * **For the owner's ears:** the clicks (whether they sound like a big metal torch: the recordings are of small ones) and the slap.
 * Not built: dropping and picking up the torch, and changing its batteries (the game has no batteries and the torch is never dropped yet).
 
+## Doors (`src/audio/DoorAudio.ts`, stage 5e)
+
+* **Recorded, and one house's doors.** The doors were built from noise until now; they are now real house doors, most from one field recordist's
+  set of interior residential doors (Freesound, kyles, all CC0: 637490 a knob and spring latch opened and closed gently with the hinges creaking,
+  637492 a solid interior door opened and shut, 637484 a door's hinges creaking as it is opened slowly, 637489 a stuck knob rattled, 407308 an old
+  squeaky handle turned, 407309 a deadbolt locked and unlocked with an old key), with a locked knob tried in a studio (216875) and in a hallway
+  (235473), and two slams (136537, a theatre's internal door; 138084, a door slammed in a small room). Recorded close, so the room the game puts
+  round them is the house's own.
+* **Layered the way a door works** (Farnell, "Designing Sound", the door chapter; the same order as a Foley artist performs it): open is the
+  handle (half the time), the latch drawn back, and the hinges creaking as the leaf swings (70 %); an inside door is the latch and the creak; a door
+  drifting open on its own is one long slow creak (4 s takes: the stick-slip of a hinge comes slower when the leaf moves slowly); shutting is the
+  leaf on the frame and the latch going home; a slam the same done hard, with the latch rattling; locked is the knob turned against the lock and the
+  leaf knocking in its frame; unlocked is the bolt thrown back. Each layer varies in time (15 %), pitch (5 %) and level (1.5 dB), and no take plays
+  twice running. A front or back door is played 10 % lower in pitch and its shut 4 dB lower (a heavier, thicker leaf rings lower: Farnell, ch. 26).
+* **Level** kept where the game was balanced with the built doors: each sound is trimmed so its loudest 50 ms is within 2.5 dB of the built one
+  (`DOOR_TRIM`, measured by `tools/audio/door-render.mjs`). Until the recordings have loaded, the built doors still play.
+* Checked: `tools/audio/door-render.mjs` (five scenes, recordings against the built ones, no clipping, the slam the loudest); the banks in
+  `tests/unit/TorchFault.test.ts`.
+* **For the owner's ears:** the creaks (whether they are too much: a door that creaks every time can get old), and the slam.
+
+## Drawers (`src/gameplay/Drawers.ts`, `Furnisher.splitDrawers`, stage 5f)
+
+* **The chests of drawers open.** The brief asks for opening drawers and searching cabinets, and until now nothing in a house opened. The chest
+  of drawers' scan (Poly Haven `drawer_cabinet`) keeps each of its four drawers as a closed box of its own inside the merged mesh, so the mesh is
+  cut at load into the carcass and the drawers (connected pieces that reach the front, span the width and are a slice of the height), sharing
+  the model's vertices. E (F behind the shoulder) on a drawer: "Open the drawer" pulls it two thirds of its depth (28 cm) in 0.6 s, fast and then
+  slowed by the hand at the end of its runners; "Close the drawer" pushes it home in 0.5 s, gathering speed into the knock. An open drawer is
+  solid. The bedside tables' drawers are part of their meshes, so they stay shut.
+* **Heard, and by her.** An old, heavy, deep wooden drawer, opened and shut four times (Freesound 452614, kyles, CC0): the open is the slide on
+  wooden runners, the close the slide and the knock home, timed to the push. Each is a small noise in the sound record (0.16), enough to be heard
+  from the next room.
+* **Empty.** An abandoned house has been gone through before you. Resident Evil 7 and Village open drawers and cabinets that are mostly empty;
+  Outlast 2, Visage and Amnesia: The Bunker make you listen while you search.
+* Checked: `tools/city/drawer-shots.mjs` in the running game (a furnished house, the prompt, out and back, the collider, the sound record, the
+  recordings played; pictures shut, half way, open and shut again).
+
 ## Listening and checking
 
 * `npm run dev`, then open `/tools/audio/bodylab.html`: a button per scene renders it and plays it.

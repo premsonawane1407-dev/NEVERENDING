@@ -1,6 +1,13 @@
 /**
- * Door noises, placed in the world (a panner per sound, on the ambience bus, with the shared reverb). Made from noise and resonators like
- * the rest of the game's sound until recorded ones arrive (stage 5 of docs/EXPANSION/PLAN.md). How each is built follows Andy Farnell,
+ * Door noises, placed in the world (a panner per sound, on the ambience bus, with the shared reverb). From recordings of real house doors
+ * (tools/assets/sfx.json, the door_* banks: mostly one field recordist's interior residential doors, so the doors of a house sound like one
+ * house), layered the way a door is made (stage 5e, docs/EXPANSION/STAGE5_SOUND.md "Doors"):
+ *   - open: the knob or handle turned, the latch drawn back, and (most of the time) the hinges creaking as the leaf swings;
+ *   - a slow push or a door drifting open by itself: one long slow creak (the slips of stick-slip friction come further apart when the leaf moves
+ *     slowly, so the creak is longer and lower);
+ *   - close: the leaf meets the frame and the latch snaps home; a slam the same, hard, with the room ringing;
+ *   - locked: the knob turned against the lock and the door rattling in its frame; unlocked: the bolt thrown back.
+ * Until those recordings have loaded the built sounds below stand in, so a door is never silent. How each built one is made follows Andy Farnell,
  * "Designing Sound" (MIT Press 2010), the creaking-door and latch chapters:
  *   - a hinge creak is stick-slip friction: the leaf sticks, the strain builds, it slips; each slip is a sharp pulse that rings the door's
  *     panel (resonances of a few hundred Hz to ~1.5 kHz). The slips come faster as the door is pushed faster, irregularly;
@@ -12,11 +19,28 @@ import type { AudioHost } from './AudioEngine';
 import type { DoorSound } from '../world/interiors/Door';
 import { hit, ping, tone, type Out } from './synth';
 import { mulberry32, type Rng } from './rng';
+import { SfxBank } from './SfxBank';
+
+export const DOOR_BANKS = ['door_latch', 'door_handle', 'door_shut', 'door_creak', 'door_drift', 'door_slam', 'door_rattle', 'door_unlock'];
+/** which recordings make each sound: [bank, dB, delay s, chance]; a front or back door (outer) is played lower in pitch */
+export const DOOR_LAYERS: Record<DoorSound, Array<[string, number, number, number]>> = {
+  open: [['door_handle', -6, 0, 0.5], ['door_latch', 0, 0.06, 1], ['door_creak', -4, 0.22, 0.7]],
+  creak: [['door_latch', -3, 0, 1], ['door_creak', -2, 0.15, 1]],
+  drift: [['door_latch', -12, 0, 0.5], ['door_drift', 0, 0.08, 1]],
+  close: [['door_shut', 0, 0, 1]],
+  slam: [['door_slam', 0, 0, 1], ['door_latch', -8, 0.01, 0.6]],
+  rattle: [['door_rattle', 0, 0, 1]],
+  unlock: [['door_unlock', 0, 0, 1]],
+};
+/** each sound's level against the built stand-ins the game was first levelled with (dB, measured by tools/audio/door-render.mjs) */
+export const DOOR_TRIM: Record<DoorSound, number> = { open: -4, creak: 0, drift: -10, close: 0, slam: 7, rattle: -10, unlock: -8 };
 
 export class DoorAudio {
   private readonly rng: Rng = mulberry32(4711);
   private creaks: AudioBuffer[] = [];
-  constructor(private readonly host: AudioHost) {}
+  /** the recordings (null under tests with no host to decode on); counts of what played from them */
+  readonly sfx: SfxBank | null; readonly counts = { recorded: 0, built: 0 };
+  constructor(private readonly host: AudioHost, sfx?: SfxBank) { this.sfx = sfx ?? new SfxBank(host.ctx, mulberry32(4712)); this.sfx.preload(...DOOR_BANKS); }
 
   /** A stick-slip creak, `secs` long, as a buffer: slip pulses into two ringing panel modes, slipping faster at first and settling. */
   private creak(seed: number, secs: number, slow = 1): AudioBuffer {
@@ -42,6 +66,8 @@ export class DoorAudio {
     const p = ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 1.5; p.rolloffFactor = 1.1; p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z;
     const g = ctx.createGain(); g.gain.value = 0.9; p.connect(g); g.connect(h.buses.ambience.dry); const w = ctx.createGain(); w.gain.value = outer ? 0.5 : 0.75; p.connect(w); w.connect(h.buses.ambience.wet);
     const out: Out = { dry: p, wet: ctx.createGain() }; const heavy = outer ? 0.8 : 1, k = Math.max(0.15, loud);
+    if (this.recorded(sound, k, outer, p, t)) { setTimeout(() => { try { p.disconnect(); g.disconnect(); w.disconnect(); } catch { /* already gone */ } }, 6000); return; }
+    this.counts.built++;
     const click = (at: number, gain: number): void => { hit(ctx, out, at, { type: 'bandpass', f: 3200 * (0.9 + r() * 0.2), q: 2.2, peak: 0.5 * gain, decay: 0.012 }, r); ping(ctx, out, at, { f: 2350 * (0.92 + r() * 0.16), q: 28, peak: 0.05 * gain }); };
     const knock = (at: number, gain: number): void => { tone(ctx, out, at, { f: 105 * heavy, f1: 70 * heavy, peak: 0.55 * gain, decay: 0.09 }); hit(ctx, out, at, { kind: 'brown', type: 'lowpass', f: 480 * heavy, q: 0.7, peak: 0.8 * gain, decay: 0.07 }, r); };
     let life = 0.4;
@@ -53,6 +79,16 @@ export class DoorAudio {
     else if (sound === 'rattle') { hit(ctx, out, t, { type: 'bandpass', f: 1500, f1: 1100, q: 5, peak: 0.12 * k, decay: 0.12 }, r); for (let i = 0; i < 3; i++) { const at = t + 0.09 + i * (0.075 + r() * 0.03); knock(at, 0.45 * k); click(at + 0.003, 0.8 * k); } }
     else if (sound === 'unlock') { click(t, 0.9 * k); click(t + 0.11, 1.0 * k); }
     setTimeout(() => { try { p.disconnect(); g.disconnect(); w.disconnect(); } catch { /* already gone */ } }, (life + 1.5) * 1000);
+  }
+  /** the recorded layers of `sound` into `to`; false (nothing played) until every bank it needs has loaded */
+  private recorded(sound: DoorSound, k: number, outer: boolean, to: AudioNode, t: number): boolean {
+    const sfx = this.sfx, list = DOOR_LAYERS[sound]; if (!sfx || !list.every(([b]) => sfx.ready(b))) return false;
+    const r = this.rng, level = 1.6 * k * 10 ** (DOOR_TRIM[sound] / 20);                                   // (the banks are levelled near -20 dBFS; `loud` 0.15 to 1 sets the door's own level)
+    for (const [bank, db, delay, chance] of list) {
+      if (r() >= chance) continue; const heavyDb = outer && bank === 'door_shut' ? -4 : 0;          // (a heavier outside door shuts lower and duller; the rate below lowers it)
+      sfx.play(bank, to, t + delay * (0.85 + r() * 0.3), { gain: level * 10 ** ((db + heavyDb + (r() * 2 - 1) * 1.5) / 20), rate: (outer ? 0.9 : 1) * (0.95 + r() * 0.1) });
+    }
+    this.counts.recorded++; return true;
   }
   private creakAt(t: number, gain: number, to: AudioNode): number {
     const ctx = this.host.ctx, src = ctx.createBufferSource(); src.buffer = this.creakBuf(); src.playbackRate.value = 0.85 + this.rng() * 0.3;

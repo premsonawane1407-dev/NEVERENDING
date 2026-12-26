@@ -43,3 +43,22 @@ describe('the torch\'s loose contact (fx/TorchFault.ts)', () => {
 describe('the torch\'s recordings', () => {
   it('every bank it plays exists, with enough clicks to never repeat', () => { for (const b of TORCH_BANKS) expect(SFX_BANKS[b], b).toBeDefined(); expect(SFX_BANKS.torch_click!.clips.length).toBeGreaterThanOrEqual(20); });
 });
+
+import { DOOR_BANKS, DOOR_LAYERS, DOOR_TRIM } from '../../src/audio/DoorAudio';
+describe('the doors\' recordings (DoorAudio.ts)', () => {
+  it('every door sound has recorded layers from banks that exist, and a level trim', () => {
+    for (const b of DOOR_BANKS) expect(SFX_BANKS[b], b).toBeDefined();
+    for (const [s, layers] of Object.entries(DOOR_LAYERS)) { expect(layers.length, s).toBeGreaterThan(0); for (const [b] of layers) expect(DOOR_BANKS).toContain(b); expect(DOOR_TRIM[s as keyof typeof DOOR_TRIM]).toBeDefined(); }
+  });
+});
+
+import { drawerAt } from '../../src/gameplay/Drawers';
+import { THING_BANKS } from '../../src/audio/her/ThingSounds';
+describe('drawers (gameplay/Drawers.ts)', () => {
+  it('pulled, fast then slowed at the end; pushed, faster all the way into the knock', () => {
+    expect(drawerAt(0, true)).toBe(0); expect(drawerAt(1, true)).toBe(1); expect(drawerAt(0.5, true)).toBeGreaterThan(0.75);
+    expect(drawerAt(0, false)).toBe(1); expect(drawerAt(1, false)).toBe(0);
+    const v = (u: number) => drawerAt(u, false) - drawerAt(u + 0.05, false); expect(v(0.9)).toBeGreaterThan(v(0.1));
+  });
+  it('its recordings exist', () => { for (const b of ['drawer_open', 'drawer_close']) { expect(THING_BANKS).toContain(b); expect(SFX_BANKS[b], b).toBeDefined(); } });
+});

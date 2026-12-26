@@ -584,6 +584,61 @@
    "via": "freesound",
    "id": 473984,
    "note": "a metal torch carried and pointed (film Foley)"
+  },
+  "fs:637490": {
+   "via": "freesound",
+   "id": 637490,
+   "note": "a house's interior wooden door: knob, spring latch, opened and closed gently, its hinges creaking (kyles)"
+  },
+  "fs:637492": {
+   "via": "freesound",
+   "id": 637492,
+   "note": "a solid interior wooden door (a bathroom's) opened and shut (kyles)"
+  },
+  "fs:637484": {
+   "via": "freesound",
+   "id": 637484,
+   "note": "a wooden door's hinges creaking as it is opened slowly (kyles)"
+  },
+  "fs:637489": {
+   "via": "freesound",
+   "id": 637489,
+   "note": "a residential interior door's stuck knob rattled (kyles)"
+  },
+  "fs:216875": {
+   "via": "freesound",
+   "id": 216875,
+   "note": "a locked doorknob tried insistently (studio)"
+  },
+  "fs:235473": {
+   "via": "freesound",
+   "id": 235473,
+   "note": "a locked door's handle rattled, someone trying to get in"
+  },
+  "fs:136537": {
+   "via": "freesound",
+   "id": 136537,
+   "note": "an internal wooden door slammed (theatre Foley)"
+  },
+  "fs:138084": {
+   "via": "freesound",
+   "id": 138084,
+   "note": "a wooden door slammed shut in a small room, five times"
+  },
+  "fs:407309": {
+   "via": "freesound",
+   "id": 407309,
+   "note": "an interior door's deadbolt locked and unlocked with an old key (kyles)"
+  },
+  "fs:407308": {
+   "via": "freesound",
+   "id": 407308,
+   "note": "an old interior door's squeaky handle turned, metal creaking (kyles)"
+  },
+  "fs:452614": {
+   "via": "freesound",
+   "id": 452614,
+   "note": "an old, heavy, deep wooden drawer opened and closed, four times (kyles)"
   }
  },
  "banks": {
@@ -2031,6 +2086,305 @@
    "max": 0.45,
    "min": 0.02,
    "fade": 0.04
+  },
+  "door_latch": {
+   "role": "a door's knob turned and its latch drawn back or snapping home",
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -20,
+   "probe": 0.04,
+   "max": 0.35,
+   "fade": 0.05,
+   "clips": [
+    {
+     "src": "fs:637490",
+     "split": true,
+     "gap": 0.25,
+     "rel": 0.25,
+     "to": 12.5
+    },
+    {
+     "src": "fs:637490",
+     "split": true,
+     "gap": 0.25,
+     "rel": 0.25,
+     "from": 25.5
+    }
+   ]
+  },
+  "door_handle": {
+   "role": "an old door's handle turned, the metal squeaking",
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -22,
+   "probe": 0.08,
+   "max": 0.45,
+   "fade": 0.06,
+   "clips": [
+    {
+     "src": "fs:407308",
+     "split": true,
+     "gap": 0.25,
+     "rel": 0.3
+    }
+   ]
+  },
+  "door_shut": {
+   "role": "a wooden door shutting: the leaf against the frame and the latch going home",
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -16,
+   "probe": 0.06,
+   "max": 0.7,
+   "fade": 0.12,
+   "clips": [
+    {
+     "src": "fs:637492",
+     "split": true,
+     "gap": 0.35,
+     "rel": 0.35
+    }
+   ]
+  },
+  "door_creak": {
+   "role": "a door's hinges creaking as it swings (about a second)",
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -22,
+   "probe": 0.3,
+   "max": 1.6,
+   "min": 0.3,
+   "fade": 0.12,
+   "clips": [
+    {
+     "src": "fs:637484",
+     "whole": true,
+     "from": 0.2,
+     "to": 1.6
+    },
+    {
+     "src": "fs:637484",
+     "whole": true,
+     "from": 2.0,
+     "to": 3.1
+    },
+    {
+     "src": "fs:637484",
+     "whole": true,
+     "from": 6.1,
+     "to": 7.25
+    },
+    {
+     "src": "fs:637484",
+     "whole": true,
+     "from": 7.7,
+     "to": 8.45
+    },
+    {
+     "src": "fs:637484",
+     "whole": true,
+     "from": 8.5,
+     "to": 9.1
+    },
+    {
+     "src": "fs:637484",
+     "whole": true,
+     "from": 10.0,
+     "to": 10.7
+    },
+    {
+     "src": "fs:637490",
+     "whole": true,
+     "from": 13.0,
+     "to": 14.4
+    },
+    {
+     "src": "fs:637490",
+     "whole": true,
+     "from": 21.0,
+     "to": 22.3
+    },
+    {
+     "src": "fs:637490",
+     "whole": true,
+     "from": 23.2,
+     "to": 24.6
+    }
+   ]
+  },
+  "door_drift": {
+   "role": "a door drifting slowly open on its own, a long slow creak",
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -22,
+   "probe": 0.5,
+   "fade": 0.25,
+   "clips": [
+    {
+     "src": "fs:637490",
+     "whole": true,
+     "from": 13.0,
+     "to": 17.4
+    },
+    {
+     "src": "fs:637490",
+     "whole": true,
+     "from": 21.0,
+     "to": 25.3
+    },
+    {
+     "src": "fs:637484",
+     "whole": true,
+     "from": 0.15,
+     "to": 3.3
+    }
+   ]
+  },
+  "door_slam": {
+   "role": "a wooden door slammed",
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -12,
+   "probe": 0.08,
+   "max": 1.2,
+   "fade": 0.3,
+   "clips": [
+    {
+     "src": "fs:136537",
+     "split": true,
+     "gap": 0.5
+    },
+    {
+     "src": "fs:138084",
+     "split": true,
+     "gap": 0.8
+    }
+   ]
+  },
+  "door_rattle": {
+   "role": "a locked door tried: the knob turned against the lock, the door rattling in its frame",
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -18,
+   "probe": 0.2,
+   "max": 1.4,
+   "min": 0.15,
+   "fade": 0.1,
+   "clips": [
+    {
+     "src": "fs:637489",
+     "split": true,
+     "gap": 0.4,
+     "rel": 0.2
+    },
+    {
+     "src": "fs:216875",
+     "split": true,
+     "gap": 0.3,
+     "rel": 0.2
+    },
+    {
+     "src": "fs:235473",
+     "split": true,
+     "gap": 0.5,
+     "rel": 0.15
+    }
+   ]
+  },
+  "door_unlock": {
+   "role": "a deadbolt thrown back by its key",
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -18,
+   "probe": 0.06,
+   "max": 0.5,
+   "fade": 0.08,
+   "clips": [
+    {
+     "src": "fs:407309",
+     "split": true,
+     "gap": 0.3,
+     "rel": 0.35
+    }
+   ]
+  },
+  "drawer_open": {
+   "role": "a heavy wooden drawer pulled out on its runners",
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -18,
+   "probe": 0.3,
+   "fade": 0.12,
+   "clips": [
+    {
+     "src": "fs:452614",
+     "whole": true,
+     "from": 0.0,
+     "to": 1.6
+    },
+    {
+     "src": "fs:452614",
+     "whole": true,
+     "from": 4.5,
+     "to": 6.1
+    },
+    {
+     "src": "fs:452614",
+     "whole": true,
+     "from": 9.2,
+     "to": 10.8
+    },
+    {
+     "src": "fs:452614",
+     "whole": true,
+     "from": 13.8,
+     "to": 15.6
+    }
+   ]
+  },
+  "drawer_close": {
+   "role": "a heavy wooden drawer pushed shut: the slide and the knock home",
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -18,
+   "probe": 0.3,
+   "fade": 0.12,
+   "clips": [
+    {
+     "src": "fs:452614",
+     "whole": true,
+     "from": 2.05,
+     "to": 3.4
+    },
+    {
+     "src": "fs:452614",
+     "whole": true,
+     "from": 6.35,
+     "to": 7.8
+    },
+    {
+     "src": "fs:452614",
+     "whole": true,
+     "from": 11.0,
+     "to": 12.6
+    },
+    {
+     "src": "fs:452614",
+     "whole": true,
+     "from": 16.35,
+     "to": 17.9
+    }
+   ]
   }
  }
 }

@@ -209,3 +209,14 @@
 * Small Flashlight button clicks —  — https://freesound.org/people/csigusz_foxoup/sounds/711427/ — CC0-1.0
 * Flashlight Foley 1 —  — https://freesound.org/people/Gammelsmurfen778/sounds/473984/ — CC0-1.0
 * Flashlight Foley 2 —  — https://freesound.org/people/Gammelsmurfen778/sounds/473985/ — CC0-1.0
+* door wood interior residential knob spring lock open close gently +creaks.flac —  — https://freesound.org/people/kyles/sounds/637490/ — CC0-1.0
+* door wood interior solid bathroom open close.flac —  — https://freesound.org/people/kyles/sounds/637492/ — CC0-1.0
+* door wood creak open slow.flac —  — https://freesound.org/people/kyles/sounds/637484/ — CC0-1.0
+* door wood interior residential bathroom stuck knob rattle.flac —  — https://freesound.org/people/kyles/sounds/637489/ — CC0-1.0
+* Locked doorknob rattle 3.wav —  — https://freesound.org/people/CastIronCarousel/sounds/216875/ — CC0-1.0
+* Locked_Door_Handle_Rattle_multiple.wav —  — https://freesound.org/people/jcdecha/sounds/235473/ — CC0-1.0
+* InteriorDoorSlam.wav —  — https://freesound.org/people/jmdh/sounds/136537/ — CC0-1.0
+* wooden_Door_slamming_small_room.wav —  — https://freesound.org/people/daboy291/sounds/138084/ — CC0-1.0
+* door wood int lock unlock deadbolt with old key on and offmic.wav —  — https://freesound.org/people/kyles/sounds/407309/ — CC0-1.0
+* door wood int old squeaky handle turn metal creak various.wav —  — https://freesound.org/people/kyles/sounds/407308/ — CC0-1.0
+* drawer wood old heavy deep open close.wav —  — https://freesound.org/people/kyles/sounds/452614/ — CC0-1.0

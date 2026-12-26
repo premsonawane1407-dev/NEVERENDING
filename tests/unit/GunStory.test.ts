@@ -60,3 +60,20 @@ describe('the revolver with the page, placed in the empty house', () => {
     });
   }
 });
+
+describe('the revolver waits for the final pursuit (GUN_PLAN: "only once the final pursuit has begun")', () => {
+  it('its place beside the page is kept empty until then, and it is put there when the pursuit begins', async () => {
+    const { vi } = await import('vitest');
+    vi.doMock('../../src/story/EvidenceProps', async () => { const { Group } = await import('three'); return { buildEvidence: async () => ({ root: new Group(), w: 0.2, h: 0.2, rest: 'stand', dispose: () => {} }) }; });
+    vi.resetModules(); const { Story: S } = await import('../../src/story/Story'); const { Group } = await import('three');
+    let ready = false; const added: string[] = [];
+    const s = new S(null, 7001, { ...hooks, add: (i: { id: string }) => { added.push(i.id); }, gunReady: () => ready }); s.hideout = { key: 40, x: 0, z: 0, neglected: true };
+    const it = s.itemsFor(40).find((i) => i.model.includes('+'))!; expect(it.model).toBe('evidence:D.detective+D.revolver');
+    await s.placed('h40', new Group(), [{ model: it.model, x: 1, y: 0.7, z: 2, ry: 0.4, room: 'living' } as never]);
+    expect([...s.objects().keys()]).toEqual(['D.detective']); expect(added).toEqual(['D.detective']);
+    ready = true; await s.reveal();
+    expect([...s.objects().keys()].sort()).toEqual(['D.detective', 'D.revolver']); expect(added).toContain('D.revolver');
+    await s.reveal(); expect(added.filter((a) => a === 'D.revolver').length).toBe(1);                                 // only once
+    vi.doUnmock('../../src/story/EvidenceProps'); vi.resetModules();
+  });
+});

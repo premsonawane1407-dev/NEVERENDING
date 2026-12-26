@@ -55,6 +55,7 @@ export function attachStory(app: LabApp): StoryController | null {
   const story = new Story(storage, city.world.seed, {
     load: (name) => (name === 'revolver' ? app.loader.model('revolver').catch(() => null) : furnisher.piece(name)),
     gunLive: () => gunLevel().inGun,
+    gunReady: () => story.state.happened(FINAL.event),                          // the revolver can only be found once the final pursuit has begun (GUN_PLAN)
     add: (i) => lab.gameplay.interactions.add(i), remove: (id) => lab.gameplay.interactions.remove(id),
     inside: () => { const p = app.play.player, f = lab.gameplay.floors.at(p.x, p.z, p.y + 0.3, 1.0); return !!f && f.surface !== 'concrete'; },     // (the front step is concrete: outside)
     place: (o) => { lab.scene.add(o); }, unplace: (o) => { lab.scene.remove(o); },
@@ -83,7 +84,7 @@ export function attachStory(app: LabApp): StoryController | null {
   }
   let gunSig = '';
   // ---- the final pursuit (FinalPursuit.ts)
-  const finalCbs: Array<() => void> = [];
+  const finalCbs: Array<() => void> = [() => { void story.reveal(); }];           // the detective's revolver (and its rounds) put where their places were kept
   const beginFinal = (): void => {
     story.state.happen(FINAL.event); openE(); app.hunt?.refreshGoal(); const hh = app.hunt;
     if (hh) { hh.hunt.final = true; if (hh.hunt.state === 'dormant') hh.hunt.summon(FINAL.comeIn[0] + Math.random() * (FINAL.comeIn[1] - FINAL.comeIn[0])); }   // she comes for them

@@ -1,6 +1,6 @@
 /**
  * The detective's revolver in the story (docs/EXPANSION/GUN_PLAN.md, G6) in a real browser: goes to the empty house he rented (place D), checks
- * the revolver lies beside his page on the same surface and is offered as "Take the revolver", takes it (examined, kept: the gun is the
+ * his page lies there alone until the final pursuit begins and then the revolver lies beside it on the same surface and is offered as "Take the revolver", takes it (examined, kept: the gun is the
  * player's, as he left it), draws it there, then finds the box of his last rounds where the story left it and takes it (one loose round on
  * Normal). Writes PNGs.
  *   node tools/gun/story-check.mjs [outDir] [--env night|dusk]      (E2E_SOFTWARE=1 on a machine with no GPU)
@@ -37,12 +37,16 @@ await withPage({ width: 1280, height: 720, query: `?world=city&play&nogui&nohud&
   check(!!m, `the story chose place D${m ? ` (house ${m.key}); the rounds are at place ${m.rounds?.place ?? 'none'}` : ''}`); if (!m) return;
   const lying = await ev(async (m) => {
     const app = window.__lab.app, S = window.__shot, story = app.story.story, p = app.play.player; p.teleport(m.x + 6, m.z + 6, 0, 0); app.play.body.fresh = true;
-    await S.wait(() => story.objects().has('D.revolver') && story.objects().has('D.detective'));
+    await S.wait(() => story.objects().has('D.detective')); S.step(30); await new Promise((r) => setTimeout(r, 1500)); S.step(10);
+    const before = { gun: story.objects().has('D.revolver'), final: app.story.finalPursuit };
+    story.state.happen('final.pursuit');                                         // the final pursuit begins (story/FinalPursuit.ts sets this when a major piece of place D is found late enough)
+    await S.wait(() => story.objects().has('D.revolver'), 300);
     const o = story.objects(), pos = (id) => { const r = o.get(id)?.root; if (!r) return null; const v = r.getWorldPosition(new r.position.constructor()); return { x: v.x, y: v.y, z: v.z }; };
     const fl = app.lab.gameplay.floors.at(m.x, m.z, 1, 3);
-    return { gun: pos('D.revolver'), page: pos('D.detective'), owned: app.play.gun.state.owned, floorY: p.y };
+    return { before, gun: pos('D.revolver'), page: pos('D.detective'), owned: app.play.gun.state.owned, floorY: p.y };
   }, m);
-  check(!!lying.gun && !!lying.page, 'the revolver and the detective\u2019s page are both in the house'); if (!lying.gun || !lying.page) return;
+  check(!lying.before.gun && !lying.before.final, `before the final pursuit the detective\u2019s page lies there alone (${JSON.stringify(lying.before)})`);
+  check(!!lying.gun && !!lying.page, 'once the final pursuit begins, the revolver is there beside his page'); if (!lying.gun || !lying.page) return;
   const apart = Math.hypot(lying.gun.x - lying.page.x, lying.gun.z - lying.page.z), dy = Math.abs(lying.gun.y - lying.page.y);
   check(apart > 0.08 && apart < 0.3 && dy < 0.01, `the revolver lies beside the page on the same surface (${apart.toFixed(2)} m apart, ${dy.toFixed(3)} m higher)`);
   check(!lying.owned, 'the player has no gun before taking it');
