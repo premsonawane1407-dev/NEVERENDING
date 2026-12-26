@@ -55,6 +55,7 @@ export function createThrowing(app: LabApp): Throwing | null {
     const loud = THROW.loud[f.model] ?? 0.7, kind = THROW.breaks.has(f.model) ? 'break' : 'throw';
     gp.sounds.emit(kind, f.pos.x, f.pos.z, loud, false, 0.6, 'thrown');                            // where it fell, not where the player is
     api.onLand?.(f.model, f.pos.x, f.pos.y, f.pos.z, loud);
+    if (f.model === 'standing_picture_frame_01') app.glass?.scatter(f.pos.x, lab.groundY(f.pos.x, f.pos.z), f.pos.z);   // its glass breaks and stays where it fell (BrokenGlass)
     f.obj.rotation.set(Math.PI / 2 * (Math.random() < 0.5 ? 1 : 0), Math.random() * Math.PI * 2, 0);   // on its side or upright, any way round
     lying.push({ id: `lying${n++}`, model: f.model, obj: f.obj });
   };

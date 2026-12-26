@@ -27,6 +27,7 @@ const MATS = {
   Tiles012: { maps: ['color', 'normal', 'rough'], role: 'walk-in houses: kitchen and bath floor, black and white 12 in marble checker' },
   PaintedPlaster017: { maps: ['color', 'normal', 'rough'], role: 'walk-in houses: painted plaster walls with hairline cracks (tinted per room in the shader)' },
   Plaster001: { maps: ['color', 'normal', 'rough'], role: 'walk-in houses: plaster ceiling' },
+  Carpet016: { maps: ['color', 'normal', 'rough'], role: 'walk-in houses: bedroom carpet, beige loop pile (stained and flattened in the shader)' },
 };
 const SRC = { color: 'Color', normal: 'NormalGL', rough: 'Roughness', ao: 'AmbientOcclusion' };
 

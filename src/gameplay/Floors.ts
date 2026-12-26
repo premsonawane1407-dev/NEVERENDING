@@ -4,7 +4,7 @@
  * becomes the ground once stepped onto); with no patch the terrain is the ground. Streamed: houses add theirs when they load and take
  * them away when they go.
  */
-export type FloorSurface = 'wood' | 'tile' | 'concrete';
+export type FloorSurface = 'wood' | 'tile' | 'concrete' | 'carpet';
 export interface FloorRect { cx: number; cz: number; hx: number; hz: number; /** rotation about Y (radians): the patch's own x axis is (cos, sin) */ rot: number; y: number; surface: FloorSurface }
 interface Entry extends FloorRect { cos: number; sin: number; order: number }
 

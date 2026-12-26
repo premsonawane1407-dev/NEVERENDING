@@ -220,3 +220,11 @@
 * door wood int lock unlock deadbolt with old key on and offmic.wav —  — https://freesound.org/people/kyles/sounds/407309/ — CC0-1.0
 * door wood int old squeaky handle turn metal creak various.wav —  — https://freesound.org/people/kyles/sounds/407308/ — CC0-1.0
 * drawer wood old heavy deep open close.wav —  — https://freesound.org/people/kyles/sounds/452614/ — CC0-1.0
+* Footsteps_Carpet.wav —  — https://freesound.org/people/mlsulli/sounds/234855/ — CC0-1.0
+* Footsteps on carpet —  — https://freesound.org/people/izzylikesnoise/sounds/761118/ — CC0-1.0
+* Walking on Broken Glass: Crunching on tiny pieces of glass, medium paced walking, stepping on glass with shoes. Recorded with ZoomH6, with rifle microphone, EQ used to reduce background noise. —  — https://freesound.org/people/RileyB711/sounds/708199/ — CC0-1.0
+* Stepping on broken glass —  — https://freesound.org/people/LukaCafuka/sounds/757830/ — CC0-1.0
+* stepping_on_glass.wav —  — https://freesound.org/people/Mystikuum/sounds/376459/ — CC0-1.0
+* Japan_Matsudo_Stepping_on_Small_Manhole_Cover.wav —  — https://freesound.org/people/RutgerMuller/sounds/365411/ — CC0-1.0
+* Metal Grate Running —  — https://freesound.org/people/Oilcan03/sounds/786977/ — CC0-1.0
+* Carpet016 —  — https://ambientcg.com/view?id=Carpet016 — CC0-1.0

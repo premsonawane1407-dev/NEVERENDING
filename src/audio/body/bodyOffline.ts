@@ -15,7 +15,7 @@ import { FOOTSTEPS, type StepSurface } from './Footsteps';
 const SR = 44100;
 export interface Scene { seconds: number; surface: StepSurface; indoor?: boolean; voice?: Voice; bed?: number;
   /** speed (m/s), sprinting, crouched, effort, fear, hiding, near: by the time (s) */ at: (t: number) => { speed: number; sprinting?: boolean; crouch?: number; fear?: number; hiding?: boolean; near?: boolean };
-  /** jump at these times (s) */ jumps?: number[]; /** a fright at these times */ frights?: number[] }
+  /** jump at these times (s) */ jumps?: number[]; /** broken glass underfoot between these times (s) */ glass?: [number, number]; /** a fright at these times */ frights?: number[] }
 
 export const SCENES: Record<string, Scene> = {
   walk_asphalt: { seconds: 8, surface: 'asphalt', at: () => ({ speed: 1.55 }) },
@@ -30,6 +30,10 @@ export const SCENES: Record<string, Scene> = {
   jump_asphalt: { seconds: 6, surface: 'asphalt', at: (t) => ({ speed: t > 1 && t < 2.6 ? 3 : 0 }), jumps: [1.6] },
   fright: { seconds: 14, surface: 'asphalt', at: (t) => ({ speed: t < 3 ? 1.55 : 0, fear: t < 3 ? 0 : Math.max(0, 0.85 - (t - 3) * 0.04) }), frights: [3] },
   hide_she_passes: { seconds: 24, surface: 'wood', indoor: true, at: (t) => ({ speed: 0, hiding: true, fear: 0.5, near: t > 6 && t < 12 }) },
+  walk_carpet_bedroom: { seconds: 8, surface: 'carpet', indoor: true, at: () => ({ speed: 1.4 }) },
+  walk_carpet_onto_glass: { seconds: 10, surface: 'carpet', indoor: true, glass: [4, 7], at: () => ({ speed: 1.4 }) },
+  creep_over_glass: { seconds: 10, surface: 'wood', indoor: true, glass: [3, 8], at: () => ({ speed: 0.8, crouch: 0.8 }) },
+  walk_over_drain_grate: { seconds: 8, surface: 'metal', at: () => ({ speed: 1.55 }) },
   walk_male_after_run: { seconds: 20, surface: 'concrete', voice: 'm', at: (t) => (t < 8 ? { speed: 3.4, sprinting: true } : { speed: 1.55 }) },
 };
 
@@ -54,7 +58,7 @@ export async function renderBody(name: string, bed = 1): Promise<Rendered> {
     for (const j of sc.jumps ?? []) { if (T < j && T + dt >= j) body.takeoff(sc.surface); if (T < j + 0.5 && T + dt >= j + 0.5) body.land(sc.surface, 1); }
     for (const f of sc.frights ?? []) if (T < f && T + dt >= f) body.startle();
     const airborne = (sc.jumps ?? []).some((j) => T >= j && T < j + 0.5);
-    if (!airborne) { phase += s.speed * dt / stride; if (phase >= 1) { phase -= 1; foot = foot ? 0 : 1; body.step(foot, sc.surface, s.speed, sprint, s.crouch ?? 0, false); } }
+    if (!airborne) { phase += s.speed * dt / stride; if (phase >= 1) { phase -= 1; foot = foot ? 0 : 1; body.step(foot, sc.surface, s.speed, sprint, s.crouch ?? 0, false, !!sc.glass && T >= sc.glass[0] && T < sc.glass[1]); } }
     body.frame(dt, { x: 0, y: 0, z: 0, yaw: 0, indoor: sc.indoor ? 1 : 0, effort: sprint ? 1 : s.speed > 2.3 ? 0.6 : s.speed > 0.25 ? 0.15 : 0, fear: s.fear ?? 0, hiding: !!s.hiding, near: !!s.near, alive: true }, sc.surface, s.speed);
     lastSpeed = s.speed;
   }

@@ -23,7 +23,7 @@ export const DEFAULT_PLAYER: PlayerConfig = {
   maxStep: 0.25, pitchLimit: 1.48, mouseSensitivity: 0.0022, stepThreshold: 0.05, slopeSmoothing: 25,
 };
 
-export type Surface = 'asphalt' | 'concrete' | 'grass' | 'dirt' | 'wood' | 'tile';
+export type Surface = 'asphalt' | 'concrete' | 'grass' | 'dirt' | 'wood' | 'tile' | 'carpet' | 'metal';
 export interface GroundSample { y: number; surface: Surface }
 export interface GroundSampler { sample(x: number, z: number, out: GroundSample): void }
 export interface MoveInput {

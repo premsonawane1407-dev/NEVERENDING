@@ -12,7 +12,7 @@ export interface ShellBox { cx: number; cy: number; cz: number; sx: number; sy: 
 /** A collision piece in the house frame. `tag` 'wall' blocks sight as well, 'window' (the part of a wall under and over a window) only blocks walking. */
 export interface ShellCollider { cx: number; cz: number; hx: number; hz: number; tag: 'wall' | 'window' }
 /** A floor patch the feet stand on (house frame): height and the surface it sounds like. */
-export interface FloorPatch { x0: number; z0: number; x1: number; z1: number; y: number; surface: 'wood' | 'tile' | 'concrete' }
+export interface FloorPatch { x0: number; z0: number; x1: number; z1: number; y: number; surface: 'wood' | 'tile' | 'concrete' | 'carpet' }
 export interface HouseShell {
   plan: Plan;
   boxes: ShellBox[];
@@ -42,7 +42,9 @@ export function wallPieces(u0: number, u1: number, h: number, holes: Array<{ u0:
   return out;
 }
 
-const FLOOR_OF: Partial<Record<RoomKind, 'wood' | 'tile'>> = { kitchen: 'tile', bath: 'tile' };
+/** a room's floor where it is not the house's boards: tiles in the kitchen and the bath, fitted carpet in the bedrooms (by the 1960s most American
+ * bedrooms were carpeted wall to wall over the boards, and abandoned houses keep it, stained and flattened) */
+export const FLOOR_OF: Partial<Record<RoomKind, 'wood' | 'tile' | 'carpet'>> = { kitchen: 'tile', bath: 'tile', bedroom: 'carpet' };
 
 /** Build the walk-in version of a procedural house. `wallTop` is the height of the siding walls (House.ts), `windows` its window list. */
 export function houseShell(kind: HouseKind, wallTop: number, windows: WindowRect[]): HouseShell {

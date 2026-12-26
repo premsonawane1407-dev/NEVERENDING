@@ -52,7 +52,7 @@ export const HUM = { after: 45, far: 11, chance: 0.12, cool: 80, db: -4 };
 /** Her effort on a blow (the wind-up) and on a shoulder into a blocked door. */
 export const EFFORT = { swing: -1, shove: -3 };
 /** All the banks she uses (HerSound loads them). */
-export const HER_BANKS = ['her_breath', 'her_sniff', 'her_grunt', 'her_hiss', 'her_pant', 'her_growl', 'her_pain', 'her_sigh', 'her_hum', 'her_step_wet', 'her_step_wood', 'her_step_soft'];
+export const HER_BANKS = ['glass_crunch', 'her_breath', 'her_sniff', 'her_grunt', 'her_hiss', 'her_pant', 'her_growl', 'her_pain', 'her_sigh', 'her_hum', 'her_step_wet', 'her_step_wood', 'her_step_soft'];
 
 export class HerVoice {
   private mind: Mind = 'dormant'; private wait = 2; private hush = 0; private humAgo = 1e9;
@@ -88,4 +88,4 @@ export class HerVoice {
 }
 
 /** Which of her feet banks for the ground under her: wet road, concrete and tiles slap; boards thud; grass and earth are soft. */
-export function herStepBank(surface: string): string { return surface === 'wood' ? 'her_step_wood' : surface === 'grass' || surface === 'dirt' ? 'her_step_soft' : 'her_step_wet'; }
+export function herStepBank(surface: string): string { return surface === 'wood' ? 'her_step_wood' : surface === 'grass' || surface === 'dirt' || surface === 'carpet' ? 'her_step_soft' : 'her_step_wet'; }

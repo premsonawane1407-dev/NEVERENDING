@@ -46,6 +46,7 @@ const ISURF = {
   tile: { id: 'Tiles012', metres: 1.22, ao: false, gain: 0.85, normalScale: 0.8 },
   plaster: { id: 'PaintedPlaster017', metres: 2.4, ao: false, gain: 1.94, normalScale: 0.18 },
   ceiling: { id: 'Plaster001', metres: 2.0, ao: false, gain: 0.75, normalScale: 0.2 },
+  carpet: { id: 'Carpet016', metres: 0.9, ao: false, gain: 0.55, normalScale: 0.6 },
 } as const;
 export type SurfaceMapLoader = (id: string, map: 'color' | 'normal' | 'rough' | 'ao') => Promise<Texture>;
 
@@ -59,7 +60,7 @@ export class HouseLibrary {
   private readonly winMats = new Map<WindowVariant, MeshBasicMaterial>(); private spillMat!: MeshBasicMaterial; private matsReady = false;
   private winGlow = 1; private lanternGlow = 1;
   private readonly opened = new Map<number, OpenVariant>();
-  private imats: { plaster: MeshStandardMaterial; floor: MeshStandardMaterial; tile: MeshStandardMaterial; ceiling: MeshStandardMaterial; glass: MeshStandardMaterial; trim: MeshStandardMaterial } | null = null;
+  private imats: { plaster: MeshStandardMaterial; floor: MeshStandardMaterial; tile: MeshStandardMaterial; carpet: MeshStandardMaterial; ceiling: MeshStandardMaterial; glass: MeshStandardMaterial; trim: MeshStandardMaterial } | null = null;
   /** Brightness of the lit windows and of the porch lanterns (1 = as built, 0 = the power is out). Safe before the materials exist: applied when they are made. */
   setGlow(windows: number, lanterns: number): void { this.winGlow = windows; this.lanternGlow = lanterns; this.applyGlow(); }
   private applyGlow(): void { windowUniforms.uWinGlow.value = this.winGlow; this.lightMat?.color.setRGB(6.0 * this.lanternGlow, 3.9 * this.lanternGlow, 1.8 * this.lanternGlow); }
@@ -101,6 +102,7 @@ export class HouseLibrary {
       plaster: uv(patchMaterial(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.93, vertexColors: true, envMap: env, envMapIntensity: 0.25 }), { feature: 'plaster', daylight: true })),
       floor: uv(patchMaterial(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, envMap: env, envMapIntensity: 0.35 }), { feature: 'floorboards', daylight: true })),
       tile: uv(patchMaterial(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, envMap: env, envMapIntensity: 0.5 }), { feature: 'tile', daylight: true })),
+      carpet: uv(patchMaterial(new MeshStandardMaterial({ color: 0xffffff, roughness: 1, envMap: env, envMapIntensity: 0.1 }), { feature: 'carpet', daylight: true })),
       ceiling: uv(patchMaterial(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, envMap: env, envMapIntensity: 0.2 }), { feature: 'ceiling', daylight: true })),
       trim: patchMaterial(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, vertexColors: true, envMap: env, envMapIntensity: 0.3 }), { feature: 'grime', daylight: true }),
       glass: patchMaterial(new MeshStandardMaterial({ color: new Color(0.03, 0.035, 0.04), roughness: 0.06, metalness: 0, transparent: true, opacity: 0.24, depthWrite: false, side: DoubleSide, envMap: env, envMapIntensity: 1.2 })),
@@ -158,7 +160,7 @@ export class HouseLibrary {
         const im = this.interiorMats(), g = ov.geo, dim = 1 - nz * 0.35;
         add('siding', this.sidingMat, true, g.siding, m, tmp.copy(COLORWAYS[v.spec.colorway % COLORWAYS.length] as Color).lerp(GREY, nz * 0.45).multiplyScalar(1 - nz * 0.25).clone());
         keep('iplaster', im.plaster, true, g.plaster, m, dim); keep('itrim', im.trim, false, g.trim, m, dim);
-        add('ifloor', im.floor, false, g.floor, m); add('itile', im.tile, false, g.tile, m); add('iceil', im.ceiling, true, g.ceiling, m); add('iglass', im.glass, false, g.glass, m);
+        add('ifloor', im.floor, false, g.floor, m); add('itile', im.tile, false, g.tile, m); add('icarpet', im.carpet, false, g.carpet, m); add('iceil', im.ceiling, true, g.ceiling, m); add('iglass', im.glass, false, g.glass, m);
       }
       add('siding', this.sidingMat, true, p.siding, m, tmp.copy(COLORWAYS[v.spec.colorway % COLORWAYS.length] as Color).lerp(GREY, nz * 0.45).multiplyScalar(1 - nz * 0.25).clone());
       add('roof', this.roofMat, true, p.roof, m);

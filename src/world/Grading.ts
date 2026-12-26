@@ -32,7 +32,9 @@ export interface GradeField {
   fade?(z: number): number;
 }
 
-export type SurfaceKind = 'asphalt' | 'concrete' | 'grass' | 'dirt' | 'wood' | 'tile';   // (wood and tile: inside houses, src/gameplay/Floors.ts)
+/** the iron grate of a storm inlet in the gutter: from this far to this far out from the road's middle (m), and half its length along the kerb */
+export const GRATE = { x0: 3.0, x1: 3.44, half: 0.47 };
+export type SurfaceKind = 'asphalt' | 'concrete' | 'grass' | 'dirt' | 'wood' | 'tile' | 'carpet' | 'metal';   // (wood, tile and carpet: inside houses, src/gameplay/Floors.ts; metal: the storm-inlet grates)
 export interface LotSpec {
   side: -1 | 1; zNear: number; zFar: number; zPlateau: number; halfPlateau: number; zDoor: number; zDrive: number | null;
   stoop: number; footD: number; key: number;
@@ -53,6 +55,8 @@ const ease2 = (t: number): number => 0.65 * t + 0.35 * (t * t * (3 - 2 * t));
 export class StreetGrade {
   readonly lots: GradedLot[] = [];
   readonly pads: PadSpec[] = [];
+  /** On a storm inlet's iron grate (the bars GroundMesh draws in the gutter at each inlet)? */
+  onGrate(z: number): boolean { for (const zi of this.inlets) if (Math.abs(z - zi) < GRATE.half) return true; return false; }
   /** z of storm inlets (road sags). */
   readonly inlets: number[] = [];
   private readonly sides: [GradedLot[], GradedLot[]] = [[], []];
@@ -206,7 +210,7 @@ export class StreetGrade {
   /** The ground under the player: same functions as the meshes. */
   surfaceAt(x: number, z: number, out: GroundSample): void {
     const d = Math.abs(x), side = x < 0 ? -1 : 1;
-    if (d < ROAD_HALF) { out.y = this.roadHeight(d, z); out.surface = 'asphalt'; return; }
+    if (d < ROAD_HALF) { out.y = this.roadHeight(d, z); out.surface = d > GRATE.x0 && d < GRATE.x1 && this.onGrate(z) ? 'metal' : 'asphalt'; return; }
     if (d < ROAD_HALF + CURB_W) { out.y = this.apronAt(side, z) ? this.apronHeight(d, z) : this.curbTop(z); out.surface = 'concrete'; return; }
     if (d < SIDEWALK_OUT) { out.y = this.apronAt(side, z) ? (d < APRON_D1 ? this.apronHeight(d, z) : this.sw0(z)) : this.sidewalkTop(z); out.surface = 'concrete'; return; }
     const p = this.padAt(side, d, z); if (p) { out.y = this.padHeight(p, d); out.surface = 'concrete'; return; }

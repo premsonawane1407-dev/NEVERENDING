@@ -639,6 +639,36 @@
    "via": "freesound",
    "id": 452614,
    "note": "an old, heavy, deep wooden drawer opened and closed, four times (kyles)"
+  },
+  "fs:234855": {
+   "via": "freesound",
+   "id": 234855,
+   "note": "footsteps in shoes on carpet, walking and running"
+  },
+  "fs:761118": {
+   "via": "freesound",
+   "id": 761118,
+   "note": "footsteps on a carpet"
+  },
+  "fs:708199": {
+   "via": "freesound",
+   "id": 708199,
+   "note": "walking over broken glass: tiny pieces crunching underfoot"
+  },
+  "fs:757830": {
+   "via": "freesound",
+   "id": 757830,
+   "note": "stepping on broken glass"
+  },
+  "fs:376459": {
+   "via": "freesound",
+   "id": 376459,
+   "note": "steps on broken glass (studio)"
+  },
+  "fs:365411": {
+   "via": "freesound",
+   "id": 365411,
+   "note": "stepping on a small loose manhole lid in the street at night: a short heavy clank"
   }
  },
  "banks": {
@@ -2385,6 +2415,73 @@
      "to": 17.9
     }
    ]
+  },
+  "step_carpet": {
+   "role": "shoes on carpet (a bedroom)",
+   "clips": [
+    {
+     "src": "fs:234855",
+     "split": true,
+     "rel": 0.08
+    },
+    {
+     "src": "fs:761118",
+     "split": true,
+     "rel": 0.08
+    }
+   ],
+   "second": 1.3
+  },
+  "glass_crunch": {
+   "role": "broken glass crunching under a shoe (a layer)",
+   "clips": [
+    {
+     "src": "fs:708199",
+     "split": true,
+     "gap": 0.12,
+     "rel": 0.35,
+     "ratio": 3
+    },
+    {
+     "src": "fs:757830",
+     "split": true,
+     "gap": 0.15,
+     "rel": 0.3
+    },
+    {
+     "src": "fs:376459",
+     "split": true,
+     "gap": 0.2,
+     "rel": 0.2
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "max": 0.4,
+   "target": -20,
+   "probe": 0.08,
+   "fade": 0.06,
+   "limit": 40
+  },
+  "metal_clank": {
+   "role": "a loose iron lid or grate clanking under a foot (a layer)",
+   "clips": [
+    {
+     "src": "fs:365411",
+     "split": true,
+     "gap": 0.25,
+     "rel": 0.25,
+     "to": 70
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "max": 0.6,
+   "target": -18,
+   "probe": 0.05,
+   "fade": 0.1
   }
  }
 }

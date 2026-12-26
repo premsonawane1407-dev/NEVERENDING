@@ -4109,7 +4109,7 @@
       "totalBytes": 6393320,
       "processing": [
         {
-          "at": "2026-12-25T17:56:10.925Z",
+          "at": "2026-12-26T09:17:44.366Z",
           "step": "KTX2 via basis_universal (ktx2-encoder): color ETC1S q192 (sRGB) · rough/ao ETC1S q160 (linear) · normal UASTC lvl2 + zstd; mipmaps; tiers 1k + 512 (tools/assets/interior-tex.mjs)"
         }
       ],
@@ -4222,7 +4222,7 @@
       "totalBytes": 4755359,
       "processing": [
         {
-          "at": "2026-12-25T17:56:25.903Z",
+          "at": "2026-12-26T09:18:05.169Z",
           "step": "KTX2 via basis_universal (ktx2-encoder): color ETC1S q192 (sRGB) · rough/ao ETC1S q160 (linear) · normal UASTC lvl2 + zstd; mipmaps; tiers 1k + 512 (tools/assets/interior-tex.mjs)"
         }
       ],
@@ -4327,7 +4327,7 @@
       "totalBytes": 4719040,
       "processing": [
         {
-          "at": "2026-12-25T17:56:40.303Z",
+          "at": "2026-12-26T09:18:24.688Z",
           "step": "KTX2 via basis_universal (ktx2-encoder): color ETC1S q192 (sRGB) · rough/ao ETC1S q160 (linear) · normal UASTC lvl2 + zstd; mipmaps; tiers 1k + 512 (tools/assets/interior-tex.mjs)"
         }
       ],
@@ -4432,7 +4432,7 @@
       "totalBytes": 7412254,
       "processing": [
         {
-          "at": "2026-12-25T17:56:54.718Z",
+          "at": "2026-12-26T09:18:44.104Z",
           "step": "KTX2 via basis_universal (ktx2-encoder): color ETC1S q192 (sRGB) · rough/ao ETC1S q160 (linear) · normal UASTC lvl2 + zstd; mipmaps; tiers 1k + 512 (tools/assets/interior-tex.mjs)"
         }
       ],
@@ -10000,7 +10000,390 @@
         }
       ],
       "totalBytes": 191366
+    },
+    {
+      "id": "freesound/234855",
+      "name": "Footsteps_Carpet.wav",
+      "source": "freesound",
+      "role": "sound effect: footsteps in shoes on carpet, walking and running",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T09:15:54.120Z",
+      "pageUrl": "https://freesound.org/people/mlsulli/sounds/234855/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "234855.ogg",
+          "bytes": 299027,
+          "sha256": "29fe7345154f7cc433588f8b9a080ac97bac3eb2fede882c666e71d3bbf863a7"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/234/234855_3883507-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T09:15:54.120Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/step_carpet.ogg"
+        }
+      ],
+      "totalBytes": 299027
+    },
+    {
+      "id": "freesound/761118",
+      "name": "Footsteps on carpet",
+      "source": "freesound",
+      "role": "sound effect: footsteps on a carpet",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T09:15:54.121Z",
+      "pageUrl": "https://freesound.org/people/izzylikesnoise/sounds/761118/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "761118.ogg",
+          "bytes": 104744,
+          "sha256": "9ae9b0884d7813016d6efade6a69fbe87fa0f941d416d87d51613d62a5fc5e57"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/761/761118_14361002-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T09:15:54.121Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/step_carpet.ogg"
+        }
+      ],
+      "totalBytes": 104744
+    },
+    {
+      "id": "freesound/708199",
+      "name": "Walking on Broken Glass: Crunching on tiny pieces of glass, medium paced walking, stepping on glass with shoes. Recorded with ZoomH6, with rifle microphone, EQ used to reduce background noise.",
+      "source": "freesound",
+      "role": "sound effect: walking over broken glass: tiny pieces crunching underfoot",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T09:15:42.155Z",
+      "pageUrl": "https://freesound.org/people/RileyB711/sounds/708199/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "708199.ogg",
+          "bytes": 442584,
+          "sha256": "3ddf9cfd1118b3f1e5932c845d5fe0cc8de4e22f20098264bf1353fce7a0a7c2"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/708/708199_15366380-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T09:15:42.155Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/glass_crunch.ogg"
+        }
+      ],
+      "totalBytes": 442584
+    },
+    {
+      "id": "freesound/757830",
+      "name": "Stepping on broken glass",
+      "source": "freesound",
+      "role": "sound effect: stepping on broken glass",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T09:15:42.155Z",
+      "pageUrl": "https://freesound.org/people/LukaCafuka/sounds/757830/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "757830.ogg",
+          "bytes": 629474,
+          "sha256": "06cd908929d0b1bf28edacf74708f532f75c7231067aa8832eb126039f35f5e6"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/757/757830_16236894-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T09:15:42.155Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/glass_crunch.ogg"
+        }
+      ],
+      "totalBytes": 629474
+    },
+    {
+      "id": "freesound/376459",
+      "name": "stepping_on_glass.wav",
+      "source": "freesound",
+      "role": "sound effect: steps on broken glass (studio)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T09:15:42.155Z",
+      "pageUrl": "https://freesound.org/people/Mystikuum/sounds/376459/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "376459.ogg",
+          "bytes": 288693,
+          "sha256": "0bada6009435afe899717baabecd591a9740b75540fb7cef22b39f69ad8aeb48"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/376/376459_1643758-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T09:15:42.155Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/glass_crunch.ogg"
+        }
+      ],
+      "totalBytes": 288693
+    },
+    {
+      "id": "freesound/365411",
+      "name": "Japan_Matsudo_Stepping_on_Small_Manhole_Cover.wav",
+      "source": "freesound",
+      "role": "sound effect: stepping on a small loose manhole lid in the street at night: a short heavy clank",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T09:15:34.353Z",
+      "pageUrl": "https://freesound.org/people/RutgerMuller/sounds/365411/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "365411.ogg",
+          "bytes": 1922705,
+          "sha256": "4c76540557ee89a3eb104b4232b5b3f81f789a6cf6ad080a49590670da30ed85"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/365/365411_179538-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T09:15:34.353Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/metal_clank.ogg"
+        }
+      ],
+      "totalBytes": 1922705
+    },
+    {
+      "id": "freesound/786977",
+      "name": "Metal Grate Running",
+      "source": "freesound",
+      "role": "sound effect: running on a metal plate",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T09:15:42.155Z",
+      "pageUrl": "https://freesound.org/people/Oilcan03/sounds/786977/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "786977.ogg",
+          "bytes": 213938,
+          "sha256": "9dd951bfb69a89a23d6d0de677cdd93c1e7c3c41cfe7b125a47958f7187ec166"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/786/786977_15749354-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T09:15:42.155Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/step_metal.ogg"
+        }
+      ],
+      "totalBytes": 213938
+    },
+    {
+      "id": "ambientcg/Carpet016",
+      "name": "Carpet016",
+      "source": "ambientcg",
+      "role": "walk-in houses: bedroom carpet, beige loop pile (stained and flattened in the shader)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T09:19:05.644Z",
+      "pageUrl": "https://ambientcg.com/view?id=Carpet016",
+      "licenseNote": "All ambientCG assets are CC0 1.0 (docs.ambientcg.com/license). Credit optional: \"Created using <asset> from ambientCG.com, licensed under CC0 1.0\".",
+      "origin": [
+        {
+          "url": "https://ambientcg.com/get?file=Carpet016_1K-JPG.zip",
+          "bytes": 9371762,
+          "sha256": "b9e67b5d42cb47cead082dedae3767ae228175c857b6b3af6fe7bd4e69237b81",
+          "note": "zip, extracted then removed"
+        }
+      ],
+      "files": [
+        {
+          "path": "Carpet016.png",
+          "bytes": 511076,
+          "sha256": "09f1ab8576e7cfef69efa486994895c242e12441d649920bff6c1f351b0c6b9c"
+        },
+        {
+          "path": "Carpet016_1K-JPG.blend",
+          "bytes": 1109844,
+          "sha256": "42816aee1eb6fa70e6e96d732cb5e377df003bca647dace5f1fd30554506627e"
+        },
+        {
+          "path": "Carpet016_1K-JPG.mtlx",
+          "bytes": 2272,
+          "sha256": "70452ffe9190b3ac6db14d76b3ecdd61ce82983ddb34703f72523b696082d639"
+        },
+        {
+          "path": "Carpet016_1K-JPG.tres",
+          "bytes": 1020,
+          "sha256": "78626ed44f1fa32a8d2bcadb944e2f704feef7c2aa0abc0957fc709dc62c9da8"
+        },
+        {
+          "path": "Carpet016_1K-JPG.usdc",
+          "bytes": 3027,
+          "sha256": "6c8371c0c8379b9d9a06c29981ffffd25c68edd553c7cbf2b3564e16cc96a3c8"
+        },
+        {
+          "path": "Carpet016_1K-JPG_AmbientOcclusion.jpg",
+          "bytes": 741395,
+          "sha256": "8c87e08fa0edfb5d466166bbdc981110cf32dae3486b16a074fe0230ec907ba6"
+        },
+        {
+          "path": "Carpet016_1K-JPG_Color.jpg",
+          "bytes": 1207660,
+          "sha256": "c6fca66d1d570d27a921d7cb35b1963e83844e2b8ceec70f0193db5e99e04123"
+        },
+        {
+          "path": "Carpet016_1K-JPG_Displacement.jpg",
+          "bytes": 736301,
+          "sha256": "af726f88cdade3677ec46548bb0f2e8c5c12b8143cd87bd37d082015052b173a"
+        },
+        {
+          "path": "Carpet016_1K-JPG_NormalDX.jpg",
+          "bytes": 2190315,
+          "sha256": "e06c058e7233fb5ac2cae999a3463cc4b1888f34e92466b4093de32c5caf5a70"
+        },
+        {
+          "path": "Carpet016_1K-JPG_NormalGL.jpg",
+          "bytes": 2179963,
+          "sha256": "2820cad2593d1e1b58ce1fa38cb53e24be05bf935b40393c379be828a35755ea"
+        },
+        {
+          "path": "Carpet016_1K-JPG_Roughness.jpg",
+          "bytes": 686755,
+          "sha256": "307c7984100374da53261c51dee33665049e3fc5e0e90143da1f58b040298268"
+        }
+      ],
+      "totalBytes": 9369628,
+      "processing": [
+        {
+          "at": "2026-12-26T09:19:05.644Z",
+          "step": "KTX2 via basis_universal (ktx2-encoder): color ETC1S q192 (sRGB) · rough/ao ETC1S q160 (linear) · normal UASTC lvl2 + zstd; mipmaps; tiers 1k + 512 (tools/assets/interior-tex.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/tex/Carpet016/color_1k.ktx2",
+          "bytes": 200478
+        },
+        {
+          "path": "public/assets/tex/Carpet016/normal_1k.ktx2",
+          "bytes": 1326519
+        },
+        {
+          "path": "public/assets/tex/Carpet016/rough_1k.ktx2",
+          "bytes": 174382
+        },
+        {
+          "path": "public/assets/tex/Carpet016/color_512.ktx2",
+          "bytes": 65512
+        },
+        {
+          "path": "public/assets/tex/Carpet016/normal_512.ktx2",
+          "bytes": 329125
+        },
+        {
+          "path": "public/assets/tex/Carpet016/rough_512.ktx2",
+          "bytes": 52596
+        }
+      ],
+      "shippedBytes": 2148612
     }
   ],
-  "updated": "2026-12-26T09:04:24.896Z"
+  "updated": "2026-12-26T09:19:05.644Z"
 }

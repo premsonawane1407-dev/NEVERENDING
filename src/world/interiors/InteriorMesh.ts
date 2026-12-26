@@ -18,7 +18,7 @@ export const ROOM_PAINT: Record<RoomKind, Color> = {
 };
 const TRIM_C = new Color(0.52, 0.50, 0.45), BASE_C = new Color(0.17, 0.11, 0.07);
 
-export interface InteriorGeo { siding: BufferGeometry | null; plaster: BufferGeometry | null; trim: BufferGeometry | null; floor: BufferGeometry | null; tile: BufferGeometry | null; ceiling: BufferGeometry | null; glass: BufferGeometry | null }
+export interface InteriorGeo { siding: BufferGeometry | null; plaster: BufferGeometry | null; trim: BufferGeometry | null; floor: BufferGeometry | null; tile: BufferGeometry | null; carpet: BufferGeometry | null; ceiling: BufferGeometry | null; glass: BufferGeometry | null }
 
 /** `cell`: subdivide faces to about this size (m), so the baked daylight (daylight.ts) has vertices to vary across */
 function boxGeo(b: ShellBox, uvMode: 'wall' | 'flat', color: Color | null, cell = 0): BufferGeometry {
@@ -37,7 +37,7 @@ function boxGeo(b: ShellBox, uvMode: 'wall' | 'flat', color: Color | null, cell 
 const merge = (a: BufferGeometry[], day: HouseShell | null = null): BufferGeometry | null => { if (!a.length) return null; const g = mergeGeometries(a, false) as BufferGeometry; for (const x of a) x.dispose(); if (day) bakeDaylight(g, day); g.computeBoundingSphere(); return g; };
 
 export function buildInteriorGeo(s: HouseShell): InteriorGeo {
-  const siding: BufferGeometry[] = [], plaster: BufferGeometry[] = [], trim: BufferGeometry[] = [], floor: BufferGeometry[] = [], tile: BufferGeometry[] = [], ceiling: BufferGeometry[] = [], glass: BufferGeometry[] = [];
+  const siding: BufferGeometry[] = [], plaster: BufferGeometry[] = [], trim: BufferGeometry[] = [], floor: BufferGeometry[] = [], tile: BufferGeometry[] = [], carpet: BufferGeometry[] = [], ceiling: BufferGeometry[] = [], glass: BufferGeometry[] = [];
   for (const b of s.boxes) {
     if (b.paint === 'ext') siding.push(boxGeo(b, 'wall', null));
     else if (b.paint === 'trim') trim.push(boxGeo(b, 'wall', TRIM_C));
@@ -47,6 +47,8 @@ export function buildInteriorGeo(s: HouseShell): InteriorGeo {
   const i = s.plan.inner, w = i.x1 - i.x0, d = i.z1 - i.z0;
   floor.push(boxGeo({ cx: (i.x0 + i.x1) / 2, cy: FLOOR_Y / 2, cz: (i.z0 + i.z1) / 2, sx: w + 0.02, sy: FLOOR_Y, sz: d + 0.02, paint: 'hall' }, 'flat', null, 0.5));
   for (const q of s.plan.rooms) if (q.kind === 'kitchen' || q.kind === 'bath') tile.push(boxGeo({ cx: (q.x0 + q.x1) / 2, cy: FLOOR_Y + 0.002, cz: (q.z0 + q.z1) / 2, sx: q.x1 - q.x0, sy: 0.004, sz: q.z1 - q.z0, paint: q.kind }, 'flat', null, 0.5));
+  // fitted carpet in the bedrooms, wall to wall, a little thicker than tile (it hides the boards under it)
+  for (const q of s.plan.rooms) if (q.kind === 'bedroom') carpet.push(boxGeo({ cx: (q.x0 + q.x1) / 2, cy: FLOOR_Y + 0.004, cz: (q.z0 + q.z1) / 2, sx: q.x1 - q.x0, sy: 0.008, sz: q.z1 - q.z0, paint: q.kind }, 'flat', null, 0.5));
   ceiling.push(boxGeo({ cx: (i.x0 + i.x1) / 2, cy: s.plan.ceiling + 0.03, cz: (i.z0 + i.z1) / 2, sx: w + 0.02, sy: 0.06, sz: d + 0.02, paint: 'hall' }, 'flat', null, 0.5));
   // ceiling roses: a small flat fitting where each room's light hangs (powered or not)
   for (const l of s.lamps) trim.push(boxGeo({ cx: l.x, cy: l.y + 0.01, cz: l.z, sx: 0.32, sy: 0.05, sz: 0.32, paint: 'trim' }, 'wall', TRIM_C));
@@ -55,5 +57,5 @@ export function buildInteriorGeo(s: HouseShell): InteriorGeo {
     const g = new PlaneGeometry(win.w, win.h); g.rotateY(win.ry); const inset = 0.07, nx = Math.sin(win.ry), nz = Math.cos(win.ry);
     g.translate(win.x - nx * inset, win.y, win.z - nz * inset); glass.push(g.toNonIndexed());
   }
-  return { siding: merge(siding), plaster: merge(plaster, s), trim: merge(trim, s), floor: merge(floor, s), tile: merge(tile, s), ceiling: merge(ceiling, s), glass: merge(glass) };
+  return { siding: merge(siding), plaster: merge(plaster, s), trim: merge(trim, s), floor: merge(floor, s), tile: merge(tile, s), carpet: merge(carpet, s), ceiling: merge(ceiling, s), glass: merge(glass) };
 }
