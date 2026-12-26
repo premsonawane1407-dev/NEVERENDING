@@ -58,6 +58,7 @@ export interface StoryHooks {
   /** the player examined it: bring it up (src/gameplay/Examine) */ examine(id: string, obj: EvidenceObject, e: Evidence): void;
   /** is the player inside (on a house's floor)? Evidence is only offered from inside: the prompt must not reach through a wall */ inside(): boolean;
   /** live rounds the detective left in his revolver (the difficulty's, GUN_BY_LEVEL), so the gun lying there shows them */ gunLive?(): number;
+  /** the revolver and its rounds can be found (GUN_PLAN: "only once the final pursuit has begun", FinalPursuit.ts); until then their places are kept empty */ gunReady?(): boolean;
   /** put an object out of doors into the world, and take it out again (the corner's pieces) */ place?(o: Object3D): void; unplace?(o: Object3D): void;
 }
 
@@ -106,15 +107,29 @@ export class Story {
       const ids = it.model.slice('evidence:'.length).split('+'), pair = ids.length > 1;
       for (const id of ids) {
         const e = evidenceById(id); if (!e) continue;
-        const obj = await buildEvidence(e, this.hooks.load, this.hooks.gunLive?.() ?? 2); if (this.live.get(houseId) !== rec) { obj.dispose(); return; }            // the house went while it was being built
-        const r = obj.root, o = pair ? PAIR_AT[id] ?? { x: 0, z: 0, ry: 0, up: 0 } : { x: 0, z: 0, ry: 0, up: 0 }, c = Math.cos(it.ry), s = Math.sin(it.ry);
-        r.position.set(it.x + o.x * c + o.z * s, it.y + FLOOR_Y + o.up, it.z - o.x * s + o.z * c);   // (furniture stands on the floor boards, FLOOR_Y above the house's base, as Furnisher.pose does)
-        r.rotation.set(0, it.ry + o.ry, 0, 'YXZ'); lay(obj);
-        group.add(r); r.updateMatrixWorld(true); rec.objs.set(e.id, obj); rec.ids.push(e.id);
-        const at = r.getWorldPosition(new Vector3()), verb = e.kind === 'revolver' ? 'Take the revolver' : 'Examine';
-        this.hooks.add({ id: e.id, x: at.x, y: at.y, z: at.z, reach: 1.35, label: () => (r.visible && this.hooks.inside() ? (this.state.has(e.id) ? 'Look again' : verb) : null), use: () => this.hooks.examine(e.id, obj, e) });
+        if (e.gear && !(this.hooks.gunReady?.() ?? true)) { this.waiting.push({ houseId, group, it, id, pair }); continue; }   // its place on the table kept for it, empty until the final pursuit
+        if (!(await this.put(houseId, group, rec, it, id, pair))) return;
       }
     }
+  }
+  /** Gear whose place is kept until the final pursuit (placed): the house, its group, the furnisher's item and the piece. */
+  private waiting: Array<{ houseId: string; group: Group; it: Placed; id: string; pair: boolean }> = [];
+  /** The final pursuit has begun: the revolver (and its rounds) are put where their places were kept, in the houses that are standing now. */
+  async reveal(): Promise<void> {
+    const list = this.waiting; this.waiting = [];
+    for (const w of list) { const rec = this.live.get(w.houseId); if (!rec || this.state.isTaken(w.id) || rec.objs.has(w.id)) continue; if (!(await this.put(w.houseId, w.group, rec, w.it, w.id, w.pair))) return; }
+  }
+  /** Build one piece and put it in a house at the furnisher's item (beside its partner when the item holds two). False when the house went meanwhile. */
+  private async put(houseId: string, group: Group, rec: { objs: Map<string, EvidenceObject>; ids: string[] }, it: Placed, id: string, pair: boolean): Promise<boolean> {
+    const e = evidenceById(id)!;
+    const obj = await buildEvidence(e, this.hooks.load, this.hooks.gunLive?.() ?? 2); if (this.live.get(houseId) !== rec) { obj.dispose(); return false; }            // the house went while it was being built
+    const r = obj.root, o = pair ? PAIR_AT[id] ?? { x: 0, z: 0, ry: 0, up: 0 } : { x: 0, z: 0, ry: 0, up: 0 }, c = Math.cos(it.ry), s = Math.sin(it.ry);
+    r.position.set(it.x + o.x * c + o.z * s, it.y + FLOOR_Y + o.up, it.z - o.x * s + o.z * c);   // (furniture stands on the floor boards, FLOOR_Y above the house's base, as Furnisher.pose does)
+    r.rotation.set(0, it.ry + o.ry, 0, 'YXZ'); lay(obj);
+    group.add(r); r.updateMatrixWorld(true); rec.objs.set(e.id, obj); rec.ids.push(e.id);
+    const at = r.getWorldPosition(new Vector3()), verb = e.kind === 'revolver' ? 'Take the revolver' : 'Examine';
+    this.hooks.add({ id: e.id, x: at.x, y: at.y, z: at.z, reach: 1.35, label: () => (r.visible && this.hooks.inside() ? (this.state.has(e.id) ? 'Look again' : verb) : null), use: () => this.hooks.examine(e.id, obj, e) });
+    return true;
   }
   /** The corner (place C) as the player nears it: its pieces not yet taken, lying where they fell; gone again once the player is far off. */
   update(px: number, pz: number): void {
@@ -142,7 +157,7 @@ export class Story {
     } finally { this.building = false; }
   }
   /** The house was released (far behind the player): its story objects go with it. */
-  dropped(houseId: string): void { const rec = this.live.get(houseId); if (!rec) return; this.live.delete(houseId); for (const id of rec.ids) this.hooks.remove(id); for (const o of rec.objs.values()) o.dispose(); }
+  dropped(houseId: string): void { this.waiting = this.waiting.filter((w) => w.houseId !== houseId); const rec = this.live.get(houseId); if (!rec) return; this.live.delete(houseId); for (const id of rec.ids) this.hooks.remove(id); for (const o of rec.objs.values()) o.dispose(); }
   /** For tools and checks: the evidence objects in the world now, by id. */
   objects(): Map<string, EvidenceObject> { const m = new Map<string, EvidenceObject>(); for (const r of this.live.values()) for (const [k, v] of r.objs) m.set(k, v); return m; }
 }

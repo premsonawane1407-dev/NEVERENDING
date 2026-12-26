@@ -386,18 +386,18 @@ banks, so each waits for whatever the other stages have open on those files to m
   "Hollis" in pen on its bottom), left in one of the plan's places, chosen once per city and kept (`ROUNDS_SPOTS`: Marlowe's back rooms or a
   back room of place D; Amnesia: The Bunker's randomised placement). It holds the difficulty's loose rounds (three on Easy, one on Normal)
   and is not left at all on Difficult and Extreme. Found before the gun, its rounds wait in the coat.
-* **When:** it lies there from the start. The plan's "only once the final pursuit has begun" waits for stage 7's acts: there is no final
-  pursuit yet to wait for. Place D is the fourth place and far from her house, so in practice it comes late.
+* **When:** only once the final pursuit has begun (`story/FinalPursuit.ts`, the story event `final.pursuit`: a major piece of place D found
+  after most of her night is pieced together). Until then its place on the table beside the page is kept empty (the furnisher still lays
+  out the pair, `Story.placed` holds the gun back); when the pursuit begins, often with the page in the player's hands, it is put there
+  (`Story.reveal`, on `onFinalPursuit`), as she is called. The box of rounds waits for the pursuit the same way.
 * **Checked**: `tests/unit/GunStory.test.ts` (gear never counted; the pair as one item, the gun alone once the page is taken, gone once
-  taken and on the next visit; the box only where it was chosen; the kept gun and damaged records; the save and restore round trip; the pair
-  placed with the rest in each house plan) and `tools/gun/story-check.mjs` in a browser at night and at dusk: the revolver 0.17 m from the
+  taken and on the next visit; the box only where it was chosen; the gun's place kept empty until the final pursuit and filled once when it begins; the kept gun and damaged records; the save and restore round trip; the pair
+  placed with the rest in each house plan) and `tools/gun/story-check.mjs` in a browser at night and at dusk: the page alone before the final pursuit, then the revolver 0.17 m from the
   page on the same surface, offered as "Take the revolver", examined and kept with two live and four fired, in the journal and kept, drawn in
   the house; the box found where the story left it and one round in the coat. Pictures in the project folder, `neverending/screens/gun/g6`.
 * **The pause card** (`ui/PauseMenu.ts setCarried`, from `PlayMode.syncMenu`): once the gun is carried, a line under the title, "Carried:
   Revolver (.38), one loose round", with "What is in the cylinder you only know by opening it (R)" under it: never the chambers. The
   controls list has the gun's keys (1 or H, the right button held, the left to fire, the middle to cock, R to check and hold R to reload).
-* **Not yet**: the gun waiting for the final pursuit (the big-change thread is building place E and the endings, with a start-of-pursuit
-  signal; the revolver will lie in place D only from then).
 
 ## Choices for the owner
 1. The revolver (recommended, the detective's Colt Detective Special look) or Poly Haven's semi-automatic pistol (the best-looking model).
