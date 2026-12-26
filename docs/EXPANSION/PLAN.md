@@ -21,6 +21,8 @@ games; the principles taken and the rules that follow from them are in `RE_REFER
 7. Story and the three endings.
 8. Polish and frame rate.
 
+Approved 2026-12-26, being built in stages G1 to G6: one revolver late in the story, a stun and never a kill (`GUN_PLAN.md`).
+
 ## Decisions
 * The Huntress stays as the antagonist (her floral dress already reads as dressed for a date); her name is found, not told.
 * No Rapier, Yuka or Howler: the game's own collision, path search and Web Audio are working; the directive itself asks to keep working dependencies.
