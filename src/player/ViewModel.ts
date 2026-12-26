@@ -27,7 +27,8 @@ export interface GunPose {
   /** 0 lowered .. 1 up at the eyes */ aim: number;
   /** degrees: where the aim has wandered (src/gun/aim.ts) */ swayYaw: number; swayPitch: number;
   /** 0 finger along the frame .. 1 on the trigger; 0..1 through the pull */ onTrigger: number; pull: number;
-  /** 0..1 the recoil's kick now (1 at the shot) */ recoil: number;
+  /** 0..1 the recoil's kick now (1 at the top of the flip) */ recoil: number;
+  /** 0..1 the muzzle flash this frame (1 on the frame of the shot) */ flash: number;
   hammer: number; trigger: number; crane: number; turn: number; eject: number; chambers: readonly Chamber[];
 }
 
@@ -264,18 +265,24 @@ export class ViewModel {
     const sway = (0.35 + 0.65 * a) * (m.sway > 0 ? 1 : 0.5), flip = V.flip * g.recoil;
     this.ge.set((g.swayPitch * sway + flip) * DEG, -g.swayYaw * sway * DEG, 0, 'YXZ'); this.gq.setFromEuler(this.ge);
     G.root.position.sub(this.pivot).applyQuaternion(this.gq).add(this.pivot); G.root.quaternion.premultiply(this.gq); G.root.position.z += V.back * g.recoil;
-    rv.pose(g.hammer, g.trigger, g.crane, g.turn, g.eject, g.chambers); G.finger(g.onTrigger, g.pull);
+    rv.pose(g.hammer, g.trigger, g.crane, g.turn, g.eject, g.chambers); G.finger(g.onTrigger, g.pull); G.flash?.show(g.flash);
     // the torch, in the left hand: carried by the chest, or under the gun hand; its beam on the point the gun looks at
     const T = V.torchLow; this.gp.set(T.x, T.y, T.z); this.pivot.copy(rv.grip.centre).applyQuaternion(G.root.quaternion).add(G.root.position).add(this.gp2.set(V.torchUp.x, V.torchUp.y, V.torchUp.z));
     this.rig.position.copy(this.gp).lerp(this.pivot, a); this.rig.position.x += bobX * (1 - 0.6 * a); this.rig.position.y += (bobY + breath) * (1 - 0.5 * a) - drop;
     this.target.set(0, 0, -CONVERGE_M);
     this.m4.lookAt(this.rig.position, this.target, this.up); this.rig.quaternion.setFromRotationMatrix(this.m4);
-    this.ge.set(T.pitch * (1 - a) * DEG + g.swayPitch * 0.6 * a * DEG, T.yaw * (1 - a) * DEG, T.roll * (1 - a) * DEG, 'YXZ'); this.rig.quaternion.multiply(this.gq.setFromEuler(this.ge));
+    // the two hands are pressed together (Harries), so the torch goes up with the gun's flip: the beam jumps up and comes back down
+    this.ge.set(T.pitch * (1 - a) * DEG + (g.swayPitch * 0.6 + flip * 0.75) * a * DEG, T.yaw * (1 - a) * DEG, T.roll * (1 - a) * DEG, 'YXZ'); this.rig.quaternion.multiply(this.gq.setFromEuler(this.ge));
     // the forearms come from the elbows (each turned about its wrist; the hands stay on the gun and the torch)
     const EL = ViewModel.ELBOWS; this.scene.updateMatrixWorld(true);
     if (G.hand) this.forearmTo(G.hand, EL.gunLow, EL.gunUp, a);
     if (left) this.forearmTo(left, EL.torchLow, EL.torchUp, a);
     void live; return true;
+  }
+  /** Where the muzzle is now, in the view's camera space (m; the view camera is at the origin looking down -Z): false when the gun is not drawn. */
+  muzzleView(out: Vector3): boolean {
+    const G = this.gun; if (!G || !G.root.visible) return false;
+    G.root.updateMatrixWorld(true); out.copy(G.revolver.muzzle).applyMatrix4(G.root.matrixWorld); return true;
   }
   private readonly fw = new Vector3(); private readonly fe2 = new Vector3(); private readonly fqq = new Quaternion();
   private forearmTo(h: HandRig, low: { x: number; y: number; z: number }, up: { x: number; y: number; z: number }, a: number): void {

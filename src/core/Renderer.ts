@@ -29,6 +29,8 @@ export class LabRenderer {
   /** The most the auto exposure may brighten the picture (EV). The night presets lower it so a dark street stays dark (atmosphere/Presets). */
   maxEv = 3;
   fixedExposure = 1;
+  /** a muzzle flash's after-effects (src/gun/MuzzleFlash.ts writes it): EV off the exposure, the afterimage 0..1 and its place on the screen (0..1) */
+  readonly flash = { dip: 0, after: 0, x: 0.5, y: 0.5 };
   /** 0..1 fraction of native pixel ratio actually rendered. */
   renderScale = 1;
   antialiasing: Antialiasing = 'msaa4';
@@ -129,6 +131,7 @@ export class LabRenderer {
     this.lensPass.setVolDebug(this.volDebug.gain, this.volDebug.only, this.volDebug.toe, this.volDebug.ceil);
     this.lensPass.setAtmosphere(volOn ? this.vol.texture : null, volOn ? target.depthTexture : null, this.vol.size, camera.near, camera.far);
     (this.lensPass.material.uniforms['uFixedExposure'] as { value: number }).value = this.fixedExposure;
+    this.lensPass.setFlash(this.flash.dip, this.flash.after, this.flash.x, this.flash.y);
     gl.setRenderTarget(null);
     this.lensPass.render(gl, target.texture, this.autoExposure.texture, useChain ? this.chain.textures : null, camera);
   }

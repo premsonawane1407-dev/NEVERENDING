@@ -78,8 +78,9 @@ export class CollisionWorld {
    * Horizontal distance along the ray (ox,oz)+t·(dx,dz) (dx,dz unit) to the first collider, or `maxT` if none. Cheap enough to call every frame
    * (a few cell queries along the ray). Used to stop the flashlight haze at walls; creatures' line-of-sight can reuse it.
    * `only`: when given, colliders whose tag is not in the set are ignored (line of sight passes over a fence or a mailbox but not through a house).
+   * `pass`: when given, a collider it returns true for (with the distance the ray meets it) is ignored too (a bullet over a low fence: src/gun/shot.ts).
    */
-  raycast(ox: number, oz: number, dx: number, dz: number, maxT: number, only?: ReadonlySet<string>): number {
+  raycast(ox: number, oz: number, dx: number, dz: number, maxT: number, only?: ReadonlySet<string>, pass?: (c: Collider, t: number) => boolean): number {
     let best = maxT; const step = this.cell;
     for (let s = 0; s <= maxT; s += step) {
       const cs = this.query(ox + dx * (s + step * 0.5), oz + dz * (s + step * 0.5), step * 0.75);
@@ -97,7 +98,7 @@ export class CollisionWorld {
           }
           if (ok && t0 <= t1) t = t0;
         }
-        if (t < best) best = t;
+        if (t < best && !(pass && pass(c, t))) best = t;
       }
       if (best <= s + step) break;
     }

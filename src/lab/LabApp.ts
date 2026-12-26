@@ -10,6 +10,7 @@ import { setCharacterLookEnvironment } from '../characters/CharacterLook';
 import { CharacterStage } from '../characters/CharacterStage';
 import type { Sighting } from '../characters/encounter/Sighting';
 import { createSighting, sightingRequested } from '../characters/encounter/SightingHost';
+import { WorldFlash } from '../gun/MuzzleFlash';
 import { createHunt, huntRequested, type HuntController } from '../hunt/HuntHost';
 import { disposeGroup } from '../city/RoadMesh';
 import { menuFlags } from '../menu/entry';
@@ -81,7 +82,7 @@ export class LabApp {
     const hand = await this.loader.model('hands_fp').catch(() => { console.info('[view-model] hands model not found - playing with the torch only.'); return null; });
     this.play = new PlayMode(this, canvas, { flashlight, hand });
     // the revolver (src/gun): loaded only when it can be had (the story's place for it is stage 7; ?gun hands it over at the start)
-    if (this.play.gun.state.owned) { const gun = await this.loader.model('revolver').catch(() => null); if (gun) { this.play.view.attachGun(gun); this.play.body.gunModel = gun; } }
+    if (this.play.gun.state.owned) { const gun = await this.loader.model('revolver').catch(() => null); if (gun) { this.play.view.attachGun(gun); this.play.body.gunModel = gun; this.play.flash = new WorldFlash(this.lab.scene); } }
     attachGameplay(this);                                                                                     // doors, walk-in houses, the use key (src/gameplay)
     // time of day: the saved choice (not with ?fresh / ?env=, which tools and look-dev use); the lens and the characters follow the preset
     this.lab.onEnvironment = (p, tick) => {

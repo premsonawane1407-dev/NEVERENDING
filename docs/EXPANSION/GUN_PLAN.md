@@ -262,6 +262,41 @@ banks, so each waits for whatever the other stages have open on those files to m
   "Basic Flashlight Techniques" (American Rifleman): https://www.americanrifleman.org/content/basic-flashlight-techniques/ ; Era et al. 1996,
   "Postural stability and skilled performance", https://pubmed.ncbi.nlm.nih.gov/8850636/
 
+## G2: the shot (built 2026-12-26)
+* **The trigger** (`src/gun/GunHost.ts`, `TRIGGER`): the left button, held with the gun up, pulls the double-action trigger through its stroke in
+  0.3 s; the hammer rises and the cylinder turns with it, locking at three quarters of the stroke, and the hammer falls at the end. Let go early
+  and the trigger goes forward with the cylinder left where it got; let go after it locked and the cylinder has turned one chamber with nothing
+  fired, as a "staged" double-action trigger does on a real Colt. The middle button thumbs the hammer back (the turn is done at once, and the
+  trigger comes back most of its travel by itself, as on the real gun); a short 0.08 s pull then fires it with a fifth of the drag. The hammer
+  is eased down by itself when the gun is put away. After the hammer falls the trigger stays back until the button is let go, and there is no
+  second pull for half a second (the gun has to come back down from its flip). In third person the middle button no longer recentres the
+  camera while the gun is in the hand.
+* **Where it goes** (`src/gun/shot.ts`): from the eye along the view, turned by the aim's wander at the instant the hammer fell (as much of it
+  as the view draws: half with the camera's sway turned off in Settings), plus the gun's own 1.5 mrad. It stops at the first wall, house,
+  door, tree, pole or car (over a low fence, a car's roof or a porch's steps it passes; through a bush or a hedge it passes), at the ground,
+  or at her: a standing cylinder 0.48 m across and her height, split into head, body and legs for G3. A .38 Special leaves a 2-inch barrel
+  at about 230 m/s and drops a few millimetres over a street's length, so the path is straight. Every wall stops it: she is never hit
+  through one by luck.
+* **Recoil**: the gun flips up 17 degrees and back 3 cm, peaking 60 ms after the shot and back down in about a third of a second
+  (t/T e^(1-t/T)), the torch with it (the two hands are pressed together in the Harries hold, so the beam jumps up and comes back); the view
+  jolts 1.6 degrees up and a little to one side (less with "impacts" turned down).
+* **The flash** (`src/gun/MuzzleFlash.ts`): drawn for the shot's frame and faintly the next, an orange-yellow ball with ragged tongues at the
+  muzzle and a thin sheet out of each side of the cylinder gap (drawn on a canvas, three shapes turned at random); a warm light into the
+  street for that frame (made with the gun and kept at zero between shots, so the scene's shaders are built once), pulled back off a wall
+  the gun is pressed against; a small light on the hands. Then the eyes: the exposure is set back up to 1.4 EV in full dark, recovering
+  with a 0.85 s time constant, and an afterimage hangs where the flash was on the screen, yellow-white fading through pink to violet (a
+  positive afterimage's "flight of colours"), for 1.5 to 3 s, shorter and fainter with the torch on or in daylight. References: police
+  low-light firearms training ("muzzle flash will destroy your night vision"); the plan's 1.5 to 3 s.
+* **The empties** stay in the cylinder (darkened cases) until G4's reload; a pull on a fired case or an empty chamber clicks.
+* **Checked**: `tests/unit/GunShot.test.ts` (the direction, what counts as a hit and which part, walls and low fences, the ground, hit rates
+  under a frightened person's sway at 5 and 15 m, the recoil's shape, the trigger: timing, staging, cocking, no fire when lowered or busy,
+  the flash's frames) and `tools/gun/shot-check.mjs` in a browser at night: a shot at her chest from six metres hits her body; three frames
+  on the flip is near its top and the flash's light is gone; the afterimage fades over two and a half seconds; the next round at the ground
+  stops on it; the third pull clicks with six fired cases in the cylinder; third person fires with the flash at the figure's muzzle.
+  Pictures in the project folder, `neverending/screens/gun/g2`.
+* **For G3**: `PlayMode.onShot(shot, outcome)` is called each time the hammer falls (outcome null for a click); she does nothing yet, and the
+  shot is not yet in the street's sound record (`SoundEvents`), which G3 adds with her hearing.
+
 ## Choices for the owner
 1. The revolver (recommended, the detective's Colt Detective Special look) or Poly Haven's semi-automatic pistol (the best-looking model).
 2. Where it comes from: the detective in place D (recommended), Clara's father in her house, or no story at all.

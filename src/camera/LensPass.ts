@@ -28,6 +28,7 @@ uniform float uK;            // barrel distortion
 uniform float uVignette, uCAPx, uCAPow, uGrain, uDust, uDirt, uTime, uLetterbox;
 uniform vec2  uMaskAxes; uniform float uMaskSoft, uMaskCA;
 uniform float uAutoExposure, uFixedExposure, uExposureBias;
+uniform float uFlashDip, uAfter; uniform vec2 uAfterPos;   // after a muzzle flash in the dark: the eyes' sensitivity set back (EV) and the flash's afterimage (0..1, where)
 uniform float uSaturation, uContrast;
 uniform vec3  uShadowTint, uHighlightTint;
 uniform float uDither;
@@ -90,7 +91,7 @@ void main(){
   float rmax = length(asp);
   float r; vec2 suv = lensSrc(vUv, asp, rmax, r);
   vec2 pn = ((vUv*2.0 - 1.0) * asp) / rmax;
-  float expo = mix(uFixedExposure, texture(tExposure, vec2(0.5)).r, uAutoExposure) * exp2(uExposureBias);
+  float expo = mix(uFixedExposure, texture(tExposure, vec2(0.5)).r, uAutoExposure) * exp2(uExposureBias - uFlashDip);
 
   // ---- lateral chromatic aberration: grows with radius^pow, stronger on bright edges
   vec2 dir = r > 1e-4 ? normalize(pn) : vec2(0.0);
@@ -139,6 +140,15 @@ void main(){
 
   // ---- tone map + grade
   col = gradeColor(col);
+
+  // ---- a muzzle flash's afterimage: a soft blot where the flash was, yellow-white fading through pink to a dull violet as it goes (the
+  // "flight of colours" of a positive afterimage), and a faint veil over everything (light scattered in the eye)
+  if (uAfter > 0.0) {
+    vec2 q = (vUv - uAfterPos) * vec2(asp.x, 1.0);
+    float blot = exp(-dot(q, q) / 0.006) + 0.35 * exp(-dot(q, q) / 0.05);
+    vec3 tint = mix(vec3(0.55, 0.32, 0.75), mix(vec3(1.0, 0.55, 0.65), vec3(1.0, 0.92, 0.7), smoothstep(0.55, 0.95, uAfter)), smoothstep(0.1, 0.6, uAfter));
+    col += tint * uAfter * (0.32 * blot + 0.012);
+  }
 
   // lens dust: fixed to the LENS (screen space), visible on bright areas only
   if (uDust > 0.0) {
@@ -220,7 +230,7 @@ export class LensPass {
         uRes: { value: new Vector2(1, 1) }, uSrcScale: { value: 1 }, uK: { value: 0 },
         uVignette: { value: 0 }, uCAPx: { value: 0 }, uCAPow: { value: 2 }, uGrain: { value: 0 }, uDust: { value: 0 }, uDirt: { value: 0 }, uTime: { value: 0 },
         uMaskAxes: { value: new Vector2(9, 9) }, uMaskSoft: { value: 0.03 }, uMaskCA: { value: 0 }, uLetterbox: { value: 0 },
-        uAutoExposure: { value: 1 }, uFixedExposure: { value: 1 }, uExposureBias: { value: 0 },
+        uAutoExposure: { value: 1 }, uFixedExposure: { value: 1 }, uExposureBias: { value: 0 }, uFlashDip: { value: 0 }, uAfter: { value: 0 }, uAfterPos: { value: new Vector2(0.5, 0.5) },
         uSaturation: { value: 1 }, uContrast: { value: 1 }, uShadowTint: { value: new Vector3(1, 1, 1) }, uHighlightTint: { value: new Vector3(1, 1, 1) },
         uDither: { value: 1 / 255 },
         uBloom: { value: 0 }, uBloomThreshold: { value: 0.9 }, uGlowTint: { value: 0.5 }, uSoft: { value: 0 }, uSoftStart: { value: 0.5 }, uSharpen: { value: 0 }, uCompress: { value: 0 }, uChain: { value: 0 },
@@ -249,6 +259,9 @@ export class LensPass {
     u['uSharpen']!.value = lens.sharpen; u['uCompress']!.value = lens.compress; u['uChain']!.value = LensPass.needsChain(lens) ? 1 : 0;
     (u['uMotion']!.value as Vector2).copy(motion); u['uMotionOn']!.value = motion.lengthSq() > 1e-10 ? 1 : 0;
   }
+
+  /** After a muzzle flash: `dip` EV off the exposure, the afterimage's strength 0..1 and where it is (0..1 across and up the screen). */
+  setFlash(dip: number, after: number, x: number, y: number): void { const u = this.material.uniforms as Record<string, { value: unknown }>; u['uFlashDip']!.value = dip; u['uAfter']!.value = after; (u['uAfterPos']!.value as Vector2).set(x, y); }
 
   /** Hand the half-resolution atmosphere (or null) to the shader; the same `suv` that undoes the lens distortion samples it. */
   /** Debug: scale the scattering (tuning) or show it alone. */
