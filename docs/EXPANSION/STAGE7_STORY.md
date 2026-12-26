@@ -5,7 +5,7 @@ abandoned property associated with the serial killer", "the final location conta
 "after the player has discovered enough information"; the finale reveals the story "through environmental storytelling and a cinematic
 memory sequence", with three endings (Escape, Truth, Lost) "based on evidence and gameplay decisions".
 
-Built in parts: 7a place D (this section); 7b place E and the memory sequence; 7c the three endings (with her faces: calm in the Truth
+Built in parts: 7a place D; the final pursuit's start; 7b place E and the memory sequence; 7c the three endings (with her faces: calm in the Truth
 ending's memory, weeping in the Escape ending's last shot; `PLAN.md`, "Her three faces").
 
 ## 7a: place D, the empty house he rented (built)
@@ -32,3 +32,18 @@ ending's memory, weeping in the Escape ending's last shot; `PLAN.md`, "Her three
 * **Checked:** a unit test (`tests/unit/Story.test.ts`: the four pieces, three majors, the clipping without her photograph, the page that
   stops mid-line) and in a browser (`node tools/story/hideout-shots.mjs`: the house chosen in a neglected street, its front door ajar,
   all four pieces left there and offered, each examined and in the journal, the backs of the clipping and the card read).
+
+## The final pursuit begins (built)
+* **When** (`src/story/FinalPursuit.ts`): the moment the player, with at least 7 of the major pieces from her house, Marlowe's and the corner
+  found, also has a major piece of place D (his notebook, the old clipping or the detective's notes): when they understand who he was and that
+  she was not the first (the owner's Act VI: "The player has discovered enough information for the major hunt to begin"). Whichever comes
+  last sets it off. It stays begun for the city (StoryState event `final.pursuit`).
+* **What changes:** she is called back 6 to 12 s later if she is away, and from then on she is back between hunts in half the time
+  (`Hunt.final`). Place E and the endings (7b, 7c) follow from it.
+* **The signal for other code:** `app.story.finalPursuit` (true once begun) and `app.story.onFinalPursuit` (a list of callbacks, each told
+  once when it begins, or on load if it already had). The gun plan's revolver waits for it (GUN_PLAN.md: found "once the final pursuit has
+  begun").
+* **References:** Resident Evil 2 (2019; Mr. X arrives once the player has made enough progress, and hunts the rest of the way), Alien:
+  Isolation (the pressure of the last act), Outlast (the last stretch is one long pursuit).
+* **Checked:** unit tests (`tests/unit/FinalPursuit.test.ts`) and in a browser (`node tools/story/final-check.mjs`: seven majors, not yet; a
+  major of place D, begun, its listeners told once, the hunt marked final and she due in 7.6 s).
