@@ -117,7 +117,7 @@ or spike (the brief: "protect the player's hearing"; a -1 to -2 dB true-peak cei
   silence falls and comes back, the steps behind follow and stop, a house is heard, indoors the room reverb and the settling); `tools/audio/town-render.mjs`
   renders five scenes to WAV and measures them (in `bodylab.html` too).
 * **For the owner's ears:** whether the breath at the window and the steps behind are too loud or too quiet, and the silence's length.
-* Not built: rain and storms (stage 6 brings the weather, and its sound with it), the torch's own sounds (the torch has no switch or battery in play yet),
+* Not built: rain and storms (stage 6 brings the weather, and its sound with it),
   a voice calling or a whisper (no CC0 recording good enough yet), sounds from upstairs (the houses have one floor).
 
 ## Her (`src/audio/her/`, stage 5c)
@@ -173,7 +173,31 @@ or spike (the brief: "protect the player's hearing"; a -1 to -2 dB true-peak cei
   things and blocked doors are hooked).
 * **For the owner's ears:** her voice above all (it must sound like one grown woman, not a cartoon: the growls and grunts are from one performer, the
   breaths from two), the humming, and how loud her steps are at 7 m (measured only 4 dB over the street bed).
-* Not built: her voice calling or speaking (no voice for her yet), her clothes, the saw dragged on the ground, the torch's own sounds (no switch in play).
+* Not built: her voice calling or speaking (no voice for her yet), her clothes, the saw dragged on the ground.
+
+## The torch (`src/audio/body/TorchSound.ts`, `src/fx/TorchFault.ts`, stage 5d)
+
+* **The switch, recorded.** F in first person; from behind the shoulder T (F there is "use", and before this the torch also went on and off whenever
+  you used a door from behind the shoulder). The tail button clicks as it goes down and, 0.1 to 0.2 s later and about 5 dB quieter, as the thumb lets
+  it come back up; off and on sound the same, as a real clicky switch does. 40 single clicks from two recordings (Freesound 366897, a torch's clicky
+  button pressed a dozen times; 711427, a small torch's rubber button on and off; both CC0), never the same twice running. Heard from the torch itself
+  (the right hand in first person, her hand from behind the shoulder), close and almost dry. Measured: the click stands about 10 dB over the street's
+  bed in its loudest 5 ms, under the limiter.
+* **A loose contact, not a curse.** Fenix's own troubleshooting guide puts a torch that flickers, "shines intermittently or fails to turn on" down
+  to dirty or loose contacts and a loose tail switch, and dimming (not flicker) down to the batteries. So a fault starts only from a jolt: a heavy
+  landing (35 %), any landing (15 %), walking into a wall (25 %), a blow from her (60 %), now and then a footfall at a sprint (0.6 %); never in the
+  first two and a half minutes, never twice within a minute and a half, never on a calm walk. It flickers for 0.35 to 1.1 s, the contact open and shut
+  (held levels, never half: a contact is made or it is not), each break a tiny tick inside the barrel (the first 18 ms of a click, far quieter).
+  A third of the time it ends dark. Then, after 1.3 to 2.4 s, the hand slaps the torch (two knocks of a metal torch in the hand, Freesound 473984,
+  CC0, film Foley, and the arm's cloth), which brings it back most of the time; a second slap always does. A click of the switch seats the contact
+  at once (off and on, two clicks). The light, its haze and the halo round the lens all follow (Flashlight.gain, ViewModel.setBeam).
+* **Reduced flashing** (Settings, accessibility): one smooth dip instead of the strobe, and going dark is a fade, with no ticks.
+* **No hum.** A torch makes no sound while it shines (an LED or a bulb on a battery is silent at arm's length), and the brief asks that it never
+  sound "artificially electronic all the time". The electrical buzzing belongs to the street's lamps (already in `Ambience.ts`).
+* Checked: `tests/unit/TorchFault.test.ts` (only jolts start a fault, the waits, ticks at breaks, ending lit or dark, the slap and the click bring it
+  back, reduced flashing has no strobe, switching off clears it, the banks); `tools/audio/torch-render.mjs` renders four scenes and checks them.
+* **For the owner's ears:** the clicks (whether they sound like a big metal torch: the recordings are of small ones) and the slap.
+* Not built: dropping and picking up the torch, and changing its batteries (the game has no batteries and the torch is never dropped yet).
 
 ## Listening and checking
 

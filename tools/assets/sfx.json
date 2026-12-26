@@ -569,6 +569,21 @@
    "via": "freesound",
    "id": 318964,
    "note": "shell casings bouncing, various sizes (GryffDavid)"
+  },
+  "fs:366897": {
+   "via": "freesound",
+   "id": 366897,
+   "note": "a torch's clicky button pressed and let go, a dozen times"
+  },
+  "fs:711427": {
+   "via": "freesound",
+   "id": 711427,
+   "note": "a small torch's rubber button, on and off"
+  },
+  "fs:473984": {
+   "via": "freesound",
+   "id": 473984,
+   "note": "a metal torch carried and pointed (film Foley)"
   }
  },
  "banks": {
@@ -1972,6 +1987,50 @@
      "split": true
     }
    ]
+  },
+  "torch_click": {
+   "role": "one click of the torch's tail switch (going down, or coming back up)",
+   "clips": [
+    {
+     "src": "fs:366897",
+     "split": true,
+     "gap": 0.12,
+     "rel": 0.2
+    },
+    {
+     "src": "fs:711427",
+     "split": true,
+     "gap": 0.12,
+     "rel": 0.2
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -20,
+   "probe": 0.02,
+   "max": 0.16,
+   "min": 0.02,
+   "fade": 0.02
+  },
+  "torch_handle": {
+   "role": "the metal torch knocked in the hand: the palm slapped against it, the batteries shifting",
+   "clips": [
+    {
+     "src": "fs:473984",
+     "split": true,
+     "gap": 0.3,
+     "rel": 0.5
+    }
+   ],
+   "late": null,
+   "second": null,
+   "compress": 0,
+   "target": -22,
+   "probe": 0.05,
+   "max": 0.45,
+   "min": 0.02,
+   "fade": 0.04
   }
  }
 }

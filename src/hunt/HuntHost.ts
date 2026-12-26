@@ -20,6 +20,7 @@ import { roomAt } from '../world/interiors/plans';
 import { Hunt, wrapAngle, type HuntConfig, type HuntEvent, type HuntWorld } from './Hunt';
 import { HuntAudio, type SawSound } from './HuntAudio';
 import { PlayerSound } from '../audio/body/PlayerSound';
+import { TorchSound } from '../audio/body/TorchSound';
 import { clipFoley } from '../audio/body/clipFoley';
 import type { StepSurface } from '../audio/body/Footsteps';
 import { protagonist } from '../player/protagonists';
@@ -77,6 +78,8 @@ export interface HuntController {
   readonly hiding: Hiding | null;
   /** your own body's recorded sounds (null until the first click or key starts sound) */
   readonly body: PlayerSound | null;
+  /** the torch's switch, loose contact and slap (audio/body/TorchSound.ts), made on the first use of the torch once sound has started */
+  readonly torchSound: TorchSound | null;
   /** the town's own sounds between her hunts (null until sound has started) */
   readonly town: TownSounds | null;
   /** her own recorded sounds, the stings, and the sounds of things thrown and doors blocked (audio/her; null until sound has started) */
@@ -207,6 +210,13 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   /** your own body's recorded sounds (audio/body): feet, clothes, breath, heart; HuntAudio's built ones stand in until they have loaded */
   let gunSnd: GunSound | null = null;
   let body: PlayerSound | null = null, gaitAt = -9, indoor = 0;
+  /** the torch's switch, its loose contact and the slap that puts it right (audio/body/TorchSound.ts, fx/TorchFault.ts) */
+  let torch: TorchSound | null = null; const torchAt = new Vector3();
+  play.onTorch = (e) => {
+    if (!torch && engine && body) torch = new TorchSound(engine, body.sfx); if (!torch || app.asHer) return;
+    lab.flashlight.group.getWorldPosition(torchAt); torch.at(torchAt.x, torchAt.y, torchAt.z);
+    if (e === 'press') torch.press(); else if (e === 'reseat') torch.reseat(); else torch.fault(e);
+  };
   /** the town's own sounds between her hunts (audio/town): a house settling, something inside a house, a breath at a window, steps behind you, the silence */
   let town: TownSounds | null = null, nearHouse: NearHouse | null = null, nearWindow: NearWindow | null = null, scanIn = 0; const wins: WindowSite[] = [];
   const view: TownView = { x: 0, y: 0, z: 0, fx: 0, fz: -1, speed: 0, surface: 'asphalt' };
@@ -227,6 +237,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     const p = play.player, crouched = Number.isFinite(p.height) && p.height < 1.5, soft = /grass|carpet|dirt|rug/.test(String(surface));
     const loud = (sprinting ? 1 : crouched ? 0.22 : Math.min(0.7, 0.35 + speed * 0.2)) * (soft ? 0.6 : 1);
     gp.sounds.emit(sprinting ? 'run' : 'step', p.x, p.z, loud, true, 0.15);
+    if (sprinting && lab.flashlight.on) play.torchFault.jolt('sprintStep');                     // a torch carried at a run: now and then its contact jumps (fx/TorchFault)
   };
   // one sound engine to a page: under the main menu that is the menu's (made at "Click to begin"), which the hunt must never suspend, only fall silent in
   const borrowed = menuRequested(location.search);
@@ -234,7 +245,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     if (engine) return;
     const made = borrowed ? app.menu?.audioEngine ?? null : new AudioEngine(app.settings.audio);
     if (!made) return;
-    engine = made; audio = new HuntAudio(made); music = new Music(made); body = new PlayerSound(made); void made.resume();
+    engine = made; audio = new HuntAudio(made); music = new Music(made); body = new PlayerSound(made); torch = new TorchSound(made, body.sfx); void made.resume();   // (the torch's banks load now, so its first click is heard)
     if (play.gun.state.owned) gunSnd = new GunSound(made, 4417, body.sfx);
   };
   const hush = (on: boolean): void => { music?.mute(on); body?.mute(on); if (borrowed) audio?.mute(on); else void (on ? engine?.suspend() : engine?.resume()); };
@@ -258,7 +269,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
       case 'catch': audio?.catches(); break;
       case 'windup': audio?.swing(); her?.effort('swing'); break;
       case 'force': her?.effort('shove'); break;
-      case 'wound': audio?.wound(); hurtSide = sideOfHer(); overlay.hit(hurtSide); jolt = 1.5; hurt = 1; break;
+      case 'wound': if (lab.flashlight.on) play.torchFault.jolt('blow'); audio?.wound(); hurtSide = sideOfHer(); overlay.hit(hurtSide); jolt = 1.5; hurt = 1; break;
       case 'kill': audio?.kill(); hurtSide = sideOfHer(); overlay.hit(hurtSide); jolt = 1.4; capture = 0; break;
       case 'despawn': stage.hide(); audio?.farRev(); release(); overlay.clear(); break;             // gone, but you hear her rev somewhere off
       case 'shotHit': her?.shout('her_pain', 0); break;                                              // the revolver hit her (src/gun; GUN_PLAN.md)
@@ -402,8 +413,8 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
         (an as { _footSound?: boolean })._footSound = true; const was = an.onFootfall;
         an.onFootfall = (foot, speed) => { was?.(foot, speed); if (!play.body.shown || !body?.ready || app.asHer || play.paused) return; gaitAt = time; const q = play.player, crouch = Number.isFinite(q.height) ? Math.max(0, Math.min(1, (1.75 - q.height) / 0.55)) : 0; body.step(foot === 'Left' ? 0 : 1, q.surface as StepSurface, q.speed, q.sprinting, crouch, false); town?.playerStep(view); };
       }
-      clipFoley(play.body.clips?.current ?? null, (e) => { if (e === 'takeoff') body?.takeoff(p.surface as StepSurface); else { body?.land(p.surface as StepSurface, e === 'land-heavy' ? 1 : 0.5); gp.sounds.emit('fall', p.x, p.z, e === 'land-heavy' ? 0.55 : 0.35, true, 0.2); } });
-      if (p.bumpImpact > 0.6) body.bump(p.bumpImpact);
+      clipFoley(play.body.clips?.current ?? null, (e) => { if (e === 'takeoff') body?.takeoff(p.surface as StepSurface); else { body?.land(p.surface as StepSurface, e === 'land-heavy' ? 1 : 0.5); gp.sounds.emit('fall', p.x, p.z, e === 'land-heavy' ? 0.55 : 0.35, true, 0.2); if (lab.flashlight.on) play.torchFault.jolt(e === 'land-heavy' ? 'heavy' : 'land'); } });
+      if (p.bumpImpact > 0.6) { body.bump(p.bumpImpact); if (lab.flashlight.on) play.torchFault.jolt('bump'); }
       const herD = hunt.visible ? Math.hypot(hunt.x - p.x, hunt.z - p.z) : Infinity, hid = !!hiding?.current;
       // the town: what is near (a walk-in house, a window), looked up four times a second
       town ??= new TownSounds(engine, body.sfx); town.quietDistant = (sec) => app.menu?.quietDistant(sec);
@@ -442,5 +453,5 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     overlay.update(dt, hunt.fear, body?.ready ? body.pulse : audio?.pulse ?? 0, hunt.visible && hunt.wounds > 0);
   });
 
-  return { hunt, world, overlay, retry, again, hiding, her: { name, fx }, get scares() { return scares; }, get audio() { return audio; }, get body() { return body; }, get town() { return town; }, get herSound() { return her; }, get sting() { return sting; }, get things() { return things; }, get weep() { return weep; }, get music() { return music; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; }, get home() { return started ? { ...home } : null; } };
+  return { hunt, world, overlay, retry, again, hiding, her: { name, fx }, get scares() { return scares; }, get audio() { return audio; }, get body() { return body; }, get torchSound() { return torch; }, get town() { return town; }, get herSound() { return her; }, get sting() { return sting; }, get things() { return things; }, get weep() { return weep; }, get music() { return music; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; }, get home() { return started ? { ...home } : null; } };
 }

@@ -16,6 +16,8 @@ import { GunHost, GUN_KEYS, gunRequested, type GunShot } from '../gun/GunHost';
 import { bulletPasses, followShot, SHOT, shotDirection, type ShotOutcome } from '../gun/shot';
 import type { WorldFlash } from '../gun/MuzzleFlash';
 import { GUN_BY_LEVEL } from '../hunt/difficulty';
+import { TorchFault, type TorchSoundEvent } from '../fx/TorchFault';
+import { mulberry32 } from '../core/Rng';
 
 /**
  * First-person play layer over the Lab street (Phase 2). Per rendered frame:
@@ -46,6 +48,12 @@ export class PlayMode {
   onCasings: ((n: number) => void) | null = null;
   /** The hammer was thumbed back this frame (a click she can hear close by). */
   onCock: (() => void) | null = null;
+  /**
+   * The torch: its switch (F in first person, T from behind the shoulder, where F uses things) and its loose contact (fx/TorchFault.ts). `onTorch`
+   * hears the switch ('press'; 'reseat' when a click of it brings a dead light back) and the contact's own events (the ticks, the slap).
+   */
+  readonly torchFault = new TorchFault(mulberry32((Math.random() * 1e9) | 0));
+  onTorch: ((e: 'press' | 'reseat' | TorchSoundEvent) => void) | null = null;
   /** the last shot and where it went (for the tools) */
   lastShot: { shot: GunShot; outcome: ShotOutcome | null } | null = null;
   /** you, seen from behind, when the third-person view is chosen */
@@ -152,7 +160,9 @@ export class PlayMode {
     if (p.cfg.pitchLimit !== limit) { p.cfg.pitchLimit = limit; p.pitch = Math.max(-limit, Math.min(limit, p.pitch)); }
     // discrete keys (edge): F = flashlight; Esc is handled by pointer-lock loss
     const n = this.input.drainPressed(this.pressed);
-    for (let i = 0; i < n; i++) if (this.pressed[i] === 'KeyF' && !this.thirdPerson && !this.paused && !this.intro.on && !this.grab.lock) { this.app.lab.flashlight.setOn(!this.app.lab.flashlight.on); this.view.setLightOn(this.app.lab.flashlight.on); }
+    const torchKey = this.thirdWanted ? 'KeyT' : 'KeyF';
+    for (let i = 0; i < n; i++) if (this.pressed[i] === torchKey && !this.thirdPerson && !this.paused && !this.intro.on && !this.grab.lock) this.torchSwitch();
+    this.torchFrame(frameDt);
     // third person: V the other shoulder, a middle click the camera back behind them, C crouch, Q / E held lean out, Space jump (or vault a low fence), the wheel nearer or further
     if (this.thirdWanted && !this.paused) { for (let i = 0; i < n; i++) { const k = this.pressed[i]; if (k === 'KeyV') this.body.orbit.swapShoulder(); else if (k === 'Mouse1' && !this.gun.inHand) this.body.orbit.recenter(); else if (k === 'KeyC' && !this.grab.lock) this.body.loco.crouch.toggle(); else if (k === 'F8') this.body.toggleDebug(); else if (k === 'Space' && !this.grab.lock) this.body.jumpQueued = true; else if (this.clipKeys && k && /^Digit[1-7]$/.test(k)) { const m = MOCAP[Number(k.slice(5)) - 1]; if (m) void this.body.mocap?.play(m.name); } } const w = this.input.consumeWheel(); if (w) this.body.orbit.zoomBy(w); } else this.input.consumeWheel();
     this.body.leanKeys = this.thirdWanted && !this.paused && !this.grab.lock ? (this.input.isDown('KeyE') ? 1 : 0) - (this.input.isDown('KeyQ') ? 1 : 0) : 0;
@@ -184,6 +194,22 @@ export class PlayMode {
     this.applyCamera(this.loop.alpha);
     this.updateView(frameDt);
     this.voice.frame(frameDt);
+  }
+
+  /** The switch: a click; a dead light (the loose contact out) is brought back by it, otherwise the torch goes on or off. */
+  private torchSwitch(): void {
+    const F = this.app.lab.flashlight, f = this.torchFault;
+    if (F.on && f.out) { f.reseat(); this.onTorch?.('reseat'); return; }
+    F.setOn(!F.on); this.view.setLightOn(F.on); if (!F.on) { f.clear(); F.gain = 1; this.view.setBeam(1); } this.onTorch?.('press');
+  }
+  /** the loose contact, while the torch is lit in play (not in the opening, which runs the torch itself) */
+  private torchFrame(dt: number): void {
+    const F = this.app.lab.flashlight, f = this.torchFault; if (this.intro.on) return;
+    if (!F.on || this.thirdPerson) { if (f.busy) { f.clear(); F.gain = 1; this.view.setBeam(1); } return; }
+    f.reducedFlashing = this.app.settings.accessibility.reducedFlashing;
+    if (!this.paused) f.update(dt);
+    for (const e of f.drain()) this.onTorch?.(e);
+    if (f.busy || F.gain !== f.beam) { F.gain = f.beam; this.view.setBeam(f.beam); }
   }
 
   private frameDt = 0;
