@@ -39,8 +39,9 @@ await withPage({ width: 1280, height: 720, query: `?world=city&play&nogui&nohud&
   check(front.door && front.angle > 0.3 && !front.locked, `its front door stands ajar (${front.door ? front.angle.toFixed(2) + ' rad' : 'no door'})`); await save('d-front');
   const placed = await ev(async (m) => {
     const app = window.__lab.app, S = window.__shot, story = app.story.story, p = app.play.player; p.teleport(m.x + 6, m.z + 6, 0, 0); app.play.body.fresh = true;
-    for (let i = 0; i < 600 && [...story.objects().keys()].filter((k) => k.startsWith('D.')).length < 4; i++) { S.step(2); await new Promise((r) => setTimeout(r, 40)); }
-    return [...story.objects().entries()].filter(([id]) => id.startsWith('D.')).map(([id, o]) => { const v = o.root.getWorldPosition(new o.root.position.constructor()); return { id, x: v.x, y: v.y, z: v.z }; });
+    const GEAR = ['D.revolver', 'D.rounds'];
+    for (let i = 0; i < 600 && [...story.objects().keys()].filter((k) => k.startsWith('D.') && !GEAR.includes(k)).length < 4; i++) { S.step(2); await new Promise((r) => setTimeout(r, 40)); }
+    return [...story.objects().entries()].filter(([id]) => id.startsWith('D.') && !['D.revolver', 'D.rounds'].includes(id)).map(([id, o]) => { const v = o.root.getWorldPosition(new o.root.position.constructor()); return { id, x: v.x, y: v.y, z: v.z }; });
   }, m);
   check(placed.length === 4, `his things and the detective's page are left there (${placed.map((p) => p.id).join(', ')})`);
   for (const it of placed) {

@@ -217,7 +217,7 @@ ear before anything is merged.
 * **G5, sound:** the recordings sorted, cut and normalised into the sound banks, room reverb, the muffled hearing and ringing, the
   mechanism, renders for the owner.
 * **G6, in the story:** the detective's things and the revolver placed in place D and the loose round's spots, once stage 7 builds place D;
-  until then the gun can be tried from the lab for testing.
+  until then the gun can be tried from the lab for testing. (Built 2026-12-26: see G6 below; `?gun` still hands it over at the start.)
 
 G1 to G5 do not depend on place D and can be built before stage 7. They change Hunt.ts, the view model, the survivor figures and the sound
 banks, so each waits for whatever the other stages have open on those files to merge first, to avoid conflicts.
@@ -370,6 +370,30 @@ banks, so each waits for whatever the other stages have open on those files to m
   and the cases heard, the reload never louder than -19 dB. **The renders are for the owner's ears** (the build machine cannot listen), in
   the project folder, `neverending/audio/gun`: `shot_on_the_street`, `shot_in_a_room` (her steps going past after the shot, muffled),
   `two_shots_then_empty`, `cock_and_fire`, `check_then_reload`.
+
+## G6: in the story (built 2026-12-26)
+* **Where it lies** (`src/story/evidence.ts` GEAR, `src/story/Story.ts`): in the empty house he rented (place D, stage 7a), on the same table as
+  the detective's page, put down with its grip over the page's edge (one item to the furnisher, `D.detective+D.revolver`, laid side by side),
+  lying on its left side as a revolver set down does, hammer down, the chambers as he left them (`Cylinder.found`, the difficulty's live
+  rounds). It is the player's own model (`revolver.glb`), a separate copy taking the house's fog. The prompt is "Take the revolver"; taking
+  it is the game's examine (it comes up to the eye and turns, RE7's way), then keep. It goes in the journal and counts toward nothing (the
+  endings read only the evidence).
+* **Taking it** (`src/story/StoryHost.ts`, `LabApp.armGun`): the model is loaded into the hands and onto the figure then, not at the start,
+  and the gun is given as found ("Kept: the revolver. 1 or H to draw it"). What is in it and in the coat (the six chambers, the one under the
+  hammer, the loose rounds) is kept in the story's save (`StoryState.gun`) whenever it changes, so a later visit gets the gun back as it was
+  put away: a reload cannot refill it.
+* **The last round** (the plan's "one more round hidden elsewhere"): a printed board box of .38 Special (`paper.ts cartridgeBox`, unbranded,
+  "Hollis" in pen on its bottom), left in one of the plan's places, chosen once per city and kept (`ROUNDS_SPOTS`: Marlowe's back rooms or a
+  back room of place D; Amnesia: The Bunker's randomised placement). It holds the difficulty's loose rounds (three on Easy, one on Normal)
+  and is not left at all on Difficult and Extreme. Found before the gun, its rounds wait in the coat.
+* **When:** it lies there from the start. The plan's "only once the final pursuit has begun" waits for stage 7's acts: there is no final
+  pursuit yet to wait for. Place D is the fourth place and far from her house, so in practice it comes late.
+* **Checked**: `tests/unit/GunStory.test.ts` (gear never counted; the pair as one item, the gun alone once the page is taken, gone once
+  taken and on the next visit; the box only where it was chosen; the kept gun and damaged records; the save and restore round trip; the pair
+  placed with the rest in each house plan) and `tools/gun/story-check.mjs` in a browser at night and at dusk: the revolver 0.17 m from the
+  page on the same surface, offered as "Take the revolver", examined and kept with two live and four fired, in the journal and kept, drawn in
+  the house; the box found where the story left it and one round in the coat. Pictures in the project folder, `neverending/screens/gun/g6`.
+* **Not yet**: the pause card's "Revolver (.38)" line (the journal lists it); the gun waiting for the final pursuit.
 
 ## Choices for the owner
 1. The revolver (recommended, the detective's Colt Detective Special look) or Poly Haven's semi-automatic pistol (the best-looking model).

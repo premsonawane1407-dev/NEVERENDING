@@ -82,8 +82,8 @@ export class LabApp {
     // the hands ("First Person hands rigged", CC BY); without the file the torch is shown on its own
     const hand = await this.loader.model('hands_fp').catch(() => { console.info('[view-model] hands model not found - playing with the torch only.'); return null; });
     this.play = new PlayMode(this, canvas, { flashlight, hand });
-    // the revolver (src/gun): loaded only when it can be had (the story's place for it is stage 7; ?gun hands it over at the start)
-    if (this.play.gun.state.owned) { const gun = await this.loader.model('revolver').catch(() => null); if (gun) { this.play.view.attachGun(gun); this.play.body.gunModel = gun; this.play.flash = new WorldFlash(this.lab.scene); } }
+    // the revolver (src/gun): loaded only when it can be had (?gun hands it over at the start; the story when it is taken in place D, or kept from an earlier visit)
+    if (this.play.gun.state.owned) await this.armGun();
     attachGameplay(this);                                                                                     // doors, walk-in houses, the use key (src/gameplay)
     // time of day: the saved choice (not with ?fresh / ?env=, which tools and look-dev use); the lens and the characters follow the preset
     this.lab.onEnvironment = (p, tick) => {
@@ -127,6 +127,11 @@ export class LabApp {
   }
 
   /** Effective lens parameters: preset × intensity × post-processing intensity, then per-effect toggles. */
+  private gunModel: Promise<boolean> | null = null;
+  /** Load the revolver's model once and put it in the hands (first person) and on the figure (third): before the gun is first drawn. */
+  armGun(): Promise<boolean> {
+    return (this.gunModel ??= this.loader.model('revolver').then((gun) => { this.play.view.attachGun(gun); this.play.body.gunModel = gun; this.play.flash = new WorldFlash(this.lab.scene); return true; }).catch(() => { this.gunModel = null; return false; }));
+  }
   effectiveLens(): LensParams {
     const cs = this.settings.camera; const boosted = this.sprintBoost > 0 && !cs.motion.reduceMotion ? { ...cs, intensity: Math.min(100, cs.intensity + 25 * this.sprintBoost) } : cs;
     const l = { ...lensParamsFor(boosted, this.settings.graphics) };

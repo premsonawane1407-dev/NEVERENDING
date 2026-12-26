@@ -19,7 +19,7 @@ import type { GunPose } from '../player/ViewModel';
  * falls the trigger stays back until the button is let go, and the gun has to come back down from its flip (RECOIL.again) before the next pull: so a
  * frightened person cannot empty it in a second, and each shot is a decision, as the plan wants.
  *
- * Until the story gives it (stage 7: the detective's revolver in the abandoned house), `?gun` in the address hands it over at the start for testing,
+ * The story gives it (G6: the detective's revolver beside his page in the empty house, src/story/StoryHost.ts); `?gun` in the address hands it over at the start for testing,
  * found as the plan says: four fired cases and two live rounds.
  */
 /** what the body is doing: how frightened (0..1), how hard it works (0 still .. 0.15 walking .. 0.6 running .. 1 sprinting), crouched 0..1, speed m/s */
@@ -83,6 +83,15 @@ export class GunHost {
   give(live = 2, loose = this.loose): void {
     this.state.owned = true; this.loose = loose; this.cylinder = Cylinder.found(live); this.pose.chambers = this.cylinder.chambers; this.turnShown = this.turnFor(this.cylinder.top);
     this.pullT = 0; this.returning = this.needRelease = this.locked = false; this.partTurn = this.hammerShown = 0; this.sinceShot = Infinity;
+  }
+
+  /** What is in the gun and the pocket, to keep between visits (StoryState.gun): the six chambers as l(ive), f(ired), e(mpty), the chamber under the hammer, the loose rounds. */
+  saved(): { chambers: string; top: number; loose: number } { const c = this.cylinder; return { chambers: c.chambers.map((ch) => ch[0]).join(''), top: c.top, loose: this.loose }; }
+  /** Hand back a gun kept from an earlier visit (saved()): shut, hammer down, as it was put away. */
+  restore(k: { chambers: string; top: number; loose: number }): void {
+    this.give(0, k.loose); const c = this.cylinder, map = { l: 'live', f: 'fired', e: 'empty' } as const;
+    for (let i = 0; i < 6; i++) c.chambers[i] = map[(k.chambers[i] ?? 'e') as 'l' | 'f' | 'e'] ?? 'empty';
+    c.top = ((k.top % 6) + 6) % 6; this.turnShown = this.turnFor(c.top);
   }
 
   /** chambers turned from the modelled position so that chamber `top` is under the hammer: a clockwise turn brings chamber (top - 1) up */
