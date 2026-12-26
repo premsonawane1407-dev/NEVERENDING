@@ -15,6 +15,7 @@ import { clipsGalleryRequested, MOCAP } from '../player/MocapClips';
 import { GunHost, GUN_KEYS, gunRequested, type GunShot } from '../gun/GunHost';
 import { bulletPasses, followShot, SHOT, shotDirection, type ShotOutcome } from '../gun/shot';
 import type { WorldFlash } from '../gun/MuzzleFlash';
+import { GUN_BY_LEVEL } from '../hunt/difficulty';
 
 /**
  * First-person play layer over the Lab street (Phase 2). Per rendered frame:
@@ -39,6 +40,8 @@ export class PlayMode {
   flash: WorldFlash | null = null;
   /** Each time the hammer falls: what the trigger did and, for a live round, where the shot went (src/gun/shot.ts). The hunt (G3) listens. */
   onShot: ((shot: GunShot, outcome: ShotOutcome | null) => void) | null = null;
+  /** The hammer was thumbed back this frame (a click she can hear close by). */
+  onCock: (() => void) | null = null;
   /** the last shot and where it went (for the tools) */
   lastShot: { shot: GunShot; outcome: ShotOutcome | null } | null = null;
   /** you, seen from behind, when the third-person view is chosen */
@@ -104,7 +107,7 @@ export class PlayMode {
     this.input.onLockChange = (locked) => { if (!this.active || this.intro.on) return; if (locked) { this.everLocked = true; this.menu.setNotice(null); } this.setPaused(!locked); };
     this.input.onLockDenied = (r) => { if (r.permanent) { this.menu.setNotice('This window does not allow mouse capture, so mouse-look cannot work here. Open this page in Microsoft Edge or Google Chrome to play.'); if (this.active && !this.menu.visible) this.syncMenu(); } };
     this.refreshComfort();
-    if (gunRequested()) this.gun.give();
+    if (gunRequested()) { const L = GUN_BY_LEVEL[app.settings.play.difficulty] ?? GUN_BY_LEVEL.normal; this.gun.swayK = L.sway; this.gun.give(L.inGun); }
   }
 
   /** Lab street: the fixed START; city (?world=city): the street the city picked. */
@@ -189,6 +192,7 @@ export class PlayMode {
     const live = !this.paused;
     g.update(dt, this.pressed, live ? n : 0, { aim: live && this.input.isDown(GUN_KEYS.aim), fire: live && this.input.isDown(GUN_KEYS.fire), busy }, f);
     if (g.shot) this.resolveShot(g.shot);
+    if (g.cockedNow) this.onCock?.();
     if (this.flash) this.flash.update(dt, app.renderer.flash);
   }
 

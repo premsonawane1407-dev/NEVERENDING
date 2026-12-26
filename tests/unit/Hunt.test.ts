@@ -144,3 +144,45 @@ describe('the hunt', () => {
     expect(r.until('attack', 20)).toBe(true); r.step(0.5); expect(r.hunt.lift).toBeGreaterThan(1.6);
   });
 });
+
+describe('the revolver against her (GUN_PLAN.md, G3)', () => {
+  /** her out there, met, the saw running, stalking from 15 m */
+  const hunting = (cfg: Partial<HuntConfig> = {}) => { const r = rig(cfg, { x: 0, z: -15 }); expect(r.until('stalk', 30)).toBe(true); r.hunt.met = true; expect(r.hunt.sawOn).toBe(true); return r; };
+
+  it('a hit folds her for about three seconds and stalls the saw; she pulls it into life again and comes for where the shot came from', () => {
+    const r = hunting(); const revBefore = r.hunt.rev;
+    expect(r.hunt.shot(r.p.x, r.p.z)).toBe('stunned'); r.step(DT);
+    expect(r.hunt.state).toBe('stagger'); expect(r.hunt.sawOn).toBe(false); expect(r.count('stall')).toBe(1); expect(r.count('shotHit')).toBe(1);
+    r.step(0.3); expect(r.hunt.rev).toBeLessThan(Math.max(revBefore, 0.25)); r.step(0.6); expect(r.hunt.rev).toBeLessThan(0.02);   // the engine dies
+    r.step(1.5); expect(r.hunt.state).toBe('stagger');                                                                                   // still folded at 2.4 s
+    expect(r.until('startSaw', 2)).toBe(true); const at = r.log.length;                                                                  // 2.5 .. 3.5 s
+    expect(r.until('charge', 6)).toBe(true); expect(r.hunt.sawOn).toBe(true);
+    const yanks = r.log.slice(at).filter((l) => l.e === 'yank').length; expect(yanks).toBeGreaterThanOrEqual(1); expect(yanks).toBeLessThanOrEqual(3);
+  });
+
+  it('a second hit within 15 s sends her away, saw dead, and she stays away longer; nothing turns her back on the way', () => {
+    const r = hunting(); r.hunt.shot(0, 0); r.step(5); expect(r.hunt.state === 'startSaw' || r.hunt.state === 'charge' || r.hunt.state === 'stalk').toBe(true);
+    expect(r.hunt.shot(0, 0)).toBe('withdraw');
+    expect(r.until('leave', 5)).toBe(true); expect(r.count('withdraw')).toBe(1); expect(r.hunt.sawOn).toBe(false);
+    r.step(4); expect(r.hunt.state).toBe('leave');                        // seen all the while, she does not turn on them
+    r.setCameraSees(false); r.p.z = 30; expect(r.until('dormant', 40)).toBe(true);
+    expect(r.hunt.returnIn).toBeGreaterThan(25 * 1.8 / r.hunt.angerK - 0.01);
+  });
+
+  it('two hits far apart are two stuns, not a withdrawal; on Extreme she never withdraws', () => {
+    const r = hunting(); r.hunt.shot(0, 0); r.p.z = 300; r.setCameraSees(false); r.step(16); expect(r.hunt.state).not.toBe('dormant'); expect(r.hunt.shot(0, 300)).toBe('stunned');
+    const x = hunting({ withdrawWithin: 0 }); x.hunt.shot(0, 0); x.step(4); expect(x.hunt.shot(0, 0)).toBe('stunned');
+  });
+
+  it('each hit makes her angrier for the rest of the run: less patient, longer searching, sooner back; a new run forgets it', () => {
+    const r = hunting(); expect(r.hunt.angerK).toBe(1); r.hunt.shot(0, 0); r.hunt.shot(0, 0); expect(r.hunt.angerK).toBeCloseTo(1.24);
+    for (let i = 0; i < 6; i++) r.hunt.shot(0, 0); expect(r.hunt.angerK).toBeCloseTo(1 + 0.12 * 4);   // counted up to four hits
+    r.hunt.retry(); expect(r.hunt.anger).toBe(8); r.hunt.restart(); expect(r.hunt.anger).toBe(0);
+  });
+
+  it('nothing happens to her when she is not out there; a shot heard while she is away brings her back soon', () => {
+    const r = rig(); r.hunt.met = true; r.step(0.1); expect(r.hunt.state).toBe('dormant'); expect(r.hunt.shot(0, 0)).toBe('none');
+    const w = rig({ firstDelay: 60 }); w.hunt.met = true; w.step(1); w.hunt.heardShot(); expect(w.hunt.returnIn).toBeLessThanOrEqual(6);
+    const u = rig({ firstDelay: 60 }); u.step(1); u.hunt.heardShot(); expect(u.hunt.returnIn).toBeGreaterThan(50);   // not before the first meeting
+  });
+});

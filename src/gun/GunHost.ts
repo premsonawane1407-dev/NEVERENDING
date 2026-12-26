@@ -68,6 +68,8 @@ export class GunHost {
   /** seconds since the last shot */ sinceShot = Infinity;
   /** what the trigger did this frame (null: nothing) */ shot: GunShot | null = null;
   /** shots and clicks so far (for the tools) */ shots = 0; clicks = 0;
+  /** the hammer was thumbed back this frame */ cockedNow = false;
+  /** how much of the aim's wander there is (difficulty: hunt/difficulty.ts GUN_BY_LEVEL) */ swayK = 1;
   /** the view's jolt from the last shot (degrees, + up, + right): PlayMode adds it to the camera */ readonly kick = { pitch: 0, yaw: 0 };
   private kickSide = 0; private flashFrame = 9;
   private readonly rng = seeded(97);
@@ -86,18 +88,18 @@ export class GunHost {
    * After it, `shot` says whether the hammer fell this frame.
    */
   update(dt: number, pressed: readonly string[], n: number, c: GunControls, feel: BodyFeel): GunPose {
-    this.time += dt; this.shot = null; let toggle = false, cockKey = false;
+    this.time += dt; this.shot = null; this.cockedNow = false; let toggle = false, cockKey = false;
     for (let i = 0; i < n; i++) { const k = pressed[i]!; if (GUN_KEYS.toggle.includes(k)) toggle = true; else if (k === GUN_KEYS.cock) cockKey = true; }
     const st = this.state, cyl = this.cylinder, T = TRIGGER; st.update(dt, { toggle, aim: c.aim, busy: c.busy });
     if (dt > 0) this.sinceShot += dt;
     this.breath.update(dt, { effort: feel.effort, fear: feel.fear, hiding: feel.hiding, near: false, alive: true }); this.heart.update(dt, feel.fear, this.breath.debt, true);
     this.breathPhase = advanceBreath(this.breathPhase, this.breath.rate, dt);
     aimSway({ time: this.time, fear: feel.fear, breathRate: this.breath.rate, debt: this.breath.debt, pulse: this.heart.pulse, heart: this.heart.level, held: st.held, pull: this.pullT, cocked: cyl.cocked, crouch: feel.crouch, speed: feel.speed }, this.breathPhase, this.sway);
-    const p = this.pose; p.drawn = st.drawn; p.aim = st.aim; p.swayYaw = this.sway.yaw; p.swayPitch = this.sway.pitch;
+    const p = this.pose; p.drawn = st.drawn; p.aim = st.aim; p.swayYaw = this.sway.yaw * this.swayK; p.swayPitch = this.sway.pitch * this.swayK;
 
     // the hammer: thumbed back (only with the gun in the hand and the trigger forward); eased down without a shot when the gun is put away
     if (cockKey && !c.busy && st.drawn >= 1 && st.phase !== 'stowing' && this.pullT <= 0 && !this.returning && !cyl.cocked && !cyl.open) {
-      const from = this.turnFor(cyl.top) + this.partTurn; if (cyl.cock()) { this.turnShown = from; this.partTurn = 0; }
+      const from = this.turnFor(cyl.top) + this.partTurn; if (cyl.cock()) { this.turnShown = from; this.partTurn = 0; this.cockedNow = true; }
     }
     if (st.phase === 'stowing' && cyl.cocked && this.pullT <= 0) cyl.decock();
     this.hammerShown = cyl.cocked ? Math.min(1, this.hammerShown + dt / T.cock) : 0;

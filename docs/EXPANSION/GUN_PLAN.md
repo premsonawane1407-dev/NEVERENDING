@@ -294,8 +294,32 @@ banks, so each waits for whatever the other stages have open on those files to m
   on the flip is near its top and the flash's light is gone; the afterimage fades over two and a half seconds; the next round at the ground
   stops on it; the third pull clicks with six fired cases in the cylinder; third person fires with the flash at the figure's muzzle.
   Pictures in the project folder, `neverending/screens/gun/g2`.
-* **For G3**: `PlayMode.onShot(shot, outcome)` is called each time the hammer falls (outcome null for a click); she does nothing yet, and the
-  shot is not yet in the street's sound record (`SoundEvents`), which G3 adds with her hearing.
+* **For G3**: `PlayMode.onShot(shot, outcome)` is called each time the hammer falls (outcome null for a click).
+
+## G3: her side (built 2026-12-26)
+* **A hit** (`Hunt.shot`, called by `src/hunt/HuntHost.ts` from `PlayMode.onShot` when the shot stopped on her; anywhere on her counts the
+  same): she folds lower and longer than a door's blow (the stagger state, deeper and twisted), for `shotStun` s with half a second either way
+  (3 s on Normal), gives a cry of pain (her existing `her_pain` recordings), and the saw stalls: the revs fall away in about 0.7 s with a cough
+  or two, as an engine does when the throttle is let go under load. She knows exactly where the shot came from (the flash). Then she pulls the
+  cord one to three times (the existing start's yanks, catch and revs, the first pulls skipped) and, with the saw going, charges if she can see
+  them or is within 25 m, otherwise searches from where the shot came from.
+* **A second hit within 15 s** (`withdrawWithin`, by difficulty: 20, 15, 10, never on Extreme) and she withdraws: when the stagger ends she
+  walks away with the saw dead in her hand, to a free spot 20 to 40 m off on her side (not past the player, as the ordinary way out to a
+  spawn point can be), and nothing turns her back this time; she stays away `withdrawAway` (1.8) times an ordinary absence.
+* **Angrier** (`anger`, `angerK`): each hit, up to four, makes her 12 percent less patient before charging, 12 percent longer searching and
+  12 percent sooner back, for the rest of the run (a death and retry keeps it; a new run forgets it).
+* **The noise** (`src/gameplay/SoundEvents.ts`): a new kind `shot` carrying 400 m on Normal (300 on Easy, 1200, the whole town, on
+  Difficult and Extreme, through `SoundEvents.carryOver` set from the difficulty), and through walls far better than other sounds (each wall
+  leaves 70 percent of its reach, against 32 percent: a wall takes about 35 dB off a 155 dB shot, which is still loud). Within 25 m she
+  places it exactly; further off with the hearing error that grows with distance and walls. A shot heard while she is away (once met) brings
+  her back within 6 s. A dry click and the hammer thumbed back are a new kind `click`, heard two or three metres off.
+* **Difficulty** (`src/hunt/difficulty.ts`): her side in each level's `tune` (`shotStun`, `withdrawWithin`, `shotCarry`); the gun's side in
+  `GUN_BY_LEVEL` (rounds in the gun and loose, as the table above; the aim's wander 0.8 on Easy, 1.2 on Extreme).
+* **Checked**: `tests/unit/Hunt.test.ts` (the stun, the stall and the pull-start, the withdrawal and its longer absence, two hits far apart,
+  Extreme, anger and what forgets it, a shot while she is away) and `tests/unit/GunShot.test.ts` (the shot's reach in the open and through
+  walls, the click, the difficulty values); `tools/hunt/gun-check.mjs` in a browser at night: she comes with the saw running; the shot hits
+  her at 9 m, she folds and the saw dies; she pulls the cord and comes on; the second hit sends her walking away with the saw dead; she is
+  gone for 69 s; a shot then brings her back within 6 s. Pictures in the project folder, `neverending/screens/gun/g3`.
 
 ## Choices for the owner
 1. The revolver (recommended, the detective's Colt Detective Special look) or Poly Haven's semi-automatic pistol (the best-looking model).
