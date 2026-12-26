@@ -35,3 +35,41 @@ Marlowe's is high mostly because the restaurant stands where more streets and wo
 
 Each needs timing on the owner's two machines before and after, because draw calls are only part of the processor time. The integrated
 chip's stutter in particular has to be found where it happens (the to-do's "tell me where it stutters, and whether on power or battery").
+
+## The first cut, done (2026-12-26)
+Cut 1 above, and the houses with it. Nothing new is drawn and nothing is drawn less: `tools/perf/batch-shots.mjs` renders twelve views
+(the street four ways, the woods, Marlowe's, and the street again after going 450 m off and back, by day and by night) with the batching on and with `?batch=0` (the old way) and the pictures
+are the same to the pixel.
+* **Trees, shrubs, ground cover, bins and lot props** (`src/city/TreeLod.ts`, `TreePool`): every street's and woods square's instances of
+  one model and material go into one InstancedMesh for the whole town. To keep the triangles drawn the same, each instance is tested
+  against the view on the processor whenever the camera moves or turns (a sphere from the model's own bounds), and kept within 26 m
+  whatever the view, since its shadow can fall into it. Standing still costs nothing. This is how instanced vegetation is usually culled when
+  one call draws a whole kind (Unity's and Unreal's foliage systems cull per instance or per cluster, not per object).
+* **Houses** (`src/city/CityBatch.ts`): each opaque material's house meshes from every street go into one BatchedMesh (three.js, drawn
+  with `WEBGL_multi_draw`), which still culls each street's piece against the view and each shadow cascade. A street that goes away frees
+  its space for the next of the same size or smaller, so walking the town does not grow the buffers or upload them again
+  (`tools/perf/batch-walk.mjs` goes three times round a square of about 450 m and checks this). New pieces are copied in a little at a time, like the
+  streamer's other uploads.
+* The pool and the batch are switched off with `?batch=0`, so the owner can time both on the same build.
+
+| Where | Before | After |
+| --- | --- | --- |
+| The street at the start | 761 | 444 |
+| Inside her house | 751 | 487 |
+| Inside Marlowe's | 1,232 | 745 |
+| Inside place D | 749 | 422 |
+| In the woods | 1,350 | 400 to 750 |
+
+What is left on the street: each street's other pieces (fences, paths, mailboxes, the downloaded houses) about 130 and their shadows about 80,
+the ground squares 21, the road pieces 33, the lamps and poles about 45. Cuts 2 and 3 still apply. Whether this brings the processor time
+under 6 ms, and whether the integrated chip still stutters, can only be timed on the owner's machines.
+
+### What to time on the two laptops
+On each of the RTX 4050 and the Radeon 780M, plugged in and then on battery, with `tools/perf/play-perf.mjs --gpu dgpu|igpu` and once
+with `?batch=0` added to compare:
+1. The night street at the start, standing and walking.
+2. A sprint along the street and a chase with her.
+3. Inside Marlowe's, looking out of the windows.
+4. The woods, walking through them.
+5. Heavy rain (`?rain=heavy`) on the street.
+For each: the average and the worst frames, and any place it stutters.

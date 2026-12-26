@@ -58,7 +58,7 @@ export function* buildWoods(world: CityWorld, ci: number, cj: number, assets: Ci
       }
     }
   }
-  const q = new Quaternion(), up = new Vector3(0, 1, 0); let triangles = 0; const lods: TreeLod[] = [];
+  const q = new Quaternion(), up = new Vector3(0, 1, 0); let triangles = 0; const lods: TreeLod[] = []; const releases: Array<() => void> = [];
   const procLayers = (p: { bark: TreeLayer['geo']; leaves: TreeLayer['geo'] }, cast: boolean): TreeLayer[] => [{ geo: p.bark, mat: f.bark, cast }, { geo: p.leaves, mat: f.leaf, depth: f.leafDepth, cast }];
   TREES.forEach((_o, v) => {
     const list = trees.filter((t) => t.v === v); if (!list.length) return;
@@ -85,9 +85,11 @@ export function* buildWoods(world: CityWorld, ci: number, cj: number, assets: Ci
   }
   for (let v = 0; v < 3; v++) {
     const list = bushes.filter((b) => b.v === v); if (!list.length) continue; const parts = assets.bushes[v]!;
+    const ms = list.map((t) => new Matrix4().compose(new Vector3(t.x, t.y - 0.03, t.z), q.setFromAxisAngle(up, rnd() * 6.283), new Vector3(t.s, t.s * (0.8 + rnd() * 0.4), t.s)));
+    if (TreeLod.pool) { const at = new Matrix4().makeTranslation(x0, 0, z0), w = ms.map((m) => new Matrix4().multiplyMatrices(at, m)); releases.push(TreeLod.pool.addStatic({ geo: parts.bark, mat: f.bark, cast: false }, w), TreeLod.pool.addStatic({ geo: parts.leaves, mat: f.leaf, depth: f.leafDepth, cast: false }, w)); triangles += list.length * 420; continue; }   // (drawn with every other square's, TreeLod.ts)
     const bark = new InstancedMesh(parts.bark, f.bark, list.length), leaf = new InstancedMesh(parts.leaves, f.leaf, list.length);
-    list.forEach((t, i) => { const m = new Matrix4().compose(new Vector3(t.x, t.y - 0.03, t.z), q.setFromAxisAngle(up, rnd() * 6.283), new Vector3(t.s, t.s * (0.8 + rnd() * 0.4), t.s)); bark.setMatrixAt(i, m); leaf.setMatrixAt(i, m); });
+    ms.forEach((m, i) => { bark.setMatrixAt(i, m); leaf.setMatrixAt(i, m); });
     for (const m of [bark, leaf]) { m.receiveShadow = true; m.computeBoundingSphere(); } leaf.customDepthMaterial = f.leafDepth; root.add(bark, leaf); triangles += list.length * 420;
   }
-  return { group: root, colliders: [], circles, triangles, tick: (x, z) => { for (const l of lods) l.refresh(x, z); }, dispose: () => { for (const l of lods) l.dispose(); disposeGroup(root); } };
+  return { group: root, colliders: [], circles, triangles, tick: (x, z) => { for (const l of lods) l.refresh(x, z); }, dispose: () => { for (const l of lods) l.dispose(); for (const r of releases) r(); disposeGroup(root); } };
 }

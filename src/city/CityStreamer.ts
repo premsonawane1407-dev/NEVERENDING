@@ -14,6 +14,11 @@ import { buildWoods } from './Woods';
 import { buildEdgeLots, type CityAssets } from './LotBuild';
 import { buildWarmGroup } from './WarmUp';
 import { buildEdgeUnit, buildJunctionUnit, type Unit } from './RoadMesh';
+import { TreeLod, TreePool } from './TreeLod';
+import { CityBatch } from './CityBatch';
+
+/** `?batch=0` draws every street and woods square on its own again, as before stage 8 (to compare the look and the frame times). */
+export function batchingOn(): boolean { return typeof location === 'undefined' || new URLSearchParams(location.search).get('batch') !== '0'; }
 
 interface Rec { unit: Unit; colliders: Collider[]; x: number; z: number }
 const edgeOf = (k: string): string => k.slice(2);
@@ -29,7 +34,7 @@ export class CityStreamer {
   readonly stats = { edges: 0, lots: 0, junctions: 0, chunks: 0, woods: 0, triangles: 0, colliders: 0, queued: 0, lastBuildMs: 0, worstBuildMs: 0, /** the longest single slice of a build (what a frame actually waits for) */ worstSliceMs: 0, worstSliceKey: '' };
   /** Fired when a street's lots appear / go (the Lab hooks street lights and porch lights to it). */
   onLoad: ((key: string, unit: Unit) => void) | null = null; onUnload: ((key: string, unit: Unit) => void) | null = null;
-  constructor(readonly world: CityWorld, private readonly mats: GroundMaterials, private readonly collision: CollisionWorld, private readonly assets: CityAssets | null = null, readonly radius = 170, private readonly margin = 45) { this.group.name = 'city'; }
+  constructor(readonly world: CityWorld, private readonly mats: GroundMaterials, private readonly collision: CollisionWorld, private readonly assets: CityAssets | null = null, readonly radius = 170, private readonly margin = 45) { const on = batchingOn(); this.group.add(this.trees.group, this.houses.group); TreeLod.pool = on ? this.trees : null; CityBatch.current = on ? this.houses : null; this.group.name = 'city'; }
 
   /** How far from the player each kind of unit is built: ground and roads out to the full radius, houses / poles / woods a little less (the fog has taken them by then). */
   private reach(kind: string): number { return kind === 'l' ? this.radius - 30 : kind === 'f' ? this.radius - 50 : kind === 'w' ? this.radius - 40 : this.radius; }
@@ -116,11 +121,17 @@ export class CityStreamer {
       const a = this.active!, s0 = performance.now(), step = a.gen.next(), ds = performance.now() - s0; a.ms += ds; this.slice(a.job.key + '#' + a.n++, ds);
       if (step.done) { this.active = null; this.finish(a.job, step.value, a.ms); }
     }
+    this.houses.flush(this.progressive ? CityStreamer.REVEAL_BYTES_PER_FRAME : Infinity);
     this.stats.queued = this.queue.length + (this.active ? 1 : 0);
   }
+  /** Every street's and woods square's trees and ground cover, drawn together by block (TreeLod.ts) */
+  readonly trees = new TreePool();
+  /** Every street's houses, one draw per material (CityBatch.ts) */
+  readonly houses = new CityBatch();
   /** Spread the GPU upload of finished units over frames (see `reveals`). Off for tools that want everything at once. */
   progressive = true;
   /** Build everything around (x, z) now (loading screen / tests / stills). */
-  preload(x: number, z: number): void { this.camX = this.tickX = x; this.camZ = this.tickZ = z; this.lastX = x; this.lastZ = z; this.dirty = false; this.plan(x, z); while (this.queue.length) { const j = this.queue.shift()!; if (!this.recs.has(j.key)) { const t = performance.now(), u = runToEnd(j.build()); this.finish(j, u, performance.now() - t); } } this.revealAll(); }
+  preload(x: number, z: number): void { this.preloadAll(x, z); this.houses.flush(); }
+  private preloadAll(x: number, z: number): void { this.camX = this.tickX = x; this.camZ = this.tickZ = z; this.lastX = x; this.lastZ = z; this.dirty = false; this.plan(x, z); while (this.queue.length) { const j = this.queue.shift()!; if (!this.recs.has(j.key)) { const t = performance.now(), u = runToEnd(j.build()); this.finish(j, u, performance.now() - t); } } this.revealAll(); }
   dispose(): void { for (const k of [...this.recs.keys()]) this.release(k); }
 }

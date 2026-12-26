@@ -308,7 +308,7 @@ export class Lab {
     // sun/shadow follows the camera on a texel grid (no shimmer)
     const texel = 92 / (this.sun.shadow.mapSize.x || 2048);
     const sx = Math.floor(cam.x / texel) * texel, sz = Math.floor(cam.z / texel) * texel;
-    if (this.city) { this.city.update(cam.x, cam.z); this.stats.colliders = this.collision.all.length; }
+    if (this.city) { this.city.update(cam.x, cam.z); this.city.trees.cull(this.camera); this.stats.colliders = this.collision.all.length; }   // (trees: culled per instance, TreeLod.ts)
     const gy = this.groundY(cam.x, cam.z);                                                      // the shadow box follows the ground the camera stands on
     this.sun.target.position.set(sx, gy, sz); this.sun.position.set(sx + this.keyDir.x * 62, gy + this.keyDir.y * 62, sz + this.keyDir.z * 62); this.sun.target.updateMatrixWorld();
     this.sky.follow(this.camera);
