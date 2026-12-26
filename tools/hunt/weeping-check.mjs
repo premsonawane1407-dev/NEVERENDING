@@ -25,6 +25,7 @@ await withPage({ width: 1280, height: 720, query: '?world=city&play&nogui&nohud&
     const o = { placed: true, shown, at: { x: W.x, z: W.z }, d: Math.hypot(W.x - p.x, W.z - p.z), state: W.state, hunt: H.state, active };
     // stand 14 m off, looking at her, torch down: she goes on weeping
     const dx = W.x - p.x, dz = W.z - p.z, dd = Math.hypot(dx, dz); p.teleport(W.x - (dx / dd) * 14, W.z - (dz / dd) * 14, Math.atan2(-dx, -dz), 0.05); lab.flashlight.setOn(false);
+    for (let k = 0; k < 40 && !app.hunt.weep?.ready; k++) { await new Promise((r) => setTimeout(r, 250)); step(1); }   // (the crying's recordings, loading)
     step(240); o.at14 = W.state; o.meter14 = +W.meter.toFixed(2); const ws = app.hunt.weep; o.sound = { ready: !!ws?.ready, weeping: !!ws?.weeping, stretches: ws?.counts.stretches ?? 0 };
     return o;
   });
