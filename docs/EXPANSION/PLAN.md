@@ -18,7 +18,7 @@ games; the principles taken and the rules that follow from them are in `RE_REFER
 4. Survival (4a hiding, 4b door slams, 4c throwing, 4d blocking doors, 4e window escapes, 4f fence gaps built 2026-12-26, `STAGE4_SURVIVAL.md`): hiding places with their own rules, throwing, slamming and barricading doors, pushing furniture, short stuns, window escapes.
 5. Sound: music (done first, 2026-12-25: `RE_REFERENCES.md`, "Music in the game"); the owner's audio brief of 2026-12-26 in three parts (`STAGE5_SOUND.md`): 5a your body (recorded footsteps by ground and gait, clothes, jumps, breath, heart, room reverb; built 2026-12-26), 5b the town and the houses (built 2026-12-26), 5c her sounds, stingers, hiding and the chase (built 2026-12-26).
 6. Look and weather: rain that builds, wet reflections, window light, framing.
-7. Story and the three endings (7a place D, the empty house he rented, built 2026-12-26, `STAGE7_STORY.md`; 7b place E and the memory sequence; 7c the three endings).
+7. Story and the three endings (7a place D, the empty house he rented, and the start of the final pursuit, built 2026-12-26, `STAGE7_STORY.md`; 7b place E and the memory sequence; 7c the three endings).
 8. Polish and frame rate.
 
 Approved 2026-12-26, being built in stages G1 to G6: one revolver late in the story, a stun and never a kill (`GUN_PLAN.md`; G1 the gun in the hands, G2 the shot, G3 her side, G4 checking and reloading, G5 its sounds and G6 its place in the story, beside the detective's page in place D, all built 2026-12-26).

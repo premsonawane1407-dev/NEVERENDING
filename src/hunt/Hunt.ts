@@ -204,6 +204,8 @@ export class Hunt {
     this.lift = 0; this.rev = 0; this.shake = 0; this.memory.saw(p.x, p.z, 0, 0); this.lastSeen.x = p.x; this.lastSeen.z = p.z; this.seenAge = 0;
     this.seeing = true; this.aware = SIGHT.contact; this.go('startSaw'); this.pending.push('spawn'); return true;
   }
+  /** the final pursuit has begun (story/FinalPursuit.ts): between her hunts she is back in half the time */
+  final = false;
   /** Bring her in sooner (tests, `?hunt=now`). */
   summon(delay = 0): void { if (this.state === 'dormant') this.wait = delay; }
 
@@ -607,7 +609,7 @@ export class Hunt {
     }
     const g = this.targets[0]!; const left = this.move(dt, g.x, g.z, c.leaveWalk, 2, 150);
     if (!this.world.playerSees(this.x, this.z) && (this.distance > 18 || this.t > 25 || (left < 1 && this.distance > 10))) {
-      this.wounds = 0; this.speed = 0; this.sawOn = false; this.wait = this.between(c.returnMin, c.returnMax) / this.angerK * (this.withdrawing ? c.withdrawAway : 1); this.withdrawing = false; this.go('dormant'); this.emit('despawn');
+      this.wounds = 0; this.speed = 0; this.sawOn = false; this.wait = this.between(c.returnMin, c.returnMax) / this.angerK * (this.withdrawing ? c.withdrawAway : 1) * (this.final ? 0.5 : 1); this.withdrawing = false; this.go('dormant'); this.emit('despawn');
     }
   }
 

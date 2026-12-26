@@ -16,6 +16,7 @@ import { encounterHost } from '../characters/encounter/SightingHost';
 import { FIRST, FirstEncounter, stagesOf, type FirstHost, type Stage } from './FirstEncounter';
 import { EncounterSound } from './EncounterSound';
 import { Exploration, exploreRequested } from './Exploration';
+import { FINAL, finalReached } from './FinalPursuit';
 
 /** She is met in her house as she was that evening, dressed for her date, with no saw (the calm model; docs/EXPANSION/PLAN.md, "Her three faces"). */
 const FIRST_MODEL = 'huntress_calm';
@@ -28,6 +29,12 @@ export interface StoryController {
   /** the first meeting is showing her (the hunt host hangs the saw from her hands, the engine off) */ readonly herShown: boolean;
   /** the first meeting is running (footsteps to the door shutting again): music goes quiet, street scares wait */ readonly meeting: boolean;
   /** the first meeting (made once the hunt has built her) */ readonly first: FirstEncounter | null;
+  /**
+   * The final pursuit has begun (FinalPursuit.ts): from the moment the player finds a major piece in place D, having pieced together most of
+   * her night. Stays begun for the city. `onFinalPursuit` callbacks are told once, when it begins (or at load, if it already had).
+   */
+  readonly finalPursuit: boolean;
+  readonly onFinalPursuit: Array<() => void>;
   readonly exploration: Exploration;
   /** a run begins (HuntHost, once play starts): `resumed` for Continue */ begin(resumed: boolean): void;
 }
@@ -69,6 +76,13 @@ export function attachStory(app: LabApp): StoryController | null {
     const k = story.state.gun; void app.armGun().then((ok) => { if (!ok) return; const g = app.play.gun; g.swayK = gunLevel().sway; if (k) g.restore(k); else g.give(gunLevel().inGun); keepGun(); });
   }
   let gunSig = '';
+  // ---- the final pursuit (FinalPursuit.ts)
+  const finalCbs: Array<() => void> = [];
+  const beginFinal = (): void => {
+    story.state.happen(FINAL.event); const hh = app.hunt;
+    if (hh) { hh.hunt.final = true; if (hh.hunt.state === 'dormant') hh.hunt.summon(FINAL.comeIn[0] + Math.random() * (FINAL.comeIn[1] - FINAL.comeIn[0])); }   // she comes for them
+  };
+  let finalTold = false, foundSeen = -1;
   if (lab.spawn) story.choose(city.world, lab.spawn);
   // the box of the detective's last rounds: one of the plan's places, chosen once for this city and kept (a replay cannot walk straight to it), and only on a level with a loose round
   { const ev = (i: number) => `rounds.${i}`; let at = ROUNDS_SPOTS.findIndex((_, i) => story.state.happened(ev(i)));
@@ -122,6 +136,8 @@ export function attachStory(app: LabApp): StoryController | null {
     get herShown() { return first?.herShown ?? false; },
     get meeting() { return first?.busy ?? false; },
     get first() { return first; },
+    get finalPursuit() { return story.state.happened(FINAL.event); },
+    onFinalPursuit: finalCbs,
     get exploration() { return exploration; },
     begin(resumed) {
       if (!resumed) { story.state.forget('explore.done'); story.state.forget('A.encounter'); }
@@ -131,6 +147,8 @@ export function attachStory(app: LabApp): StoryController | null {
     frame(dt, pressed, n, third) {
       { const g = app.play.gun; if (g.state.owned) { const k = g.saved(), sig = `${k.chambers}${k.top}${k.loose}`; if (sig !== gunSig) { gunSig = sig; keepGun(); } } }   // what is in the gun, kept as it changes
       story.update(app.play.player.x, app.play.player.z);                       // the corner's pieces (place C) come and go with the player
+      if (!story.state.happened(FINAL.event) && story.state.found.length !== foundSeen) { foundSeen = story.state.found.length; if (finalReached(story.state.found)) beginFinal(); }   // a find that completes it
+      if (story.state.happened(FINAL.event)) { if (app.hunt) app.hunt.hunt.final = true; if (!finalTold) { finalTold = true; for (const f of finalCbs) f(); } }   // the final pursuit: her pace, and those listening told once
       exploration.update(dt); if (exploration.over && !story.state.happened('explore.done')) story.state.happen('explore.done');
       if (!first) first = build();
       first?.update(dt);
