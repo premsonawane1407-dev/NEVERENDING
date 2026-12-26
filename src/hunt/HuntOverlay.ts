@@ -99,6 +99,8 @@ export class HuntOverlay {
   end(title: string, colour: string, glow: string, next: string): void { this.heading(title, colour, glow, next); this.dying = 0; }
   /** You got inside: black, then the card. */
   escape(): void { this.clear(); this.heading('YOU GOT INSIDE', '#d8b98a', 'rgba(255,170,80,.35)', 'play again'); this.dying = 0; }
+  /** The Lost ending (caught in the final pursuit): the night starts over. */
+  lost(): void { this.heading('THE SAME NIGHT AGAIN', '#8f0d0d', 'rgba(120,0,0,.6)', 'begin again'); this.splatter(-1); this.splatter(1); this.bloodLevel = 1; this.flashLevel = 1; this.dying = 0; }
   /** The last one. */
   death(): void { this.heading('SHE FOUND YOU', '#8f0d0d', 'rgba(120,0,0,.6)', 'try again'); this.splatter(-1); this.splatter(1); this.bloodLevel = 1; this.flashLevel = 1; this.dying = 0; }
   /** Back to a clean view. */

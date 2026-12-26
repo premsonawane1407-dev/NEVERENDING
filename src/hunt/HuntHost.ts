@@ -41,6 +41,7 @@ import { createHiding, HIDE, type Hiding } from './Hiding';
 import { createStreetScares, type StreetScares } from './scares/StreetScares';
 import { applySawPose, easePose, restPose } from './sawPose';
 import type { SawBar } from './splitWelds';
+import { ENDING, endingAt, type EndingKind, type EndingPlace } from './EndingShot';
 
 /** the first model, hands and saw in one piece (`?saw=old`), and the empty-handed one fitted with the owner's separate saw */
 const FUSED = 'huntress_chainsaw', ARMED = 'huntress_armed';
@@ -325,7 +326,33 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     const metres = Math.hypot(s.x - play.player.x, s.z - play.player.z);
     return metres < 32 && mv.z > -1 && mv.z < 1 && Math.abs(mv.x) < 0.9 ? null : { x: (nx + 1) / 2, y: (1 - ny) / 2, metres };      // (projected: |z| < 1 is in front)
   };
-  const win = (): void => { winT = 0; hunt.stop(); scares?.reset(); stage.hide(); release(); overlay.escape(); audio?.door(); };
+  // the endings' last shots (EndingShot.ts): held on the porch of the lit house, then the card
+  let shot: { kind: EndingKind; t: number; place: EndingPlace; side: number; torch: boolean; her: boolean; screen: HTMLDivElement | null } | null = null, endKind: EndingKind | null = null;
+  const card = (kind: EndingKind): void => { if (kind === 'truth') overlay.end('THE NIGHT ENDS', '#e9dfcc', 'rgba(255,236,205,.35)', 'play again'); else overlay.escape(); };
+  const startShot = (kind: EndingKind): void => {
+    endKind = kind; overlay.clear(); const s = safe?.spot; if (!s) { card(kind); return; }
+    const dx = s.x - s.house.x, dz = s.z - s.house.z, L = Math.hypot(dx, dz) || 1;
+    shot = { kind, t: 0, place: { spot: { x: s.x, y: lab.groundY(s.x, s.z), z: s.z }, out: { x: dx / L, z: dz / L } }, side: Math.random() < 0.5 ? -1 : 1, torch: lab.flashlight.on, her: false, screen: null };
+    lab.flashlight.setOn(false); Object.assign(play.intro, { on: true, ox: 0, oy: 0, oz: 0, yaw: 0, pitch: 0, roll: 0, breath: 0, viewK: 0 });
+    if (typeof document !== 'undefined') { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;background:#000;opacity:1'; document.body.append(d); shot.screen = d; }
+  };
+  const shotEye = { x: 0, y: 0, z: 0 };
+  const runShot = (dt: number): void => {
+    const S = shot; if (!S) return; S.t += dt;
+    const L = endingAt(S.kind, S.t, S.place, S.side), I = play.intro, p = play.player; p.eye(1, shotEye);
+    I.ox = L.cam.x - shotEye.x; I.oy = L.cam.y - shotEye.y; I.oz = L.cam.z - shotEye.z; I.yaw = L.cam.yaw - p.yaw; I.pitch = L.cam.pitch - p.pitch;
+    if (L.her) {                                                                                     // the Escape: her weeping where the player left her
+      if (!S.her) { S.her = true; void stage.show('huntress_crying'); stage.current?.setStyle('crying'); weep?.weep(); }
+      const y = lab.groundY(L.her.x, L.her.z); stage.setPose(L.her.x, y, L.her.z, L.her.yaw); stage.gaze = false; const a = stage.current?.animator; if (a) a.speed = 0; weep?.at(L.her.x, y, L.her.z, false);
+    }
+    if (!L.lit && safe) { safe.dispose(); safe = null; }                                             // the Truth: the light that would not go off goes off
+    if (S.screen) { S.screen.style.background = L.white > L.black ? '#f2efe8' : '#000'; S.screen.style.opacity = Math.max(L.black, L.white).toFixed(3); }
+    if (S.t >= (S.kind === 'escape' ? ENDING.escape.length : ENDING.truth.length)) {
+      shot = null; Object.assign(play.intro, { on: false, ox: 0, oy: 0, oz: 0, yaw: 0, pitch: 0, roll: 0, breath: 1, viewK: 0 }); lab.flashlight.setOn(S.torch);
+      if (S.her) { stage.hide(); weep?.gone(); } S.screen?.remove(); card(S.kind);
+    }
+  };
+  const win = (): void => { winT = 0; hunt.stop(); scares?.reset(); stage.hide(); release(); startShot('escape'); audio?.door(); };
   const ctl = { finalGoal: null as (() => SafeHouse | null) | null };
   const again = (): boolean => {
     if (winT < 0 || !overlay.ready || play.paused) return false;
@@ -336,6 +363,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   const retry = (): boolean => {
     if (hunt.state !== 'dead' || !overlay.ready || play.paused) return false;
     const c = hunt.checkpoint; hunt.retry(); scares?.reset(); release(); overlay.clear(); stage.hide();
+    if (app.story?.finalPursuit) { play.player.teleport(home.x, home.z, home.yaw, 0); newGoal(); return true; }     // the Lost ending: the same night again, from where it began
     play.player.teleport(c.x, c.z, c.yaw, 0.02); if (safe) overlay.objective(AIM, 5);
     return true;
   };
@@ -347,7 +375,8 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
       if (started) { started = false; winT = -1; safe?.dispose(); safe = null; hunt.restart(); scares?.reset(); release(); overlay.clear(); }
       return;
     }
-    if (!play.active || play.intro.on) {                                            // the menu has the camera, or the street has been left: nothing is out there
+    const cutscene = !!shot || !!app.story?.remembering;                            // (the story's memory or an ending's last shot has the camera: the run goes on under it)
+    if (!play.active || (play.intro.on && !cutscene)) {                             // the menu has the camera, or the street has been left: nothing is out there
       if (started) { started = false; winT = -1; safe?.dispose(); safe = null; hunt.restart(); scares?.reset(); release(); overlay.clear(); stage.hide(); fx?.update(0, 0, true); }
       if (engine && !wasPaused) { wasPaused = true; hush(true); }
       return;
@@ -369,7 +398,8 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     hunt.update(dt); time += dt; safe?.update(time);
     scares?.frame(dt, { idle: hunt.enabled && hunt.state === 'dormant' && winT < 0 && !(story?.meeting ?? false), met: hunt.met, returnIn: Math.max(hunt.returnIn, story?.quietLeft ?? 0), paused: false, goalDistance: safe ? Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) : Infinity, quiet: !hunt.met && (story?.quietLeft ?? 0) > 0 });
     if (safe && winT < 0 && !ctl.finalGoal?.() && hunt.state !== 'capture' && hunt.state !== 'dead' && Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) < ARRIVE) win();
-    if (winT >= 0) { if (winT < 2.8 && winT + dt >= 2.8) audio?.farRev(); winT += dt; }                  // and out there, she is still looking
+    runShot(dt);
+    if (winT >= 0) { if (winT < 2.8 && winT + dt >= 2.8 && endKind !== 'truth') audio?.farRev(); winT += dt; }                  // and out there, she is still looking (not once the night has ended)
     hiding?.frame(dt);
     if (hunt.visible) { herBody.x = hunt.x; herBody.z = hunt.z; gp.her = herBody; } else gp.her = null;
     for (const e of hunt.events) happen(e);
@@ -389,7 +419,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     const g = play.grab, taken = hunt.state === 'capture' || hunt.state === 'dead';
     if (hunt.state === 'capture') {
       for (const beat of [0.75, 1.35]) if (capture < beat && hunt.t >= beat) jolt = 1.2;
-      if (capture < 1.6 && hunt.t >= 1.6) overlay.death();
+      if (capture < 1.6 && hunt.t >= 1.6) { if (app.story?.finalPursuit) overlay.lost(); else overlay.death(); }   // caught in the final pursuit: the Lost ending
       capture = hunt.t; const u = Math.min(1, Math.max(0, (hunt.t - 1.5) / 0.8)); fall = u * u * (3 - 2 * u);
     } else if (hunt.state === 'dead') fall = 1;
     held = taken ? Math.min(1, held + dt / 0.35) : 0;
@@ -467,7 +497,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
 
   const end = (kind: 'escape' | 'truth'): void => {
     if (kind === 'escape') { win(); return; }
-    winT = 0; hunt.stop(); scares?.reset(); stage.hide(); release(); overlay.end('THE NIGHT ENDS', '#e9dfcc', 'rgba(255,236,205,.35)', 'play again');
+    winT = 0; hunt.stop(); scares?.reset(); stage.hide(); release(); startShot('truth');
   };
   return { get finalGoal() { return ctl.finalGoal; }, set finalGoal(f) { ctl.finalGoal = f; }, refreshGoal: () => { if (started && winT < 0) newGoal(); }, end, hunt, world, overlay, retry, again, hiding, her: { name, fx }, get scares() { return scares; }, get audio() { return audio; }, get body() { return body; }, get torchSound() { return torch; }, get town() { return town; }, get herSound() { return her; }, get sting() { return sting; }, get things() { return things; }, get weep() { return weep; }, get music() { return music; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; }, get home() { return started ? { ...home } : null; } };
 }
