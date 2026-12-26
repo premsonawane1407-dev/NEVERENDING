@@ -31,6 +31,8 @@ export interface Windows {
   /** the window being climbed through now, or null */ readonly climbing: HouseWindow | null;
   /** how far the eye is down now (m, first person) while climbing: HuntHost adds it to the camera when it has the camera */ readonly dip: number;
   /** whether a window stands open */ isOpen(id: string): boolean;
+  /** a house whose windows will not open (the story's place E before the final pursuit: shut and fastened like its doors) */
+  barred: ((house: string) => boolean) | null;
   /** for sound and the rest: a window opened ('open'), climbed out of ('out') or into ('in') */
   onChange?: (what: 'open' | 'out' | 'in', id: string) => void;
   frame(dt: number): void;
@@ -92,7 +94,7 @@ export function createWindows(app: LabApp): Windows | null {
     return { from: { x: g.mx - g.nx * WINDOWS.stand * k, z: g.mz - g.nz * WINDOWS.stand * k }, to: { x: g.mx + g.nx * WINDOWS.stand * k, z: g.mz + g.nz * WINDOWS.stand * k } };
   };
   const label = (w: HouseWindow): string | null => {
-    if (climb) return null;
+    if (climb || (api.barred?.(w.house) && !open.has(w.id))) return null;
     const o = open.get(w.id); if (o === undefined) return 'Open the window'; if (o < 1) return null;
     const e = ends(w, inside(w)); return clear(e.to.x, e.to.z) ? (inside(w) ? 'Climb out' : 'Climb in') : null;
   };
@@ -111,6 +113,7 @@ export function createWindows(app: LabApp): Windows | null {
   };
 
   const api: Windows = {
+    barred: null,
     get climbing() { return climb?.w ?? null; },
     get dip() { return dip; },
     isOpen: (id) => (open.get(id) ?? 0) >= 1,

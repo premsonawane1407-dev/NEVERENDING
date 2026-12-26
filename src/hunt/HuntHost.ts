@@ -66,6 +66,15 @@ export interface HuntController {
   /** the lit house, once play has begun (null in a place with no streets to choose from) */
   readonly goal: SafeHouse | null;
   readonly won: boolean;
+  /**
+   * The story's place E once the final pursuit has begun (src/story/FinalRoom.ts): while this gives a house, it is the lit house, every run
+   * makes for it, and reaching its front walk does not end the night (the story ends it, with `end`).
+   */
+  finalGoal: (() => SafeHouse | null) | null;
+  /** Light the right house now (the final pursuit has just begun). */
+  refreshGoal(): void;
+  /** End the night as the story decides (src/story): 'truth', or 'escape' as reaching the lit house does. */
+  end(kind: 'escape' | 'truth'): void;
   /** where this run began (where Try again after the lit house puts you), once play has begun; null before */
   readonly home: { x: number; z: number; yaw: number } | null;
   /** her as the hunt built her, for playing as her: the model's name on the stage and the saw's chain and smoke */
@@ -298,13 +307,14 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   const home = { x: 0, z: 0, yaw: 0 };                                            // where this game began
   const newGoal = (): void => {
     safe?.dispose(); safe = null; const city = lab.city; if (!goalOn || !city) return;
+    const fixed = ctl.finalGoal?.() ?? null; if (fixed) { safe = new SafeHouseView(fixed, city.world, lab.scene, lab.atmosphere); overlay.objective(AIM); return; }   // the final pursuit: his house
     const from = play.player, spot = findSafeHouse(city.world, from, 150, 230) ?? findSafeHouse(city.world, from, 90, 330);
     if (spot) { safe = new SafeHouseView(spot, city.world, lab.scene, lab.atmosphere); overlay.objective(AIM); }
   };
   /** CONTINUE: the same lit house as before (it is plain data, and the same city builds the same house there); a new one if it cannot be had. */
   const keepGoal = (spot: SafeHouse | null): void => {
     safe?.dispose(); safe = null; const city = lab.city; if (!goalOn || !city) return;
-    if (!spot || !city.world.lib.variants[spot.variant]) { newGoal(); return; }
+    if (!spot || !city.world.lib.variants[spot.variant] || ctl.finalGoal?.()) { newGoal(); return; }
     safe = new SafeHouseView(spot, city.world, lab.scene, lab.atmosphere); overlay.objective(AIM);
   };
   /** where the mark for the house goes on the screen: over it, or at the edge on its side; gone once you are near and looking at it */
@@ -316,6 +326,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     return metres < 32 && mv.z > -1 && mv.z < 1 && Math.abs(mv.x) < 0.9 ? null : { x: (nx + 1) / 2, y: (1 - ny) / 2, metres };      // (projected: |z| < 1 is in front)
   };
   const win = (): void => { winT = 0; hunt.stop(); scares?.reset(); stage.hide(); release(); overlay.escape(); audio?.door(); };
+  const ctl = { finalGoal: null as (() => SafeHouse | null) | null };
   const again = (): boolean => {
     if (winT < 0 || !overlay.ready || play.paused) return false;
     winT = -1; hunt.restart(); scares?.reset(); release(); overlay.clear(); play.player.teleport(home.x, home.z, home.yaw, 0); newGoal();
@@ -357,7 +368,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     hunt.holdReturn = (scares?.director.holdHunt ?? false) || (story?.holdHunt ?? false);   // a street scare is playing, or the quiet at the start of a run, or the first meeting: she waits
     hunt.update(dt); time += dt; safe?.update(time);
     scares?.frame(dt, { idle: hunt.enabled && hunt.state === 'dormant' && winT < 0 && !(story?.meeting ?? false), met: hunt.met, returnIn: Math.max(hunt.returnIn, story?.quietLeft ?? 0), paused: false, goalDistance: safe ? Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) : Infinity, quiet: !hunt.met && (story?.quietLeft ?? 0) > 0 });
-    if (safe && winT < 0 && hunt.state !== 'capture' && hunt.state !== 'dead' && Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) < ARRIVE) win();
+    if (safe && winT < 0 && !ctl.finalGoal?.() && hunt.state !== 'capture' && hunt.state !== 'dead' && Math.hypot(safe.spot.x - play.player.x, safe.spot.z - play.player.z) < ARRIVE) win();
     if (winT >= 0) { if (winT < 2.8 && winT + dt >= 2.8) audio?.farRev(); winT += dt; }                  // and out there, she is still looking
     hiding?.frame(dt);
     if (hunt.visible) { herBody.x = hunt.x; herBody.z = hunt.z; gp.her = herBody; } else gp.her = null;
@@ -453,5 +464,9 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     overlay.update(dt, hunt.fear, body?.ready ? body.pulse : audio?.pulse ?? 0, hunt.visible && hunt.wounds > 0);
   });
 
-  return { hunt, world, overlay, retry, again, hiding, her: { name, fx }, get scares() { return scares; }, get audio() { return audio; }, get body() { return body; }, get torchSound() { return torch; }, get town() { return town; }, get herSound() { return her; }, get sting() { return sting; }, get things() { return things; }, get weep() { return weep; }, get music() { return music; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; }, get home() { return started ? { ...home } : null; } };
+  const end = (kind: 'escape' | 'truth'): void => {
+    if (kind === 'escape') { win(); return; }
+    winT = 0; hunt.stop(); scares?.reset(); stage.hide(); release(); overlay.end('THE NIGHT ENDS', '#e9dfcc', 'rgba(255,236,205,.35)', 'play again');
+  };
+  return { get finalGoal() { return ctl.finalGoal; }, set finalGoal(f) { ctl.finalGoal = f; }, refreshGoal: () => { if (started && winT < 0) newGoal(); }, end, hunt, world, overlay, retry, again, hiding, her: { name, fx }, get scares() { return scares; }, get audio() { return audio; }, get body() { return body; }, get torchSound() { return torch; }, get town() { return town; }, get herSound() { return her; }, get sting() { return sting; }, get things() { return things; }, get weep() { return weep; }, get music() { return music; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; }, get home() { return started ? { ...home } : null; } };
 }

@@ -5,7 +5,7 @@
  * The story (the owner's ChatGPT plan, Acts III and IV): a woman who lived on this street got ready for a date one Friday night in October and
  * was never seen again; the man she was meeting was the killer. The player pieces this together from her belongings in five places:
  * A her house, B the meeting place, C a street intersection, D an abandoned house he used, E the final room. Her name is found, never told
- * (docs/EXPANSION/PLAN.md, Decisions). This file holds places A to D; E comes with its place.
+ * (docs/EXPANSION/PLAN.md, Decisions). Place E (his own house, FinalRoom.ts) opens only once the final pursuit has begun.
  *
  * Every name, date and place here is invented for the game. Objects are the everyday things Gone Home and Resident Evil 7 tell their stories
  * with (a letter left half-written, a calendar, photographs, a newspaper clipping), and several hide a second detail that only turning the
@@ -32,7 +32,7 @@ export interface Evidence {
   /** something that works and is not evidence (the revolver, its rounds: GEAR below): in the journal, never counted for the endings */ gear?: true;
 }
 
-export const HER = { first: 'Clara', last: 'Whitmore', initials: 'C.W.', him: 'D.', date: 'Friday, October 14', year: 1994, place: "Marlowe's", sister: 'Ellie' } as const;
+export const HER = { first: 'Clara', last: 'Whitmore', initials: 'C.W.', him: 'D.', /** his real name, found only in place E */ killer: 'Dale Fenwick', date: 'Friday, October 14', year: 1994, place: "Marlowe's", sister: 'Ellie' } as const;
 
 export const EVIDENCE: readonly Evidence[] = [
   {
@@ -127,6 +127,30 @@ export const EVIDENCE: readonly Evidence[] = [
     id: 'D.detective', place: 'D', kind: 'letter', title: "Detective's notes", major: true, takeable: true, spot: { rooms: ['hall', 'living', 'kitchen'], on: 'surface' },
     face: ['Det. R. Hollis, Ferris Co. S.O.', 'Dec 19, 1994', '', 'Whitmore. Rental on the east side,', 'paid cash from Sept, name given', 'as "D. Fenn". There is no D. Fenn.', '', 'Neighbor says a light in here', 'at night. Power was cut in Nov.', '', 'Going in alone. If anyone', "reads this, she isn't"],
     note: `A page torn from a detective's notebook, December 1994: he traced a cash rental here to a man who called himself "D. Fenn" and does not exist. He saw a light in an empty house and went in alone. The last line stops mid-sentence.`,
+  },
+  // ---- E: the final room, his own house (FinalRoom.ts): the table laid for two, his real name, his last pages, and what became of him
+  {
+    id: 'E.placecard', place: 'E', kind: 'invitation', title: 'Place card', major: true, takeable: true, spot: { rooms: ['final'], on: 'surface' },
+    face: ['Clara'], back: ['The table I promised you.', '- D.'],
+    note: 'A table laid for two in the lit room, waiting, the candle burnt down to nothing. At one place, a folded card in the hand of the cards from "D.": "Clara".',
+    backNote: `On the back: "The table I promised you." The dinner at Marlowe's he never came in for, laid here, for the two of them.`,
+  },
+  {
+    id: 'E.notice', place: 'E', kind: 'letter', title: 'Final notice', major: true, takeable: true, spot: { rooms: ['hall', 'kitchen', 'living'], on: 'surface' },
+    face: ['FERRIS COUNTY POWER & LIGHT', 'FINAL NOTICE           Nov 2, 1994', '', 'MR. DALE FENWICK', '', 'Your account is unpaid since', 'September. Service to this address', 'will be disconnected on November 30.', '', 'This notice will not be repeated.'],
+    note: 'A final notice from the power company to Mr. Dale Fenwick at this house: the power was to be cut on November 30, 1994. "D. Fenn" was Dale Fenwick, and this was his own house.',
+  },
+  {
+    id: 'E.pages', place: 'E', kind: 'diary', title: 'His last pages', major: true, takeable: true, spot: { rooms: ['bedroom', 'study', 'living'], on: 'surface' },
+    face: ['Oct 14. she saw the car and ran.', 'she was not supposed to run.', '', 'Nov 3. a saw in the street at night.', 'mine is gone from the shed.', '', 'Dec 2. no power. the light is on.', 'she sits at the table and waits.', '', 'Dec 22. she is at the door.'],
+    note: 'The last pages of his notebook. After that Friday he heard a saw in the street at night, and his own was gone. The power was cut and the light stayed on. By December she was waiting at his table, then at his door. Then nothing.',
+  },
+  {
+    id: 'E.clipping', place: 'E', kind: 'clipping', title: 'Newspaper clipping', major: true, takeable: true, spot: { rooms: ['kitchen', 'living', 'study', 'hall'], on: 'surface' }, dated: 'Monday, January 9, 1995', portrait: false,
+    face: ['THE ASHGROVE HERALD', 'EAST SIDE MAN STILL MISSING', 'Dale Fenwick, 41, has not been seen', 'since before Christmas. Neighbours', 'say his house had no power for weeks,', 'but a light showed in every window.', 'Police would not say whether he is', 'linked to the Whitmore case.'],
+    back: ['...DET. R. HOLLIS, MISSING SINCE', 'December 19, was last seen driving', 'to the east side. The search...'],
+    note: 'January 1995: Dale Fenwick, 41, missing since before Christmas. His house had no power, and still every window was lit. Clara Whitmore was never found.',
+    backNote: 'On the back: the detective, Hollis, missing since December 19. Neither man came back from this side of town.',
   },
 ];
 

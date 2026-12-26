@@ -44,8 +44,10 @@ function foot(m: string, x: number, z: number, ry: number): Rect {
  * `use` 'restaurant': the house is Marlowe's (src/story, place B), a restaurant in a converted house as small towns have them: its front rooms
  * are a dining room of tables for two (80 cm rounds, the usual two-top, about 1.2 m between them for the waiters, a candle on each), the hall
  * has the host stand with the reservation book and the wine, the kitchen and the back rooms are as they were.
+ * `use` 'final': his house (src/story/FinalRoom.ts, place E): its dining room (else its living room) holds only a table for two laid with a
+ * candle, the chairs facing across it, and a console against the wall; the story's 'final' pieces are left on that table.
  */
-export function furnish(p: Plan, windows: WindowRect[], key: number, neglect: number, story: readonly StoryItem[] = [], use: 'home' | 'restaurant' = 'home'): Placed[] {
+export function furnish(p: Plan, windows: WindowRect[], key: number, neglect: number, story: readonly StoryItem[] = [], use: 'home' | 'restaurant' | 'final' = 'home'): Placed[] {
   const rnd = mulberry32((key ^ 0x5bd1e995) >>> 0), out: Placed[] = [], taken: Rect[] = [], half = PART / 2 + 0.01;
   const pick = <T,>(a: T[]): T => a[Math.floor(rnd() * a.length)]!;
   // keep-out: in front of and behind every doorway (a metre deep, a door's width plus a hand each side), so no piece blocks a way through or a swing
@@ -131,8 +133,16 @@ export function furnish(p: Plan, windows: WindowRect[], key: number, neglect: nu
     for (let i = 0; i < 2; i++) taken.pop();                                         // (the chairs are inside the set's footprint, already taken)
     onTop('wooden_candlestick', table, room, (rnd() - 0.5) * 0.1); return true;
   };
+  const area = (q: Room): number => (q.x1 - q.x0) * (q.z1 - q.z0);
+  const finalRoom = use !== 'final' ? null : p.rooms.find((q) => q.kind === 'dining') ?? p.rooms.find((q) => q.kind === 'living') ?? [...p.rooms].filter((q) => q.kind !== 'hall').sort((a, b) => area(b) - area(a))[0] ?? null;
   for (const room of p.rooms) {
     const r = inner(room), cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
+    if (room === finalRoom) {
+      const long = r.x1 - r.x0 >= r.z1 - r.z0, ry = long ? Math.PI / 2 : 0;          // the chairs along the room's long way, the table in its middle
+      for (const [dx, dz] of [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3], [0.5, 0.5], [-0.5, -0.5]] as const) if (twoTop(cx + dx, cz + dz, ry, room) || twoTop(cx + dx, cz + dz, ry + Math.PI / 2, room)) break;
+      againstWall('ClassicConsole_01', room);
+      continue;
+    }
     if (use === 'restaurant' && (room.kind === 'living' || room.kind === 'dining')) {
       // tables for two in rows, 1.2 m apart (a waiter passes between the chairs), the chairs across the room's short way
       const long = r.x1 - r.x0 >= r.z1 - r.z0, ry = long ? 0 : Math.PI / 2, stepA = 1.95, stepB = 2.1;
@@ -199,7 +209,7 @@ export function furnish(p: Plan, windows: WindowRect[], key: number, neglect: nu
   const tops: Rect[] = [];
   const topOf = (it: Placed): number => it.y + size(it.model).y0 + size(it.model).h;
   for (const it of out) if (!SURFACES.has(it.model) && out.some((sf) => SURFACES.has(sf.model) && Math.abs(it.y + size(it.model).y0 - topOf(sf)) < 0.03)) tops.push(foot(it.model, it.x, it.z, it.ry));
-  const roomKind = (id: string): string => p.rooms.find((q) => q.id === id)?.kind ?? '';
+  const roomKind = (id: string): string => (finalRoom && id === finalRoom.id ? 'final' : p.rooms.find((q) => q.id === id)?.kind ?? '');   // (the story's 'final' pieces go on the table for two)
   for (const s of story) {
     STORY_SIZE.set(s.model, { w: s.w, h: s.h, d: s.d, y0: 0 });
     const rooms = [...s.rooms, ...p.rooms.map((q) => q.kind)];
