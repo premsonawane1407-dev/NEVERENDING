@@ -40,6 +40,8 @@ export class PlayMode {
   flash: WorldFlash | null = null;
   /** Each time the hammer falls: what the trigger did and, for a live round, where the shot went (src/gun/shot.ts). The hunt (G3) listens. */
   onShot: ((shot: GunShot, outcome: ShotOutcome | null) => void) | null = null;
+  /** A step of a check or a reload this frame (src/gun/reload.ts): the cylinder opened, the cases ejected, a round in, the cylinder shut. */
+  onReload: ((e: import('../gun/reload').ReloadEvent) => void) | null = null;
   /** Fired cases knocked out of the cylinder this frame (they fall to the floor). */
   onCasings: ((n: number) => void) | null = null;
   /** The hammer was thumbed back this frame (a click she can hear close by). */
@@ -196,6 +198,7 @@ export class PlayMode {
     if (g.shot) this.resolveShot(g.shot);
     if (g.cockedNow) this.onCock?.();
     if (g.casingsNow > 0) this.onCasings?.(g.casingsNow);
+    for (const e of g.reload.events) this.onReload?.(e);
     if (this.flash) this.flash.update(dt, app.renderer.flash);
   }
 

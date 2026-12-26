@@ -8857,7 +8857,553 @@
         }
       ],
       "totalBytes": 487474
+    },
+    {
+      "id": "freesound/541818",
+      "name": "Weapon_Revolver_Shots_Stereo.wav",
+      "source": "freesound",
+      "role": "sound effect: revolver shots, stereo, outdoors (Nox_Sound)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T06:15:55.989Z",
+      "pageUrl": "https://freesound.org/people/Nox_Sound/sounds/541818/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "541818.ogg",
+          "bytes": 107384,
+          "sha256": "c19f475028d19038fdb3fdecc1c06a29a33ffae4e49cfab4b5f9bad9cd8f0a3f"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/541/541818_9250976-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T06:15:55.992Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/gun_shot.ogg"
+        }
+      ],
+      "totalBytes": 107384
+    },
+    {
+      "id": "freesound/346905",
+      "name": "Revolver calibre 38 - dois disparos",
+      "source": "freesound",
+      "role": "sound effect: a .38 revolver, two shots (reishugo)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T06:15:55.992Z",
+      "pageUrl": "https://freesound.org/people/reishugo/sounds/346905/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "346905.ogg",
+          "bytes": 40767,
+          "sha256": "0e8ac86465b465e797ad8a4aaf133b39d3545ce323862b0ebd3f5086d68d6deb"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/346/346905_2963485-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T06:15:55.992Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/gun_shot.ogg"
+        }
+      ],
+      "totalBytes": 40767
+    },
+    {
+      "id": "freesound/683186",
+      "name": "357 Magnum Revolver Gunshot",
+      "source": "freesound",
+      "role": "sound effect: a .357 revolver shot (Shark_Anthony)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T06:15:55.992Z",
+      "pageUrl": "https://freesound.org/people/Shark_Anthony/sounds/683186/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "683186.ogg",
+          "bytes": 18985,
+          "sha256": "e83853b41e80e5030ab8a28b10c1a0c62f0f0d9b812a34d17fe45a79d7567234"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/683/683186_3692246-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T06:15:55.992Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/gun_shot.ogg"
+        }
+      ],
+      "totalBytes": 18985
+    },
+    {
+      "id": "freesound/645316",
+      "name": "snub_nose_357_magnum_noisegate-17.80.wav",
+      "source": "freesound",
+      "role": "sound effect: a snub-nosed .357, gated close shot (DarkShroom)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T06:15:55.992Z",
+      "pageUrl": "https://freesound.org/people/DarkShroom/sounds/645316/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "645316.ogg",
+          "bytes": 10342,
+          "sha256": "e38462bfcf5ffe976b4b7f1e3e17878baa79ffab03a6e017cc13d030f6be0ba9"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/645/645316_3139426-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T06:15:55.992Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/gun_shot.ogg"
+        }
+      ],
+      "totalBytes": 10342
+    },
+    {
+      "id": "freesound/388051",
+      "name": "gunshot indoors.wav",
+      "source": "freesound",
+      "role": "sound effect: gunshot indoors, room tail (chris_81)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T06:15:55.992Z",
+      "pageUrl": "https://freesound.org/people/chris_81/sounds/388051/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "388051.ogg",
+          "bytes": 155274,
+          "sha256": "77de5a38216c64c45dec3ac653593c7e4d66a353567304e0fe09d369b5c473b3"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/388/388051_82256-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T06:15:55.992Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/gun_shot_room.ogg"
+        }
+      ],
+      "totalBytes": 155274
+    },
+    {
+      "id": "freesound/402789",
+      "name": "Small pistol gunshot indoors",
+      "source": "freesound",
+      "role": "sound effect: small pistol shot indoors (acidsnowflake)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T06:15:55.992Z",
+      "pageUrl": "https://freesound.org/people/acidsnowflake/sounds/402789/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "402789.ogg",
+          "bytes": 55363,
+          "sha256": "e1067e6de98c35c5d831e81549d4d9c1718dcd5f4ab28034f4deba2453e3ee5b"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/402/402789_7111288-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T06:15:55.992Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/gun_shot_room.ogg"
+        }
+      ],
+      "totalBytes": 55363
+    },
+    {
+      "id": "freesound/540065",
+      "name": "Weapon_Revolver_Hammer_Mono.wav",
+      "source": "freesound",
+      "role": "sound effect: revolver hammer cocked (Nox_Sound)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T06:15:55.992Z",
+      "pageUrl": "https://freesound.org/people/Nox_Sound/sounds/540065/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "540065.ogg",
+          "bytes": 35722,
+          "sha256": "3646ec403bcd183465a2fa67e41a19f7396001ffdbca31f3172c6de9b85347ff"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/540/540065_9250976-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T06:15:55.992Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/gun_hammer.ogg"
+        }
+      ],
+      "totalBytes": 35722
+    },
+    {
+      "id": "freesound/540066",
+      "name": "Weapon_Revolver_DryFire_Mono.wav",
+      "source": "freesound",
+      "role": "sound effect: revolver dry fire (Nox_Sound)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T06:15:55.992Z",
+      "pageUrl": "https://freesound.org/people/Nox_Sound/sounds/540066/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "540066.ogg",
+          "bytes": 35336,
+          "sha256": "779f93699638f717eea86c83bc68b5cb111637194815590043f78bcafe367662"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/540/540066_9250976-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T06:15:55.992Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/gun_dry.ogg"
+        }
+      ],
+      "totalBytes": 35336
+    },
+    {
+      "id": "freesound/508745",
+      "name": "Revolver Dryfire",
+      "source": "freesound",
+      "role": "sound effect: revolver dry fire, many takes (AugustSandberg)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T06:15:55.992Z",
+      "pageUrl": "https://freesound.org/people/AugustSandberg/sounds/508745/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "508745.ogg",
+          "bytes": 863257,
+          "sha256": "230081c9b2c96eded21362f031fe8c882dbf8feb54a5d9a5cd4a7035d2c796c2"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/508/508745_1934171-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T06:15:55.992Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/gun_dry.ogg"
+        }
+      ],
+      "totalBytes": 863257
+    },
+    {
+      "id": "freesound/795318",
+      "name": "Revolver Cylinder Turn - Remington 1875",
+      "source": "freesound",
+      "role": "sound effect: revolver cylinder turned, clicks (Guy_Personface)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T06:15:55.992Z",
+      "pageUrl": "https://freesound.org/people/Guy_Personface/sounds/795318/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "795318.ogg",
+          "bytes": 171133,
+          "sha256": "e09a570e6fb8ad4fcf95ad25ba35c4d17a9a6be36de30521d829090074f3dc9b"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/795/795318_2825355-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T06:15:55.992Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/gun_mech.ogg"
+        }
+      ],
+      "totalBytes": 171133
+    },
+    {
+      "id": "freesound/177863",
+      "name": "Clean Revolver Reload",
+      "source": "freesound",
+      "role": "sound effect: revolver reload: latch, cylinder, rounds (Dredile)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T06:15:55.992Z",
+      "pageUrl": "https://freesound.org/people/Dredile/sounds/177863/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "177863.ogg",
+          "bytes": 53350,
+          "sha256": "bcb0307f65e48d09775704536b5862f3ac84c9d5a6b6e1f42e41488c71b106cd"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/177/177863_1046667-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T06:15:55.992Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/gun_mech.ogg"
+        }
+      ],
+      "totalBytes": 53350
+    },
+    {
+      "id": "freesound/693125",
+      "name": "22lr Revolver ejecting bullets from cylinder",
+      "source": "freesound",
+      "role": "sound effect: revolver ejecting cases from the cylinder (seroutonin)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T06:15:55.992Z",
+      "pageUrl": "https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/693125/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "693125.ogg",
+          "bytes": 48033,
+          "sha256": "0a7237bbd9eecd7ee6291f6fe0caa32ac874e8ccca723bf135e977feed11aea8"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/693/693125_7157894-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T06:15:55.992Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/gun_eject.ogg"
+        }
+      ],
+      "totalBytes": 48033
+    },
+    {
+      "id": "freesound/210102",
+      "name": "Brass bullet shell casing drop onto concrete, multiple takes",
+      "source": "freesound",
+      "role": "sound effect: brass shell casing dropped on concrete, many takes (GrayJoy)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T06:15:55.992Z",
+      "pageUrl": "https://freesound.org/people/GrayJoy/sounds/210102/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "210102.ogg",
+          "bytes": 310036,
+          "sha256": "a703d1dc578b55f6f1648d623c7e280e862056b642b07540cf0ad0f93a26b191"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/210/210102_3278936-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T06:15:55.992Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/gun_casing.ogg"
+        }
+      ],
+      "totalBytes": 310036
+    },
+    {
+      "id": "freesound/318964",
+      "name": "Bouncing Shell Casings (Various Sizes)",
+      "source": "freesound",
+      "role": "sound effect: shell casings bouncing, various sizes (GryffDavid)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T06:15:55.992Z",
+      "pageUrl": "https://freesound.org/people/GryffDavid/sounds/318964/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "318964.ogg",
+          "bytes": 768815,
+          "sha256": "138039765bf1fb45e8f24e3f6f6cbf898e710b0eca2f047372114e12d77380c5"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/318/318964_5421667-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T06:15:55.992Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/gun_casing.ogg"
+        }
+      ],
+      "totalBytes": 768815
     }
   ],
-  "updated": "2026-12-26T05:31:21.988Z"
+  "updated": "2026-12-26T06:15:55.992Z"
 }

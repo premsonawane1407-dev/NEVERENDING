@@ -351,6 +351,26 @@ banks, so each waits for whatever the other stages have open on those files to m
 * **Not yet**: the cases are not drawn falling (they leave the chambers at the rod's stroke); fingers are shaped by set curls, not fitted by
   contact as on the grip and the torch.
 
+## G5: the gun's sounds (built 2026-12-26)
+* **The recordings** (`tools/assets/sfx.json`, the `gun_` banks; all CC0 from Freesound, licence read on each page on 2026-12-26; credits in
+  `assets/manifest.json` and `assets/CREDITS.md`): the shot from four revolver recordings (Nox_Sound's revolver shots, reishugo's .38, Shark_Anthony's
+  and DarkShroom's snub .357), 11 takes; a room's shot from chris_81's and acidsnowflake's indoor recordings; the hammer (Nox_Sound), dry fire
+  (Nox_Sound, AugustSandberg, 29 takes), the cylinder and a round going in (Guy_Personface, Dredile), the ejector (seroutonin) and brass on a
+  hard floor (GrayJoy, GryffDavid, 30 takes). Cut into single sounds at their onsets and levelled by `node tools/assets/sfx.mjs gun_shot ...`
+  (which now fetches only the named banks' sources). The plan's "through a wall" recording is left out: only the player has a gun.
+* **Played** (`src/audio/GunSound.ts`, wired in `src/hunt/HuntHost.ts`): the shot dry and into the reverb of where the listener is (the room's
+  or the street's), with a recorded room shot laid under it indoors; the click on a fired case or an empty chamber; the hammer thumbed back;
+  the cylinder opened and shut and each round pushed home; the ejector and the cases landing a moment later, duller on grass or carpet.
+* **The ears** (`AudioEngine.deafen`): straight after a shot the whole mix goes through a low-pass at about 1 kHz and 11 dB down, held for a
+  quarter of the time and then opening, with a faint ringing near 4 kHz fading with it: 8 s indoors, 4 s and half as deep outdoors (a .38 at
+  the ear is 155 to 160 dB, past the ear's own protection; the muffled, ringing aftermath is what shooters describe as a temporary
+  threshold shift, most of it above 2 kHz). Her feet and breath are muffled with everything else.
+* **Checked**: `tools/audio/gun-render.mjs` renders the scenes in `src/audio/gun/gunOffline.ts` through the live engine: no clipping; the shot
+  20 dB or more over the street's bed; indoors the bed 4 dB under where it was two seconds on and back by 11 s; the clicks, the mechanism
+  and the cases heard, the reload never louder than -19 dB. **The renders are for the owner's ears** (the build machine cannot listen), in
+  the project folder, `neverending/audio/gun`: `shot_on_the_street`, `shot_in_a_room` (her steps going past after the shot, muffled),
+  `two_shots_then_empty`, `cock_and_fire`, `check_then_reload`.
+
 ## Choices for the owner
 1. The revolver (recommended, the detective's Colt Detective Special look) or Poly Haven's semi-automatic pistol (the best-looking model).
 2. Where it comes from: the detective in place D (recommended), Clara's father in her house, or no story at all.

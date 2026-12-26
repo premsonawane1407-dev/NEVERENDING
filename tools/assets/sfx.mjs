@@ -162,7 +162,9 @@ function encode(samples, ch, out, kbps) {
 
 // ------------------------------------------------------------------------------------------------ banks
 const sources = {};
-for (const [key, s] of Object.entries(cfg.sources)) sources[key] = await getSource(key, s);
+// with banks named, only their sources are fetched and only their records in the manifest are rewritten (the others stay as they were)
+const wanted = only.length ? new Set(only.flatMap((b) => (cfg.banks[b]?.clips ?? []).map((c) => c.src))) : null;
+for (const [key, s] of Object.entries(cfg.sources)) if (!wanted || wanted.has(key)) sources[key] = await getSource(key, s);
 const dataPath = resolve(root, 'src/audio/sfx.data.ts');
 const prev = existsSync(dataPath) ? JSON.parse((readFileSync(dataPath, 'utf8').match(/= (\{[\s\S]*\});\s*$/) || [])[1] ?? '{}') : {};
 const banks = { ...prev }, used = {};

@@ -6,6 +6,7 @@ import { SCENES, renderBody } from '/src/audio/body/bodyOffline.ts';
 import { analyze, encodeWav16 } from '/src/audio/analyze.ts';
 import { TOWN_SCENES, renderTown } from '/src/audio/town/townOffline.ts';
 import { HER_SCENES, renderHer } from '/src/audio/her/herOffline.ts';
+import { GUN_SCENES, renderGun } from '/src/audio/gun/gunOffline.ts';
 
 const b64 = (u8) => { let s = ''; const k = 0x8000; for (let i = 0; i < u8.length; i += k) s += String.fromCharCode.apply(null, u8.subarray(i, i + k)); return btoa(s); };
 /** level second by second, and the loudest 50 ms in each second (dBFS, mono sum) */
@@ -22,6 +23,8 @@ window.bodyLab = {
   town: async (name) => { const r = await renderTown(name); return { stats: analyze(r.channels, r.sampleRate), seconds: perSecond(r), wav: b64(encodeWav16(r.channels, r.sampleRate)) }; },
   hers: Object.keys(HER_SCENES),
   her: async (name) => { const r = await renderHer(name); return { stats: analyze(r.channels, r.sampleRate), seconds: perSecond(r), wav: b64(encodeWav16(r.channels, r.sampleRate)), log: r.log }; },
+  guns: Object.keys(GUN_SCENES),
+  gun: async (name) => { const r = await renderGun(name); return { stats: analyze(r.channels, r.sampleRate), seconds: perSecond(r), wav: b64(encodeWav16(r.channels, r.sampleRate)), log: r.log }; },
   render: async (name, bed) => { const r = await renderBody(name, bed); return { stats: analyze(r.channels, r.sampleRate), seconds: perSecond(r), wav: b64(encodeWav16(r.channels, r.sampleRate)) }; },
 };
 const list = document.getElementById('list');

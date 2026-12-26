@@ -499,6 +499,76 @@
    "via": "freesound",
    "id": 127005,
    "note": "her weeping under the street lamp: sobbing"
+  },
+  "fs:541818": {
+   "via": "freesound",
+   "id": 541818,
+   "note": "revolver shots, stereo, outdoors (Nox_Sound)"
+  },
+  "fs:346905": {
+   "via": "freesound",
+   "id": 346905,
+   "note": "a .38 revolver, two shots (reishugo)"
+  },
+  "fs:683186": {
+   "via": "freesound",
+   "id": 683186,
+   "note": "a .357 revolver shot (Shark_Anthony)"
+  },
+  "fs:645316": {
+   "via": "freesound",
+   "id": 645316,
+   "note": "a snub-nosed .357, gated close shot (DarkShroom)"
+  },
+  "fs:388051": {
+   "via": "freesound",
+   "id": 388051,
+   "note": "gunshot indoors, room tail (chris_81)"
+  },
+  "fs:402789": {
+   "via": "freesound",
+   "id": 402789,
+   "note": "small pistol shot indoors (acidsnowflake)"
+  },
+  "fs:540065": {
+   "via": "freesound",
+   "id": 540065,
+   "note": "revolver hammer cocked (Nox_Sound)"
+  },
+  "fs:540066": {
+   "via": "freesound",
+   "id": 540066,
+   "note": "revolver dry fire (Nox_Sound)"
+  },
+  "fs:508745": {
+   "via": "freesound",
+   "id": 508745,
+   "note": "revolver dry fire, many takes (AugustSandberg)"
+  },
+  "fs:795318": {
+   "via": "freesound",
+   "id": 795318,
+   "note": "revolver cylinder turned, clicks (Guy_Personface)"
+  },
+  "fs:177863": {
+   "via": "freesound",
+   "id": 177863,
+   "note": "revolver reload: latch, cylinder, rounds (Dredile)"
+  },
+  "fs:693125": {
+   "via": "freesound",
+   "id": 693125,
+   "note": "revolver ejecting cases from the cylinder (seroutonin)"
+  },
+  "fs:210102": {
+   "via": "freesound",
+   "id": 210102,
+   "note": "brass shell casing dropped on concrete, many takes (GrayJoy)"
+  },
+  "fs:318964": {
+   "via": "freesound",
+   "id": 318964,
+   "note": "shell casings bouncing, various sizes (GryffDavid)"
   }
  },
  "banks": {
@@ -1777,6 +1847,131 @@
    "min": 2,
    "fade": 0.25,
    "kbps": 48
+  },
+  "gun_shot": {
+   "role": "the revolver fired, close (the player's own)",
+   "stereo": true,
+   "max": 1.3,
+   "gap": 0.35,
+   "rel": 0.25,
+   "target": -9,
+   "compress": 0,
+   "probe": 0.05,
+   "clips": [
+    {
+     "src": "fs:541818",
+     "split": true
+    },
+    {
+     "src": "fs:346905",
+     "split": true
+    },
+    {
+     "src": "fs:683186",
+     "split": true
+    },
+    {
+     "src": "fs:645316",
+     "split": true
+    }
+   ]
+  },
+  "gun_shot_room": {
+   "role": "a shot inside a room: the room's slap and tail",
+   "stereo": true,
+   "max": 2.2,
+   "gap": 0.6,
+   "rel": 0.25,
+   "target": -10,
+   "compress": 0,
+   "probe": 0.05,
+   "clips": [
+    {
+     "src": "fs:388051",
+     "split": true
+    },
+    {
+     "src": "fs:402789",
+     "split": true
+    }
+   ]
+  },
+  "gun_hammer": {
+   "role": "the hammer thumbed back",
+   "max": 0.45,
+   "gap": 0.25,
+   "rel": 0.2,
+   "target": -20,
+   "clips": [
+    {
+     "src": "fs:540065",
+     "split": true
+    }
+   ]
+  },
+  "gun_dry": {
+   "role": "the hammer falling on a fired case or an empty chamber",
+   "max": 0.35,
+   "gap": 0.2,
+   "rel": 0.2,
+   "target": -18,
+   "clips": [
+    {
+     "src": "fs:540066",
+     "split": true
+    },
+    {
+     "src": "fs:508745",
+     "split": true
+    }
+   ]
+  },
+  "gun_mech": {
+   "role": "the cylinder: latch, swung out, turned, shut; a round pushed in",
+   "max": 0.5,
+   "gap": 0.15,
+   "rel": 0.15,
+   "target": -21,
+   "clips": [
+    {
+     "src": "fs:795318",
+     "split": true
+    },
+    {
+     "src": "fs:177863",
+     "split": true
+    }
+   ]
+  },
+  "gun_eject": {
+   "role": "the ejector rod knocking the cases out",
+   "max": 1.0,
+   "gap": 0.35,
+   "rel": 0.15,
+   "target": -19,
+   "clips": [
+    {
+     "src": "fs:693125",
+     "split": true
+    }
+   ]
+  },
+  "gun_casing": {
+   "role": "brass cases falling on a hard floor",
+   "max": 0.9,
+   "gap": 0.3,
+   "rel": 0.15,
+   "target": -24,
+   "clips": [
+    {
+     "src": "fs:210102",
+     "split": true
+    },
+    {
+     "src": "fs:318964",
+     "split": true
+    }
+   ]
   }
  }
 }

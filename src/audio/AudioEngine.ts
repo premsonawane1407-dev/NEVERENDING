@@ -38,6 +38,7 @@ export class AudioEngine implements AudioHost {
   readonly street: Out; private readonly wall: Array<{ lp: BiquadFilterNode; g: GainNode }> = []; private streetDuck = 1;
   private levels: AudioSettings; private duck = 1; private readonly busDuck: Record<BusName, number> = { ui: 1, ambience: 1, music: 1 };
   private hidden = false; private wantRunning = true; private readonly onVis: () => void;
+  private readonly hearLp: BiquadFilterNode; private readonly hearGain: GainNode; private readonly ring: GainNode; private ringOsc: OscillatorNode[] = [];
 
   constructor(levels: AudioSettings, ctx: AudioContext = new AudioContext({ latencyHint: 'interactive' })) {
     this.ctx = ctx; this.levels = { ...levels };
@@ -46,7 +47,11 @@ export class AudioEngine implements AudioHost {
     // and a limiter last: nothing leaves above -2 dBFS whatever plays at once (the brief: "avoid excessive volume spikes and protect the player's hearing";
     // a true-peak ceiling of -1 to -2 dBTP is the loudness practice for games, Sony ASWG-R001 and EBU R 128)
     this.limiter = ctx.createDynamicsCompressor(); this.limiter.threshold.value = -2; this.limiter.knee.value = 0; this.limiter.ratio.value = 20; this.limiter.attack.value = 0.001; this.limiter.release.value = 0.12;
-    this.master.connect(this.compressor); this.compressor.connect(this.limiter); this.limiter.connect(ctx.destination);
+    // the listener's own ears after a gunshot (deafen): everything heard through a low-pass and a level that close and then open again, and a thin
+    // ringing of their own; open and silent until then
+    this.hearLp = ctx.createBiquadFilter(); this.hearLp.type = 'lowpass'; this.hearLp.frequency.value = 22000; this.hearLp.Q.value = 0.5; this.hearGain = ctx.createGain();
+    this.master.connect(this.hearLp); this.hearLp.connect(this.hearGain); this.hearGain.connect(this.compressor); this.compressor.connect(this.limiter); this.limiter.connect(ctx.destination);
+    this.ring = ctx.createGain(); this.ring.gain.value = 0; this.ring.connect(this.compressor);
     this.reverb = ctx.createConvolver(); this.reverb.buffer = buildReverbIR(ctx); const ret = ctx.createGain(); ret.gain.value = 0.9; this.reverb.connect(ret); ret.connect(this.master);
     this.room = ctx.createConvolver(); this.room.buffer = buildRoomIR(ctx); const rret = ctx.createGain(); rret.gain.value = ROOM_RETURN; this.room.connect(rret); rret.connect(this.master);
     this.wetIn = ctx.createGain(); this.toFog = ctx.createGain(); this.toRoom = ctx.createGain(); this.toRoom.gain.value = 0;
@@ -58,6 +63,26 @@ export class AudioEngine implements AudioHost {
     this.street = { dry: through(this.buses.ambience.dry), wet: through(this.buses.ambience.wet) };
     this.onVis = () => { this.hidden = document.hidden; void this.sync(); };
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.onVis);
+  }
+
+  /**
+   * A gunshot close by (src/gun, docs/EXPANSION/GUN_PLAN.md "Sound"): a .38 at the ear is 155 to 160 dB, far past the 140 dB at which the ear's
+   * protective reflex and hair cells give out, so for a while afterwards everything is muffled and quieter and a ringing is left (the temporary
+   * threshold shift and tinnitus that shooters describe; audiology puts most of the shift above 2 kHz, the ring often near 4 kHz). Here:
+   * the world through a low-pass that drops to `lowHz` and a level `dropDb` down, both coming back over `secs`, and a thin tone near 4 kHz
+   * fading over the same time. `k` 0..1 how much (indoors 1; outdoors, with no walls to throw the blast back, about half, and half as long).
+   * Starts a moment after `at` so the shot itself is heard whole.
+   */
+  deafen(k: number, secs: number, at = this.ctx.currentTime, o: { lowHz?: number; dropDb?: number; ringDb?: number } = {}): void {
+    const ctx = this.ctx, t = Math.max(ctx.currentTime, at) + 0.04, kk = Math.max(0, Math.min(1, k)); if (kk <= 0 || secs <= 0) return;
+    const low = Math.max(400, (o.lowHz ?? 1000) / kk), drop = 10 ** (-((o.dropDb ?? 11) * kk) / 20), ring = 10 ** ((o.ringDb ?? -52) / 20) * kk;
+    const f = this.hearLp.frequency, g = this.hearGain.gain, r = this.ring.gain;
+    // closed at once, held shut for the first quarter, then opening (most of the way back by the end)
+    const hold = t + 0.05 + secs * 0.25;
+    f.cancelScheduledValues(t); f.setValueAtTime(Math.min(f.value, 22000), t); f.exponentialRampToValueAtTime(Math.min(22000, low), t + 0.05); f.setValueAtTime(Math.min(22000, low), hold); f.exponentialRampToValueAtTime(22000, t + secs);
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(drop, t + 0.05); g.setValueAtTime(drop, hold); g.setTargetAtTime(1, hold, secs / 4.5);
+    if (!this.ringOsc.length) for (const hz of [3980, 4160]) { const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = hz; o2.connect(this.ring); o2.start(); this.ringOsc.push(o2); }
+    r.cancelScheduledValues(t); r.setValueAtTime(r.value, t); r.linearRampToValueAtTime(ring, t + 0.15); r.setTargetAtTime(0, t + 0.15, secs / 3);
   }
 
   get running(): boolean { return this.ctx.state === 'running'; }
