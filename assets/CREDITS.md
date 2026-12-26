@@ -205,3 +205,7 @@
 * 22lr Revolver ejecting bullets from cylinder —  — https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/693125/ — CC0-1.0
 * Brass bullet shell casing drop onto concrete, multiple takes —  — https://freesound.org/people/GrayJoy/sounds/210102/ — CC0-1.0
 * Bouncing Shell Casings (Various Sizes) —  — https://freesound.org/people/GryffDavid/sounds/318964/ — CC0-1.0
+* Flashlight clicking.wav —  — https://freesound.org/people/Marissrar/sounds/366897/ — CC0-1.0
+* Small Flashlight button clicks —  — https://freesound.org/people/csigusz_foxoup/sounds/711427/ — CC0-1.0
+* Flashlight Foley 1 —  — https://freesound.org/people/Gammelsmurfen778/sounds/473984/ — CC0-1.0
+* Flashlight Foley 2 —  — https://freesound.org/people/Gammelsmurfen778/sounds/473985/ — CC0-1.0

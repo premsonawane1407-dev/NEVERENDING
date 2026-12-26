@@ -149,7 +149,7 @@ export class PauseMenu {
         ${sw('pm-reduce', 'Reduce motion', 'a calmer camera: less bob, no sway, no sprint lens effects')}
         <div id="pm-sliders"></div>
         <div class="pm-sec">Controls</div>
-        <div class="keys"><b>W A S D</b><span>move</span><b>Mouse</b><span>look</span><b>Shift</b><span>sprint (no stamina)</span><b>F</b><span>flashlight</span><b>Esc</b><span>pause</span></div>
+        <div class="keys"><b>W A S D</b><span>move</span><b>Mouse</b><span>look</span><b>Shift</b><span>sprint (no stamina)</span><b>F</b><span>flashlight (from behind the shoulder: T)</span><b>Esc</b><span>pause</span></div>
       </div></div>`;
     document.body.appendChild(this.el);
     this.title = this.el.querySelector('#pm-title') as HTMLElement; this.resumeBtn = this.el.querySelector('#pm-resume') as HTMLButtonElement;

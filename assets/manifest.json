@@ -9403,7 +9403,163 @@
         }
       ],
       "totalBytes": 768815
+    },
+    {
+      "id": "freesound/366897",
+      "name": "Flashlight clicking.wav",
+      "source": "freesound",
+      "role": "sound effect: a torch's clicky button pressed and let go, a dozen times",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T08:39:50.007Z",
+      "pageUrl": "https://freesound.org/people/Marissrar/sounds/366897/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "366897.ogg",
+          "bytes": 353089,
+          "sha256": "ea19095ad0af81ddfce303fecb902efa9ad66348ea65cdc048558857c675705b"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/366/366897_6050874-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T08:39:50.007Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/torch_click.ogg"
+        }
+      ],
+      "totalBytes": 353089
+    },
+    {
+      "id": "freesound/711427",
+      "name": "Small Flashlight button clicks",
+      "source": "freesound",
+      "role": "sound effect: a small torch's rubber button, on and off",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T08:39:50.008Z",
+      "pageUrl": "https://freesound.org/people/csigusz_foxoup/sounds/711427/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "711427.ogg",
+          "bytes": 386820,
+          "sha256": "9e8878a2a1de175dbdba919075d446df114e97b196c9a9e7824ea23193ce46a1"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/711/711427_7724386-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T08:39:50.008Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/torch_click.ogg"
+        }
+      ],
+      "totalBytes": 386820
+    },
+    {
+      "id": "freesound/473984",
+      "name": "Flashlight Foley 1",
+      "source": "freesound",
+      "role": "sound effect: a metal torch carried and pointed (film Foley)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T08:39:50.008Z",
+      "pageUrl": "https://freesound.org/people/Gammelsmurfen778/sounds/473984/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "473984.ogg",
+          "bytes": 1313723,
+          "sha256": "9faeb644a5e59c79fe4cb57146a2c5227d8346504b4b2598ce9bd822fe316e71"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/473/473984_8947290-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T08:39:50.008Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/torch_handle.ogg"
+        }
+      ],
+      "totalBytes": 1313723
+    },
+    {
+      "id": "freesound/473985",
+      "name": "Flashlight Foley 2",
+      "source": "freesound",
+      "role": "sound effect: a metal torch carried and pointed (film Foley), second take",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-26T08:39:35.270Z",
+      "pageUrl": "https://freesound.org/people/Gammelsmurfen778/sounds/473985/",
+      "authors": [
+        ""
+      ],
+      "licenseNote": "CC0 1.0 as stated on the freesound page; credit given anyway.",
+      "files": [
+        {
+          "path": "473985.ogg",
+          "bytes": 1392527,
+          "sha256": "191e1fc4eeb3da9463aee484c453411ef0571305fcf1ce414fa6dab4980478d2"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://cdn.freesound.org/previews/473/473985_8947290-hq.ogg",
+          "note": "the public high-quality preview"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-26T08:39:35.271Z",
+          "step": "tools/assets/sfx.mjs: cut into single events at their onsets, levelled, faded, joined into one Opus sprite per bank"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/sfx/torch_handle.ogg"
+        }
+      ],
+      "totalBytes": 1392527
     }
   ],
-  "updated": "2026-12-26T06:15:55.992Z"
+  "updated": "2026-12-26T08:39:50.008Z"
 }
