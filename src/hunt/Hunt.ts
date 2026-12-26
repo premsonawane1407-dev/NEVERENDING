@@ -206,6 +206,12 @@ export class Hunt {
   }
   /** the final pursuit has begun (story/FinalPursuit.ts): between her hunts she is back in half the time */
   final = false;
+  /**
+   * How hard it is raining (0..1, atmosphere/Weather.ts): the rain's hiss masks quieter sounds (heavy rain is 50 to 60 dB at the ear,
+   * footsteps 40 to 50 dB a metre off), so what she hears is quieter by up to 40 %; a shot or a slammed door still carries. Thief and
+   * Metal Gear Solid let rain cover footsteps the same way.
+   */
+  masking = 0;
   /** Bring her in sooner (tests, `?hunt=now`). */
   summon(delay = 0): void { if (this.state === 'dormant') this.wait = delay; }
 
@@ -312,7 +318,8 @@ export class Hunt {
     };
     if (this.world.listen) {
       let newest = this.heardAt;
-      for (const h of this.world.listen(this.x, this.z)) {
+      for (const raw of this.world.listen(this.x, this.z)) {
+        const h = this.masking > 0 ? { ...raw, level: raw.level * (1 - 0.4 * Math.min(1, this.masking)) } : raw;
         if (h.level < 0.05) continue;
         if (h.byPlayer && h.level > 0.08) this.hearing = true;
         if (h.at > this.heardAt) { newest = Math.max(newest, h.at); if (h.byPlayer || h.kind !== 'step') hear(h.x, h.z, h.level, h.walls, h.kind, h.byPlayer); }

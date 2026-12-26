@@ -11,6 +11,9 @@ import type { GraphicsSettings, Settings } from '../core/Settings';
 import { Flashlight } from '../fx/Flashlight';
 import { AtmosphereSystem } from '../atmosphere/AtmosphereSystem';
 import { DustMotes } from '../atmosphere/Dust';
+import { shapeWeight } from '../atmosphere/Zones';
+import { RainStreaks } from '../atmosphere/Rain';
+import { rainRequested, Weather } from '../atmosphere/Weather';
 import { ENV_PRESETS, type EnvironmentPreset, type EnvPresetName } from '../atmosphere/Presets';
 import type { AtmoLight } from '../atmosphere/types';
 import { labStreetZones } from './LabAtmosphere';
@@ -70,6 +73,9 @@ export class Lab {
   /** Lights, zones and quality of the air: volumetric beams, Tyndall scatter, lit dust (src/atmosphere). */
   readonly atmosphere = new AtmosphereSystem();
   private readonly dust = new DustMotes();
+  /** The rain over the night (atmosphere/Weather.ts), and its falling streaks (atmosphere/Rain.ts); the ground's wetness follows it. */
+  readonly weather = new Weather(rainRequested());
+  private readonly rainStreaks = new RainStreaks();
   private lampAtmo: AtmoLight[] = [];
   private readonly lensOnMats: Array<{ color: Color }> = [];
   private readonly keyDir = new Vector3(-30, 48, 26).normalize();
@@ -121,7 +127,7 @@ export class Lab {
     this.scene.add(this.camera);
     this.camera.add(this.flashlight.group);
     this.atmosphere.bindFlashlight(this.flashlight.light); this.atmosphere.bindKeyLight(this.sun); renderer.atmosphere = this.atmosphere;
-    this.scene.add(this.dust.points);
+    this.scene.add(this.dust.points); this.scene.add(this.rainStreaks.lines);
     this.scene.add(this.sky.mesh, this.flashlight.motes, this.standIn.group, this.sun, this.sun.target, ...this.lampLights);
     this.camera.position.set(0, 1.45, 18);
     this.sun.shadow.camera.left = -46; this.sun.shadow.camera.right = 46; this.sun.shadow.camera.top = 46; this.sun.shadow.camera.bottom = -46;
@@ -308,7 +314,10 @@ export class Lab {
     this.sky.follow(this.camera);
     this.flashlight.update(this.camera, labUniforms.uFogDensity.value, this.collision);
     this.standIn.update(this.camera);
-    this.atmosphere.update(this.camera, dt, t, this.frozenTime !== null); this.dust.update(this.camera, this.atmosphere);   // frozen time = a deterministic still: settle, do not advance
+    this.atmosphere.update(this.camera, dt, t, this.frozenTime !== null); this.dust.update(this.camera, this.atmosphere);
+    if (this.frozenTime === null) this.weather.update(dt);
+    { const c = this.camera.position; let cover = 0; for (const r of this.atmosphere.zones.regions) if (r.tag === 'indoors') cover = Math.max(cover, shapeWeight(r.shape, c.x, c.z)); this.rainStreaks.update(this.camera, this.atmosphere, this.weather.rain, cover); }
+    labUniforms.uWet.value = this.weather.wet;                                                  // (frozen time = a deterministic still: settle, do not advance)
   }
 
   /** Time of day / weather: sky, fog colour, key light, lamps, shaft strength (atmosphere/Presets). The default is the owner's overcast dusk. */
