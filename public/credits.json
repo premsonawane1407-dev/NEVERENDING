@@ -243,6 +243,28 @@
       "license": "CC-BY-4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "text": "Evidence photograph (porch.jpg) rendered from the game's own street, whose models and textures are credited individually above; changes: rendered and aged as instant film."
+    },
+    {
+      "id": "opengameart/footsteps-on-different-surfaces",
+      "title": "Footsteps on different surfaces",
+      "authors": [
+        "congusbongus"
+      ],
+      "license": "CC-BY-3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "url": "https://opengameart.org/content/footsteps-on-different-surfaces",
+      "text": "\"Footsteps on different surfaces\" by congusbongus (https://opengameart.org/content/footsteps-on-different-surfaces), CC-BY 3.0. Derived from footstep-concrete.wav and footstep-grass.wav by swuing (freesound.org/people/swuing/sounds/38873/ and /38874/, CC BY 3.0), Squeaky footstep.wav by ceberation (freesound.org/people/ceberation/sounds/235524/, CC BY 3.0) and the Gravel Footsteps pack by Ali_6868 (freesound.org/people/Ali_6868/packs/21608/, CC0). Cut into single sounds, levelled and re-encoded."
+    },
+    {
+      "id": "opengameart/12-player-movement-sfx",
+      "title": "12 Player Movement SFX",
+      "authors": [
+        "leohpaz"
+      ],
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "url": "https://opengameart.org/content/12-player-movement-sfx",
+      "text": "\"12 Player Movement SFX\" by leohpaz (https://opengameart.org/content/12-player-movement-sfx), CC-BY 4.0. Cut into single sounds, levelled and re-encoded."
     }
   ],
   "courtesy": [
@@ -1035,6 +1057,413 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "url": "https://polyhaven.com/a/wine_bottles_01",
       "text": "\"Wine Bottles 01\" by Rico Cilliers, Jurita Burger — https://polyhaven.com/a/wine_bottles_01 — CC0-1.0"
+    },
+    {
+      "id": "freesound/459964",
+      "title": "Footsteps on concrete",
+      "authors": [
+        "florianreichelt"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/florianreichelt/sounds/459964/",
+      "text": "\"Footsteps on concrete\" by florianreichelt — https://freesound.org/people/florianreichelt/sounds/459964/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/800336",
+      "title": "Foley Footsteps Asphalt Foley Makers",
+      "authors": [
+        "FoleyMakers"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/FoleyMakers/sounds/800336/",
+      "text": "\"Foley Footsteps Asphalt Foley Makers\" by FoleyMakers — https://freesound.org/people/FoleyMakers/sounds/800336/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/851919",
+      "title": "Asphalt sneakers steps",
+      "authors": [
+        "Vladislav_Sazonov"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/Vladislav_Sazonov/sounds/851919/",
+      "text": "\"Asphalt sneakers steps\" by Vladislav_Sazonov — https://freesound.org/people/Vladislav_Sazonov/sounds/851919/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/257700",
+      "title": "RUNNING 1.wav",
+      "authors": [
+        "vmgraw"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/vmgraw/sounds/257700/",
+      "text": "\"RUNNING 1.wav\" by vmgraw — https://freesound.org/people/vmgraw/sounds/257700/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/257697",
+      "title": "RUNNING 2.wav",
+      "authors": [
+        "vmgraw"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/vmgraw/sounds/257697/",
+      "text": "\"RUNNING 2.wav\" by vmgraw — https://freesound.org/people/vmgraw/sounds/257697/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/521587",
+      "title": "Hiking Boot Footsteps on Grass",
+      "authors": [
+        "Fission9"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/Fission9/sounds/521587/",
+      "text": "\"Hiking Boot Footsteps on Grass\" by Fission9 — https://freesound.org/people/Fission9/sounds/521587/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/352870",
+      "title": "Footsteps Dirt Gravel",
+      "authors": [
+        "PotatokingXII"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/PotatokingXII/sounds/352870/",
+      "text": "\"Footsteps Dirt Gravel\" by PotatokingXII — https://freesound.org/people/PotatokingXII/sounds/352870/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/353799",
+      "title": "Footsteps_6_Dirt_shoe.wav",
+      "authors": [
+        "monte32"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/monte32/sounds/353799/",
+      "text": "\"Footsteps_6_Dirt_shoe.wav\" by monte32 — https://freesound.org/people/monte32/sounds/353799/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/456038",
+      "title": "Footsteps of a runner on gravel",
+      "authors": [
+        "florianreichelt"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/florianreichelt/sounds/456038/",
+      "text": "\"Footsteps of a runner on gravel\" by florianreichelt — https://freesound.org/people/florianreichelt/sounds/456038/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/366111",
+      "title": "Indoor Footsteps.wav",
+      "authors": [
+        "WakuWakuWakuWaku"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/WakuWakuWakuWaku/sounds/366111/",
+      "text": "\"Indoor Footsteps.wav\" by WakuWakuWakuWaku — https://freesound.org/people/WakuWakuWakuWaku/sounds/366111/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/164315",
+      "title": "Footsteps on wooden flooring.wav",
+      "authors": [
+        "Rickmk2"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/Rickmk2/sounds/164315/",
+      "text": "\"Footsteps on wooden flooring.wav\" by Rickmk2 — https://freesound.org/people/Rickmk2/sounds/164315/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/505832",
+      "title": "Footsteps indoors wood floor.wav",
+      "authors": [
+        "jedg"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/jedg/sounds/505832/",
+      "text": "\"Footsteps indoors wood floor.wav\" by jedg — https://freesound.org/people/jedg/sounds/505832/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/459970",
+      "title": "Footsteps on hollow wood",
+      "authors": [
+        "florianreichelt"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/florianreichelt/sounds/459970/",
+      "text": "\"Footsteps on hollow wood\" by florianreichelt — https://freesound.org/people/florianreichelt/sounds/459970/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/613723",
+      "title": "Quiet footsteps indoors rubber shoes",
+      "authors": [
+        "dynamique"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/dynamique/sounds/613723/",
+      "text": "\"Quiet footsteps indoors rubber shoes\" by dynamique — https://freesound.org/people/dynamique/sounds/613723/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/50725",
+      "title": "Footsteps on Tiles.wav",
+      "authors": [
+        "RutgerMuller"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/RutgerMuller/sounds/50725/",
+      "text": "\"Footsteps on Tiles.wav\" by RutgerMuller — https://freesound.org/people/RutgerMuller/sounds/50725/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/170506",
+      "title": "Footsteps, Tile, Male Sneakers, Slow Pace.wav",
+      "authors": [
+        "SpliceSound"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/SpliceSound/sounds/170506/",
+      "text": "\"Footsteps, Tile, Male Sneakers, Slow Pace.wav\" by SpliceSound — https://freesound.org/people/SpliceSound/sounds/170506/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/170501",
+      "title": "Footsteps, Tile, Male Tennis Shoes, Fast Pace.wav",
+      "authors": [
+        "SpliceSound"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/SpliceSound/sounds/170501/",
+      "text": "\"Footsteps, Tile, Male Tennis Shoes, Fast Pace.wav\" by SpliceSound — https://freesound.org/people/SpliceSound/sounds/170501/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/274833",
+      "title": "Forest dry leaves walk. .wav",
+      "authors": [
+        "rempen"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/rempen/sounds/274833/",
+      "text": "\"Forest dry leaves walk. .wav\" by rempen — https://freesound.org/people/rempen/sounds/274833/ — CC0-1.0"
+    },
+    {
+      "id": "opengameart/fantozzis-footsteps-grasssand-stone",
+      "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+      "authors": [
+        "Fantozzi (sliced by qubodup)"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+      "text": "\"Fantozzi's Footsteps (Grass/Sand & Stone)\" by Fantozzi (sliced by qubodup) — https://opengameart.org/content/fantozzis-footsteps-grasssand-stone — CC0-1.0"
+    },
+    {
+      "id": "opengameart/different-steps-on-wood-stone-leaves-gravel-and-mud",
+      "title": "Different steps on wood, stone, leaves, gravel and mud",
+      "authors": [
+        "tinyworlds"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+      "text": "\"Different steps on wood, stone, leaves, gravel and mud\" by tinyworlds — https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud — CC0-1.0"
+    },
+    {
+      "id": "opengameart/footsteps-leather-cloth-armor",
+      "title": "Footsteps Leather, Cloth, Armor",
+      "authors": [
+        "haeldb"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://opengameart.org/content/footsteps-leather-cloth-armor",
+      "text": "\"Footsteps Leather, Cloth, Armor\" by haeldb — https://opengameart.org/content/footsteps-leather-cloth-armor — CC0-1.0"
+    },
+    {
+      "id": "opengameart/jump-landing-sound",
+      "title": "Jump Landing Sound",
+      "authors": [
+        "qubodup"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://opengameart.org/content/jump-landing-sound",
+      "text": "\"Jump Landing Sound\" by qubodup — https://opengameart.org/content/jump-landing-sound — CC0-1.0"
+    },
+    {
+      "id": "opengameart/jump-landing",
+      "title": "Jump Landing",
+      "authors": [
+        "macro"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://opengameart.org/content/jump-landing",
+      "text": "\"Jump Landing\" by macro — https://opengameart.org/content/jump-landing — CC0-1.0"
+    },
+    {
+      "id": "opengameart/heartbeat-sounds",
+      "title": "Heartbeat sounds",
+      "authors": [
+        "bart"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://opengameart.org/content/heartbeat-sounds",
+      "text": "\"Heartbeat sounds\" by bart — https://opengameart.org/content/heartbeat-sounds — CC0-1.0"
+    },
+    {
+      "id": "freesound/151215",
+      "title": "Female Breathing Heavily (2)",
+      "authors": [
+        "OwlStorm"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/OwlStorm/sounds/151215/",
+      "text": "\"Female Breathing Heavily (2)\" by OwlStorm — https://freesound.org/people/OwlStorm/sounds/151215/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/95567",
+      "title": "breathing_female.wav",
+      "authors": [
+        "Kuroseishin"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/Kuroseishin/sounds/95567/",
+      "text": "\"breathing_female.wav\" by Kuroseishin — https://freesound.org/people/Kuroseishin/sounds/95567/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/112557",
+      "title": "Frightened Breathing.aiff",
+      "authors": [
+        "nickrave"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/nickrave/sounds/112557/",
+      "text": "\"Frightened Breathing.aiff\" by nickrave — https://freesound.org/people/nickrave/sounds/112557/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/112556",
+      "title": "BreathingWomNose.aiff",
+      "authors": [
+        "nickrave"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/nickrave/sounds/112556/",
+      "text": "\"BreathingWomNose.aiff\" by nickrave — https://freesound.org/people/nickrave/sounds/112556/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/346213",
+      "title": "Women gasping.wav",
+      "authors": [
+        "FloydP"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/FloydP/sounds/346213/",
+      "text": "\"Women gasping.wav\" by FloydP — https://freesound.org/people/FloydP/sounds/346213/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/318078",
+      "title": "Whimper_Gasp_1_Female",
+      "authors": [
+        "Drkvixn91"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/Drkvixn91/sounds/318078/",
+      "text": "\"Whimper_Gasp_1_Female\" by Drkvixn91 — https://freesound.org/people/Drkvixn91/sounds/318078/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/534474",
+      "title": "Woman panting and breathing heavily - scared panic or sexual context 02",
+      "authors": [
+        "khenshom"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/khenshom/sounds/534474/",
+      "text": "\"Woman panting and breathing heavily - scared panic or sexual context 02\" by khenshom — https://freesound.org/people/khenshom/sounds/534474/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/435468",
+      "title": "woman run and breath.wav",
+      "authors": [
+        "MelvinJaepel"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/MelvinJaepel/sounds/435468/",
+      "text": "\"woman run and breath.wav\" by MelvinJaepel — https://freesound.org/people/MelvinJaepel/sounds/435468/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/512741",
+      "title": "Man breathing regularly then faster",
+      "authors": [
+        "exe2be"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/exe2be/sounds/512741/",
+      "text": "\"Man breathing regularly then faster\" by exe2be — https://freesound.org/people/exe2be/sounds/512741/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/554307",
+      "title": "Scared Male Heavy Breathing",
+      "authors": [
+        "casiba842"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/casiba842/sounds/554307/",
+      "text": "\"Scared Male Heavy Breathing\" by casiba842 — https://freesound.org/people/casiba842/sounds/554307/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/554906",
+      "title": "Male_Breath_Scared_Frozen_Loop_Stereo.wav",
+      "authors": [
+        "Nox_Sound"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/Nox_Sound/sounds/554906/",
+      "text": "\"Male_Breath_Scared_Frozen_Loop_Stereo.wav\" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/554906/ — CC0-1.0"
+    },
+    {
+      "id": "freesound/271045",
+      "title": "Male Breathing Slow",
+      "authors": [
+        "Kodack"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/Kodack/sounds/271045/",
+      "text": "\"Male Breathing Slow\" by Kodack — https://freesound.org/people/Kodack/sounds/271045/ — CC0-1.0"
+    },
+    {
+      "id": "opengameart/breathing-tired",
+      "title": "Breathing Tired",
+      "authors": [
+        "mikeask"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://opengameart.org/content/breathing-tired",
+      "text": "\"Breathing Tired\" by mikeask — https://opengameart.org/content/breathing-tired — CC0-1.0"
     }
   ]
 }
