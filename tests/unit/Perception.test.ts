@@ -138,3 +138,20 @@ describe('hiding', () => {
     expect(found).toBe(1);
   });
 });
+
+describe('a door slammed into her', () => {
+  it('a leaf thrown shut on someone in its way stops there and says whom it hit and how hard; eased shut it does not count', async () => {
+    const { Door } = await import('../../src/world/interiors/Door');
+    const spec = { id: 'd', hx: 0, hz: 0, closedAt: 0, swing: 1 as const, width: 0.9, thick: 0.04, y: 0, outer: false, locked: false };
+    const thrown = new Door(spec, { angle: 1.45, locked: false }), her = { x: 0.55, z: 0.2, r: 0.34 }, bodies = [{ x: 5, z: 5, r: 0.3 }, her];
+    thrown.slam(); let hit = -1, speed = 0; for (let i = 0; i < 120 && hit < 0; i++) { thrown.update(1 / 60, bodies); if (thrown.hit >= 0) { hit = thrown.hit; speed = thrown.hitSpeed; } }
+    expect(hit).toBe(1); expect(speed).toBeGreaterThan(2.2); expect(thrown.angle).toBeGreaterThan(0.1);
+    const eased = new Door(spec, { angle: 0.6, locked: false }); eased.use(); let hit2 = -1; for (let i = 0; i < 120; i++) { eased.update(1 / 60, bodies); if (eased.hit >= 0) hit2 = eased.hit; }
+    expect(hit2).toBe(-1);
+  });
+  it('she reels a moment and then goes on; not while she is not there', () => {
+    const r = rig({}, { x: 0, z: -14 }); expect(r.hunt.stun(1.5)).toBe(false); r.step(1); r.p.speed = 1.3;
+    r.step(20, () => r.hunt.state === 'stalk' || r.hunt.state === 'charge'); expect(r.hunt.stun(1.5)).toBe(true); expect(r.hunt.mind).toBe('recovering');
+    r.step(1 / 60); expect(r.events()).toContain('stunned'); r.step(1.4); expect(r.hunt.state).toBe('stagger'); r.step(0.3); expect(r.hunt.state).not.toBe('stagger');
+  });
+});

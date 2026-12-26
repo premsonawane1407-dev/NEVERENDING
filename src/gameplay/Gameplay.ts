@@ -35,6 +35,12 @@ export class Gameplay {
   examining = false;
   /** the player (and later her) as circles, for doors that must not swing through anyone */
   readonly bodies: Body[] = [];
+  /** her body, while she is out there (hunt/HuntHost.ts): doors stop against her, and one slammed into her hits her */
+  her: Body | null = null;
+  /** the player is in a hurry (running): a door they shut is slammed, not eased to */
+  hurry = false;
+  /** a door swung hard into her: its id and how fast it was going (rad/s) */
+  onHitHer?: (id: string, speed: number) => void;
 
   constructor(private readonly collision: CollisionWorld) {}
 
@@ -82,7 +88,7 @@ export class Gameplay {
   }
   private useDoor(r: DoorRec): void {
     const opening = r.door.target <= 0 && !r.door.locked, h = r.door.handle(this.c); this.onDoorUse?.(r.door.spec.id, h.x, r.door.spec.y + 1.0, h.z, opening);
-    delete r.by; const e = r.door.use(); if (r.door.locked) this.onNote?.('Locked');
+    delete r.by; const slam = this.hurry && r.door.target > 0 && !r.door.locked; const e = slam ? r.door.slam() : r.door.use();   // running, a door is thrown shut if (r.door.locked) this.onNote?.('Locked');
     if (e) this.noise(e);
     this.state.setDoor(r.door.spec.id, { angle: r.door.target, locked: r.door.locked });
   }
@@ -107,8 +113,10 @@ export class Gameplay {
   frame(dt: number, player: Actor | null): void {
     this.sounds.update(dt);
     if (player) { if (!this.bodies.length) this.bodies.push({ x: 0, z: 0, r: 0.3 }); const b = this.bodies[0]!; b.x = player.x; b.z = player.z; b.r = player.r; }
+    this.bodies.length = Math.min(this.bodies.length, 1); if (this.her && this.bodies.length) this.bodies.push(this.her);
     for (const r of this.doors.values()) {
-      const was = r.door.angle, e = r.door.update(dt, this.bodies); if (e) this.noise(e, !r.by, r.by);
+      const was = r.door.angle, e = r.door.update(dt, r.door.target > 0 ? this.bodies.slice(0, 1) : this.bodies); if (e) this.noise(e, !r.by, r.by);   // she stops a door shutting on her; one opening swings past her
+      if (r.door.hit === 1 && this.her) { this.onHitHer?.(r.door.spec.id, r.door.hitSpeed); this.sounds.emit('slam', this.her.x, this.her.z, 0.8, true); }
       if (r.door.angle !== was) this.place(r);
     }
     for (const s of this.sets) s.sync();

@@ -30,8 +30,29 @@ without fighting her.
   nobody; she saw them get in, looked in and found them; out again, the bed solid again). The cupboard runs the same code; the browser check
   found a bed first.
 
+## 4b: slamming a door into her (built)
+* Running (sprinting, or faster than 2.6 m/s), the player throws an open door shut instead of easing it to (Door.slam: it swings on by
+  itself and bangs into the frame). A leaf swung shut hard into her stops on her and hits her: she reels for 1.2 to 2.2 s, longer the
+  harder it hit, then goes on from what she knows (Hunt.stun, the mind's "recovering"). Eased shut, a door just stops against her. The
+  bang is heard (the sound record). A door opening swings past her, so a door she opens herself never jams on her.
+* References: Amnesia: The Dark Descent (2010) and Amnesia: The Bunker (2023), physics doors that can be slammed and held; Resident Evil 2
+  (2019) and 3 (2020), doors as the one thing between the player and a pursuer; Dead by Daylight (2016), a pallet dropped on the killer
+  stuns for about two seconds, the length this follows. A swung door's edge moves at a few metres a second (1.45 rad/s at 0.9 m is
+  1.3 m/s eased; thrown, over 5 m/s), enough to make a person stagger, not to knock her down.
+* Checked: unit tests (a leaf thrown shut on someone stops and reports whom it hit and how hard; eased shut it does not count; she reels and
+  goes on, and not while she is not out there) and in a browser (`node tools/hunt/slam-check.mjs`: a house's inner door thrown shut on her
+  stops at her and she reels; eased shut, she does not).
+
+## Hooks for sound (the sound system is built in its own thread)
+* `lab.gameplay.onDoorSound(sound, loud, outer, x, y, z)`: every door sound, 'slam' among them; `lab.gameplay.onHitHer(id, speed)`: a door
+  thrown into her.
+* `app.hunt.hiding.onChange('enter' | 'exit', spot)`: the player gets into or out of a cupboard or under a bed.
+* Her events (`hunt.events`, each update): 'found' (she pulled them out of a hiding place), 'stunned' (a door hit her), 'door' (she opened
+  one), 'notice' (she half-saw something), 'heard' (a sound made her stop), with the old 'spawn', 'seen', 'charge', 'strike' and the rest.
+* The sound record (`lab.gameplay.sounds`) has what she can hear: the player's footsteps, doors, getting in and out of hiding places.
+
 ## Next
-* 4b doors: slamming one into her (a short stagger), barricading an inward-opening door by pushing a heavy piece against it (she has to
-  force it, loudly). References to take: Amnesia's physics doors, Resident Evil 2 (2019) boarding windows, Dead by Daylight's pallets.
+* 4b-2: barricading an inward-opening door by pushing a heavy piece against it (she has to force it, loudly). References to take: Amnesia's
+  physics doors, Resident Evil 2 (2019) boarding windows.
 * 4c throwing: a small object thrown lands with a noise she goes to (Splinter Cell's bottles, The Last of Us's bricks, Hitman's coins).
 * 4d windows and narrow passages to escape through.

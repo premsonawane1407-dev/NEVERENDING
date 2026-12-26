@@ -43,6 +43,8 @@ export interface Hiding {
   /** her checks: the places she could look into near (x, z) */
   spots(x: number, z: number, r: number): Array<{ id: string; x: number; z: number; cx: number; cz: number }>;
   /** pull the player out (she found them, or they were caught) */ out(): void;
+  /** for sound and the rest: called as the player gets in ('enter') and out ('exit'), with the place */
+  onChange?: (what: 'enter' | 'exit', spot: HideSpot) => void;
   frame(dt: number): void;
 }
 
@@ -64,18 +66,20 @@ export function createHiding(app: LabApp): Hiding | null {
     view = app.settings.camera.view; app.settings.camera.view = 'first';
     gp.sounds.emit('disturb', s.x, s.z, HIDE.loudIn, true, 0.5);
     if (veil) veil.style.background = s.kind === 'bed' ? BED : CUPBOARD;
+    api.onChange?.('enter', s);
   };
   const leave = (): void => {
     const s = current; if (!s) return; current = null; furnisher.solid(s, true);
     const o = outside(s, 0.55, flip(s)), a = openSide(s, flip(s)); play.player.teleport(o.x, o.z, Math.atan2(-Math.sin(a), -Math.cos(a)), 0);
     if (view) app.settings.camera.view = view as typeof app.settings.camera.view; view = null;
     gp.sounds.emit('disturb', s.x, s.z, HIDE.loudOut, true, 0.4);
+    api.onChange?.('exit', s);
   };
   const offer = (s: HideSpot): void => {
     const h = handle(s), id = `hide:${s.id}`; offered.set(id, s);
     gp.interactions.add({ id, x: h.x, y: h.y, z: h.z, reach: 1.6, label: () => label(s), use: () => (current === s ? leave() : enter(s)) });
   };
-  return {
+  const api: Hiding = {
     get current() { return current; },
     spots(x, z, r) { return furnisher.hideSpots(x, z, r).map((s) => { const o = outside(s, HIDE.approach, flip(s)); return { id: s.id, x: o.x, z: o.z, cx: s.x, cz: s.z }; }); },
     out: leave,
@@ -92,4 +96,5 @@ export function createHiding(app: LabApp): Hiding | null {
       fade += ((current ? 1 : 0) - fade) * Math.min(1, dt * 5); if (veil) veil.style.opacity = fade < 0.01 ? '0' : fade.toFixed(3);
     },
   };
+  return api;
 }

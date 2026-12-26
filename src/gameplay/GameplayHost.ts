@@ -20,7 +20,7 @@ export function attachGameplay(app: LabApp): void {
   let last = -1, inside = 0, lockedByUs = false;
   const story = attachStory(app); app.story = story;                                         // her house, its evidence, examining, the journal (src/story)
   play.onPlayFrame = (dt, pressed, n, third, held) => {
-    const p = play.player; me.x = p.x; me.z = p.z; me.y = p.y + 1.0; me.r = p.cfg.radius;
+    const p = play.player; me.x = p.x; me.z = p.z; me.y = p.y + 1.0; me.r = p.cfg.radius; g.hurry = p.sprinting || p.speed > 2.6;
     me.look = Math.atan2(-Math.cos(p.yaw), -Math.sin(p.yaw));                                         // the view's heading (the camera looks down -z at yaw 0)
     // something held up to examine, or the journal open: the keys are the story's; while examining the player stands still (HuntHost keeps the lock too)
     const busy = story?.frame(dt, pressed, n, third) ?? false, examining = story?.examine.active ?? false; g.examining = examining;
