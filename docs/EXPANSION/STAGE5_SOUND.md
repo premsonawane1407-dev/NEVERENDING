@@ -117,8 +117,8 @@ or spike (the brief: "protect the player's hearing"; a -1 to -2 dB true-peak cei
   silence falls and comes back, the steps behind follow and stop, a house is heard, indoors the room reverb and the settling); `tools/audio/town-render.mjs`
   renders five scenes to WAV and measures them (in `bodylab.html` too).
 * **For the owner's ears:** whether the breath at the window and the steps behind are too loud or too quiet, and the silence's length.
-* Not built: rain and storms (stage 6 brings the weather, and its sound with it),
-  a voice calling or a whisper (no CC0 recording good enough yet), sounds from upstairs (the houses have one floor).
+* Rain: see "Rain" below (stage 6).
+* Not built: a voice calling or a whisper (no CC0 recording good enough yet), sounds from upstairs (the houses have one floor).
 
 ## Her (`src/audio/her/`, stage 5c)
 
@@ -258,6 +258,40 @@ or spike (the brief: "protect the player's hearing"; a -1 to -2 dB true-peak cei
   over plays the crunch over the carpet; a grate on the street reads as metal and plays the clank; pictures in `captures/floors/`).
   Unit tests: `tests/unit/FloorSounds.test.ts`.
 
+## Rain (`src/audio/town/RainSound.ts`, stage 6)
+
+The rain itself is stage 6a (`docs/EXPANSION/STAGE6_LOOK.md`): a drizzle while the street is quiet, heavier while she is out, heavier still in
+the final pursuit, building and easing over tens of seconds. Its sound follows `app.lab.weather.rain` (how hard) and `.wet` (how wet the road is).
+
+* **Three recordings, not one turned up.** Light rain is separate drops; heavy rain is drops running together into a roar. A quiet recording
+  of a downpour does not sound like a drizzle, so each strength has its own recording, crossfaded by how hard it rains: a drizzle in a courtyard
+  (Freesound 171980 conleec), steady rain on a street (454143 kyles) and a downpour on concrete and trees (717843 TRP), all CC0. Red Dead
+  Redemption 2 and The Last of Us Part II layer their rain by intensity the same way. Levels follow the real ones: light rain is about 40 dB at
+  the ear and heavy rain 50 to 60 dB, against footsteps at 40 to 50 dB a metre off, so in a drizzle your steps stand clear and in a downpour they
+  are only just heard (measured in `tools/audio/rain-render.mjs`).
+* **No loop is heard.** Each bed is two takes of the same recording from different places in it, panned apart (a wide, steady bed from one mono
+  file, as the street's wind is made), and each take restarts at a random place with a 2.5 s crossfade before it ends.
+* **Through the walls.** The street's rain goes through the street's path, so in a house it is muffled and lower (the mass law, as for the rest
+  of the street), and the town's silence takes it away with everything else.
+* **The roof over you.** In a one-storey house the roof is on the other side of the ceiling, and rain on a light roof is one of the loudest
+  sounds indoors (building acoustics measures it as "rain noise", ISO 10140-1 Annex K and ISO 10140-5). Indoors you hear the rain on the
+  roof from the room under it: the soft patter of light rain (466241 richwise, from a loft) and the drumming of heavy rain (428603
+  Erbsland-Music, from a room directly under the roof), both CC0.
+* **The pane.** Indoors within 3 m of a window, the drops on its glass (872569 Anya_Media, heavy rain on a roof window recorded under it, CC0,
+  lowered and filtered, since a wall's window takes fewer drops than a roof's), placed at the window and louder as you near it.
+* **The downspout.** Outside, within 14 m of a house, its downspout pours into a puddle at the corner nearest you (124976 alienistcog, CC0).
+  The gutter fills over about 25 s of rain and drains over about a minute and a half, so it keeps running after a shower eases.
+* **Wet steps.** Once the road is wet (`wet` above 0.45), each of your steps on asphalt, concrete or a grate gets a short splash of the sole on
+  the film of water, louder at a run (walking on wet asphalt, 539556 Federico_Casazza, CC0; 30 takes). Her bare feet already slap.
+* **What it does to her** is the rain's own (`Hunt.masking`, stage 6a): the hiss masks quiet sounds.
+* Checked: `tests/unit/RainSound.test.ts` (banks, levels by strength and place, the gutter, wet steps); `tools/audio/rain-render.mjs` renders
+  seven scenes (a drizzle and a downpour walking in the street, the rain building, going indoors in a downpour, a drizzle indoors, a downpour
+  indoors by a window, by a downspout) and measures them: the rain grows by about 12 dB from a drizzle to a downpour, a drizzle is about as loud
+  as the street's wind, steps stand 8 dB out of a drizzle and 4 dB out of a downpour, a house's walls take 11 dB off the street's rain, a
+  downpour on the roof is 10 dB over a drizzle on it, a downspout 5 m off is 3 dB over the rain. `tools/audio/rain-ingame.mjs` checks it in the
+  running game (the street's beds and wet steps, a downspout by a house, the roof inside it).
+* Not built: thunder (the weather has no lightning), rain on a car or an umbrella (none in the game), dripping from eaves as single drops.
+
 ## Listening and checking
 
 * `npm run dev`, then open `/tools/audio/bodylab.html`: a button per scene renders it and plays it.
@@ -273,5 +307,5 @@ the asphalt steps (soft sneakers), and the landings.
 
 ## Not yet possible
 
-* Surfaces the game does not have yet: mud and wet pavement (stage 6 brings rain and wet roads).
+* Surfaces the game does not have yet: mud.
 * Swallowing, throat and pain sounds after a fall; brushing against walls and pushing through bushes; stairs (the houses have one floor).

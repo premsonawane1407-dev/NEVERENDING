@@ -31,6 +31,7 @@ import { WeepSound } from '../audio/her/WeepSound';
 import type { Weeping } from './scares/Weeping';
 import type { GroundSample } from '../world/Grading';
 import { TownSounds, type NearHouse, type NearWindow, type TownView } from '../audio/town/TownSounds';
+import { RainSound } from '../audio/town/RainSound';
 import { windowsNear } from './scares/WindowHost';
 import type { WindowSite } from './scares/WindowSighting';
 import { HuntOverlay } from './HuntOverlay';
@@ -92,6 +93,8 @@ export interface HuntController {
   readonly torchSound: TorchSound | null;
   /** the town's own sounds between her hunts (null until sound has started) */
   readonly town: TownSounds | null;
+  /** the rain's sound (null until sound has started and it rains) */
+  readonly rain: RainSound | null;
   /** her own recorded sounds, the stings, and the sounds of things thrown and doors blocked (audio/her; null until sound has started) */
   readonly herSound: HerSound | null;
   readonly sting: Stinger | null;
@@ -228,6 +231,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     if (e === 'press') torch.press(); else if (e === 'reseat') torch.reseat(); else torch.fault(e);
   };
   /** the town's own sounds between her hunts (audio/town): a house settling, something inside a house, a breath at a window, steps behind you, the silence */
+  let rain: RainSound | null = null;
   let town: TownSounds | null = null, nearHouse: NearHouse | null = null, nearWindow: NearWindow | null = null, scanIn = 0; const wins: WindowSite[] = [];
   const view: TownView = { x: 0, y: 0, z: 0, fx: 0, fz: -1, speed: 0, surface: 'asphalt' };
   /** her own recorded sounds (audio/her): bare feet by the ground, breath and voice by her state; the stings; the things thrown and the blocked doors */
@@ -240,7 +244,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     if (!app.asHer && !(play.body.clips?.driving ?? false)) {                                    // (a clip that moves her, a jump or a vault, makes its own sounds: clipFoley)
       const p = play.player, crouch = Number.isFinite(p.height) ? Math.max(0, Math.min(1, (1.75 - p.height) / 0.55)) : 0;
       const back = !play.body.shown && p.speed > 0.3 && (-Math.sin(p.yaw) * p.vx - Math.cos(p.yaw) * p.vz) < -0.3 * p.speed;
-      if (body?.ready) { if (!(play.body.shown && time - gaitAt < 1)) { body.step(foot, surface as StepSurface, speed, sprinting, crouch, back, !!app.glass?.at(p.x, p.z)); town?.playerStep(view); } }   // behind the shoulder her own foot plants time the steps (below)
+      if (body?.ready) { if (!(play.body.shown && time - gaitAt < 1)) { body.step(foot, surface as StepSurface, speed, sprinting, crouch, back, !!app.glass?.at(p.x, p.z), lab.weather.wet); town?.playerStep(view); } }   // behind the shoulder her own foot plants time the steps (below)
       else audio?.playerStep(sprinting);
     }
     // and into the sound record, for her ears: running carries, crouching hardly at all, grass and carpet soften it (Thief: soft ground is quiet)
@@ -453,7 +457,7 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
       // behind the shoulder, the steps fall when her feet do (her animator's own foot plants)
       const an = play.body.animator; if (an && !(an as { _footSound?: boolean })._footSound) {
         (an as { _footSound?: boolean })._footSound = true; const was = an.onFootfall;
-        an.onFootfall = (foot, speed) => { was?.(foot, speed); if (!play.body.shown || !body?.ready || app.asHer || play.paused) return; gaitAt = time; const q = play.player, crouch = Number.isFinite(q.height) ? Math.max(0, Math.min(1, (1.75 - q.height) / 0.55)) : 0; body.step(foot === 'Left' ? 0 : 1, q.surface as StepSurface, q.speed, q.sprinting, crouch, false, !!app.glass?.at(q.x, q.z)); town?.playerStep(view); };
+        an.onFootfall = (foot, speed) => { was?.(foot, speed); if (!play.body.shown || !body?.ready || app.asHer || play.paused) return; gaitAt = time; const q = play.player, crouch = Number.isFinite(q.height) ? Math.max(0, Math.min(1, (1.75 - q.height) / 0.55)) : 0; body.step(foot === 'Left' ? 0 : 1, q.surface as StepSurface, q.speed, q.sprinting, crouch, false, !!app.glass?.at(q.x, q.z), lab.weather.wet); town?.playerStep(view); };
       }
       clipFoley(play.body.clips?.current ?? null, (e) => { if (e === 'takeoff') body?.takeoff(p.surface as StepSurface); else { body?.land(p.surface as StepSurface, e === 'land-heavy' ? 1 : 0.5); gp.sounds.emit('fall', p.x, p.z, e === 'land-heavy' ? 0.55 : 0.35, true, 0.2); if (lab.flashlight.on) play.torchFault.jolt(e === 'land-heavy' ? 'heavy' : 'land'); } });
       if (p.bumpImpact > 0.6) { body.bump(p.bumpImpact); if (lab.flashlight.on) play.torchFault.jolt('bump'); }
@@ -487,6 +491,9 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
       cam.getWorldDirection(ahead); { const l = Math.hypot(ahead.x, ahead.z) || 1; view.fx = ahead.x / l; view.fz = ahead.z / l; } view.x = p.x; view.y = p.y; view.z = p.z; view.speed = p.speed; view.surface = p.surface as StepSurface;
       const calm = hunt.state === 'dormant' && winT < 0 && !(story?.meeting ?? false) && !(scares?.director.busy ?? false) && !hiding?.current;
       town.frame(dt, view, { indoor, calm, walking: p.speed > 0.6, house: nearHouse, window: nearWindow });
+      // the rain (audio/town/RainSound.ts): the street's rain by how hard it falls, the roof above you indoors, the pane at a window, a downspout by a house
+      rain ??= new RainSound(engine, body.sfx);
+      rain.frame(dt, { rain: lab.weather.rain, indoor, x: p.x, y: p.y, z: p.z, window: nearWindow, house: nearHouse ? { x: nearHouse.x, y: nearHouse.y, z: nearHouse.z, r: Math.max(0, Math.hypot(nearHouse.x - p.x, nearHouse.z - p.z) - nearHouse.d) } : null });
       body.frame(dt, { x: p.x, y: p.y, z: p.z, yaw: play.body.shown ? play.body.heading : p.yaw, indoor, effort: p.sprinting ? 1 : p.speed > 2.3 ? 0.6 : p.speed > 0.25 ? 0.15 : 0, fear: hunt.fear, hiding: hid, near: hid && herD < 4.5, alive: hunt.state !== 'dead' }, p.surface as StepSurface, p.speed);
     }
     // the score (audio/MusicPlan.ts): near silence while exploring, the safe-room theme at the lit house, tension when she is about
@@ -500,5 +507,5 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     if (kind === 'escape') { win(); return; }
     winT = 0; hunt.stop(); scares?.reset(); stage.hide(); release(); startShot('truth');
   };
-  return { get finalGoal() { return ctl.finalGoal; }, set finalGoal(f) { ctl.finalGoal = f; }, refreshGoal: () => { if (started && winT < 0) newGoal(); }, end, hunt, world, overlay, retry, again, hiding, her: { name, fx }, get scares() { return scares; }, get audio() { return audio; }, get body() { return body; }, get torchSound() { return torch; }, get town() { return town; }, get herSound() { return her; }, get sting() { return sting; }, get things() { return things; }, get weep() { return weep; }, get music() { return music; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; }, get home() { return started ? { ...home } : null; } };
+  return { get finalGoal() { return ctl.finalGoal; }, set finalGoal(f) { ctl.finalGoal = f; }, refreshGoal: () => { if (started && winT < 0) newGoal(); }, end, hunt, world, overlay, retry, again, hiding, her: { name, fx }, get scares() { return scares; }, get audio() { return audio; }, get body() { return body; }, get torchSound() { return torch; }, get town() { return town; }, get rain() { return rain; }, get herSound() { return her; }, get sting() { return sting; }, get things() { return things; }, get weep() { return weep; }, get music() { return music; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; }, get home() { return started ? { ...home } : null; } };
 }
