@@ -22,12 +22,12 @@ export const LANDS: Record<string, Array<[string, number, number]>> = {
   alarm_clock_01: [['land_metal', -4, 0], ['land_bell', -3, 0.02]],
   wooden_candlestick: [['land_wood', 0, 0], ['land_wood', -9, 0.25]],
 };
-export const THING_BANKS = ['throw_whoosh', 'land_glass', 'land_metal', 'land_pot', 'land_wood', 'land_bell', 'door_shove', 'door_give', 'drag', 'chair', 'window_sash', 'cloth', 'land'];
+export const THING_BANKS = ['drawer_open', 'drawer_close', 'throw_whoosh', 'land_glass', 'land_metal', 'land_pot', 'land_wood', 'land_bell', 'door_shove', 'door_give', 'drag', 'chair', 'window_sash', 'cloth', 'land'];
 export type WindowSound = 'open' | 'out' | 'in';
 export type BlockSound = 'block' | 'clear' | 'shove' | 'gave';
 
 export class ThingSounds {
-  readonly counts = { thrown: 0, landed: 0, blocks: 0, windows: 0 };
+  readonly counts = { thrown: 0, landed: 0, blocks: 0, windows: 0, drawers: 0 };
   private readonly out: GainNode; private readonly rng: Rng;
   constructor(private readonly host: AudioHost, private readonly sfx: SfxBank, seed = 2207) {
     const ctx = host.ctx, bus = host.buses.ambience; this.rng = mulberry32(seed);
@@ -52,6 +52,11 @@ export class ThingSounds {
   land(model: string, x: number, y: number, z: number, loud: number, walls: boolean): void {
     if (!this.host.running) return; const list = LANDS[model] ?? [['land_wood', 0, 0]];
     if (this.layers(list, this.source(x, y, z, walls), 0.6 + 0.6 * loud)) this.counts.landed++;
+  }
+  /** a drawer (gameplay/Drawers.ts) pulled out on its runners or pushed shut, at its front; no wall between (you are at it) */
+  drawer(what: 'open' | 'close', x: number, y: number, z: number): void {
+    if (!this.host.running) return; const to = this.source(x, y, z, false);
+    if (this.layers(what === 'open' ? [['drawer_open', -2, 0]] : [['drawer_close', 0, 0]], to)) this.counts.drawers++;
   }
   /** a window (stage 4e): the old sash dragged up in its frame, or a body over the sill and down the other side */
   window(what: WindowSound, x: number, y: number, z: number): void {

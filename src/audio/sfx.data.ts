@@ -1958,5 +1958,25 @@ export const SFX_BANKS: Record<string, SfxBankData> = {
    [5.2112, 0.2149],
    [5.5061, 0.2086]
   ]
+ },
+ "drawer_open": {
+  "file": "sfx/drawer_open.ogg",
+  "role": "a heavy wooden drawer pulled out on its runners",
+  "clips": [
+   [0, 1.6],
+   [1.68, 1.6],
+   [3.36, 1.6],
+   [5.04, 1.8]
+  ]
+ },
+ "drawer_close": {
+  "file": "sfx/drawer_close.ogg",
+  "role": "a heavy wooden drawer pushed shut: the slide and the knock home",
+  "clips": [
+   [0, 1.35],
+   [1.43, 1.45],
+   [2.96, 1.6],
+   [4.64, 1.55]
+  ]
  }
 };
