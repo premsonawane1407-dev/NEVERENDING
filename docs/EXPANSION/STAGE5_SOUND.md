@@ -199,6 +199,26 @@ or spike (the brief: "protect the player's hearing"; a -1 to -2 dB true-peak cei
 * **For the owner's ears:** the clicks (whether they sound like a big metal torch: the recordings are of small ones) and the slap.
 * Not built: dropping and picking up the torch, and changing its batteries (the game has no batteries and the torch is never dropped yet).
 
+## Doors (`src/audio/DoorAudio.ts`, stage 5e)
+
+* **Recorded, and one house's doors.** The doors were built from noise until now; they are now real house doors, most from one field recordist's
+  set of interior residential doors (Freesound, kyles, all CC0: 637490 a knob and spring latch opened and closed gently with the hinges creaking,
+  637492 a solid interior door opened and shut, 637484 a door's hinges creaking as it is opened slowly, 637489 a stuck knob rattled, 407308 an old
+  squeaky handle turned, 407309 a deadbolt locked and unlocked with an old key), with a locked knob tried in a studio (216875) and in a hallway
+  (235473), and two slams (136537, a theatre's internal door; 138084, a door slammed in a small room). Recorded close, so the room the game puts
+  round them is the house's own.
+* **Layered the way a door works** (Farnell, "Designing Sound", the door chapter; the same order as a Foley artist performs it): open is the
+  handle (half the time), the latch drawn back, and the hinges creaking as the leaf swings (70 %); an inside door is the latch and the creak; a door
+  drifting open on its own is one long slow creak (4 s takes: the stick-slip of a hinge comes slower when the leaf moves slowly); shutting is the
+  leaf on the frame and the latch going home; a slam the same done hard, with the latch rattling; locked is the knob turned against the lock and the
+  leaf knocking in its frame; unlocked is the bolt thrown back. Each layer varies in time (15 %), pitch (5 %) and level (1.5 dB), and no take plays
+  twice running. A front or back door is played 10 % lower in pitch and its shut 4 dB lower (a heavier, thicker leaf rings lower: Farnell, ch. 26).
+* **Level** kept where the game was balanced with the built doors: each sound is trimmed so its loudest 50 ms is within 2.5 dB of the built one
+  (`DOOR_TRIM`, measured by `tools/audio/door-render.mjs`). Until the recordings have loaded, the built doors still play.
+* Checked: `tools/audio/door-render.mjs` (five scenes, recordings against the built ones, no clipping, the slam the loudest); the banks in
+  `tests/unit/TorchFault.test.ts`.
+* **For the owner's ears:** the creaks (whether they are too much: a door that creaks every time can get old), and the slam.
+
 ## Listening and checking
 
 * `npm run dev`, then open `/tools/audio/bodylab.html`: a button per scene renders it and plays it.

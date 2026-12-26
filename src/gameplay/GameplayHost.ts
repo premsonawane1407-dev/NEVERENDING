@@ -26,6 +26,7 @@ export function attachGameplay(app: LabApp): void {
   const throwing = createThrowing(app); app.throwing = throwing;
   const barricade = createBarricade(app); app.barricade = barricade; const windows = createWindows(app); app.windows = windows; const squeeze = createSqueeze(app); app.squeeze = squeeze;   // furniture against a door (4d), windows opened and climbed through (4e)
   play.onPlayFrame = (dt, pressed, n, third, held) => {
+    sound();                                                                                          // (made, and its recordings loading, as soon as there is sound: the first door is heard recorded)
     const p = play.player; me.x = p.x; me.z = p.z; me.y = p.y + 1.0; me.r = p.cfg.radius; g.hurry = p.sprinting || p.speed > 2.6;
     me.look = Math.atan2(-Math.cos(p.yaw), -Math.sin(p.yaw));                                         // the view's heading (the camera looks down -z at yaw 0)
     // something held up to examine, or the journal open: the keys are the story's; while examining the player stands still (HuntHost keeps the lock too)
