@@ -19,7 +19,7 @@ games; the principles taken and the rules that follow from them are in `RE_REFER
 5. Sound: music (done first, 2026-12-25: `RE_REFERENCES.md`, "Music in the game"); the owner's audio brief of 2026-12-26 in three parts (`STAGE5_SOUND.md`): 5a your body (recorded footsteps by ground and gait, clothes, jumps, breath, heart, room reverb; built 2026-12-26), 5b the town and the houses (built 2026-12-26), 5c her sounds, stingers, hiding and the chase (built 2026-12-26).
 6. Look and weather: rain that builds, wet reflections, window light, framing (6a the rain that builds and 6b rain on the windows and the wet ground, built 2026-12-26, `STAGE6_LOOK.md`).
 7. Story and the three endings (7a place D, the empty house he rented, and the start of the final pursuit, built 2026-12-26, `STAGE7_STORY.md`; 7b place E, his house, and the memory sequence, built 2026-12-26; 7c the three endings, built 2026-12-26).
-8. Polish and frame rate.
+8. Polish and frame rate (the draw calls counted and what would cut them, 2026-12-26, `STAGE8_POLISH.md`; the cuts wait on timings from the owner's two machines).
 
 Approved 2026-12-26, being built in stages G1 to G6: one revolver late in the story, a stun and never a kill (`GUN_PLAN.md`; G1 the gun in the hands, G2 the shot, G3 her side, G4 checking and reloading, G5 its sounds and G6 its place in the story, beside the detective's page in place D, all built 2026-12-26).
 
