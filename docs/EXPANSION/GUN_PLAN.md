@@ -1,4 +1,6 @@
-# A gun late in the story: the plan (2026-12-26, for the owner's approval)
+# A gun late in the story: the plan (2026-12-26)
+
+**Approved by the owner on 2026-12-26, as written: the first option in each of the six choices below (the endings question left for stage 7).**
 
 Owner's question: "How feasible would it be to add a gun as the story progresses?" and then "Write the plan". This is the plan only.
 Nothing here is built until the owner says yes. It is written to fit what already exists (stages 1 to 5) and the owner's rules: every
