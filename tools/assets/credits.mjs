@@ -14,6 +14,19 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const m = JSON.parse(readFileSync(resolve(root, 'assets/manifest.json'), 'utf8'));
 const release = process.argv.includes('--release') || process.env.RELEASE === '1';
 const bad = [], blocked = [];
+/** Which part of the end credits roll (src/ui/CreditsRoll.ts) an asset is listed under, from its source and the role it plays in the game. */
+function groupOf(a) {
+  const role = a.role ?? '', src = a.source ?? a.id.split('/')[0];
+  if (/^owner/.test(src)) return 'her';
+  if (/^music/.test(role)) return 'music';
+  if (/^sound effect/.test(role)) return 'sound';
+  if (/first-person hand flash|flashlight|torch|revolver/i.test(role)) return 'things';
+  if (src === 'makehuman' || /protagonist|young woman|antagonist|first-person hands|character/i.test(role)) return 'people';
+  if (src === 'fontsource' || src === 'derived' || /^evidence/.test(role)) return 'evidence';
+  if (src === 'ambientcg' || /IBL|lighting|texture|material/i.test(role)) return 'surfaces';
+  if (src === 'polyhaven') return 'rooms';
+  return 'town';
+}
 const required = [], courtesy = [];
 for (const a of m.assets) {
   if (a.status === 'retired') continue;                                   // not shipped, nothing to credit
@@ -21,7 +34,7 @@ for (const a of m.assets) {
   const by = /^CC-BY/.test(a.license) || a.creditRequired === true;
   if (a.distribution && /^blocked/.test(a.distribution.status) && !a.distribution.approvedByOwner) blocked.push(`${a.id}: ${a.distribution.status}`);
   if (by && !a.creditText) bad.push(`${a.id}: credit-required asset without creditText`);
-  const entry = { id: a.id, title: a.name, authors: a.authors ?? [], license: a.license, licenseUrl: a.licenseUrl, url: a.pageUrl, text: a.creditText ?? `"${a.name}" by ${(a.authors ?? []).join(', ')} — ${a.pageUrl} — ${a.license}`, ...(a.creditNote ? { note: a.creditNote } : {}) };
+  const entry = { id: a.id, title: a.name, authors: a.authors ?? [], license: a.license, licenseUrl: a.licenseUrl, url: a.pageUrl, text: a.creditText ?? `"${a.name}" by ${(a.authors ?? []).join(', ')} — ${a.pageUrl} — ${a.license}`, group: groupOf(a), ...(a.creditNote ? { note: a.creditNote } : {}) };
   (by ? required : courtesy).push(entry);
 }
 if (release && blocked.length) bad.push(...blocked.map((b) => `RELEASE BLOCKED — ${b} (licence forbids public distribution as-is; owner must approve or replace)`));

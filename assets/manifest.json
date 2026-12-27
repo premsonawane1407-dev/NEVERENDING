@@ -11145,6 +11145,46 @@
       "totalBytes": 2779064,
       "shippedBytes": 2710236,
       "creditText": "\"Fading Light\" by Hitctrl (https://opengameart.org/content/fading-light), CC-BY 3.0. Treble softened, silence trimmed, levelled and re-encoded."
+    },
+    {
+      "id": "opengameart/i-want-to-go-home",
+      "name": "I Want to go Home",
+      "source": "opengameart",
+      "role": "music (credits): slow, sad piano with cello and a little choir (CC0), 3:14, low and even with a soft fade at the end: the end credits after the Escape and Truth endings (the way Silent Hill 2, Resident Evil and The Last of Us roll their names over one quiet piece)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-27T14:11:21.195Z",
+      "pageUrl": "https://opengameart.org/content/i-want-to-go-home",
+      "authors": [
+        "Eldritch Grim (after \"Nostalgic Piano\" by Rafael Krux)"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the OpenGameArt page; credit given anyway.",
+      "files": [
+        {
+          "path": "i_want_to_go_home.wav",
+          "bytes": 37248116,
+          "sha256": "393d7a18afcd24123c027ec9df56c99b8c0e4e5c8022e510d4588ec5a70725d3"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/i_want_to_go_home.wav"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-27T14:11:21.299Z",
+          "step": "ffmpeg: two-pass loudnorm to -24 LUFS (measured -23.98 LUFS), 48 kHz stereo, Opus 96 kb/s VBR (tools/assets/music.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/music/credits_home.ogg",
+          "bytes": 2586699
+        }
+      ],
+      "totalBytes": 37248116,
+      "shippedBytes": 2586699
     }
   ],
   "updated": "2026-12-27T07:48:07.174Z"

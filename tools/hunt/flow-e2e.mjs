@@ -1,6 +1,6 @@
 /**
- * The whole way through, from the main menu: NEW GAME starts the hunt, the lit house is chosen a few streets away, reaching it ends the game, "again" starts another, and
- * leaving the street resets everything. Stills go to captures/hunt/flow/.   node tools/hunt/flow-e2e.mjs
+ * The whole way through, from the main menu: NEW GAME starts the hunt, the lit house is chosen a few streets away, reaching it ends the game, the end credits roll
+ * (a held Enter skips them) and the game goes back to the main menu, where CONTINUE is not offered and NEW GAME starts a fresh run. Stills go to captures/hunt/flow/.   node tools/hunt/flow-e2e.mjs
  */
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -45,15 +45,23 @@ await withPage({ gpu: 'igpu', width: 1280, height: 720, query: '?menu&intro=0&ga
   s = await state(); check(s.won && !s.enabled && s.state === 'dormant', 'reaching the house ends the hunt');
   await page.waitForTimeout(4000); await shot('5-got-inside');
   s = await state(); check(s.ready, 'the card is up');
-  await page.keyboard.press('Enter'); await page.waitForTimeout(2500); await shot('6-again');
-  s = await state();
-  check(!s.won && s.enabled && s.goal !== null && Math.hypot(s.p.x - home.x, s.p.z - home.z) < 0.5, 'Enter starts again from the same place');
-  check(s.goal !== null && Math.hypot(s.goal.x - first.x, s.goal.z - first.z) > 1, `with a new house, ${s.metres?.toFixed(0)} m away`);
+  // the end credits (src/ui/CreditsRoll.ts), then back to the main menu: Enter on the card does nothing now, a held Enter skips the roll
+  await page.keyboard.press('Enter'); await page.waitForTimeout(800);
+  const roll = await page.evaluate(() => ({ credits: !!window.__lab.app.hunt.credits, won: window.__lab.app.hunt.won, saved: localStorage.getItem('neverending.save') }));
+  check(roll.credits && roll.won, 'the end credits roll after the card (a press of Enter does not start another run)');
+  check(!roll.saved, 'and the run is over: nothing is left for CONTINUE');
+  await page.waitForTimeout(9000); await shot('6-credits');
+  await page.keyboard.down('Enter'); await page.waitForTimeout(2200); await page.keyboard.up('Enter');
+  await page.waitForFunction(() => window.__lab && window.__lab.ready && window.__lab.app.menu && window.__lab.app.menu.flow.state === 'MENU_IDLE', null, { timeout: 300000 });   // (the page loads again, straight to the menu)
+  await page.waitForTimeout(2500); await shot('7-back-at-the-menu');
+  const menu = await page.evaluate(() => { const c = [...document.querySelectorAll('.nv-item, button')].find((b) => /continue/i.test(b.textContent ?? '')); return { intro: window.__lab.app.menu.flow.history.includes('INTRO'), cont: c ? getComputedStyle(c).display !== 'none' && !c.hasAttribute('disabled') && c.getAttribute('aria-disabled') !== 'true' : false }; });
+  check(!menu.intro, 'held Enter skips the credits, and the game goes back to the main menu (no opening)');
+  check(!menu.cont, 'where CONTINUE is not offered');
 
-  await page.evaluate(() => window.__lab.app.play.exit()); await page.waitForTimeout(800);
-  s = await state(); check(s.goal === null && s.state === 'dormant', 'leaving the street clears the hunt');
-  await page.evaluate(() => { window.__lab.app.play.enter(); window.__lab.app.play.setPaused(false); }); await page.waitForTimeout(1500);
-  s = await state(); check(s.goal !== null && s.enabled, 'and coming back starts a fresh one');
+  check(await page.evaluate(() => window.__lab.app.menu.startNewGame()), 'NEW GAME again');
+  await page.waitForFunction(() => !window.__lab.app.play.intro.on, null, { timeout: 180000 });
+  await page.evaluate(() => window.__lab.app.play.setPaused(false)); await page.waitForTimeout(2500);
+  s = await state(); check(!s.won && s.enabled && s.goal !== null, `a fresh run with a lit house ${s.metres?.toFixed(0)} m away`);
 
   const bad = messages.filter((m) => !/GPU stall|ReadPixels|autoplay|AudioContext|pointer ?lock|Pointer Lock/i.test(m));
   check(bad.length === 0, 'no console errors or warnings'); for (const m of bad.slice(0, 8)) console.log('      ' + m.slice(0, 220));

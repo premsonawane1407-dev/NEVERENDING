@@ -94,11 +94,15 @@ export class HuntOverlay {
     this.mark.style.opacity = at && this.dying < 0 ? '0.85' : '0'; if (!at) return;
     this.mark.style.left = `${(at.x * 100).toFixed(2)}%`; this.mark.style.top = `${(at.y * 100).toFixed(2)}%`; this.far.textContent = `${Math.round(at.metres)} m`;
   }
-  private heading(text: string, colour: string, glow: string, next: string): void { this.again.textContent = `Click or press Enter to ${next}`; this.title.textContent = text; this.title.style.color = colour; this.title.style.textShadow = `0 0 34px ${glow}`; }
+  /** the card says what a click or Enter does (false: an ending's card with the credits to come, which asks nothing) */
+  asking = true;
+  private heading(text: string, colour: string, glow: string, next: string | null): void { this.asking = next !== null; this.again.textContent = next ? `Click or press Enter to ${next}` : ''; this.title.textContent = text; this.title.style.color = colour; this.title.style.textShadow = `0 0 34px ${glow}`; }
   /** An end card of the caller's own words (play as her): black, then the card; what is on the lens stays until then. */
-  end(title: string, colour: string, glow: string, next: string): void { this.heading(title, colour, glow, next); this.dying = 0; }
+  end(title: string, colour: string, glow: string, next: string | null): void { this.heading(title, colour, glow, next); this.dying = 0; }
   /** You got inside: black, then the card. */
-  escape(): void { this.clear(); this.heading('YOU GOT INSIDE', '#d8b98a', 'rgba(255,170,80,.35)', 'play again'); this.dying = 0; }
+  escape(next: string | null = 'play again'): void { this.clear(); this.heading('YOU GOT INSIDE', '#d8b98a', 'rgba(255,170,80,.35)', next); this.dying = 0; }
+  /** After the credits, without a main menu to go back to: the card asks for the next thing. */
+  prompt(next: string): void { this.asking = true; this.again.textContent = `Click or press Enter to ${next}`; }
   /** The Lost ending (caught in the final pursuit): the night starts over. */
   lost(): void { this.heading('THE SAME NIGHT AGAIN', '#8f0d0d', 'rgba(120,0,0,.6)', 'begin again'); this.splatter(-1); this.splatter(1); this.bloodLevel = 1; this.flashLevel = 1; this.dying = 0; }
   /** The last one. */

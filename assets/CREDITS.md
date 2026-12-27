@@ -247,3 +247,4 @@
 * Unsolved Investigation — isaiah658 — https://opengameart.org/content/unsolved-investigation — CC0-1.0
 * Echoes of the Past — isaiah658 — https://opengameart.org/content/echoes-of-the-past — CC0-1.0
 * Mysterious Ambience (song21) — cynicmusic — https://opengameart.org/content/mysterious-ambience-song21 — CC0-1.0
+* I Want to go Home — Eldritch Grim (after "Nostalgic Piano" by Rafael Krux) — https://opengameart.org/content/i-want-to-go-home — CC0-1.0

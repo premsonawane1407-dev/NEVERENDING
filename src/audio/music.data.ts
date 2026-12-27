@@ -1,5 +1,5 @@
 // Written by tools/assets/music.mjs: the music tracks in public/assets/audio/music/ (all from OpenGameArt; licences and credits in assets/manifest.json).
-export type MusicRole = 'explore' | 'safe' | 'tension' | 'hunt' | 'story' | 'prologue' | 'menu';
+export type MusicRole = 'explore' | 'safe' | 'tension' | 'hunt' | 'story' | 'prologue' | 'menu' | 'credits';
 export interface MusicTrack { role: MusicRole; loop: boolean; duration: number; title: string; author: string }
 export const MUSIC_TRACKS: Record<string, MusicTrack> = {
   "explore_unsolved": {
@@ -64,5 +64,12 @@ export const MUSIC_TRACKS: Record<string, MusicTrack> = {
     "duration": 42.92,
     "title": "Mysterious Ambience (song21)",
     "author": "cynicmusic"
+  },
+  "credits_home": {
+    "role": "credits",
+    "loop": false,
+    "duration": 194.01,
+    "title": "I Want to go Home",
+    "author": "Eldritch Grim (after \"Nostalgic Piano\" by Rafael Krux)"
   }
 };
