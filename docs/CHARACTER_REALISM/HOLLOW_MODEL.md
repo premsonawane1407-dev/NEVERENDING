@@ -12,7 +12,7 @@
   (far off in the fog, at a window, round a corner; never the weeping woman). **Her story does not run in his night**: no quiet, no first meeting,
   no final pursuit, no journal (`StoryController.off`); it is hers, and it waits for her runs. This answers the open question of his role in the Dec 24 to-do
   ("a second antagonist, or a replacement"): a second antagonist, chosen per game.
-* **A face picture of the player's own** can be put on him in the studio (kept only in their browser): see `HOLLOW_FACE.md`.
+* **A face picture of the player's own**: in the studio he can be given a cardboard box over his head with their picture taped on it (kept only in their browser): see `HOLLOW_FACE.md`.
 * For trying it: `?antagonist=hollow` (with `?hunt=now` he comes within seconds). Check: `node tools/hunt/hollow-check.mjs`.
 
 ## 2. The model (`public/assets/characters/hollow.glb`, built by `node tools/characters/hollow.mjs`)

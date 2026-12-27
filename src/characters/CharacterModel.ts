@@ -38,8 +38,8 @@ export class CharacterModel {
     this.look = typeof location !== 'undefined' && /[?&]nocharlook\b/.test(location.search) ? null : applyCharacterLook(this.material);
     for (const m of this.lods) if (m) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; }   // (skinned later: the bind-pose bounds would be wrong)
     this.select(0);
-    // the Hollow: the player's own face picture, if they chose one (hollowFace/HollowFace.ts); placed from the bind pose, so before anything moves a bone
-    if (this.material.name === 'hollow' || style.startsWith('hollow')) applyHollowFace(this.material, this.lods.filter((m): m is SkinnedMesh => !!m && (m as SkinnedMesh).isSkinnedMesh), this.root);
+    // the Hollow: the cardboard box with the player's own picture on it, if they chose one (hollowFace/HollowFace.ts); placed from the bind pose, so before anything moves a bone
+    if (this.material.name === 'hollow' || style.startsWith('hollow')) applyHollowFace(this.root);
     let rigged = false; scene.traverse((o) => { if ((o as Mesh & { isSkinnedMesh?: boolean }).isSkinnedMesh) rigged = true; });
     this.animator = rigged ? new HumanAnimator(this.root, seed) : null; if (this.animator) this.animator.style = { ...(STYLES[style] ?? CALM) };
     // the chainsaw is one surface with her hands, dress and leg: cut it free before anything is baked from the geometry

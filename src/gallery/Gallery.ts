@@ -113,7 +113,7 @@ export class Gallery {
     });
     // antagonists: who hunts you in a new game (Settings play.antagonist, read by the hunt when a run begins: hunt/hollow.ts)
     this.q('.gl-pick').addEventListener('click', () => { const a = this.roster[this.who]; if (this.mode !== 'antagonists' || !a?.hunts) return; this.app.settings.play.antagonist = a.id === 'hollow' ? 'hollow' : 'huntress'; this.app.applyAll(); this.button(); });
-    // the Hollow: a picture from the player's own device on his face (characters/hollowFace): kept in this browser only, never sent anywhere
+    // the Hollow: a picture from the player's own device, taped to a cardboard box over his head (characters/hollowFace): kept in this browser only, never sent anywhere
     const file = this.q<HTMLInputElement>('.gl-face input'), note = this.q('.gl-face p');
     const say = (text: string, bad = false): void => { note.textContent = text; note.classList.toggle('bad', bad); };
     this.q('.gl-face-pick').addEventListener('click', () => { file.value = ''; file.click(); });
