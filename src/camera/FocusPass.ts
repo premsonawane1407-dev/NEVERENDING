@@ -79,7 +79,23 @@ export class FocusPass {
     const soft = this.gauss(gl, target.texture, w, h, this.a, this.b, 1.25);
     const u = this.over.uniforms as { tSrc: { value: Texture | null }; uK: { value: number } }; u.tSrc.value = soft; u.uK.value = k;
     gl.autoClear = false; this.draw(gl, this.over, target); gl.autoClear = true; gl.setRenderTarget(null);
+    this.kept = k >= 0.999 ? { w: target.width, h: target.height } : null; if (!this.kept) this.hazeKept = false;
   }
+
+  /**
+   * The game is paused while the thing is fully raised (LabApp.frame), so the world behind it does not change: the blurred picture of the last full frame (k = 1)
+   * is kept and laid down again each frame, and the world, the haze and the hands are not drawn at all. Pausing the world behind an inspected item is what
+   * Resident Evil 2 and 4 do (their inspection screen stops the game).
+   */
+  private kept: { w: number; h: number } | null = null;
+  hasStill(target: WebGLRenderTarget): boolean { return !!this.kept && !!this.b && this.kept.w === target.width && this.kept.h === target.height; }
+  drawStill(gl: WebGLRenderer, target: WebGLRenderTarget): void {
+    const u = this.over.uniforms as { tSrc: { value: Texture | null }; uK: { value: number } }; u.tSrc.value = this.b!.texture; u.uK.value = 1;
+    gl.autoClear = false; this.draw(gl, this.over, target); gl.autoClear = true; gl.setRenderTarget(null);
+  }
+  forgetStill(): void { this.kept = null; this.hazeKept = false; }
+  private hazeKept = false;
+  /** the haze as it was when the picture was kept (null if there was none) */ get keptHaze(): Texture | null { return this.hazeKept && this.vm ? this.vm.texture : null; }
 
   /** Step 3: the render target the object is drawn into (cleared to nothing), the size and multisampling of the scene's. */
   objectTarget(gl: WebGLRenderer, like: WebGLRenderTarget): WebGLRenderTarget {
@@ -100,7 +116,7 @@ export class FocusPass {
     this.va = this.size(this.va, w, h); this.vb = this.size(this.vb, w, h); this.vm = this.size(this.vm, w, h);
     const soft = this.gauss(gl, vol, w, h, this.va, this.vb, 1);
     const u = this.mixer.uniforms as { tA: { value: Texture | null }; tB: { value: Texture | null }; uK: { value: number } }; u.tA.value = vol; u.tB.value = soft; u.uK.value = k;
-    this.draw(gl, this.mixer, this.vm); gl.setRenderTarget(null);
+    this.draw(gl, this.mixer, this.vm); gl.setRenderTarget(null); this.hazeKept = k >= 0.999;
     return this.vm.texture;
   }
 

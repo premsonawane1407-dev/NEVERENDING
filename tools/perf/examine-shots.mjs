@@ -39,9 +39,18 @@ await withPage({ gpu: 'igpu', width: 960, height: 540, query: '?menu&intro=0&gat
     await E(() => { const X = window.__X, st = X.app.story; st.examine.begin({ id: 'shot', root: X.thing, w: 0.16, h: 0.18, hasBack: false, takeable: false }); X.run(0.15); });
     await snap(`${tag}-2-raising`);
     await E(() => window.__X.run(1.0)); await snap(`${tag}-3-held`);
+    // held: the world is paused and its blurred picture kept; count what one frame draws, and whether the street moved in a second (rain, lamps)
+    const held = await E(() => { const X = window.__X, app = X.app, gl = app.renderer.gl; X.run(0.02); X.draw(); const calls = gl.info.render.calls, tris = gl.info.render.triangles; const t0 = app.lab.update === undefined ? 0 : app.time;
+      const px = () => { const c = gl.getContext(); const w = c.drawingBufferWidth, h = c.drawingBufferHeight, b = new Uint8Array(w * h * 4); c.readPixels(0, 0, w, h, c.RGBA, c.UNSIGNED_BYTE, b); return b; };
+      X.draw(); const a = px(); X.run(1); X.draw(); const b = px(); let moved = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) moved++;
+      return { calls, triangles: tris, still: app.renderer.focus.still, movedPixelsIn1s: moved, t0 }; });
+    console.log(tag, 'while held', JSON.stringify(held));
     await E(() => { const X = window.__X; X.app.story.examine.end(false); X.run(1.0); });
     await snap(`${tag}-4-put-back`);
   };
+  // the same frame in the street with nothing held, for the count
+  const free = await E(() => { const X = window.__X, gl = X.app.renderer.gl; X.draw(); return { calls: gl.info.render.calls, triangles: gl.info.render.triangles }; });
+  console.log('street, nothing held', JSON.stringify(free));
   await look('street');
   // right up against a house wall, facing it
   const wall = await E(() => {
