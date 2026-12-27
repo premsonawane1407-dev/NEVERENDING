@@ -20,6 +20,7 @@ import { PLAYERS, ROSTER, type Antagonist, type Form, type Move, type SawAct } f
 import { HollowPose, hollowRest } from '../characters/animation/HollowPose';
 import { HOLLOW_MODEL } from '../hunt/hollow';
 import { buildStudio, type StudioSet } from './studioSet';
+import { chooseHollowFace, hasHollowFace, hollowFaceProblem, onHollowFaceChange, removeHollowFace } from '../characters/hollowFace/HollowFace';
 
 export type StudioMode = 'antagonists' | 'protagonists';
 /** someone standing in the light: a monster, or one of the people you can play */
@@ -70,6 +71,10 @@ const CSS = `
 .gl-root .gl-name button{pointer-events:auto;font-size:30px;letter-spacing:0;line-height:1}
 .gl-root.near .gl-name,.gl-root.near .gl-hint{opacity:.16}.gl-name,.gl-hint{transition:opacity .4s}
 .gl-back{position:absolute;left:5vw;bottom:5vh}.gl-play{position:absolute;right:5vw;bottom:5vh}.gl-pick{position:absolute;right:5vw;bottom:calc(5vh + 46px)}
+.gl-face{position:absolute;right:5vw;bottom:calc(5vh + 92px);display:flex;flex-direction:column;align-items:flex-end;gap:.1em;max-width:min(40vw,360px);text-align:right}
+.gl-face input{display:none}
+.gl-face p{margin:.3em 0 0;font-size:10.5px;letter-spacing:.12em;line-height:1.5;color:#85857c;text-shadow:0 0 10px #000,0 0 3px #000}
+.gl-face p.bad{color:#b4584e}
 .gl-hint{position:absolute;left:0;right:0;bottom:1.8vh;text-align:center;font-size:9.5px;letter-spacing:.32em;text-transform:uppercase;color:#47473f;pointer-events:none}
 .gl-load{position:absolute;left:0;right:0;top:44%;text-align:center;letter-spacing:.46em;text-transform:uppercase;color:#6f6e66;pointer-events:none}
 `;
@@ -98,6 +103,7 @@ export class Gallery {
     root.innerHTML = `<div class="gl-drag"></div><div class="gl-words left" data-k="forms"></div><div class="gl-words right" data-k="moves"></div>
       <div class="gl-name"><button type="button" class="gl-prev" aria-label="Previous">&#8249;</button><div aria-live="polite"><b></b><span></span></div><button type="button" class="gl-next" aria-label="Next">&#8250;</button></div>
       <div class="gl-load"></div><button type="button" class="gl-back">Back</button><button type="button" class="gl-play">Play as her</button><button type="button" class="gl-pick">Choose</button>
+      <div class="gl-face" data-k="face"><input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif" aria-label="A picture for his face"><button type="button" class="gl-face-pick">Give him a face</button><button type="button" class="gl-face-off">His own face</button><p aria-live="polite"></p></div>
       <div class="gl-hint"></div>`;
     document.body.appendChild(root);
     this.q('.gl-back').addEventListener('click', () => this.close());
@@ -107,6 +113,16 @@ export class Gallery {
     });
     // antagonists: who hunts you in a new game (Settings play.antagonist, read by the hunt when a run begins: hunt/hollow.ts)
     this.q('.gl-pick').addEventListener('click', () => { const a = this.roster[this.who]; if (this.mode !== 'antagonists' || !a?.hunts) return; this.app.settings.play.antagonist = a.id === 'hollow' ? 'hollow' : 'huntress'; this.app.applyAll(); this.button(); });
+    // the Hollow: a picture from the player's own device on his face (characters/hollowFace): kept in this browser only, never sent anywhere
+    const file = this.q<HTMLInputElement>('.gl-face input'), note = this.q('.gl-face p');
+    const say = (text: string, bad = false): void => { note.textContent = text; note.classList.toggle('bad', bad); };
+    this.q('.gl-face-pick').addEventListener('click', () => { file.value = ''; file.click(); });
+    file.addEventListener('change', () => {
+      const f = file.files?.[0]; if (!f) return; say('Developing…');
+      void chooseHollowFace(f).then(({ problem, kept }) => { if (problem) say(hollowFaceProblem(problem), true); else say(kept ? 'Kept in this browser only. Nothing is sent anywhere.' : 'On him for now. This browser would not keep it for next time.'); this.button(); });
+    });
+    this.q('.gl-face-off').addEventListener('click', () => { void removeHollowFace().then(() => { say('His own face again. The picture is deleted from this browser.'); this.button(); }); });
+    onHollowFaceChange(() => this.button());
     this.q('.gl-prev').addEventListener('click', () => this.cycle(-1)); this.q('.gl-next').addEventListener('click', () => this.cycle(1));
     const drag = this.q('.gl-drag'); let held = -1;
     drag.addEventListener('pointerdown', (e) => { held = e.pointerId; drag.setPointerCapture(e.pointerId); });
@@ -166,6 +182,10 @@ export class Gallery {
     const k = this.q<HTMLButtonElement>('.gl-pick'), hunts = this.mode === 'antagonists' && !!a.hunts && a.forms.length > 0, mine = hunts && this.app.settings.play.antagonist === (a.id === 'hollow' ? 'hollow' : 'huntress');
     k.style.display = hunts ? '' : 'none'; k.textContent = mine ? 'Hunts you' : 'Choose'; k.disabled = mine; k.classList.toggle('sel', mine);
     k.title = 'Who hunts you in a new game';
+    const face = this.q('.gl-face'), his = this.mode === 'antagonists' && a.id === 'hollow' && a.forms.length > 0;
+    face.style.display = his ? '' : 'none'; this.q<HTMLButtonElement>('.gl-face-pick').textContent = hasHollowFace() ? 'Another face' : 'Give him a face';
+    this.q('.gl-face-off').style.display = his && hasHollowFace() ? '' : 'none';
+    if (!his) { const p = this.q('.gl-face p'); p.textContent = ''; p.classList.remove('bad'); }
   }
 
   /** their street shading is made to survive the torch; here the one lamp is allowed to light them, with next to nothing filling the shadows */

@@ -8,6 +8,7 @@ import { applyCharacterLook, type LookHandle } from './CharacterLook';
 import { CALM, CHAINSAW, CRYING, DISTRESSED, HOLLOW, HOLLOW_STILL, HUNTER, HumanAnimator, WEEPER, type Style } from './animation/HumanAnimator';
 import { SoftTissue } from './realism/SoftTissue';
 import { prepareSaw } from '../hunt/splitWelds';
+import { applyHollowFace } from './hollowFace/HollowFace';
 
 export const STYLES: Record<string, Style> = { calm: CALM, distressed: DISTRESSED, hunter: HUNTER, chainsaw: CHAINSAW, crying: CRYING, weeper: WEEPER, hollow: HOLLOW, 'hollow-still': HOLLOW_STILL };
 
@@ -37,6 +38,8 @@ export class CharacterModel {
     this.look = typeof location !== 'undefined' && /[?&]nocharlook\b/.test(location.search) ? null : applyCharacterLook(this.material);
     for (const m of this.lods) if (m) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; }   // (skinned later: the bind-pose bounds would be wrong)
     this.select(0);
+    // the Hollow: the player's own face picture, if they chose one (hollowFace/HollowFace.ts); placed from the bind pose, so before anything moves a bone
+    if (this.material.name === 'hollow' || style.startsWith('hollow')) applyHollowFace(this.material, this.lods.filter((m): m is SkinnedMesh => !!m && (m as SkinnedMesh).isSkinnedMesh), this.root);
     let rigged = false; scene.traverse((o) => { if ((o as Mesh & { isSkinnedMesh?: boolean }).isSkinnedMesh) rigged = true; });
     this.animator = rigged ? new HumanAnimator(this.root, seed) : null; if (this.animator) this.animator.style = { ...(STYLES[style] ?? CALM) };
     // the chainsaw is one surface with her hands, dress and leg: cut it free before anything is baked from the geometry
