@@ -5,24 +5,26 @@ import { MUSIC_TRACKS } from '../../src/audio/music.data';
 const calm: MusicInput = { fear: 0, state: 'dormant', safe: false };
 const run = (p: MusicPlan, i: MusicInput, seconds: number, dt = 0.1) => { let m = p.mix; for (let t = 0; t < seconds; t += dt) m = p.update(i, dt); return { ...m }; };
 
-describe('music plan (Resident Evil rules, docs/EXPANSION/RE_REFERENCES.md)', () => {
-  it('exploring is silent for minutes, then a drone comes and goes', () => {
-    const p = new MusicPlan(() => 0.5, 2);
-    expect(run(p, calm, PACE.quietMin - 5).explore).toBe(0);                           // the first two and a half minutes: nothing
-    const quiet = PACE.quietMin + (PACE.quietMax - PACE.quietMin) * 0.5;
-    const m = run(p, calm, quiet - PACE.quietMin + 5 + 30);
-    expect(m.explore).toBeGreaterThan(MIX.explore * 0.9);                               // a drone has come in
-    const after = run(p, calm, PACE.droneMax + 60);
-    expect(after.explore).toBeLessThan(0.02);                                           // and gone again
+describe('music plan (rules in docs/EXPANSION/RE_REFERENCES.md, "Music")', () => {
+  it('exploring has a soft bed the whole time, after a few calm seconds', () => {
+    const p = new MusicPlan(() => 0.5, 3);
+    expect(run(p, calm, PACE.settle - 1).explore).toBe(0);                              // a moment to settle
+    expect(run(p, calm, 30).explore).toBeGreaterThan(MIX.explore * 0.9);                // then the bed is in
+    expect(MIX.explore).toBeLessThan(MIX.tension * 0.75);                               // and it is soft: under the tension layer
+    let quietest = 1; for (let t = 0; t < 600; t += 1) quietest = Math.min(quietest, run(p, calm, 1).explore);
+    expect(quietest).toBeLessThan(MIX.explore * 0.5); expect(quietest).toBeGreaterThan(0);   // a breath between beds, never long silence
   });
-  it('the next drone is the other track', () => {
-    const p = new MusicPlan(() => 0, 2); const first = (run(p, calm, PACE.quietMin + 1), p.mix.exploreTrack);
-    run(p, calm, PACE.droneMin + 1); run(p, calm, PACE.quietMin + 1); expect(p.mix.exploreTrack).not.toBe(first);
+  it('after a bed and its breath the next bed comes in, and they cross over', () => {
+    const p = new MusicPlan(() => 0, 3); run(p, calm, PACE.settle + 1); const first = p.mix.exploreTrack;
+    run(p, calm, PACE.bedMin + PACE.breathMin + 1); expect(p.mix.exploreTrack).not.toBe(first);
+    expect(p.mix.exploreLevels[first]).toBeGreaterThan(0);                              // the old one is still fading as the new one rises
+    run(p, calm, 60); expect(p.mix.exploreLevels[first]).toBeLessThan(0.01); expect(p.mix.exploreLevels[p.mix.exploreTrack]).toBeGreaterThan(MIX.explore * 0.9);
   });
   it('tension rises quickly with her closeness and stops the drone', () => {
-    const p = new MusicPlan(() => 0, 2); run(p, calm, PACE.quietMin + 20);
+    const p = new MusicPlan(() => 0, 3); run(p, calm, 30);
     const far = run(p, { fear: 0.2, state: 'stalk', safe: false }, 4), near = run(p, { fear: 0.9, state: 'stalk', safe: false }, 4);
     expect(far.tension).toBeGreaterThan(0.2); expect(near.tension).toBeGreaterThan(far.tension); expect(near.explore).toBeLessThan(0.05);
+    expect(run(p, calm, 40).explore).toBeGreaterThan(MIX.explore * 0.9);              // and once she has gone, it comes back
   });
   it('the charge steps the music back for the saw', () => {
     const p = new MusicPlan(); const stalk = run(p, { fear: 0.9, state: 'stalk', safe: false }, 6).tension;
@@ -43,7 +45,7 @@ describe('music plan (Resident Evil rules, docs/EXPANSION/RE_REFERENCES.md)', ()
   });
   it('every role the plan plays has a track', () => {
     const roles = new Set(Object.values(MUSIC_TRACKS).map((t) => t.role));
-    for (const r of ['explore', 'safe', 'tension', 'hunt', 'story', 'prologue']) expect(roles.has(r as never), r).toBe(true);
+    for (const r of ['explore', 'safe', 'tension', 'hunt', 'story', 'prologue', 'menu']) expect(roles.has(r as never), r).toBe(true);
     for (const [id, t] of Object.entries(MUSIC_TRACKS)) expect(t.duration, id).toBeGreaterThan(30);
   });
 });

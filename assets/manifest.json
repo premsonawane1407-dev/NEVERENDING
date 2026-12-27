@@ -59,7 +59,7 @@
       "processing": [
         {
           "at": "2026-12-18T18:28:11.063Z",
-          "step": "toktx KTX2: color ETC1S q192 (sRGB) · rough/ao ETC1S q160 (linear) · normal UASTC lvl2 + zstd18; mipmaps; tiers 1k + 512"
+          "step": "toktx KTX2: color ETC1S q192 (sRGB) \u00b7 rough/ao ETC1S q160 (linear) \u00b7 normal UASTC lvl2 + zstd18; mipmaps; tiers 1k + 512"
         }
       ],
       "files": [
@@ -180,7 +180,7 @@
       "processing": [
         {
           "at": "2026-12-18T18:28:14.999Z",
-          "step": "toktx KTX2: color ETC1S q192 (sRGB) · rough/ao ETC1S q160 (linear) · normal UASTC lvl2 + zstd18; mipmaps; tiers 1k + 512"
+          "step": "toktx KTX2: color ETC1S q192 (sRGB) \u00b7 rough/ao ETC1S q160 (linear) \u00b7 normal UASTC lvl2 + zstd18; mipmaps; tiers 1k + 512"
         }
       ],
       "files": [
@@ -288,7 +288,7 @@
       "processing": [
         {
           "at": "2026-12-18T18:28:24.421Z",
-          "step": "toktx KTX2: color ETC1S q192 (sRGB) · rough/ao ETC1S q160 (linear) · normal UASTC lvl2 + zstd18; mipmaps; tiers 1k + 512"
+          "step": "toktx KTX2: color ETC1S q192 (sRGB) \u00b7 rough/ao ETC1S q160 (linear) \u00b7 normal UASTC lvl2 + zstd18; mipmaps; tiers 1k + 512"
         }
       ],
       "files": [
@@ -2119,7 +2119,7 @@
       "downloadedAt": "2026-12-25T17:38:29.897Z",
       "pageUrl": "https://polyhaven.com/a/Television_01",
       "authors": [
-        "Gabriel Radić"
+        "Gabriel Radi\u0107"
       ],
       "licenseNote": "Poly Haven: all assets CC0 (polyhaven.com/license). No credit required.",
       "files": [
@@ -2609,7 +2609,7 @@
       "downloadedAt": "2026-12-25T17:38:34.755Z",
       "pageUrl": "https://polyhaven.com/a/dining_table",
       "authors": [
-        "Aron Łyczek"
+        "Aron \u0141yczek"
       ],
       "licenseNote": "Poly Haven: all assets CC0 (polyhaven.com/license). No credit required.",
       "files": [
@@ -3269,7 +3269,7 @@
       "downloadedAt": "2026-12-25T17:38:41.375Z",
       "pageUrl": "https://polyhaven.com/a/vintage_day_bed",
       "authors": [
-        "Aron Łyczek"
+        "Aron \u0141yczek"
       ],
       "licenseNote": "Poly Haven: all assets CC0 (polyhaven.com/license). No credit required.",
       "files": [
@@ -4110,7 +4110,7 @@
       "processing": [
         {
           "at": "2026-12-26T09:17:44.366Z",
-          "step": "KTX2 via basis_universal (ktx2-encoder): color ETC1S q192 (sRGB) · rough/ao ETC1S q160 (linear) · normal UASTC lvl2 + zstd; mipmaps; tiers 1k + 512 (tools/assets/interior-tex.mjs)"
+          "step": "KTX2 via basis_universal (ktx2-encoder): color ETC1S q192 (sRGB) \u00b7 rough/ao ETC1S q160 (linear) \u00b7 normal UASTC lvl2 + zstd; mipmaps; tiers 1k + 512 (tools/assets/interior-tex.mjs)"
         }
       ],
       "outputs": [
@@ -4223,7 +4223,7 @@
       "processing": [
         {
           "at": "2026-12-26T09:18:05.169Z",
-          "step": "KTX2 via basis_universal (ktx2-encoder): color ETC1S q192 (sRGB) · rough/ao ETC1S q160 (linear) · normal UASTC lvl2 + zstd; mipmaps; tiers 1k + 512 (tools/assets/interior-tex.mjs)"
+          "step": "KTX2 via basis_universal (ktx2-encoder): color ETC1S q192 (sRGB) \u00b7 rough/ao ETC1S q160 (linear) \u00b7 normal UASTC lvl2 + zstd; mipmaps; tiers 1k + 512 (tools/assets/interior-tex.mjs)"
         }
       ],
       "outputs": [
@@ -4328,7 +4328,7 @@
       "processing": [
         {
           "at": "2026-12-26T09:18:24.688Z",
-          "step": "KTX2 via basis_universal (ktx2-encoder): color ETC1S q192 (sRGB) · rough/ao ETC1S q160 (linear) · normal UASTC lvl2 + zstd; mipmaps; tiers 1k + 512 (tools/assets/interior-tex.mjs)"
+          "step": "KTX2 via basis_universal (ktx2-encoder): color ETC1S q192 (sRGB) \u00b7 rough/ao ETC1S q160 (linear) \u00b7 normal UASTC lvl2 + zstd; mipmaps; tiers 1k + 512 (tools/assets/interior-tex.mjs)"
         }
       ],
       "outputs": [
@@ -4433,7 +4433,7 @@
       "processing": [
         {
           "at": "2026-12-26T09:18:44.104Z",
-          "step": "KTX2 via basis_universal (ktx2-encoder): color ETC1S q192 (sRGB) · rough/ao ETC1S q160 (linear) · normal UASTC lvl2 + zstd; mipmaps; tiers 1k + 512 (tools/assets/interior-tex.mjs)"
+          "step": "KTX2 via basis_universal (ktx2-encoder): color ETC1S q192 (sRGB) \u00b7 rough/ao ETC1S q160 (linear) \u00b7 normal UASTC lvl2 + zstd; mipmaps; tiers 1k + 512 (tools/assets/interior-tex.mjs)"
         }
       ],
       "outputs": [
@@ -4463,86 +4463,6 @@
         }
       ],
       "shippedBytes": 2092381
-    },
-    {
-      "id": "opengameart/searching",
-      "name": "Searching",
-      "source": "opengameart",
-      "role": "music (explore): short warm, noisy drone loop: the odd low bed while exploring",
-      "license": "CC0-1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-25T18:26:09.090Z",
-      "pageUrl": "https://opengameart.org/content/searching",
-      "authors": [
-        "yd"
-      ],
-      "licenseNote": "CC0 1.0 as stated on the OpenGameArt page; credit given anyway.",
-      "files": [
-        {
-          "path": "Searching.ogg",
-          "bytes": 2113188,
-          "sha256": "add2ee7931fd0c53f2804220e7355b10b38dbf5ab2b4dfdd415b61d8e14e51c8"
-        }
-      ],
-      "origin": [
-        {
-          "url": "https://opengameart.org/sites/default/files/Searching.ogg"
-        }
-      ],
-      "processing": [
-        {
-          "at": "2026-12-25T18:26:09.111Z",
-          "step": "ffmpeg: silence trimmed, two-pass loudnorm to -24 LUFS (measured -14.80 LUFS), 48 kHz stereo, Opus 96 kb/s VBR (tools/assets/music.mjs)"
-        }
-      ],
-      "outputs": [
-        {
-          "path": "public/assets/audio/music/explore_searching.ogg",
-          "bytes": 1522300
-        }
-      ],
-      "totalBytes": 2113188,
-      "shippedBytes": 1522300
-    },
-    {
-      "id": "opengameart/dark-ambient-drone",
-      "name": "Dark Ambient Drone",
-      "source": "opengameart",
-      "role": "music (explore): evolving dark ambient texture, loop version",
-      "license": "CC0-1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "downloadedAt": "2026-12-25T18:28:13.370Z",
-      "pageUrl": "https://opengameart.org/content/dark-ambient-drone",
-      "authors": [
-        "Tsorthan Grove"
-      ],
-      "licenseNote": "CC0 1.0 as stated on the OpenGameArt page; credit given anyway.",
-      "files": [
-        {
-          "path": "dark_ambient_drone_loop.flac",
-          "bytes": 32102532,
-          "sha256": "61f75d1632478be934d9af3a8cbcca4ac27ac23b8780b2f9a776ab3a64ad0f1c"
-        }
-      ],
-      "origin": [
-        {
-          "url": "https://opengameart.org/sites/default/files/dark_ambient_drone_loop.flac"
-        }
-      ],
-      "processing": [
-        {
-          "at": "2026-12-25T18:28:13.434Z",
-          "step": "ffmpeg: silence trimmed, two-pass loudnorm to -24 LUFS (measured -21.59 LUFS), 48 kHz stereo, Opus 96 kb/s VBR (tools/assets/music.mjs)"
-        }
-      ],
-      "outputs": [
-        {
-          "path": "public/assets/audio/music/explore_drone.ogg",
-          "bytes": 3794463
-        }
-      ],
-      "totalBytes": 32102532,
-      "shippedBytes": 3794463
     },
     {
       "id": "opengameart/at-the-end-of-hope",
@@ -10353,7 +10273,7 @@
       "processing": [
         {
           "at": "2026-12-26T09:19:05.644Z",
-          "step": "KTX2 via basis_universal (ktx2-encoder): color ETC1S q192 (sRGB) · rough/ao ETC1S q160 (linear) · normal UASTC lvl2 + zstd; mipmaps; tiers 1k + 512 (tools/assets/interior-tex.mjs)"
+          "step": "KTX2 via basis_universal (ktx2-encoder): color ETC1S q192 (sRGB) \u00b7 rough/ao ETC1S q160 (linear) \u00b7 normal UASTC lvl2 + zstd; mipmaps; tiers 1k + 512 (tools/assets/interior-tex.mjs)"
         }
       ],
       "outputs": [
@@ -11064,7 +10984,168 @@
         }
       ],
       "sha256": "b82f6581f117279000c895f83bbaaefbc20056e34c73537cc35848d2cbfc3946"
+    },
+    {
+      "id": "opengameart/unsolved-investigation",
+      "name": "Unsolved Investigation",
+      "source": "opengameart",
+      "role": "music (explore): soft, dark, mysterious score-style seamless loop, written to sit under sound effects (the AAA way): the bed while exploring",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-27T07:47:06.948Z",
+      "pageUrl": "https://opengameart.org/content/unsolved-investigation",
+      "authors": [
+        "isaiah658"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the OpenGameArt page; credit given anyway.",
+      "files": [
+        {
+          "path": "Unsolved-Investigation-isaiah658.wav",
+          "bytes": 8467244,
+          "sha256": "47c7db1ed04ba0e4ea62d2543aca3f961694bc0feca1b79126bef3f691371042"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/Unsolved-Investigation-isaiah658.wav"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-27T07:47:06.974Z",
+          "step": "ffmpeg: silence trimmed, filtered (highshelf=f=2500:g=-5,lowpass=f=7000), two-pass loudnorm to -24 LUFS (measured -21.08 LUFS), 48 kHz stereo, Opus 96 kb/s VBR (tools/assets/music.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/music/explore_unsolved.ogg",
+          "bytes": 693946
+        }
+      ],
+      "totalBytes": 8467244,
+      "shippedBytes": 693946
+    },
+    {
+      "id": "opengameart/echoes-of-the-past",
+      "name": "Echoes of the Past",
+      "source": "opengameart",
+      "role": "music (explore): slow, thoughtful, mysterious seamless loop in the manner of the first Silent Hill games: the next bed while exploring",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-27T07:47:09.662Z",
+      "pageUrl": "https://opengameart.org/content/echoes-of-the-past",
+      "authors": [
+        "isaiah658"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the OpenGameArt page; credit given anyway.",
+      "files": [
+        {
+          "path": "echoes_of_the_past.wav",
+          "bytes": 8466476,
+          "sha256": "ec149d7daceb8d0d5f20816ae401d8e04ea8e5960fc558d378c2c27139835292"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/echoes_of_the_past.wav"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-27T07:47:09.679Z",
+          "step": "ffmpeg: silence trimmed, filtered (highshelf=f=2500:g=-5,lowpass=f=7000), two-pass loudnorm to -24 LUFS (measured -15.04 LUFS), 48 kHz stereo, Opus 96 kb/s VBR (tools/assets/music.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/music/explore_echoes.ogg",
+          "bytes": 598635
+        }
+      ],
+      "totalBytes": 8466476,
+      "shippedBytes": 598635
+    },
+    {
+      "id": "opengameart/mysterious-ambience-song21",
+      "name": "Mysterious Ambience (song21)",
+      "source": "opengameart",
+      "role": "music (menu): quiet piano textures and arpeggios, mysterious: under the main menu",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadedAt": "2026-12-27T07:48:07.172Z",
+      "pageUrl": "https://opengameart.org/content/mysterious-ambience-song21",
+      "authors": [
+        "cynicmusic"
+      ],
+      "licenseNote": "CC0 1.0 as stated on the OpenGameArt page; credit given anyway.",
+      "files": [
+        {
+          "path": "song21_0.mp3",
+          "bytes": 466283,
+          "sha256": "9b83b4c7e86ade6aeeffa71e2d928c3d84be30802c239151eaae7365f12d9151"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/song21_0.mp3"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-27T07:48:07.174Z",
+          "step": "ffmpeg: silence trimmed, filtered (highshelf=f=2500:g=-5,lowpass=f=7000), two-pass loudnorm to -24 LUFS (measured -13.45 LUFS), 48 kHz stereo, Opus 96 kb/s VBR (tools/assets/music.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/music/menu_song21.ogg",
+          "bytes": 581375
+        }
+      ],
+      "totalBytes": 466283,
+      "shippedBytes": 581375
+    },
+    {
+      "id": "opengameart/fading-light",
+      "name": "Fading Light",
+      "source": "opengameart",
+      "role": "music (explore): slow, even, softly mysterious loopable piece: the third bed while exploring",
+      "license": "CC-BY-3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "downloadedAt": "2026-12-27T07:47:23.316Z",
+      "pageUrl": "https://opengameart.org/content/fading-light",
+      "authors": [
+        "Hitctrl"
+      ],
+      "licenseNote": "CC-BY 3.0 as stated on the OpenGameArt page: credit required.",
+      "files": [
+        {
+          "path": "Fading Light.ogg",
+          "bytes": 2779064,
+          "sha256": "0c13d58582927666a839544e61823759e9751e86f5c5dbf00d67a0fe1854d793"
+        }
+      ],
+      "origin": [
+        {
+          "url": "https://opengameart.org/sites/default/files/Fading%20Light.ogg"
+        }
+      ],
+      "processing": [
+        {
+          "at": "2026-12-27T07:47:23.326Z",
+          "step": "ffmpeg: silence trimmed, filtered (highshelf=f=2500:g=-5,lowpass=f=7000), two-pass loudnorm to -24 LUFS (measured -11.77 LUFS), 48 kHz stereo, Opus 96 kb/s VBR (tools/assets/music.mjs)"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "public/assets/audio/music/explore_fading.ogg",
+          "bytes": 2710236
+        }
+      ],
+      "totalBytes": 2779064,
+      "shippedBytes": 2710236,
+      "creditText": "\"Fading Light\" by Hitctrl (https://opengameart.org/content/fading-light), CC-BY 3.0. Treble softened, silence trimmed, levelled and re-encoded."
     }
   ],
-  "updated": "2026-12-26T18:22:56.791Z"
+  "updated": "2026-12-27T07:48:07.174Z"
 }

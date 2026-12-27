@@ -16,7 +16,7 @@ await withPage({ width: 960, height: 540, query: '?world=city&play&hunt=now&nogu
     const out = [];
     for (let t = 0; t < seconds; t += 3) {
       step(180); await new Promise((r) => setTimeout(r, 120));
-      const m = h.music?.plan.mix; out.push({ t: t + 3, state: h.hunt.state, fear: +h.hunt.fear.toFixed(2), ...(m ? Object.fromEntries(Object.entries(m).map(([k, v]) => [k, +(+v).toFixed(2)])) : { music: 'none' }) });
+      const m = h.music?.plan.mix; out.push({ t: t + 3, state: h.hunt.state, fear: +h.hunt.fear.toFixed(2), ...(m ? Object.fromEntries(Object.entries(m).map(([k, v]) => [k, Array.isArray(v) ? v.map((x) => +x.toFixed(2)) : +(+v).toFixed(2)])) : { music: 'none' }) });
     }
     const voices = h.music ? [...h.music.voices.entries()].map(([id, v]) => ({ id, ready: v.el.readyState, error: v.el.error?.code ?? null, paused: v.el.paused, time: +v.el.currentTime.toFixed(1), gain: +v.gain.gain.value.toFixed(2) })) : [];
     return { out, voices, ctx: h.music ? app.menu?.audioEngine?.ctx.state ?? 'own' : 'none' };

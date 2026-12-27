@@ -38,25 +38,27 @@ for (const it of list) {
   if (force || !existsSync(src)) await download(fileUrl, src);
   const out = resolve(root, 'public/assets/audio/music', `${it.id}.ogg`); mkdirSync(dirname(out), { recursive: true });
   // pass 1: measure loudness; pass 2: normalise to -24 LUFS (two-pass loudnorm), trim leading/trailing silence of a loop, Opus 96k
-  const meas = run(['-i', src, '-af', 'loudnorm=I=-24:TP=-2:LRA=11:print_format=json', '-f', 'null', '-']);
+  const pre = it.filter ? `${it.filter},` : '';
+  const meas = run(['-i', src, '-af', `${pre}loudnorm=I=-24:TP=-2:LRA=11:print_format=json`, '-f', 'null', '-']);
   const j = JSON.parse(meas.slice(meas.lastIndexOf('{'), meas.lastIndexOf('}') + 1));
   const trim = it.loop ? 'silenceremove=start_periods=1:start_threshold=-60dB:start_silence=0.02,areverse,silenceremove=start_periods=1:start_threshold=-60dB:start_silence=0.02,areverse,' : '';
-  run(['-i', src, '-af', `${trim}loudnorm=I=-24:TP=-2:LRA=11:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true,aresample=48000`, '-ac', '2', '-c:a', 'libopus', '-b:a', '96k', '-vbr', 'on', out]);
+  run(['-i', src, '-af', `${trim}${pre}loudnorm=I=-24:TP=-2:LRA=11:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true,aresample=48000`, '-ac', '2', '-c:a', 'libopus', '-b:a', '96k', '-vbr', 'on', out]);
   const dur = +duration(out).toFixed(2);
   tracks[it.id] = { role: it.role, loop: it.loop, duration: dur, title: (html.match(/<title>([^<|]+)/) || [])[1]?.trim() ?? it.page, author: it.author };
   const [license, licenseUrl] = LICENSES[pick];
   const rec = { id: `opengameart/${it.page}`, name: tracks[it.id].title, source: 'opengameart', role: `music (${it.role}): ${it.note}`, license, licenseUrl, downloadedAt: new Date().toISOString(), pageUrl, authors: [it.author],
     licenseNote: pick === 'CC0' ? 'CC0 1.0 as stated on the OpenGameArt page; credit given anyway.' : `${pick} as stated on the OpenGameArt page: credit required.`,
     files: [{ path: it.file, bytes: statSync(src).size, sha256: await hashFile(src, 'sha256') }], origin: [{ url: fileUrl }],
-    processing: [{ at: new Date().toISOString(), step: `ffmpeg: ${it.loop ? 'silence trimmed, ' : ''}two-pass loudnorm to -24 LUFS (measured ${j.input_i} LUFS), 48 kHz stereo, Opus 96 kb/s VBR (tools/assets/music.mjs)` }],
+    processing: [{ at: new Date().toISOString(), step: `ffmpeg: ${it.loop ? 'silence trimmed, ' : ''}${it.filter ? `filtered (${it.filter}), ` : ''}two-pass loudnorm to -24 LUFS (measured ${j.input_i} LUFS), 48 kHz stereo, Opus 96 kb/s VBR (tools/assets/music.mjs)` }],
     outputs: [{ path: relative(root, out).replaceAll('\\', '/'), bytes: statSync(out).size }] };
+  if (pick !== 'CC0') rec.creditText = `"${rec.name}" by ${it.author} (${pageUrl}), ${pick}. ${it.filter ? 'Treble softened, ' : ''}${it.loop ? 'silence trimmed, ' : ''}levelled and re-encoded.`.replace(/\. ([a-z])/, (_, c) => '. ' + c.toUpperCase());
   rec.totalBytes = rec.files[0].bytes; rec.shippedBytes = rec.outputs[0].bytes;
   const i = manifest.assets.findIndex((a) => a.id === rec.id); if (i >= 0) manifest.assets[i] = rec; else manifest.assets.push(rec);
   console.log(it.id.padEnd(22), pick.padEnd(9), `${dur}s`, `${(rec.shippedBytes / 1024).toFixed(0)} KB`, `(was ${j.input_i} LUFS)`);
 }
 manifest.updated = new Date().toISOString(); writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
 writeFileSync(resolve(root, 'src/audio/music.data.ts'), `// Written by tools/assets/music.mjs: the music tracks in public/assets/audio/music/ (all from OpenGameArt; licences and credits in assets/manifest.json).
-export type MusicRole = 'explore' | 'safe' | 'tension' | 'hunt' | 'story' | 'prologue';
+export type MusicRole = 'explore' | 'safe' | 'tension' | 'hunt' | 'story' | 'prologue' | 'menu';
 export interface MusicTrack { role: MusicRole; loop: boolean; duration: number; title: string; author: string }
 export const MUSIC_TRACKS: Record<string, MusicTrack> = ${JSON.stringify(tracks, null, 2)};
 `);

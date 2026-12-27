@@ -18,6 +18,7 @@ import { HeroDetails } from '../details/HeroDetails';
 import { Ambience, LampVoices, type AmbienceLevels } from '../audio/Ambience';
 import { mulberry32 } from '../audio/rng';
 import { UiSounds } from '../audio/UiSounds';
+import { MenuMusic } from '../audio/Music';
 import type { SoundName } from '../audio/synth';
 import { TIME_KEY, type LabApp } from '../lab/LabApp';
 import { patchMaterial } from '../world/materials';
@@ -71,7 +72,7 @@ export class MenuDirector {
   /** For each managed lamp (far to near): its rank among the lamps ahead of the camera that the outage takes (0 = farthest), or -1. */
   readonly outageRank: number[] = [];
   private hd: HeroDetails | null = null; private distant: DistantNoises | null = null;
-  private engine: AudioEngine | null = null; private sounds: UiSounds | null = null; private bed: Ambience | null = null; private voices: LampVoices | null = null; private parts: ScriptParts | null = null;
+  private engine: AudioEngine | null = null; private sounds: UiSounds | null = null; private menuMusic: MenuMusic | null = null; private bed: Ambience | null = null; private voices: LampVoices | null = null; private parts: ScriptParts | null = null;
   private scriptI = 0; private audioDown = false;
   private readonly baseBias: number; private readonly heroGround: number; private readonly glide: number;
   private readonly tp: TrackPoint = { x: 0, z: 0, yaw: 0 };
@@ -163,7 +164,7 @@ export class MenuDirector {
   private startAudio(): void {
     try {
       const engine = (this.engine = new AudioEngine(this.app.settings.audio)); void engine.resume();
-      this.sounds = new UiSounds(engine); this.bed = new Ambience(engine, mulberry32(1234)); this.bed.externalGusts = !!this.hd; this.bed.start(); this.bed.set({ presence: 0, wind: 0, hum: 0, rumble: 0 }, 0.001);
+      this.sounds = new UiSounds(engine); this.menuMusic = new MenuMusic(engine); this.bed = new Ambience(engine, mulberry32(1234)); this.bed.externalGusts = !!this.hd; this.bed.start(); this.bed.set({ presence: 0, wind: 0, hum: 0, rumble: 0 }, 0.001);
       this.distant = new DistantNoises(engine, mulberry32(31)); this.voices = new LampVoices(engine, mulberry32(777)); this.lamps.forEach((m, i) => this.voices!.add(m.lamp.head.x, m.lamp.head.y, m.lamp.head.z, i >= this.lamps.length - HRTF_LAMPS));
       this.parts = { ambience: this.bed, lamps: this.voices, rng: mulberry32(4242) };
       // The browser may refuse to start sound until it has had a click or a key (always so with ?gate=0): the next one starts it, and the sound then catches up with the picture.
@@ -171,7 +172,7 @@ export class MenuDirector {
       const stop = (): void => { window.removeEventListener('pointerdown', again); window.removeEventListener('keydown', again); ctx.removeEventListener('statechange', started); this.stopKick = null; };
       const started = (): void => { if (ctx.state !== 'running') return; stop(); this.lateStart(); };
       window.addEventListener('pointerdown', again); window.addEventListener('keydown', again); ctx.addEventListener('statechange', started); this.stopKick = stop;
-    } catch (e) { console.warn('[menu] sound is unavailable:', e); this.engine = null; this.sounds = null; this.bed = null; this.voices = null; this.distant = null; this.parts = null; }
+    } catch (e) { console.warn('[menu] sound is unavailable:', e); this.engine = null; this.sounds = null; this.menuMusic = null; this.bed = null; this.voices = null; this.distant = null; this.parts = null; }
   }
   private stopKick: (() => void) | null = null;
   /** The sound became available after the opening had begun: put the bed and the lamps where the script says they are by now (events that came due while it was silent were dropped). */
@@ -179,9 +180,10 @@ export class MenuDirector {
     if (!this.bed || !this.voices || (this.t < 0.5 && this.flow.state === 'INTRO')) return;    // the ordinary start: the script is about to say it all anyway
     const levels: AmbienceLevels = { presence: 0, wind: 0, hum: 0, rumble: 0 }; for (const e of this.script) { if (e.t > this.t) break; if (e.kind === 'bed') Object.assign(levels, e.levels); }
     this.bed.set(levels, 1.5); this.lamps.forEach((m, i) => this.voices!.setLit(i, m.lamp.state !== 'dead', undefined, true));
+    if (this.flow.state === 'MENU_IDLE') this.menuMusic?.start();
   }
   /** The bed of the menu as it stands once the opening is over, for a menu that opens without the opening (?intro=0). */
-  private menuSoundsAtRest(): void { this.bed?.set(BED_AT_REST, 1.5); this.voices && this.lamps.forEach((_, i) => this.voices!.setLit(i, true, undefined, true)); }
+  private menuSoundsAtRest(): void { this.bed?.set(BED_AT_REST, 1.5); this.voices && this.lamps.forEach((_, i) => this.voices!.setLit(i, true, undefined, true)); this.menuMusic?.start(); }
 
   // ------------------------------------------------------------------------------------------------ lamps
   /** Every street lamp around the start of the opening (any direction: a lit lamp behind the camera would still light the road): they are dark at the start and ignite far to near. Originally dead lamps stay dead. */
@@ -280,6 +282,7 @@ export class MenuDirector {
   }
   private toMenu(): void {
     if (!this.flow.go('MENU_IDLE')) return; document.body.style.cursor = ''; this.ui.setInteractive(true); this.releaseLamps();
+    this.menuMusic?.start();   // the opening is over: the menu's quiet piano comes in under the street
   }
 
   /** Any key or click during the opening: through black, straight to the finished menu. Ignored in the first second, and when it is not the opening. */
@@ -308,7 +311,7 @@ export class MenuDirector {
   /** NEW GAME was chosen. Only possible from the idle menu, only once. */
   startNewGame(): boolean {
     if (!this.flow.acceptsMenuInput || !this.flow.go('MENU_TRANSITION')) return false;
-    this.ng = 0; this.ngFrame = sampleNewGame(0, this.app.settings.accessibility.reducedFlashing); this.ui.setInteractive(false); this.distant?.quiet(9);   // the click, the cloth and the first light have the stage
+    this.ng = 0; this.ngFrame = sampleNewGame(0, this.app.settings.accessibility.reducedFlashing); this.ui.setInteractive(false); this.distant?.quiet(9); this.menuMusic?.stop(2.5);   // the click, the cloth and the first light have the stage (the game's own music takes over)
     // the click that chose NEW GAME is the user gesture the browser needs to capture the mouse; it is held until the hand-over is finished
     if (!this.lockAsked) { this.lockAsked = true; this.app.play.input.requestLock(); }
     return true;
@@ -432,6 +435,6 @@ export class MenuDirector {
   get audioLog(): { ui: Array<[string, number]>; lamps: Array<[number, boolean]> } { return { ui: this.sounds?.log ?? [], lamps: this.voices?.events ?? [] }; }
   get soundOn(): boolean { return !!this.engine?.running; }
 
-  dispose(): void { window.removeEventListener('pagehide', this.onHide); document.removeEventListener('visibilitychange', this.onHide); this.hd?.dispose(); this.hd = null; for (const c of this.caps) { c.removeFromParent(); } this.caps[0] && (this.caps[0].geometry.dispose(), (this.caps[0].material as MeshBasicMaterial).dispose()); this.caps.length = 0; this.stopKick?.(); window.removeEventListener('keydown', this.onSkipKey); window.removeEventListener('pointerdown', this.onSkipPointer); this.releaseLamps(); this.engine?.dispose(); this.ui.dispose(); document.body.style.cursor = ''; this.audioDown = true; }
+  dispose(): void { window.removeEventListener('pagehide', this.onHide); document.removeEventListener('visibilitychange', this.onHide); this.hd?.dispose(); this.hd = null; for (const c of this.caps) { c.removeFromParent(); } this.caps[0] && (this.caps[0].geometry.dispose(), (this.caps[0].material as MeshBasicMaterial).dispose()); this.caps.length = 0; this.stopKick?.(); window.removeEventListener('keydown', this.onSkipKey); window.removeEventListener('pointerdown', this.onSkipPointer); this.releaseLamps(); this.menuMusic?.dispose(); this.menuMusic = null; this.engine?.dispose(); this.ui.dispose(); document.body.style.cursor = ''; this.audioDown = true; }
   get disposed(): boolean { return this.audioDown; }
 }

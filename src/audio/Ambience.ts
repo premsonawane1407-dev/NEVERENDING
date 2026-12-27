@@ -12,9 +12,12 @@ import { SOUNDS, noiseBuffer } from './synth';
 
 /**
  * Gain staging of the bed, measured (tools/menu/audio-measure.mjs prints each layer alone). Pink / brown noise is normalised to RMS 0.3, so each figure is the layer's
- * level relative to that. Targets, mono RMS before the bus: wind about -30 dB, room tone -36, mains hum -38, camera rumble -30, the whole street about -28.
+ * level relative to that. Targets, mono RMS before the bus: wind about -35 dB, room tone -36, mains hum -38, camera rumble -30, the whole street about -30.
+ * The wind was -30 dB with gusts to 2.2 times; on 2026-12-27 the owner heard it as "windy background music" and asked for soft, low, mysterious
+ * music instead, so it sits 5 dB lower with softer gusts and the music (Music.ts, MusicPlan.ts) now carries the background.
  */
-const WIND_GAIN = 0.24, ROOM_GAIN = 0.08, AIR_GAIN = 0.004, HUM_GAIN = 0.04, RUMBLE_GAIN = 0.18;
+const GUST_SCALE = 0.55;
+const WIND_GAIN = 0.135, ROOM_GAIN = 0.08, AIR_GAIN = 0.004, HUM_GAIN = 0.04, RUMBLE_GAIN = 0.18;
 
 export interface AmbienceLevels { /** everything, 0..1 */ presence: number; /** wind, 0..1 */ wind: number; /** mains hum of the wires, 0..1 */ hum: number; /** deep rumble, 0..1 */ rumble: number }
 
@@ -67,9 +70,9 @@ export class Ambience {
     if (!this.started || !this.engine.running || this.externalGusts) return; this.gustIn -= dt; if (this.gustIn > 0) return;
     this.gustIn = 9 + this.rng() * 12; this.gust(1.5 + this.rng() * 0.7);
   }
-  /** A gust leans on the wind now: the level swells `k` times (1.5 .. 2.2) over 2.4 s and settles over the next 4 s, the tone brightens and relaxes. */
+  /** A gust leans on the wind now: the level swells (asked 1.5 .. 2.2 times, played at GUST_SCALE of that: about 1.3 .. 1.7) over 2.4 s and settles over the next 4 s, the tone brightens and relaxes. */
   gust(k: number): void {
-    if (!this.started || !this.engine.running) return; const t = this.engine.now;
+    if (!this.started || !this.engine.running) return; const t = this.engine.now; k = 1 + (k - 1) * GUST_SCALE;    // softer than asked: the wind stays air, not a sound of its own
     this.windG.gain.cancelScheduledValues(t); const cur = this.windG.gain.value; this.windG.gain.setValueAtTime(cur, t); this.windG.gain.linearRampToValueAtTime(cur * k, t + 2.4); this.windG.gain.linearRampToValueAtTime(cur, t + 6.5);
     for (const f of this.windFilters) { f.frequency.cancelScheduledValues(t); f.frequency.setTargetAtTime(560, t, 1.1); f.frequency.setTargetAtTime(380, t + 3.2, 1.8); }
   }

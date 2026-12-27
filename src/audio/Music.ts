@@ -6,6 +6,7 @@
  * each decoded into memory, and streaming starts at once. A layer's element is only created when it is first wanted, plays while its gain is
  * above silence and pauses a few seconds after it reaches silence (keeping its place, so a drone that comes back carries on).
  * One-shot cues (the arrival, finding evidence) play over the loops, which duck while they last.
+ * MenuMusic is the main menu's own quiet loop (a soft piano), on the menu's engine; it fades out when the game begins.
  */
 import type { AudioEngine } from './AudioEngine';
 import { MUSIC_TRACKS, type MusicRole } from './music.data';
@@ -50,7 +51,7 @@ export class Music {
     if (i.hush && this.cue_ && this.cueLeft > 0) { const v = this.voices.get(this.cue_.id); v?.gain.gain.setTargetAtTime(0, this.engine.ctx.currentTime, 0.6); this.cueLeft = 0; this.plan.cueOn = false; const was = this.cue_; if (v) setTimeout(() => { if (this.cue_ === was) { v.el.pause(); v.playing = false; } }, 3000); }   // a story moment wants silence: the cue fades too
     if (this.cueLeft > 0) { this.cueLeft -= dt; this.plan.cueOn = this.cueLeft > 0; }
     const m = this.plan.update(i, dt);
-    this.explore.forEach((id, n) => this.drive(id, true, n === m.exploreTrack ? m.explore : 0, dt));
+    this.explore.forEach((id, n) => this.drive(id, true, m.exploreLevels[n] ?? 0, dt));
     this.drive(this.loops.safe, true, m.safe, dt); this.drive(this.loops.tension, true, m.tension, dt); this.drive(this.loops.hunt, true, m.hunt, dt);
   }
 
@@ -69,4 +70,31 @@ export class Music {
   }
 
   dispose(): void { for (const v of this.voices.values()) { v.el.pause(); v.el.src = ''; v.gain.disconnect(); } this.voices.clear(); }
+}
+
+/** The main menu's music: one soft, mysterious loop under the street's sound, faded in once the menu is showing and out when play begins. */
+export class MenuMusic {
+  private el: HTMLAudioElement | null = null; private gain: GainNode | null = null; private stopAt = 0;
+  private readonly id = trackIds('menu')[0];
+  constructor(private readonly engine: AudioEngine) {}
+  /** Fade in to `level` (of the music bus) over a few seconds; again is harmless. */
+  start(level = 0.6): void {
+    if (!this.id || typeof Audio === 'undefined') return;
+    const ctx = this.engine.ctx;
+    if (!this.el) {
+      const el = (this.el = new Audio(`${BASE}assets/audio/music/${this.id}.ogg`)); el.loop = true; el.preload = 'auto'; el.crossOrigin = 'anonymous';
+      const src = ctx.createMediaElementSource(el), g = (this.gain = ctx.createGain()); g.gain.value = 0; src.connect(g); g.connect(this.engine.buses.music.dry);
+      const send = ctx.createGain(); send.gain.value = 0.12; g.connect(send); send.connect(this.engine.buses.music.wet);
+    }
+    clearTimeout(this.stopAt); this.gain!.gain.cancelScheduledValues(ctx.currentTime); this.gain!.gain.setTargetAtTime(level, ctx.currentTime, 2.2);
+    void this.el.play().catch(() => { /* no sound yet: the next click starts the engine, and start() is called again from the menu at rest */ });
+  }
+  /** Fade out over about `seconds`, then pause (keeping its place). */
+  stop(seconds = 2.5): void {
+    if (!this.el || !this.gain) return; const ctx = this.engine.ctx, el = this.el;
+    this.gain.gain.cancelScheduledValues(ctx.currentTime); this.gain.gain.setTargetAtTime(0, ctx.currentTime, seconds / 3);
+    clearTimeout(this.stopAt); this.stopAt = window.setTimeout(() => el.pause(), seconds * 1000 + 400);
+  }
+  get playing(): boolean { return !!this.el && !this.el.paused; }
+  dispose(): void { clearTimeout(this.stopAt); if (this.el) { this.el.pause(); this.el.src = ''; } this.gain?.disconnect(); this.el = null; this.gain = null; }
 }

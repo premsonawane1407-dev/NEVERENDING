@@ -287,6 +287,17 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "url": "https://freesound.org/people/bulbastre/sounds/127005/",
       "text": "\"woman crying sobbing cry sob sad.wav\" by bulbastre (https://freesound.org/people/bulbastre/sounds/127005/), CC-BY 4.0. Cut into single sounds, levelled and re-encoded."
+    },
+    {
+      "id": "opengameart/fading-light",
+      "title": "Fading Light",
+      "authors": [
+        "Hitctrl"
+      ],
+      "license": "CC-BY-3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "url": "https://opengameart.org/content/fading-light",
+      "text": "\"Fading Light\" by Hitctrl (https://opengameart.org/content/fading-light), CC-BY 3.0. Treble softened, silence trimmed, levelled and re-encoded."
     }
   ],
   "courtesy": [
@@ -906,28 +917,6 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "url": "https://ambientcg.com/view?id=Plaster001",
       "text": "\"Plaster001\" by  — https://ambientcg.com/view?id=Plaster001 — CC0-1.0"
-    },
-    {
-      "id": "opengameart/searching",
-      "title": "Searching",
-      "authors": [
-        "yd"
-      ],
-      "license": "CC0-1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "url": "https://opengameart.org/content/searching",
-      "text": "\"Searching\" by yd — https://opengameart.org/content/searching — CC0-1.0"
-    },
-    {
-      "id": "opengameart/dark-ambient-drone",
-      "title": "Dark Ambient Drone",
-      "authors": [
-        "Tsorthan Grove"
-      ],
-      "license": "CC0-1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "url": "https://opengameart.org/content/dark-ambient-drone",
-      "text": "\"Dark Ambient Drone\" by Tsorthan Grove — https://opengameart.org/content/dark-ambient-drone — CC0-1.0"
     },
     {
       "id": "opengameart/at-the-end-of-hope",
@@ -2596,6 +2585,39 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "url": "https://github.com/makehumancommunity/makehuman",
       "text": "\"The Hollow (from the MakeHuman base mesh)\" by MakeHuman Community (base mesh, targets, skin weights), THE NEVERENDING (reshaped by code) — https://github.com/makehumancommunity/makehuman — CC0-1.0"
+    },
+    {
+      "id": "opengameart/unsolved-investigation",
+      "title": "Unsolved Investigation",
+      "authors": [
+        "isaiah658"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://opengameart.org/content/unsolved-investigation",
+      "text": "\"Unsolved Investigation\" by isaiah658 — https://opengameart.org/content/unsolved-investigation — CC0-1.0"
+    },
+    {
+      "id": "opengameart/echoes-of-the-past",
+      "title": "Echoes of the Past",
+      "authors": [
+        "isaiah658"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://opengameart.org/content/echoes-of-the-past",
+      "text": "\"Echoes of the Past\" by isaiah658 — https://opengameart.org/content/echoes-of-the-past — CC0-1.0"
+    },
+    {
+      "id": "opengameart/mysterious-ambience-song21",
+      "title": "Mysterious Ambience (song21)",
+      "authors": [
+        "cynicmusic"
+      ],
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://opengameart.org/content/mysterious-ambience-song21",
+      "text": "\"Mysterious Ambience (song21)\" by cynicmusic — https://opengameart.org/content/mysterious-ambience-song21 — CC0-1.0"
     }
   ]
 }

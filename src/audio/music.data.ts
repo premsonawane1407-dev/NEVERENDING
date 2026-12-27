@@ -1,20 +1,27 @@
 // Written by tools/assets/music.mjs: the music tracks in public/assets/audio/music/ (all from OpenGameArt; licences and credits in assets/manifest.json).
-export type MusicRole = 'explore' | 'safe' | 'tension' | 'hunt' | 'story' | 'prologue';
+export type MusicRole = 'explore' | 'safe' | 'tension' | 'hunt' | 'story' | 'prologue' | 'menu';
 export interface MusicTrack { role: MusicRole; loop: boolean; duration: number; title: string; author: string }
 export const MUSIC_TRACKS: Record<string, MusicTrack> = {
-  "explore_searching": {
+  "explore_unsolved": {
     "role": "explore",
     "loop": true,
-    "duration": 101.66,
-    "title": "Searching",
-    "author": "yd"
+    "duration": 48.01,
+    "title": "Unsolved Investigation",
+    "author": "isaiah658"
   },
-  "explore_drone": {
+  "explore_echoes": {
     "role": "explore",
     "loop": true,
-    "duration": 307.21,
-    "title": "Dark Ambient Drone",
-    "author": "Tsorthan Grove"
+    "duration": 48,
+    "title": "Echoes of the Past",
+    "author": "isaiah658"
+  },
+  "explore_fading": {
+    "role": "explore",
+    "loop": true,
+    "duration": 198.68,
+    "title": "Fading Light",
+    "author": "Hitctrl"
   },
   "safe_end_of_hope": {
     "role": "safe",
@@ -50,5 +57,12 @@ export const MUSIC_TRACKS: Record<string, MusicTrack> = {
     "duration": 98.31,
     "title": "PS2 horror / mystery ambient theme",
     "author": "Tarush Singhal"
+  },
+  "menu_song21": {
+    "role": "menu",
+    "loop": true,
+    "duration": 42.92,
+    "title": "Mysterious Ambience (song21)",
+    "author": "cynicmusic"
   }
 };

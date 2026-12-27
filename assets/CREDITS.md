@@ -32,6 +32,7 @@
 * "12 Player Movement SFX" by leohpaz (https://opengameart.org/content/12-player-movement-sfx), CC-BY 4.0. Cut into single sounds, levelled and re-encoded.
 * "female heavy breathing angry anxious mouth upclose closed open" by jerry.berumen (https://freesound.org/people/jerry.berumen/sounds/772833/), CC-BY 4.0. Cut into single sounds, levelled and re-encoded.
 * "woman crying sobbing cry sob sad.wav" by bulbastre (https://freesound.org/people/bulbastre/sounds/127005/), CC-BY 4.0. Cut into single sounds, levelled and re-encoded.
+* "Fading Light" by Hitctrl (https://opengameart.org/content/fading-light), CC-BY 3.0. Treble softened, silence trimmed, levelled and re-encoded.
 
 ## Courtesy credits (CC0 / public domain — credit not required)
 * beach_parking — Greg Zaal, Rico Cilliers — https://polyhaven.com/a/beach_parking — CC0-1.0
@@ -91,8 +92,6 @@
 * Tiles012 —  — https://ambientcg.com/view?id=Tiles012 — CC0-1.0
 * PaintedPlaster017 —  — https://ambientcg.com/view?id=PaintedPlaster017 — CC0-1.0
 * Plaster001 —  — https://ambientcg.com/view?id=Plaster001 — CC0-1.0
-* Searching — yd — https://opengameart.org/content/searching — CC0-1.0
-* Dark Ambient Drone — Tsorthan Grove — https://opengameart.org/content/dark-ambient-drone — CC0-1.0
 * At the end of hope — Emma_MA — https://opengameart.org/content/at-the-end-of-hope — CC0-1.0
 * Insistent: background loop — yd — https://opengameart.org/content/insistent-background-loop — CC0-1.0
 * Horror Atmosphere — Juhani Junkala (SubspaceAudio) — https://opengameart.org/content/horror-atmosphere — CC0-1.0
@@ -245,3 +244,6 @@
 * pleading three times.wav —  — https://freesound.org/people/Reitanna/sounds/242873/ — CC0-1.0
 * yes?.wav —  — https://freesound.org/people/Reitanna/sounds/242637/ — CC0-1.0
 * The Hollow (from the MakeHuman base mesh) — MakeHuman Community (base mesh, targets, skin weights), THE NEVERENDING (reshaped by code) — https://github.com/makehumancommunity/makehuman — CC0-1.0
+* Unsolved Investigation — isaiah658 — https://opengameart.org/content/unsolved-investigation — CC0-1.0
+* Echoes of the Past — isaiah658 — https://opengameart.org/content/echoes-of-the-past — CC0-1.0
+* Mysterious Ambience (song21) — cynicmusic — https://opengameart.org/content/mysterious-ambience-song21 — CC0-1.0
