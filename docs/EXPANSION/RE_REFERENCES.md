@@ -41,31 +41,42 @@ our own code and CC0 / CC BY assets.
 4. Short: the prologue arrival and the first meeting with her are the only long ones.
 
 **Music (stage 5)**
-1. Exploring: no music, only ambience (wind, the house settling, distant dogs) and the odd low drone that comes and goes.
+1. Exploring (changed 2026-12-27 at the owner's ask): a soft, low, mysterious bed under the street's sound the whole time you walk, with a short breath of
+   silence between one bed and the next. It used to be no music and the odd low drone; the drones were noisy swells and, with the wind, were heard as
+   "windy background music". The wind is now 5 dB lower with softer gusts. References: Silent Hill 2 (Akira Yamaoka: fear has "the same wavelength you
+   have when you are relaxed", and "ma", space, between phrases), Alien: Isolation and Dead Space (the calm cross-fades into tension as the threat comes),
+   and the AAA habit of a score that leaves room for the sound effects.
 2. One safe room (the lit house) with a quiet looping theme: held pads, a slow minor piano line.
 3. When she is close: a tension layer that rises with her distance and her state (searching, stalking), cut to silence when she loses you.
 4. Stingers only for real events (the first sight of her, finding the body), never for false alarms.
 5. Licence: CC0 or CC BY only, credited in `assets/manifest.json` and CREDITS; no CC BY-SA, no NC, no store licences.
 
-## Music in the game (built 2026-12-25)
+## Music in the game (built 2026-12-25, exploring changed 2026-12-27)
 
-`src/audio/MusicPlan.ts` decides what plays (pure, tested in `tests/unit/MusicPlan.test.ts`); `src/audio/Music.ts` streams it on a new music
-bus with its own slider (Settings > Sound > Music, default 70). The tracks are all CC0 from OpenGameArt, chosen from 295 pages read by
-`tools/assets/music.mjs`'s rules (licence on the page must be CC0 or CC BY; CC BY-SA, GPL and unstated licences refused), normalised to
--24 LUFS so they sit under the street's ambience, Opus 96 kb/s. Chosen by description and tags, because the build machine cannot listen:
-**the owner should listen and swap any he dislikes** (edit `tools/assets/music.json`, run `node tools/assets/music.mjs`).
+`src/audio/MusicPlan.ts` decides what plays (pure, tested in `tests/unit/MusicPlan.test.ts`); `src/audio/Music.ts` streams it on a music bus with its
+own slider (Settings > Sound > Music, default 70), and `MenuMusic` (same file) plays the main menu's loop. The tracks are CC0 or CC BY from OpenGameArt,
+read by `tools/assets/music.mjs`'s rules (licence on the page must be CC0 or CC BY; CC BY-SA, GPL and unstated licences refused), normalised to
+-24 LUFS, Opus 96 kb/s. The explore beds and the menu loop also get a gentle treble cut (`filter` in `tools/assets/music.json`) so they stay low and soft.
+Chosen by description, tags and measurement (steady level, low brightness, no clicks or pulses), because the build machine cannot listen:
+**the owner should listen and swap any he dislikes** (edit `tools/assets/music.json`, run `node tools/assets/music.mjs`). Test clips against the street:
+`tools/audio/music-render.mjs`.
 
 | Role | Track | Author | When |
 |---|---|---|---|
+| menu | Mysterious Ambience (song21) | cynicmusic (CC0) | under the main menu once the opening is over; fades out on New Game |
 | prologue | PS2 horror / mystery ambient theme | Tarush Singhal | once at the start of a new game; gives way at once if she appears |
-| explore | Searching | yd | a drone after 2.5 to 5.5 minutes of calm, for 1 to 2 minutes, then silence again |
-| explore | Dark Ambient Drone (loop) | Tsorthan Grove | the next drone, alternating |
+| explore | Unsolved Investigation | isaiah658 (CC0) | the bed while exploring, about the level of the street; 2.5 to 4.3 minutes, then a 12 to 28 s breath |
+| explore | Echoes of the Past | isaiah658 (CC0) | the next bed (Silent Hill-inspired), crossing over after the breath |
+| explore | Fading Light | Hitctrl (CC BY 3.0) | the third bed, then round again |
 | safe | At the end of hope (loop) | Emma_MA | at the lit house, only when she is not about |
-| tension | Insistent: background loop | yd | while she is about, louder as she gets closer; steps back in the charge |
-| hunt | Horror Atmosphere (Post Apocalyptic Wastelands) | Juhani Junkala (SubspaceAudio) | while she searches for you; silence when she gives up |
+| tension | Insistent: background loop | yd | while she is about, louder as she gets closer; the bed gets out of the way; steps back in the charge |
+| hunt | Horror Atmosphere (Post Apocalyptic Wastelands) | Juhani Junkala (SubspaceAudio) | while she searches for you; silence when she gives up, then the bed comes back |
 | story | Haunting piano | Emma_MA | finding key evidence (stage 2 cues it) |
 
-Not used: *Distant Screams* (CC BY-SA 4.0), *Ambient Horror Track 01* and *Piano room* (no licence stated).
+Measured with `tools/audio/music-render.mjs` at the default levels: the street alone -34.6 LUFS (it was -31.0 with the old wind), a bed alone about
+-35 LUFS, the two together about -32.9 LUFS. Retired on 2026-12-27: *Searching* (yd) and *Dark Ambient Drone* (Tsorthan Grove), the noisy drones.
+Not used: *Distant Screams* (CC BY-SA 4.0), *Ambient Horror Track 01* and *Piano room* (no licence stated), *Mysterious Calm* (a ticking sound every
+0.7 s, 15 dB over the pads), *Dark Atmosphere 13* and *I swear I saw it* (filtered noise swells: windy again).
 Checked in a browser with `tools/perf/music-check.mjs` (each track loads and plays; the layers follow her state).
 
 ## Sources
@@ -75,4 +86,6 @@ Checked in a browser with `tools/perf/music-check.mjs` (each track loads and pla
 * PC Gamer, "The making of Resident Evil 2 Remake's Raccoon City Police Department": https://www.pcgamer.com/the-making-of-resident-evil-2-remakes-raccoon-city-police-department/
 * Game Developer, "A design examination on Resident Evil 2 Remake": https://www.gamedeveloper.com/design/a-design-examination-on-resident-evil-2-remake
 * Laced Records, "VGM Subgenres: the anxious calm of Resident Evil save room music": https://www.lacedrecords.com/blogs/blog/vgm-subgenres-the-anxious-calm-of-resident-evil-save-room-music
-* OpenGameArt track pages: https://opengameart.org/content/ps2-horror-mystery-ambient-theme, https://opengameart.org/content/searching, https://opengameart.org/content/dark-ambient-drone, https://opengameart.org/content/at-the-end-of-hope, https://opengameart.org/content/insistent-background-loop, https://opengameart.org/content/horror-atmosphere, https://opengameart.org/content/haunting-piano
+* GamesRadar, "The making of Silent Hill 2: the wavelength of fear is actually the same wavelength you have when you are relaxed": https://www.gamesradar.com/the-making-of-silent-hill-2-the-wavelength-of-fear-is-actually-the-same-wavelength-you-have-when-you-are-relaxed
+* PC Gamer, "Seeing with your ears: the audio of Alien: Isolation": https://pcgamer.com/the-audio-of-alien-isolation
+* OpenGameArt track pages: https://opengameart.org/content/mysterious-ambience-song21, https://opengameart.org/content/unsolved-investigation, https://opengameart.org/content/echoes-of-the-past, https://opengameart.org/content/fading-light, https://opengameart.org/content/ps2-horror-mystery-ambient-theme, https://opengameart.org/content/at-the-end-of-hope, https://opengameart.org/content/insistent-background-loop, https://opengameart.org/content/horror-atmosphere, https://opengameart.org/content/haunting-piano

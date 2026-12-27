@@ -104,7 +104,7 @@ export class HuntAudio {
     this.engine.gain.setTargetAtTime(saw.rev > 0.02 ? (0.55 + 0.4 * open) * (alive ? 1 : 0) : 0, t, saw.rev > 0.02 ? 0.05 : 0.3);
     this.chainGain.gain.setTargetAtTime(alive ? 0.22 * open * open : 0, t, 0.08);
     this.chainBand.frequency.setTargetAtTime(2600 + 2200 * open, t, 0.1);
-    this.wind.gain.setTargetAtTime(alive ? 0.07 + 0.03 * Math.sin(this.clock * 0.31) * Math.sin(this.clock * 0.13 + 2) : 0, t, 0.8);
+    this.wind.gain.setTargetAtTime(alive ? 0.042 + 0.018 * Math.sin(this.clock * 0.31) * Math.sin(this.clock * 0.13 + 2) : 0   /* (lowered 2026-12-27 with the street's wind: the music bed carries the background now) */, t, 0.8);
     // the heart: 58 beats a minute at ease, 150 with her on you, heard only when afraid
     this.pulse = Math.max(0, this.pulse - dt * 4.5);
     this.beat += dt * (58 + 92 * fear) / 60;
