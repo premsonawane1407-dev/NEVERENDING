@@ -17,6 +17,7 @@ import { THROWABLE, type Pickable } from '../world/interiors/Furnisher';
 export const THROW = {
   /** launch speed (m/s) and how far above the view it leaves (rad) */ speed: 8.5, lift: 0.26,
   /** how near a small thing must be to be offered (m) */ offer: 2.2, reach: 1.3,
+  /** of its speed along the floor, what is left after striking a wall (a small hard thing against plaster keeps little: it drops near the wall) */ rebound: 0.12,
   /** the noise where it lands, by what it is (0..1) and as which kind */
   loud: { standing_picture_frame_01: 1, vintage_electric_kettle: 0.9, pot_enamel_01: 0.95, alarm_clock_01: 0.75, wooden_candlestick: 0.65 } as Record<string, number>,
   breaks: new Set(['standing_picture_frame_01']),
@@ -32,7 +33,7 @@ export interface Throwing {
   frame(dt: number, pressed: readonly string[], n: number, held: boolean): void;
 }
 
-interface Flying { obj: Object3D; model: string; pos: Vector3; vel: Vector3; spin: Vector3; t: number }
+interface Flying { obj: Object3D; model: string; pos: Vector3; vel: Vector3; spin: Vector3; t: number; /** where it first struck a wall: the crash is heard there */ hit?: { x: number; y: number; z: number } }
 
 export function createThrowing(app: LabApp): Throwing | null {
   const lab = app.lab, gp = lab.gameplay, furnisher = lab.furnisher; if (!furnisher) return null;
@@ -52,9 +53,9 @@ export function createThrowing(app: LabApp): Throwing | null {
     gp.interactions.add({ id, ...where, reach: THROW.reach, label: () => (hand ? null : 'Pick up'), use: () => pick(p) });
   };
   const land = (f: Flying): void => {
-    const loud = THROW.loud[f.model] ?? 0.7, kind = THROW.breaks.has(f.model) ? 'break' : 'throw';
-    gp.sounds.emit(kind, f.pos.x, f.pos.z, loud, false, 0.6, 'thrown');                            // where it fell, not where the player is
-    api.onLand?.(f.model, f.pos.x, f.pos.y, f.pos.z, loud);
+    const loud = THROW.loud[f.model] ?? 0.7, kind = THROW.breaks.has(f.model) ? 'break' : 'throw', s = f.hit ?? f.pos;   // struck against a wall, the crash is there (as a bottle in The Last of Us shatters where it hits)
+    gp.sounds.emit(kind, s.x, s.z, loud, false, 0.6, 'thrown');                                    // where it struck or fell, not where the player is
+    api.onLand?.(f.model, s.x, s.y, s.z, loud);
     if (f.model === 'standing_picture_frame_01') app.glass?.scatter(f.pos.x, lab.groundY(f.pos.x, f.pos.z), f.pos.z);   // its glass breaks and stays where it fell (BrokenGlass)
     f.obj.rotation.set(Math.PI / 2 * (Math.random() < 0.5 ? 1 : 0), Math.random() * Math.PI * 2, 0);   // on its side or upright, any way round
     lying.push({ id: `lying${n++}`, model: f.model, obj: f.obj });
@@ -78,7 +79,7 @@ export function createThrowing(app: LabApp): Throwing | null {
       for (let k = flying.length - 1; k >= 0; k--) {
         const f = flying[k]!; f.t += dt; f.vel.y -= 9.81 * dt;
         const dx = f.vel.x * dt, dz = f.vel.z * dt, d = Math.hypot(dx, dz);
-        if (d > 1e-5) { const hit = lab.collision.raycast(f.pos.x, f.pos.z, dx / d, dz / d, d + 0.08, WALLS); if (hit < d + 0.08) { f.vel.x *= -0.25; f.vel.z *= -0.25; } }   // a wall: it bounces back a little and drops
+        if (d > 1e-5) { const hit = lab.collision.raycast(f.pos.x, f.pos.z, dx / d, dz / d, d + 0.08, WALLS); if (hit < d + 0.08) { f.hit ??= { x: f.pos.x + (dx / d) * hit, y: f.pos.y, z: f.pos.z + (dz / d) * hit }; f.vel.x *= -THROW.rebound; f.vel.z *= -THROW.rebound; f.vel.y = Math.min(f.vel.y, 0); f.spin.multiplyScalar(0.4); } }   // a wall: it loses its speed against it and drops close by
         f.pos.x += f.vel.x * dt; f.pos.y += f.vel.y * dt; f.pos.z += f.vel.z * dt;
         f.obj.position.copy(f.pos); f.obj.rotation.x += f.spin.x * dt; f.obj.rotation.y += f.spin.y * dt; f.obj.rotation.z += f.spin.z * dt;
         const g = lab.groundY(f.pos.x, f.pos.z);

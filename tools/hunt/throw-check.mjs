@@ -24,9 +24,10 @@ await withPage({ width: 960, height: 540, query: '?world=city&play&nogui&nohud&p
     // throw where the room is longest (a long way to a wall), as someone would
     let best = 0, bestA = 0; for (let a = 0; a < 6.28; a += 0.2) { const d = lab.collision.raycast(p.x, p.z, Math.sin(a), Math.cos(a), 14, new Set(['wall', 'house', 'door', 'furniture-tall'])); if (d > best) { best = d; bestA = a; } }
     p.yaw = Math.atan2(-Math.sin(bestA), -Math.cos(bestA)); p.pitch = 0.1; step(1); o.room = +best.toFixed(1);
-    // she is 16 m off to the side, out of sight, wandering, not knowing where the player is
+    // she is 9 m off to the side, out of sight, wandering, not knowing where the player is (much farther, through the house's walls, the crash is
+    // below what she can pick out: a wall takes about 35 dB, src/gameplay/SoundEvents.ts, and a breaking frame behind one carries about 11 m)
     if (H.state === 'dormant') H.go('wander');
-    for (let a = 0; a < 6.28; a += 0.3) { const x = p.x + Math.sin(bestA + 1.6 + a) * 16, z = p.z + Math.cos(bestA + 1.6 + a) * 16; if (app.hunt.world.free(x, z) && !app.hunt.world.lineOfSight(x, z, p.x, p.z)) { H.x = x; H.z = z; break; } }
+    for (let a = 0; a < 6.28; a += 0.3) { const x = p.x + Math.sin(bestA + 1.6 + a) * 9, z = p.z + Math.cos(bestA + 1.6 + a) * 9; if (app.hunt.world.free(x, z) && !app.hunt.world.lineOfSight(x, z, p.x, p.z)) { H.x = x; H.z = z; break; } }
     H.memory.told(H.x + 3, H.z + 3); H.route = [{ x: H.x + 3, z: H.z + 3 }]; H.ri = 0; H.aware = 0; H.path = []; o.herFrom = Math.hypot(H.x - p.x, H.z - p.z);
     const before = gp.sounds.list.length; T.frame(0, ['KeyG'], 1, false);
     let landed = null; for (let i = 0; i < 300 && !landed; i++) { step(1); landed = gp.sounds.list.find((e) => e.source === 'thrown') ?? null; }
