@@ -72,4 +72,4 @@ room. It is long enough for the whole list at a readable speed, and it ends on i
 
 * Listen to the piece (a copy is in the project folder, neverending/audio/music/09_end_credits_i_want_to_go_home.mp3). Swap it in
   `tools/assets/music.json` (item `credits_home`) if you would rather have another, and run `node tools/assets/music.mjs --only credits_home`.
-* Put your name in `src/ui/creditsPeople.ts` if you want "A game by ..." under the title.
+* "A game by Prem Sonawane" under the title (the owner's choice, `src/ui/creditsPeople.ts`).
