@@ -11051,15 +11051,19 @@
         {
           "at": "2026-12-26T18:52:50.000Z",
           "step": "tools/characters/hollow.mjs: thinned with the MakeHuman target, re-skeletoned to the game's bone names and reshaped to HOLLOW_CONCEPT.md (2.65 m), head drawn onto a faceless skull, chest cavity, Catmull-Clark x1, LOD0 44 k / LOD1 7 k / LOD2 1.7 k triangles, 2048 px base / normal / roughness baked procedurally (tools/characters/hollow-skin.mjs), meshopt"
+        },
+        {
+          "at": "2026-12-27T03:28:42.000Z",
+          "step": "polish (docs/CHARACTER_REALISM/HOLLOW_MODEL.md 6b): narrower waist and pelvis, groin pressed back, shorter feet, face recess as tone only, skull creases eased; curvature-driven folds, veins, neck cords, belly and groin lines in the bake"
         }
       ],
       "outputs": [
         {
           "path": "public/assets/characters/hollow.glb",
-          "bytes": 5863756
+          "bytes": 5877016
         }
       ],
-      "sha256": "ce041ba5c4669ede4e0bcd197c1d67411229a417bc0632a9680a89e5db2165fe"
+      "sha256": "b82f6581f117279000c895f83bbaaefbc20056e34c73537cc35848d2cbfc3946"
     }
   ],
   "updated": "2026-12-26T18:22:56.791Z"

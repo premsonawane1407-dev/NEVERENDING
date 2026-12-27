@@ -149,7 +149,7 @@ export async function buildHollowMesh({ subdivide = 1 } = {}) {
   const H = HOLLOW, T = {};
   const hipY = H.ankle + H.shin + H.thigh;
   for (const [side, sx] of [['Left', 1], ['Right', -1]]) {
-    T[`${side}Foot`] = [0.096 * sx, H.ankle, -0.03]; T[`${side}ToeBase`] = [0.106 * sx, 0.026, 0.17]; T[`${side}ToeEnd`] = [0.112 * sx, 0.014, 0.27];
+    T[`${side}Foot`] = [0.096 * sx, H.ankle, -0.03]; T[`${side}ToeBase`] = [0.104 * sx, 0.03, 0.14]; T[`${side}ToeEnd`] = [0.108 * sx, 0.016, 0.225];
     T[`${side}Leg`] = [0.092 * sx, H.ankle + H.shin, 0.012]; T[`${side}UpLeg`] = [0.086 * sx, hipY, 0.0];
   }
   T.Hips = [0, hipY + 0.035, -0.012];
@@ -203,7 +203,7 @@ export async function buildHollowMesh({ subdivide = 1 } = {}) {
   });
   // the trunk (hips to neck) as one smooth field instead of bone by bone: heights remapped through the joints, width and depth eased between them,
   // so nothing folds where the ribs meet the belly (the bones' own turns differ by more than a trunk's radius can take)
-  const TRUNK = [['Hips', 0.5, 0.6, 0.42], ['Spine', 0.43, 0.56, 0.28], ['Spine1', 0.58, 0.62, 0.5], ['Spine2', 0.74, 0.7, 0.7], ['Neck', 0.6, 0.6, 0.6], ['Head', 0.6, 0.6, 0.6]];   // [bone, width, depth behind, depth in front]: the belly falls in
+  const TRUNK = [['Hips', 0.42, 0.56, 0.36], ['Spine', 0.33, 0.52, 0.26], ['Spine1', 0.58, 0.62, 0.5], ['Spine2', 0.74, 0.7, 0.7], ['Neck', 0.6, 0.6, 0.6], ['Head', 0.6, 0.6, 0.6]];   // [bone, width, depth behind, depth in front]: the belly falls in
   const ctl = TRUNK.map(([n, kx, kz, kf]) => ({ ys: S[n][1], yt: T[n][1], zs: S[n][2], zt: T[n][2], kx, kz, kf }));
   const curve = (y, f) => { // Catmull-Rom through the control points by source height, straight beyond the ends
     const c = ctl, n = c.length; if (y <= c[0].ys) { const s = (f(c[1]) - f(c[0])) / (c[1].ys - c[0].ys); return f(c[0]) + s * (y - c[0].ys); }
@@ -223,6 +223,10 @@ export async function buildHollowMesh({ subdivide = 1 } = {}) {
     return add(x.hT, mat(x.R, q));
   };
   for (let i = 0; i < NV; i++) { let o = [0, 0, 0]; for (const [bi, w] of W[i]) o = add(o, mulS(apply(xfOf(bi), P[i]), w)); P[i] = o; }
+  // the front of the pelvis: what is left of the groin stood out in profile; pressed back to the line of the lower belly, eased at the edges
+  { let zf = -1; for (const p of P) if (Math.abs(p[0]) < 0.05 && Math.abs(p[1] - (hipY + 0.12)) < 0.02) zf = Math.max(zf, p[2]);
+    for (const p of P) { const k = (1 - smooth(0.06, 0.11, Math.abs(p[0]))) * smooth(hipY - 0.3, hipY - 0.2, p[1]) * (1 - smooth(hipY + 0.06, hipY + 0.12, p[1])); if (k > 0 && p[2] > zf - 0.01) p[2] -= k * 0.8 * (p[2] - (zf - 0.01)); }
+    const g = new Float64Array(NV); for (let i = 0; i < NV; i++) { const p = P[i]; g[i] = (1 - smooth(0.06, 0.12, Math.abs(p[0]))) * smooth(hipY - 0.34, hipY - 0.26, p[1]) * (1 - smooth(hipY - 0.1, hipY - 0.04, p[1])); } taubin(g, 20); }   // and the fork of the legs smoothed after it
 
   // ---- 4. the head becomes a skull: every vertex the head carries is drawn onto an elongated, faceless skull shape (no eyes, nose, mouth or ears),
   //         relaxed over it so the eye sockets and ears that fold onto it spread out again, blended into the neck by the head's weight
@@ -235,6 +239,11 @@ export async function buildHollowMesh({ subdivide = 1 } = {}) {
   let quads = base.faces.map((f) => f.map(([pi, ti]) => [remap.get(pi), ti]));
   let pos = P, uvs = Array.from({ length: base.vt.length / 2 }, (_, i) => [base.vt[i * 2], base.vt[i * 2 + 1]]), wts = W.map((m) => new Map(m)), fm = Array.from(faceMask);
   for (let s = 0; s < subdivide; s++) ({ quads, pos, uvs, wts, fm } = catmullClark(quads, pos, uvs, wts, fm));
+  // subdividing pulls the skull in, more where its quads are big than where they are small (the old eye sockets): back onto the skull, so no band shows
+  { const hb = BI.get('Head'), back = rotZ(H.skullTurn), c = [T.Head[0], T.Head[1] + 0.085, T.Head[2] + 0.012];
+    for (let i = 0; i < pos.length; i++) { const w = smooth(0.25, 0.85, wts[i].get(hb) ?? 0); if (w <= 0) continue;
+      const p0 = add(pivot, mat(back, sub(sub(pos[i], [H.skullOffset, 0, 0]), pivot))); const d = norm(sub(p0, c)); const q0 = add(c, mulS(d, skullRadius(d)));
+      const q = add(add(pivot, mat(turn, sub(q0, pivot))), [H.skullOffset, 0, 0]); pos[i] = add(mulS(pos[i], 1 - w), mulS(q, w)); } }
 
   // cavity: front of the chest below the collar bones, pressed in along -z with a soft rim (ribs arch round it: the bake adds them)
   const C = process.env.NOCAV ? { ...H.cavity, deep: 0 } : H.cavity, cy = shoulderY - 0.05 - C.tall / 2, cav = new Float64Array(pos.length);
@@ -293,13 +302,13 @@ function catmullClark(quads, pos, uvs, wts, fm) {
 /** The skull's surface: distance from its centre along unit direction d (head frame: x left, y up, z forward). A tall egg, wider at the crown and the back,
  * narrowing to a small rounded jaw, the front flattened and a little boxy (exponent > 2), shallow hollows at the temples. No features. */
 function skullRadius(d) {
-  const up = d[1];
-  const ax = 0.073 + 0.006 * up - 0.012 * Math.max(0, -up) ** 1.5;            // wider at the crown, narrow jaw
-  const ay = up > 0 ? 0.205 : 0.175;                                              // crown higher above the centre than the jaw below it
-  const az = d[2] > 0 ? 0.084 - 0.02 * Math.max(0, -up) : 0.102 + 0.012 * Math.max(0, up);   // flat front, long back of the skull
+  const up = d[1], relu = (x) => (x + Math.sqrt(x * x + 0.06)) / 2 - 0.1225;   // a soft max(0, x): a hard one drew a crease across the face where up = 0
+  const ax = 0.073 + 0.006 * up - 0.012 * Math.max(0, relu(-up)) ** 1.5;            // wider at the crown, narrow jaw
+  const ay = 0.175 + 0.03 * smooth(-0.35, 0.35, up);                             // crown higher above the centre than the jaw below it (eased: a hard switch drew a crease across the face)
+  const front = smooth(-0.3, 0.3, d[2]), az = (0.084 - 0.02 * relu(-up)) * front + (0.102 + 0.012 * relu(up)) * (1 - front);   // flat front, long back of the skull (eased round the sides)
   const n = 2.35;
   let r = 1 / (Math.abs(d[0] / ax) ** n + Math.abs(d[1] / ay) ** n + Math.abs(d[2] / az) ** n) ** (1 / n);
-  const temple = Math.exp(-((Math.abs(d[0]) - 0.72) ** 2) / 0.02 - ((up - 0.18) ** 2) / 0.03) * (d[2] > -0.2 ? 1 : 0);
+  const temple = Math.exp(-((Math.abs(d[0]) - 0.72) ** 2) / 0.02 - ((up - 0.18) ** 2) / 0.03) * smooth(-0.35, -0.05, d[2]);
   return r * (1 - 0.05 * temple);
 }
 function skullify(P, adj, headW, at, H, faces) {
@@ -314,14 +323,14 @@ function skullify(P, adj, headW, at, H, faces) {
     for (let i = 0; i < NV; i++) P[i] = nx[i];
   }
   // what still faces into the skull (eyelids and lips turned inside out) is pulled out by its neighbours until nothing does
-  for (let round = 0; round < 200; round++) {
+  for (let round = 0; round < 400; round++) {
     const bad = new Set();
-    for (const f of faces) { if (!f.some((i) => sel[i] > 0.5)) continue; const n = cross(sub(P[f[1]], P[f[0]]), sub(P[f[2]], P[f[0]])); const m = mulS(f.reduce((s, i) => add(s, P[i]), [0, 0, 0]), 1 / f.length); if (dot(n, sub(m, c)) <= 0) for (const i of f) bad.add(i); }
+    for (const f of faces) { if (!f.some((i) => sel[i] > 0.5)) continue; const n = cross(sub(P[f[1]], P[f[0]]), sub(P[f[2]], P[f[0]])); const m = mulS(f.reduce((s, i) => add(s, P[i]), [0, 0, 0]), 1 / f.length); if (dot(norm(n), norm(sub(m, c))) <= 0.55) for (const i of f) bad.add(i); }   // inside out, or folded steeply against the skull (the eye sockets): a dent
     if (!bad.size) break; const grow = new Set(bad); for (const i of bad) for (const j of adj[i]) grow.add(j);
     for (const i of grow) { if (sel[i] <= 0) continue; let s = [0, 0, 0]; for (const j of adj[i]) s = add(s, P[j]); s = mulS(s, 1 / adj[i].length); P[i] = onSkull(s); }
   }
   // the one feature: a faint recess on the lower face, a little off the middle (HOLLOW_CONCEPT section 4)
-  for (let i = 0; i < NV; i++) { if (sel[i] <= 0) continue; const d = norm(sub(P[i], c)); if (d[2] < 0.5) continue; const e = Math.exp(-((d[0] - 0.06) ** 2) / 0.012 - ((d[1] + 0.42) ** 2) / 0.02);
-    face[i] = e; P[i] = sub(P[i], mulS(d, 0.007 * e * sel[i])); }
+  for (let i = 0; i < NV; i++) { if (sel[i] <= 0) continue; const d = norm(sub(P[i], c)); if (d[2] < 0.5) continue; const e = Math.exp(-((d[0] - 0.04) ** 2) / 0.05 - ((d[1] + 0.6) ** 2) / 0.012);   // wide and shallow, where a mouth would be: a soft hollow, not a pit
+    face[i] = e; }   // the recess is a darker tone only (the bake's face mask): pressed into the mesh it read as a dent
   return Array.from(face);
 }

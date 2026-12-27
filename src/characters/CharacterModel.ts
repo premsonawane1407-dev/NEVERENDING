@@ -41,7 +41,7 @@ export class CharacterModel {
     this.animator = rigged ? new HumanAnimator(this.root, seed) : null; if (this.animator) this.animator.style = { ...(STYLES[style] ?? CALM) };
     // the chainsaw is one surface with her hands, dress and leg: cut it free before anything is baked from the geometry
     if (this.animator?.rig.has('Chainsaw')) for (const m of this.lods) if (m && (m as SkinnedMesh).isSkinnedMesh) prepareSaw(m as SkinnedMesh);
-    if (style.startsWith('hollow')) soft = false;   // the Hollow (tools/characters/hollow.mjs): skin on bone, nothing soft to move, and the correctives are fitted to human bodies
+    if (style.startsWith('hollow') || this.material.name === 'hollow') soft = false;   // the Hollow, however he is loaded (?char=hollow too) (tools/characters/hollow.mjs): skin on bone, nothing soft to move, and the correctives are fitted to human bodies
     if (this.animator && soft) {   // built now, while the bones are still in the bind pose
       const skinned = this.lods.filter((m): m is SkinnedMesh => !!m && (m as SkinnedMesh).isSkinnedMesh);
       if (skinned[0]) this.soft = new SoftTissue(this.root, this.animator.rig, { lod0: skinned[0], all: skinned, material: this.material, grip: !!STYLES[style]?.grip });
