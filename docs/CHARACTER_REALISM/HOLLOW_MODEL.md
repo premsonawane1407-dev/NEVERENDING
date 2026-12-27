@@ -83,8 +83,28 @@ No voice, no breath (the brief). He is announced by:
 * `tests/unit/Hollow.test.ts`: no saw events; the pause (stops dead under the eyes, goes on when looked away from); no stare-lock; the cooldown and skip; the speed pulses; one grab; difficulty scaling.
 * `tools/hunt/hollow-check.mjs` (browser): his run, his model on the stage, the pause, the grab; stills of him at 24, 12, 8 and 4 m, paused, reaching, taking you.
 
+## 6b. Polish (2026-12-27, owner: night lighting, the head's dent, less made by code up close)
+What was wrong, seen in the street at night and dusk (`?char=hollow`, 1.6 / 3 / 6 m, torch on) and in the rig viewer, and what changed:
+* **He broke into shards when loaded as a plain character** (`?char=hollow`, the street look-dev tools): the soft-tissue correctives, fitted to human
+  bodies, were still built for him there. `CharacterModel` now leaves them off for his material (`hollow`), however he is loaded.
+* **The dent on his face** was the concept's "one very subtle dark recess" pressed into the mesh as a narrow pit. It is now a tone only (the bake's face
+  mask darkens a wide, shallow patch where a mouth would be), as the concept asks ("dark recess", no mouth). A crease across the face at eye height came
+  from hard switches in the skull's shape (`skullRadius`: crown/jaw height, front/back depth); they are eased, and the subdivided head is put back onto the
+  skull so the old eye sockets' denser quads no longer show as a band.
+* **His hips read as a skirt.** Emaciated bodies narrow under the ribs: the costal margin stands over a fallen-in (scaphoid) belly and the pelvis is bone
+  under skin, with a gap between the thighs (anatomy references: the costal margin and linea alba in Gray's Anatomy (1918, public domain) plates of the
+  abdominal wall; Javier Botet's builds for *Mama* and *REC*, whose effect is limbs that read one by one). The trunk field's waist and pelvis are
+  narrower (`TRUNK` Hips 0.5 to 0.42, Spine 0.43 to 0.33), the groin's leftover volume is pressed back to the lower belly line and smoothed, the feet are
+  shorter (the toe tip 0.225 m ahead of the ankle, from 0.27), and his stance is wider with the arms hung a little off the body (`HOLLOW` stance 0.035,
+  armDrop 81), so legs and arms read apart at every distance.
+* **The skin was flat up close.** Real-time character artists build skin from a curvature (cavity) map as much as from detail: folds dark and dusty,
+  edges over bone catching light (the standard "curvature" and "cavity" bakes of Substance Painter / Marmoset Toolbag). The build now measures the
+  mesh's curvature at two scales and the bake darkens the big folds (armpits, the fork of the legs, under the ribs) and the small ones, lightens what
+  stands out, and makes the folds duller. It adds the neck's two cords (sternocleidomastoid), the costal margin's edge and a groove down the belly, the
+  inguinal V from the hip bones, larger hip bones, and a few faint cold veins on the limbs. The cavity's rim is softer.
+
 ## 7. Limits and what would make him better
-* The body is reshaped by code, not sculpted: up close the skin detail is a baked normal map, not sculpted pores and folds. If the owner generates a
+* The body is reshaped by code, not sculpted: up close the skin detail is a baked normal map and curvature shading, not sculpted pores and folds. If the owner generates a
   Hollow in Miora (as the Huntress), its mesh can replace this one: same skeleton names, same pose layer, same hunt and sound (the brief's "appearance
   only" rule, DECISIONS section 9 rule 5).
 * His knees bend back only while he stands; a walk on reversed knees would need new gait code (and looks like a goat's, which the brief does not ask for).

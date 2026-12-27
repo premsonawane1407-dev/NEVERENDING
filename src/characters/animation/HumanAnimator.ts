@@ -62,8 +62,8 @@ export const CHAINSAW: Style = { breathHz: 0.34, breathDepth: 1.7, sway: 0.4, te
  * dead. His legs are 1.37 m, so his stride is scaled 1.6 times (Gait `stride`). The poses that are his alone (the head off its neck, elbows and knees bent
  * the wrong way, the reach) are HollowPose.ts.
  */
-export const HOLLOW: Style = { breathHz: 0.04, breathDepth: 0.05, sway: 0.06, tension: 0.3, slump: 0.18, headDown: 4, tremble: 0, sob: 0, fingerCurl: 0.14, armDrop: 87, elbow: 3, stance: -0.015, toeOut: 3,
-  gait: { stride: 1.6, lean: 4, yaw: 0.2, roll: 0.5, pitch: 0.15, arm: 0.1, armDrop: 87, elbow: 4, elbowSwing: 0.1, headLevel: 1, tempo: 0.33, limp: 0.32, limpSide: -1, clearance: 0.07, sway: 0.004, narrow: 0.22, cross: 0.02, hipIn: 1, heel: 6, toeOff: 18 },
+export const HOLLOW: Style = { breathHz: 0.04, breathDepth: 0.05, sway: 0.06, tension: 0.3, slump: 0.18, headDown: 4, tremble: 0, sob: 0, fingerCurl: 0.14, armDrop: 81, elbow: 3, stance: 0.035, toeOut: 3,   // arms hung a little off the body and the feet apart, so each limb reads on its own (a starved body has a gap between the thighs)
+  gait: { stride: 1.6, lean: 4, yaw: 0.2, roll: 0.5, pitch: 0.15, arm: 0.1, armDrop: 82, elbow: 4, elbowSwing: 0.1, headLevel: 1, tempo: 0.33, limp: 0.32, limpSide: -1, clearance: 0.07, sway: 0.004, narrow: 0.12, cross: 0.02, hipIn: 1, heel: 6, toeOff: 18 },
   runGait: { stride: 1.6, lean: 30, yaw: 0.4, roll: 1, pitch: 0.6, arm: 0.22, armDrop: 72, elbow: 8, elbowSwing: 0.1, armAcross: 0, headLevel: 1, tempo: 0.2, limp: 0.28, limpSide: -1, clearance: 0.2, heel: 2, toeOff: 34 } };
 /** observing: completely still (section 5, "Observing") */
 export const HOLLOW_STILL: Style = { ...HOLLOW, sway: 0, breathDepth: 0, tension: 0.25, headDown: 2 };

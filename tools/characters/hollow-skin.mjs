@@ -60,8 +60,16 @@ function surface(px, py, pz, ctx, cav) {
   for (const s of [1, -1]) { const a = J[s > 0 ? 'LeftShoulder' : 'RightShoulder'], b = J[s > 0 ? 'LeftArm' : 'RightArm']; const d = segDist2(px, py, pz, a[0], a[1] + 0.01, a[2] + 0.035, b[0] * 0.92, b[1] + 0.025, b[2] + 0.02); const g = gauss(d, 0.011); h += 0.004 * g; bone += g; }
   // the spine's knuckles down the middle of the back
   if (pz < T.z - 0.02 && Math.abs(px) < 0.03 && py > T.hips && py < T.neck) { const g = gauss(px * px, 0.011); const v = 0.5 + 0.5 * Math.cos((py - T.hips) / 0.034 * Math.PI * 2); h += 0.0028 * g * v; bone += g * v; }
+  // the neck's two cords (sternocleidomastoid) from behind the skull to the top of the breastbone, standing out of a neck with no fat on it
+  for (const s of [1, -1]) { const d = segDist2(px, py, pz, J.Head[0] + 0.03 * s, J.Head[1] - 0.01, J.Head[2] - 0.005, J.Neck[0] + 0.01 * s, J.Neck[1] - 0.03, J.Neck[2] + 0.03); const g = gauss(d, 0.006); h += 0.0022 * g; bone += 0.5 * g; }
+  // the groin's V: a groove from each hip bone's front down toward the fork of the legs (inguinal line), under a lower belly that has fallen in
+  for (const s of [1, -1]) { const d = segDist2(px, py, pz, 0.095 * s, T.hips + 0.04, T.z + 0.05, 0.03 * s, T.hips - 0.12, T.z + 0.045); h -= 0.0024 * gauss(d, 0.006); }
+  if (pz > T.z && py > T.hips - 0.06 && py < T.hips + 0.12) h -= 0.0015 * gauss(px * px, 0.05) * gauss((py - T.hips - 0.03) ** 2, 0.06);
+  // a starved belly (scaphoid): the costal margin's edge where the ribs stop, a groove down the middle (linea alba), all of it fallen in under the ribs
+  for (const s of [1, -1]) { const d = segDist2(px, py, pz, 0.008 * s, T.ribLow + 0.07, T.z + 0.06, 0.1 * s, T.ribLow - 0.03, T.z + 0.03); const g = gauss(d, 0.008); h += 0.003 * g; bone += 0.6 * g; }
+  if (pz > T.z && py > T.hips + 0.02 && py < T.ribLow + 0.06) h -= 0.0016 * gauss(px * px, 0.007) * sstep(T.hips + 0.02, T.hips + 0.1, py) * (1 - sstep(T.ribLow, T.ribLow + 0.06, py));
   // hip crests
-  for (const s of [1, -1]) { const d = segDist2(px, py, pz, 0.075 * s, T.hips + 0.13, T.z + 0.03, 0.11 * s, T.hips + 0.06, T.z + 0.055); const g = gauss(d, 0.014); h += 0.0035 * g; bone += g; }
+  for (const s of [1, -1]) { const d = segDist2(px, py, pz, 0.075 * s, T.hips + 0.13, T.z + 0.03, 0.11 * s, T.hips + 0.06, T.z + 0.055); const g = gauss(d, 0.014); h += 0.0055 * g; bone += g; }
   // knees, elbows, knuckles, wrists, ankles: bone close under the skin
   for (const [name, off, r, amp] of ctx.knobs) { const p = J[name]; const d = (px - p[0] - off[0]) ** 2 + (py - p[1] - off[1]) ** 2 + (pz - p[2] - off[2]) ** 2; const g = gauss(d, r); h += amp * g; bone += g; }
   // the skull: a faint brow and the temples' hollows, bone lumpiness
@@ -73,7 +81,7 @@ function segDist2(px, py, pz, ax, ay, az, bx, by, bz) { const vx = bx - ax, vy =
 /**
  * Bake. pos/nrm/uv: per vertex (uv in glTF orientation), index: triangles, masks.cavity/face per vertex, at/bones: the skeleton. Returns { base, normal, mr } as image buffers.
  */
-export async function bakeSkin({ pos, nrm, uv, index, masks, at, bones, size = 2048 }) {
+export async function bakeSkin({ pos, nrm, uv, index, masks, at, bones, size = 2048, curvature = null }) {
   const J = Object.fromEntries(bones.map(([n], i) => [n, at[i]]));
   const trunk = { z: J.Spine2[2] + 0.01, hips: J.Hips[1], neck: J.Neck[1], ribTop: J.Spine2[1] + 0.1, ribLow: J.Spine1[1] - 0.02, ribGap: 0.031 };
   const limbs = []; for (const s of ['Left', 'Right']) limbs.push([`${s}Arm`, `${s}ForeArm`], [`${s}ForeArm`, `${s}Hand`], [`${s}UpLeg`, `${s}Leg`], [`${s}Leg`, `${s}Foot`]); limbs.push(['Neck', 'Head']);
@@ -108,6 +116,7 @@ export async function bakeSkin({ pos, nrm, uv, index, masks, at, bones, size = 2
       const P = [0, 1, 2].map((c) => pos[ia * 3 + c] * w1 + pos[ib * 3 + c] * w2 + pos[ic * 3 + c] * w3);
       let n = [0, 1, 2].map((c) => nrm[ia * 3 + c] * w1 + nrm[ib * 3 + c] * w2 + nrm[ic * 3 + c] * w3); const nl = Math.hypot(...n); n = n.map((v) => v / nl);
       const cav = masks.cavity[ia] * w1 + masks.cavity[ib] * w2 + masks.cavity[ic] * w3, face = masks.face[ia] * w1 + masks.face[ib] * w2 + masks.face[ic] * w3;
+      const cf = curvature ? curvature.fine[ia] * w1 + curvature.fine[ib] * w2 + curvature.fine[ic] * w3 : 0, cb = curvature ? curvature.broad[ia] * w1 + curvature.broad[ib] * w2 + curvature.broad[ic] * w3 : 0;
       // frame: T and B projected onto the tangent plane, normalised
       const proj = (v) => { const d = v[0] * n[0] + v[1] * n[1] + v[2] * n[2]; const q = [v[0] - d * n[0], v[1] - d * n[1], v[2] - d * n[2]]; const l = Math.hypot(...q) || 1; return q.map((c) => c / l); };
       const Tt = proj(Tu), Bt = proj(Bv);
@@ -118,13 +127,19 @@ export async function bakeSkin({ pos, nrm, uv, index, masks, at, bones, size = 2
       // tone: ash grey, lighter on bone and on what stands up, darker in grooves; mottled; dust in the creases; darker grime toward hands and feet; the cavity's void
       const mott = fbm(P[0] * 7, P[1] * 7, P[2] * 7, 3), fine = noise(P[0] * 260, P[1] * 260, P[2] * 260);
       let k = 1 + 0.07 * mott + 0.05 * bone + 60 * h0 - 0.02 * Math.abs(fine);
+      // cavity and curvature (as a texture artist's generators give them): the big folds (armpits, the fork of the legs, under the ribs) and the small
+      // ones (between tendons, round the knuckles) darker, dust settled in them; what stands out caught by light, rubbed a little paler
+      const fold = sstep(0, 9, cb) * 0.32 + sstep(2, 16, cf - cb) * 0.22, edge = sstep(6, 30, cb - cf) * 0.07;
+      k *= (1 - fold) * (1 + edge);
+      // veins: a few faint, cold, branching lines under the thin skin of the limbs and the neck (ridged noise along the limb), none on the skull
+      const vein = ctx.limbAxis(P[0], P[1], P[2]) ? Math.pow(Math.max(0, 1 - Math.abs(noise(P[0] * 22 + 3.1, P[1] * 5, P[2] * 22 - 1.7)) * 9), 3) * sstep(0.2, 0.7, fbm(P[0] * 4, P[1] * 4, P[2] * 4, 2) + 0.5) : 0;
       const grime = (1 - sstep(0.06, 0.45, P[1])) * 0.28 + sstep(1.35, 1.8, Math.abs(P[0])) * 0.18;     // feet, and the hands at the ends of the T-pose arms
       k *= 1 - grime * (0.6 + 0.4 * fbm(P[0] * 18, P[1] * 18, P[2] * 18, 2));
       const hue = 0.012 * fbm(P[0] * 3 + 7, P[1] * 3, P[2] * 3, 2);    // a little warm or cold, here and there
-      const cv = sstep(0.15, 0.85, cav), fc = sstep(0.2, 0.9, face) * 0.45;
-      const col = [0, 1, 2].map((c) => { const ash = ASH[c] * k * (1 + (c === 0 ? hue : c === 2 ? -hue : 0)); const v = ash * (1 - cv) + VOID[c] * cv * (0.85 + 0.3 * fine * 0.5); return v * (1 - fc * 0.7); });
+      const cv = sstep(0.25, 1.0, cav) ** 1.4, fc = sstep(0.2, 0.9, face) * 0.45;
+      const col = [0, 1, 2].map((c) => { const ash = ASH[c] * k * (1 + (c === 0 ? hue : c === 2 ? -hue : 0)) * (1 - vein * (c === 2 ? 0.08 : 0.16)); const v = ash * (1 - cv) + VOID[c] * cv * (0.85 + 0.3 * fine * 0.5); return v * (1 - fc * 0.7); });
       base[o * 3] = toSRGB(col[0]); base[o * 3 + 1] = toSRGB(col[1]); base[o * 3 + 2] = toSRGB(col[2]);
-      const rough = Math.min(0.95, Math.max(0.5, 0.76 + 0.05 * noise(P[0] * 40, P[1] * 40, P[2] * 40) - 0.06 * bone + 0.1 * cv));
+      const rough = Math.min(0.95, Math.max(0.5, 0.76 + 0.05 * noise(P[0] * 40, P[1] * 40, P[2] * 40) - 0.06 * bone - 0.05 * edge / 0.07 + 0.08 * fold + 0.1 * cv));   // dull in the dusty folds, a dull sheen where skin is stretched over bone
       mr[o * 3] = 255; mr[o * 3 + 1] = Math.round(rough * 255); mr[o * 3 + 2] = 0;     // glTF: G = roughness, B = metalness
       cover[o] = w1 >= 0 && w2 >= 0 && w3 >= 0 ? 2 : 1;
     }

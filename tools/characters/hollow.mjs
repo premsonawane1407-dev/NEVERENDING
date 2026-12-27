@@ -34,9 +34,23 @@ for (let t = 0; t < I.length; t += 3) { const [i, j, k] = [I[t], I[t + 1], I[t +
   const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; for (const v of [i, j, k]) for (let c = 0; c < 3; c++) WN[wid[v] * 3 + c] += n[c]; }
 for (let i = 0; i < NV; i++) { const w = wid[i]; const l = Math.hypot(WN[w * 3], WN[w * 3 + 1], WN[w * 3 + 2]) || 1; for (let c = 0; c < 3; c++) N[i * 3 + c] = WN[w * 3 + c] / l; }
 lap(`${I.length / 3} triangles`);
+// ---- curvature, per vertex at two scales (welded across the uv seams): what a texture artist's cavity and curvature maps give, so the bake can
+//      darken what folds in (armpits, under the ribs, between the tendons) and catch light on what stands out (bone under skin)
+const NW = wkey.size, nb = Array.from({ length: NW }, () => new Set()), WP = new Float64Array(NW * 3);
+for (let i = 0; i < NV; i++) for (let c = 0; c < 3; c++) WP[wid[i] * 3 + c] = P[i * 3 + c];
+for (let t = 0; t < I.length; t += 3) { const a = wid[I[t]], b = wid[I[t + 1]], c = wid[I[t + 2]]; nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b); }
+const WNn = new Float64Array(NW * 3); for (let w = 0; w < NW; w++) { const l = Math.hypot(WN[w * 3], WN[w * 3 + 1], WN[w * 3 + 2]) || 1; for (let c = 0; c < 3; c++) WNn[w * 3 + c] = WN[w * 3 + c] / l; }
+let curv = new Float64Array(NW);
+for (let w = 0; w < NW; w++) { let sx = 0, sy = 0, sz = 0, e = 0; for (const j of nb[w]) { sx += WP[j * 3]; sy += WP[j * 3 + 1]; sz += WP[j * 3 + 2]; e += Math.hypot(WP[j * 3] - WP[w * 3], WP[j * 3 + 1] - WP[w * 3 + 1], WP[j * 3 + 2] - WP[w * 3 + 2]); }
+  const k = nb[w].size || 1; const lx = sx / k - WP[w * 3], ly = sy / k - WP[w * 3 + 1], lz = sz / k - WP[w * 3 + 2]; e /= k;
+  curv[w] = e > 0 ? (lx * WNn[w * 3] + ly * WNn[w * 3 + 1] + lz * WNn[w * 3 + 2]) / (e * e) : 0; }   // > 0: folds in (1/m)
+const blur = (src, n) => { let a = Float64Array.from(src); for (let it = 0; it < n; it++) { const b = new Float64Array(NW); for (let w = 0; w < NW; w++) { let s = a[w] * 2, k = 2; for (const j of nb[w]) { s += a[j]; k++; } b[w] = s / k; } a = b; } return a; };
+const cFine = blur(curv, 2), cBroad = blur(curv, 24);
+const curvature = { fine: new Float32Array(NV), broad: new Float32Array(NV) }; for (let i = 0; i < NV; i++) { curvature.fine[i] = cFine[wid[i]]; curvature.broad[i] = cBroad[wid[i]]; }
+{ const q = (a) => { const s = Array.from(a).sort((x, y) => x - y); return [0.02, 0.1, 0.5, 0.9, 0.98].map((f) => s[Math.floor(f * (s.length - 1))].toFixed(1)).join(' '); }; lap(`curvature fine ${q(cFine)} | broad ${q(cBroad)}`); }
 
 // ---- the skin textures (base colour, normal, roughness), baked from the full-resolution body
-const tex = a.includes('--no-bake') ? null : await bakeSkin({ pos: P, nrm: N, uv: m.uv, index: I, masks: m.masks, at: m.at, bones: m.bones, size: +opt('--tex', 2048), cavityY: m.cavityY });
+const tex = a.includes('--no-bake') ? null : await bakeSkin({ pos: P, nrm: N, uv: m.uv, index: I, masks: m.masks, at: m.at, bones: m.bones, size: +opt('--tex', 2048), cavityY: m.cavityY, curvature });
 if (tex) lap('skin baked');
 
 // ---- the document
