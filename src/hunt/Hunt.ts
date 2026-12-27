@@ -637,8 +637,10 @@ export class Hunt {
     }
     const left = this.move(dt, goal.x, goal.z, c.searchWalk, 2.5, 170);
     const reach = goal.check && goal.cx !== undefined && goal.cz !== undefined && Math.hypot(goal.cx - this.x, goal.cz - this.z) < 1.9;   // stuck beside the piece itself (a bed's side to a wardrobe, a tight room): she bends to it from there
-    if (goal.check && this.stuckT > 1.0 && this.speed < 0.1 && left > 1.3 && !reach) { this.ti++; this.path = []; this.pathAge = 9; this.stuckT = 0; return; }   // she cannot get to it: no looking in from across the room
-    if (left < (goal.check ? 0.45 : 0.8) || (this.stuckT > 1.0 && this.speed < 0.1)) { this.looking = 0; this.lookBase = this.yaw; this.stuckT = 0; }
+    // held where she is: no speed, or no ground covered (she keeps a metre from the player, and someone under the bed she means to look under is that close)
+    const held = this.stuckT > 1.0 && (this.speed < 0.1 || Math.hypot(this.x - this.stuckAt.x, this.z - this.stuckAt.z) < 0.1);
+    if (goal.check && held && left > 1.3 && !reach) { this.ti++; this.path = []; this.pathAge = 9; this.stuckT = 0; return; }   // she cannot get to it: no looking in from across the room
+    if (left < (goal.check ? 0.45 : 0.8) || held) { this.looking = 0; this.lookBase = this.yaw; this.stuckT = 0; }
     this.tryAttack();
   }
 
