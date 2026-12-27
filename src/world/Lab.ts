@@ -1,5 +1,5 @@
 import {
-  Box3, BoxGeometry, BufferGeometry, Color, DirectionalLight, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, PointLight, Raycaster, Scene, Texture, MeshBasicMaterial, Vector3,
+  Box3, BoxGeometry, BufferGeometry, Color, DirectionalLight, Group, Mesh, type Material, type Object3D, MeshStandardMaterial, PerspectiveCamera, PointLight, Raycaster, Scene, Texture, MeshBasicMaterial, Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { AssetLoader } from '../assets/Loader';
@@ -242,7 +242,7 @@ export class Lab {
     const flora = prepareFlora({ pine: vPine, pineLod: vPineLod, collection: vTrees, grass_tufts: vGrass, daisies: vDaisies, willow_shrub: vWillow, vegetation_pack: vPack });
     const cars: Partial<Record<CarKind, PackModel>> = {}; { const w = wreckModel && prepareCar(wreckModel), c = classicModel && prepareCar(classicModel); if (w) cars.wreck = w; if (c) cars.classic = c; }
     const city = new CityStreamer(world, { asphalt, concrete, grass }, this.collision, prepareCityAssets(treeModel ?? null, car ?? null, concrete, plain && withTx ? { plain, tx: withTx } : null, { cars, pack: prepareStreetPack({ street_props: propModel, basketball_hoop: hoopModel }), flora })); this.city = city;
-    this.lensOnMats.push(lampLensMaterial()); this.furnisher = new Furnisher(this.loader, world.lib, this.collision); this.scene.add(this.furnisher.group); city.onLoad = (_k, u) => this.cityUnitLoaded(u); city.onUnload = (_k, u) => this.cityUnitUnloaded(u); this.scene.add(city.group); this.groundGroup = city.group;
+    this.lensOnMats.push(lampLensMaterial()); this.furnisher = new Furnisher(this.loader, world.lib, this.collision); this.furnisher.prepare = (g) => this.prepareToShow(g); this.scene.add(this.furnisher.group); city.onLoad = (_k, u) => this.cityUnitLoaded(u); city.onUnload = (_k, u) => this.cityUnitUnloaded(u); this.scene.add(city.group); this.groundGroup = city.group;
     city.preload(this.spawn.x, this.spawn.z);
     this.camera.position.set(this.spawn.x, 1.45 + world.groundY(this.spawn.x, this.spawn.z), this.spawn.z); this.camera.rotation.set(0, this.spawn.yaw, 0, 'YXZ');
     { const e = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('env') : null; if (e && e in ENV_PRESETS) this.applyEnvironment(e as EnvPresetName); }
@@ -282,6 +282,31 @@ export class Lab {
     if (!inBurst) return 1;
     const h = Math.sin(Math.floor(t * 11) * 78.233 + seed) * 43758.5453; const f = h - Math.floor(h);
     return f > 0.45 ? 1 : f > 0.2 ? 0.25 : 0.0;
+  }
+
+  /**
+   * Get something that is about to come into view ready, so that its first frame does not stall: its shaders are built the way the scene pass will want them, with the
+   * torch as it is and then the other way (it changes the number of lights), in the background where the driver can (Renderer.precompileAsync), and its textures are
+   * uploaded. The work is spread over frames, about 3 ms of it a frame, one material at a time (building a program's source is itself a few ms of script).
+   * The usual answer to "hitch on first sight" (Unreal's PSO precaching, Unity's ShaderVariantCollection.WarmUp, three.js compileAsync): build before it is drawn.
+   */
+  async prepareToShow(root: Object3D): Promise<void> {
+    const BUDGET = 3, frame = (): Promise<void> => new Promise<void>((r) => requestAnimationFrame(() => r()));
+    const parts: Object3D[] = [], seen = new Set<Material>(), textures = new Set<Texture>();
+    root.traverse((o) => {
+      const m = (o as Mesh).material; if (!m) return; const mats = Array.isArray(m) ? m : [m];
+      for (const mat of mats) for (const v of Object.values(mat)) if (v && (v as Texture).isTexture) textures.add(v as Texture);
+      if (mats.some((x) => !seen.has(x))) { mats.forEach((x) => seen.add(x)); parts.push(o); }
+    });
+    const F = this.flashlight, ready: Array<Promise<void>> = []; let spent = 0;
+    const tick = async (t0: number): Promise<void> => { spent += performance.now() - t0; if (spent > BUDGET) { spent = 0; await frame(); } };
+    for (const other of [false, true]) for (const o of parts) {
+      const t0 = performance.now(), on = F.on; F.setOn(other ? !on : on);
+      try { ready.push(this.renderer.precompileAsync(o, this.camera, this.scene)); } finally { F.setOn(on); }
+      await tick(t0);
+    }
+    for (const tex of textures) { const t0 = performance.now(); this.renderer.gl.initTexture(tex); await tick(t0); }
+    await Promise.all(ready);
   }
 
   update(dt: number, time: number): void {

@@ -48,7 +48,8 @@ export class SafeHouseView {
   private readonly own: Array<{ dispose(): void }> = [];
   private readonly halo: SpriteMaterial;
 
-  constructor(readonly spot: SafeHouse, world: CityWorld, scene: Object3D, private readonly atmosphere: AtmosphereSystem) {
+  /** `prepare` (Lab.prepareToShow): the lit windows and the glow are kept hidden until their shaders are built, so the first sight of them down the street does not stall. */
+  constructor(readonly spot: SafeHouse, world: CityWorld, scene: Object3D, private readonly atmosphere: AtmosphereSystem, prepare?: (o: Object3D) => Promise<void>) {
     const { house } = spot, parts = world.lib.variants[spot.variant]!.parts, cos = Math.cos(house.yaw), sin = Math.sin(house.yaw);
     const out = (lx: number, ly: number, lz: number): Vector3 => new Vector3(house.x + lx * cos + lz * sin, house.y + ly, house.z - lx * sin + lz * cos);
     // every window of this house, lit, laid over the street's own (which may be dark)
@@ -65,6 +66,7 @@ export class SafeHouseView {
     const texture = glowTexture(); this.halo = new SpriteMaterial({ map: texture, color: new Color(1.0, 0.72, 0.42), transparent: true, opacity: 0.3, depthWrite: false, blending: AdditiveBlending, fog: false });
     const halo = new Sprite(this.halo); halo.position.copy(out(0, 3.4, front + 1.2)); halo.scale.set(9, 7, 1); halo.name = 'safe_halo'; this.group.add(halo); this.own.push(this.halo, texture);
     this.group.name = 'safe-house'; scene.add(this.group);
+    if (prepare) { const g = this.group; g.visible = false; const show = (): void => { g.visible = true; }; prepare(g).then(show, show); }
   }
 
   /** a slow breathing of the glow, so that it reads as a light and not a mark */

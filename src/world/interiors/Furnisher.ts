@@ -99,6 +99,12 @@ export class Furnisher {
   story: FurnishStory | null = null;
   /** glass broken on a floor (a fallen picture frame in a house left to rot): gameplay/BrokenGlass.ts lays the shards; and a house let go takes its glass with it */
   onGlass: ((x: number, y: number, z: number, seed: number) => void) | null = null; onRelease: ((x: number, z: number, r: number) => void) | null = null;
+  /**
+   * Gets a newly furnished house ready to be seen (src/world/Lab sets it): its shaders built in the background and its textures uploaded a few a frame, while the house
+   * stays hidden (it is filled 32 m off, at night through a dark window). Without it the first sight of a kind of furniture stalled a frame for every new material and
+   * texture: the first house of a new game built 7 shaders and uploaded 36 textures in one frame (tools/perf/flow-check.mjs).
+   */
+  prepare: ((g: Group) => Promise<void>) | null = null;
   constructor(private readonly loader: AssetLoader, private readonly lib: HouseLibrary, private readonly collision: CollisionWorld) { this.group.name = 'furniture'; }
 
   /** A walk-in house streamed in now, by its lot key (where it stands, which way it faces, its variant): null when it is not loaded. */
@@ -210,6 +216,7 @@ export class Furnisher {
     const wins: HouseWindow[] = ov.shell.glass.map((w, i) => ({ id: `${h.id}:win${i}`, house: h.id, x: h.x + w.x * c + w.z * s, z: h.z - w.x * s + w.z * c, y: h.y + w.y, out: w.ry + h.yaw, w: w.w, h: w.h, sill: w.y - w.h / 2 - FLOOR_Y, floor: h.y + FLOOR_Y }));
     g.updateMatrixWorld(true); this.group.add(g); this.live.set(h.id, { group: g, colliders, mats, spots, loose, movable, wins, drawers: drawerList }); this.stats.pieces += items.length;
     if (story.length) void this.story?.placed(h.id, g, story);
+    if (this.prepare) { g.visible = false; const show = (): void => { if (this.live.get(h.id)?.group === g) g.visible = true; }; this.prepare(g).then(show, show); }
   }
   /** Place, turn and (for a knocked-over piece) tip one model, resting on the floor. */
   private pose(o: Object3D, it: Placed): void {

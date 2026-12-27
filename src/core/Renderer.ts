@@ -1,6 +1,6 @@
 import {
   ACESFilmicToneMapping, DepthTexture, HalfFloatType, LinearFilter, LinearSRGBColorSpace, NoToneMapping, PCFShadowMap, Quaternion, RGBAFormat, Vector2,
-  WebGLRenderTarget, WebGLRenderer, type PerspectiveCamera, type Scene,
+  WebGLRenderTarget, WebGLRenderer, type Object3D, type PerspectiveCamera, type Scene,
 } from 'three';
 import { AutoExposure } from '../camera/AutoExposure';
 import type { AtmosphereSystem } from '../atmosphere/AtmosphereSystem';
@@ -95,6 +95,18 @@ export class LabRenderer {
     const t = this.sceneRT; if (!t) return;
     this.gl.toneMapping = NoToneMapping; this.gl.setRenderTarget(t);
     try { this.gl.compile(scene, camera, lightsFrom); } finally { this.gl.setRenderTarget(null); }
+  }
+
+  /**
+   * As `precompile`, but the driver builds the programs in the background where it can (KHR_parallel_shader_compile, through three's `compileAsync`), so the frame does
+   * not wait on them; resolves once they are ready. For things that come into view during play: a furnished house, the saw's smoke. `scene` may be any group.
+   */
+  precompileAsync(scene: Object3D, camera: PerspectiveCamera, lightsFrom: Scene): Promise<void> {
+    const t = this.sceneRT; if (!t) return Promise.resolve();
+    this.gl.toneMapping = NoToneMapping; this.gl.setRenderTarget(t);
+    let p: Promise<unknown>;
+    try { p = this.gl.compileAsync(scene, camera, lightsFrom); } finally { this.gl.setRenderTarget(null); }
+    return p.then(() => undefined);
   }
 
   /** Render one frame. `jump` snaps auto-exposure (deterministic stills). */

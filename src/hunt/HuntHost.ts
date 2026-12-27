@@ -3,7 +3,7 @@
  * holds the saw, makes the noise and takes the player when she catches them. The way out is one lit house a few streets away (SafeHouse.ts; `&goal=0` leaves it out).
  * It runs with `?hunt`, and whenever the game is opened through its main menu (New Game is the hunt; `?hunt=0` leaves it out).
  */
-import { Frustum, Matrix4, Sphere, Vector3, type Mesh, type MeshStandardMaterial } from 'three';
+import { Frustum, Group, Matrix4, Sphere, Vector3, type Mesh, type MeshStandardMaterial } from 'three';
 import { AudioEngine } from '../audio/AudioEngine';
 import { Music } from '../audio/Music';
 import { applyCharacterLook } from '../characters/CharacterLook';
@@ -155,6 +155,8 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     // her other two faces (docs/EXPANSION/PLAN.md, "Her three faces"): the calm one at the first meeting, the weeping one between hunts; drawn once now, so no stall when she first shows
     for (const face of ['huntress_calm', 'huntress_crying']) { await stage.preload(face); warm(app, face); }
     if (hollow) warm(app, HOLLOW_MODEL);
+    // the saw's smear and smoke are hidden until she revs it, so the warm-up above never drew them: their two shaders were built the first time she did, in the middle of the hunt
+    if (fx) { const parts = new Group(); parts.add(...fx.warmParts()); await lab.prepareToShow(parts); }
   }
 
   // ---------------------------------------------------------------------------------------------------------- the street, as she knows it
@@ -372,15 +374,15 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   const home = { x: 0, z: 0, yaw: 0 };                                            // where this game began
   const newGoal = (): void => {
     safe?.dispose(); safe = null; const city = lab.city; if (!goalOn || !city) return;
-    const fixed = ctl.finalGoal?.() ?? null; if (fixed) { safe = new SafeHouseView(fixed, city.world, lab.scene, lab.atmosphere); overlay.objective(AIM); return; }   // the final pursuit: his house
+    const fixed = ctl.finalGoal?.() ?? null; if (fixed) { safe = new SafeHouseView(fixed, city.world, lab.scene, lab.atmosphere, (o) => lab.prepareToShow(o)); overlay.objective(AIM); return; }   // the final pursuit: his house
     const from = play.player, spot = findSafeHouse(city.world, from, 150, 230) ?? findSafeHouse(city.world, from, 90, 330);
-    if (spot) { safe = new SafeHouseView(spot, city.world, lab.scene, lab.atmosphere); overlay.objective(AIM); }
+    if (spot) { safe = new SafeHouseView(spot, city.world, lab.scene, lab.atmosphere, (o) => lab.prepareToShow(o)); overlay.objective(AIM); }
   };
   /** CONTINUE: the same lit house as before (it is plain data, and the same city builds the same house there); a new one if it cannot be had. */
   const keepGoal = (spot: SafeHouse | null): void => {
     safe?.dispose(); safe = null; const city = lab.city; if (!goalOn || !city) return;
     if (!spot || !city.world.lib.variants[spot.variant] || ctl.finalGoal?.()) { newGoal(); return; }
-    safe = new SafeHouseView(spot, city.world, lab.scene, lab.atmosphere); overlay.objective(AIM);
+    safe = new SafeHouseView(spot, city.world, lab.scene, lab.atmosphere, (o) => lab.prepareToShow(o)); overlay.objective(AIM);
   };
   /** where the mark for the house goes on the screen: over it, or at the edge on its side; gone once you are near and looking at it */
   const markAt = (s: SafeHouse): { x: number; y: number; metres: number } | null => {

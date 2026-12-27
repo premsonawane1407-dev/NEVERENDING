@@ -55,6 +55,8 @@ export async function playAsHer(app: LabApp): Promise<AsHer | null> {
   const glow = lab.atmosphere.addLight({ kind: 'point', position: new Vector3(), color: new Color(0.62, 0.72, 1.0), intensity: SEEN.light, range: 6 });
   const who = protagonist(app.settings.play.protagonist);
   const figure = new SurvivorFigure(await app.loader.model(who.model), lab.scene, lab.atmosphere, { calibrated: true, build: who.build, look: { torch: 0.6, sweat: 0, hairShade: 1 } });
+  // the one you hunt is new to this street: build its shaders and upload its textures now, while you are becoming her, not on the first sight of it (10 shaders and 57 textures then: tools/perf/flow-check.mjs)
+  { const was = figure.root.visible; figure.root.visible = false; try { await lab.prepareToShow(figure.root); } finally { figure.root.visible = was; } }   // hidden meanwhile, or a frame drawn while it is prepared builds them anyway
   let prey: Prey | null = null, house: SafeHouseView | null = null;
   let heading = 0, swingT = -1, struck = false, breath = BREATH, overT = -1, revving = false, noticed = false, told = false, wasPaused = false, started = 0;
   let over: 'caught' | 'escaped' | null = null;
@@ -64,7 +66,7 @@ export async function playAsHer(app: LabApp): Promise<AsHer | null> {
     house?.dispose(); house = null; prey = null; over = null; overT = -1; swingT = -1; breath = BREATH; noticed = told = false; started = 0; overlay.clear();
     play.player.teleport(home.x, home.z, play.player.yaw, 0);
     const spot = findSafeHouse(city.world, home, 140, 210) ?? findSafeHouse(city.world, home, 90, 300); if (!spot) return;
-    house = new SafeHouseView(spot, city.world, lab.scene, lab.atmosphere);
+    house = new SafeHouseView(spot, city.world, lab.scene, lab.atmosphere, (o) => lab.prepareToShow(o));
     const way = Math.atan2(spot.x - home.x, spot.z - home.z);
     let start = { x: home.x + Math.sin(way) * 18, z: home.z + Math.cos(way) * 18 };
     for (let i = 0, routed = 0; i < 120 && routed < 10; i++) {
