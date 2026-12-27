@@ -18,7 +18,7 @@ import type { MusicRole } from './music.data';
 /** Her state, as Hunt names it, or 'none' when there is no hunt. */
 export type HerState = 'none' | 'dormant' | 'wander' | 'patrol' | 'suspicious' | 'investigate' | 'observe' | 'startSaw' | 'stalk' | 'charge' | 'attack' | 'stagger' | 'search' | 'leave' | 'capture' | 'dead';
 export interface MusicInput { /** 0 calm .. 1 she is on you (Hunt.fear) */ fear: number; state: HerState; /** inside or at the door of the lit house, and nothing near */ safe: boolean; /** a story moment that wants silence (the first meeting: footsteps, the door, her): every layer goes quiet */ hush?: boolean }
-export type LoopRole = Exclude<MusicRole, 'story' | 'prologue' | 'menu'>;
+export type LoopRole = Exclude<MusicRole, 'story' | 'prologue' | 'menu' | 'credits'>;
 export interface MusicMix { /** the explore beds together */ explore: number; safe: number; tension: number; hunt: number; /** which explore bed is current (index into the explore list) */ exploreTrack: number; /** each explore bed's own level (they cross over after a breath) */ exploreLevels: number[] }
 
 /** Levels relative to the music bus (linear). The tension layer is loudest; the explore bed is soft, under the street and your own steps. */

@@ -1,5 +1,5 @@
 {
-  "_comment": "Music for THE NEVERENDING (stage 5 of docs/EXPANSION/PLAN.md, rules in RE_REFERENCES.md): CC0 or CC BY from OpenGameArt, chosen by description, tags and licence because the build machine cannot listen. The owner should listen and swap any he dislikes: change the page and file here and run `node tools/assets/music.mjs`. 2026-12-27: the explore drones (Searching, Dark Ambient Drone: noisy swells, heard as wind) were replaced by soft, low, mysterious beds that play the whole time you explore, and the menu got its own quiet piano; `filter` is an extra ffmpeg filter (here a gentle treble cut, so the beds stay low and soft).",
+  "_comment": "Music for THE NEVERENDING (stage 5 of docs/EXPANSION/PLAN.md, rules in RE_REFERENCES.md): CC0 or CC BY from OpenGameArt, chosen by description, tags and licence because the build machine cannot listen. The owner should listen and swap any he dislikes: change the page and file here and run `node tools/assets/music.mjs`. 2026-12-27: the explore drones (Searching, Dark Ambient Drone: noisy swells, heard as wind) were replaced by soft, low, mysterious beds that play the whole time you explore, and the menu got its own quiet piano; `filter` is an extra ffmpeg filter (here a gentle treble cut, so the beds stay low and soft). 2026-12-27: added the end credits' piece (role credits, played once from the start over the credits roll). `--only id[,id]` re-makes just those items and keeps the rest of the track list.",
   "items": [
     {
       "id": "explore_unsolved",
@@ -85,6 +85,15 @@
       "loop": true,
       "filter": "highshelf=f=2500:g=-5,lowpass=f=7000",
       "note": "quiet piano textures and arpeggios, mysterious: under the main menu"
+    },
+    {
+      "id": "credits_home",
+      "page": "i-want-to-go-home",
+      "file": "i_want_to_go_home.wav",
+      "author": "Eldritch Grim (after \"Nostalgic Piano\" by Rafael Krux)",
+      "role": "credits",
+      "loop": false,
+      "note": "slow, sad piano with cello and a little choir (CC0), 3:14, low and even with a soft fade at the end: the end credits after the Escape and Truth endings (the way Silent Hill 2, Resident Evil and The Last of Us roll their names over one quiet piece)"
     }
   ]
 }

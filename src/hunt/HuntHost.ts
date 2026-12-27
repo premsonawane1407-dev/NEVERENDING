@@ -5,7 +5,8 @@
  */
 import { Frustum, Group, Matrix4, Sphere, Vector3, type Mesh, type MeshStandardMaterial } from 'three';
 import { AudioEngine } from '../audio/AudioEngine';
-import { Music } from '../audio/Music';
+import { CreditsMusic, Music } from '../audio/Music';
+import { CreditsRoll, type CreditsFile } from '../ui/CreditsRoll';
 import { applyCharacterLook } from '../characters/CharacterLook';
 import { CharacterModel } from '../characters/CharacterModel';
 import { SIGHT_RANGE, TALL, warm } from '../characters/encounter/SightingHost';
@@ -115,7 +116,9 @@ export interface HuntController {
   /** her balance when something hits her (Stagger.ts), and a blow by hand (for the checks: `tools/hunt/stagger-shots.mjs`) */
   readonly stagger: Stagger;
   hit(kind: Blow, dirX: number, dirZ: number, dv: number): void;
-  /** Another run after getting inside; false unless the card is up. */
+  /** The end credits while they roll (after the Escape and Truth endings), else null. */
+  readonly credits: CreditsRoll | null;
+  /** Another run after getting inside; false unless the card is up and asking (with the main menu, the credits lead there instead). */
   again(): boolean;
   /** Start over from where the player stood when she appeared; false unless they are dead and the card is up. */
   retry(): boolean;
@@ -394,7 +397,22 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   };
   // the endings' last shots (EndingShot.ts): held on the porch of the lit house, then the card
   let shot: { kind: EndingKind; t: number; place: EndingPlace; side: number; torch: boolean; her: boolean; screen: HTMLDivElement | null } | null = null, endKind: EndingKind | null = null;
-  const card = (kind: EndingKind): void => { if (kind === 'truth') overlay.end('THE NIGHT ENDS', '#e9dfcc', 'rgba(255,236,205,.35)', 'play again'); else overlay.escape(); };
+  // the end credits (src/ui/CreditsRoll.ts): after the card of an ending that finishes the game, the names roll over their own music; then the main menu
+  let roll: CreditsRoll | null = null, rollMusic: CreditsMusic | null = null, rollDuck = 0, rollAsked = 0;
+  const endRoll = (): void => { const r = roll; roll = null; r?.dispose(); if (music) music.held = false; if (engine) { engine.setStreetDuck(1, 2); engine.setBusDuck('music', 1, 2); } };
+  const afterRoll = (): void => {
+    if (app.menu) { app.menu.backToMainMenu(); return; }                            // (the run was cleared when the lit house was reached: the menu offers a new game, not CONTINUE)
+    endRoll(); overlay.prompt('play again');                                       // the bare hunt (?hunt) has no menu: the card asks for another run, as before
+  };
+  const rollCredits = async (): Promise<void> => {
+    const asked = ++rollAsked; let data: CreditsFile = {};
+    try { const r = await fetch('credits.json', { cache: 'no-cache' }); if (r.ok) data = (await r.json()) as CreditsFile; } catch { /* offline in development: the roll still has its own lines */ }
+    if (asked !== rollAsked || winT < 0 || roll) return;                            // another run began while the list was read
+    if (music) music.held = true;                                                  // the game's own layers step aside for the credits' piece
+    if (engine) rollMusic ??= new CreditsMusic(engine);
+    roll = new CreditsRoll(data, rollMusic); roll.onDone = afterRoll; rollDuck = 0;
+  };
+  const card = (kind: EndingKind): void => { if (kind === 'truth') overlay.end('THE NIGHT ENDS', '#e9dfcc', 'rgba(255,236,205,.35)', null); else overlay.escape(null); void rollCredits(); };
   const startShot = (kind: EndingKind): void => {
     endKind = kind; overlay.clear(); const s = safe?.spot; if (!s) { card(kind); return; }
     const dx = s.x - s.house.x, dz = s.z - s.house.z, L = Math.hypot(dx, dz) || 1;
@@ -421,8 +439,8 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   const win = (): void => { winT = 0; hunt.stop(); scares?.reset(); stage.hide(); release(); startShot('escape'); audio?.door(); };
   const ctl = { finalGoal: null as (() => SafeHouse | null) | null };
   const again = (): boolean => {
-    if (winT < 0 || !overlay.ready || play.paused) return false;
-    winT = -1; hunt.restart(); scares?.reset(); release(); overlay.clear(); play.player.teleport(home.x, home.z, home.yaw, 0); newGoal();
+    if (winT < 0 || !overlay.ready || play.paused || roll || !overlay.asking) return false;
+    winT = -1; rollAsked++; endRoll(); hunt.restart(); scares?.reset(); release(); overlay.clear(); play.player.teleport(home.x, home.z, home.yaw, 0); newGoal();
     return true;
   };
 
@@ -437,13 +455,17 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
   window.addEventListener('mousedown', (e) => { if (e.button === 0 && !retry()) again(); });
 
   app.onFrame.unshift((dt) => {                                                                    // before the stage animates her
+    if (roll) {                                                                     // the credits run under the pause card too, held still while it is up
+      roll.update(dt, play.paused);
+      if (engine && roll && !play.paused && (rollDuck -= dt) <= 0) { rollDuck = 1; engine.setStreetDuck(0.3, 2.5); engine.setBusDuck('music', 1, 1); }   // the street (and the rain) stays, low, under the music
+    }
     if (app.asHer) {                                                                // you are her (PlayAsHer.ts): there is nothing hunting you
-      if (started) { started = false; winT = -1; safe?.dispose(); safe = null; hunt.restart(); scares?.reset(); release(); overlay.clear(); }
+      if (started) { started = false; winT = -1; rollAsked++; endRoll(); safe?.dispose(); safe = null; hunt.restart(); scares?.reset(); release(); overlay.clear(); }
       return;
     }
     const cutscene = !!shot || !!storyNow()?.remembering;                            // (the story's memory or an ending's last shot has the camera: the run goes on under it)
     if (!play.active || (play.intro.on && !cutscene)) {                             // the menu has the camera, or the street has been left: nothing is out there
-      if (started) { started = false; winT = -1; safe?.dispose(); safe = null; hunt.restart(); scares?.reset(); release(); overlay.clear(); stage.hide(); fx?.update(0, 0, true); }
+      if (started) { started = false; winT = -1; rollAsked++; endRoll(); safe?.dispose(); safe = null; hunt.restart(); scares?.reset(); release(); overlay.clear(); stage.hide(); fx?.update(0, 0, true); }
       if (engine && !wasPaused) { wasPaused = true; hush(true); }
       return;
     }
@@ -595,5 +617,5 @@ export async function createHunt(app: LabApp, mode: 'hunt' | 'now'): Promise<Hun
     if (kind === 'escape') { win(); return; }
     winT = 0; hunt.stop(); scares?.reset(); stage.hide(); release(); startShot('truth');
   };
-  return { get who() { return who; }, get hollowSound() { return hollowSnd; }, get finalGoal() { return ctl.finalGoal; }, set finalGoal(f) { ctl.finalGoal = f; }, refreshGoal: () => { if (started && winT < 0) newGoal(); }, end, hunt, world, overlay, retry, again, hiding, stagger, hit: hitHer, her: { name, fx }, get scares() { return scares; }, get audio() { return audio; }, get body() { return body; }, get torchSound() { return torch; }, get town() { return town; }, get rain() { return rain; }, get herSound() { return her; }, get sting() { return sting; }, get things() { return things; }, get weep() { return weep; }, get music() { return music; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; }, get home() { return started ? { ...home } : null; } };
+  return { get who() { return who; }, get hollowSound() { return hollowSnd; }, get finalGoal() { return ctl.finalGoal; }, set finalGoal(f) { ctl.finalGoal = f; }, refreshGoal: () => { if (started && winT < 0) newGoal(); }, end, hunt, world, overlay, retry, again, hiding, stagger, hit: hitHer, her: { name, fx }, get scares() { return scares; }, get audio() { return audio; }, get body() { return body; }, get torchSound() { return torch; }, get town() { return town; }, get rain() { return rain; }, get herSound() { return her; }, get sting() { return sting; }, get things() { return things; }, get weep() { return weep; }, get music() { return music; }, get goal() { return safe?.spot ?? null; }, get won() { return winT >= 0; }, get credits() { return roll; }, get home() { return started ? { ...home } : null; } };
 }

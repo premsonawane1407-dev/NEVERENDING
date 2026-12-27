@@ -5,7 +5,7 @@
  * stereo (Ogg Opus carries its encoder delay, so a loop decodes gapless), loudness normalised to -24 LUFS integrated so the music sits under the
  * street's ambience, silence trimmed off the ends of loops. Writes each record into assets/manifest.json and the track list (duration, role, loop)
  * into src/audio/music.data.ts.
- *   node tools/assets/music.mjs [--force]           (needs ffmpeg on the PATH)
+ *   node tools/assets/music.mjs [--force] [--only id[,id]]   (needs ffmpeg on the PATH; --only re-makes those items and keeps the other tracks as listed)
  * Sends a generic User-Agent only.
  */
 import { createHash } from 'node:crypto';
@@ -19,7 +19,8 @@ import { Readable } from 'node:stream';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const force = process.argv.includes('--force');
 const UA = { 'User-Agent': 'asset-fetch/1.0' };
-const list = JSON.parse(readFileSync(resolve(root, 'tools/assets/music.json'), 'utf8')).items;
+const onlyArg = process.argv.find((a, i, all) => all[i - 1] === '--only'), only = onlyArg ? new Set(onlyArg.split(',')) : null;
+const list = JSON.parse(readFileSync(resolve(root, 'tools/assets/music.json'), 'utf8')).items.filter((it) => !only || only.has(it.id));
 const LICENSES = { 'CC0': ['CC0-1.0', 'https://creativecommons.org/publicdomain/zero/1.0/'], 'CC-BY 4.0': ['CC-BY-4.0', 'https://creativecommons.org/licenses/by/4.0/'], 'CC-BY 3.0': ['CC-BY-3.0', 'https://creativecommons.org/licenses/by/3.0/'] };
 const hashFile = (p, alg) => new Promise((res, rej) => { const h = createHash(alg); createReadStream(p).on('data', (d) => h.update(d)).on('end', () => res(h.digest('hex'))).on('error', rej); });
 async function download(url, dest) { mkdirSync(dirname(dest), { recursive: true }); for (let i = 1; i <= 3; i++) { try { const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(240000) }); if (!r.ok) throw new Error('HTTP ' + r.status); await pipeline(Readable.fromWeb(r.body), createWriteStream(dest)); return; } catch (e) { if (i === 3) throw new Error(`download failed: ${url} (${e.message})`); } } }
@@ -27,7 +28,8 @@ const run = (args) => { const r = spawnSync('ffmpeg', ['-hide_banner', '-nostdin
 const duration = (p) => +spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', p], { encoding: 'utf8' }).stdout.trim();
 
 const manifestPath = resolve(root, 'assets/manifest.json'), manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-const tracks = {};
+const dataPath = resolve(root, 'src/audio/music.data.ts'), old = readFileSync(dataPath, 'utf8'), at = old.indexOf('= {');
+const tracks = only && at >= 0 ? JSON.parse(old.slice(at + 2, old.lastIndexOf('}') + 1)) : {};
 for (const it of list) {
   const pageUrl = `https://opengameart.org/content/${it.page}`, html = await (await fetch(pageUrl, { headers: UA })).text();
   const lics = [...html.matchAll(/class='license-name'>([^<]+)</g)].map((m) => m[1].trim()), pick = ['CC0', 'CC-BY 4.0', 'CC-BY 3.0'].find((l) => lics.includes(l));
@@ -57,8 +59,8 @@ for (const it of list) {
   console.log(it.id.padEnd(22), pick.padEnd(9), `${dur}s`, `${(rec.shippedBytes / 1024).toFixed(0)} KB`, `(was ${j.input_i} LUFS)`);
 }
 manifest.updated = new Date().toISOString(); writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
-writeFileSync(resolve(root, 'src/audio/music.data.ts'), `// Written by tools/assets/music.mjs: the music tracks in public/assets/audio/music/ (all from OpenGameArt; licences and credits in assets/manifest.json).
-export type MusicRole = 'explore' | 'safe' | 'tension' | 'hunt' | 'story' | 'prologue' | 'menu';
+writeFileSync(dataPath, `// Written by tools/assets/music.mjs: the music tracks in public/assets/audio/music/ (all from OpenGameArt; licences and credits in assets/manifest.json).
+export type MusicRole = 'explore' | 'safe' | 'tension' | 'hunt' | 'story' | 'prologue' | 'menu' | 'credits';
 export interface MusicTrack { role: MusicRole; loop: boolean; duration: number; title: string; author: string }
 export const MUSIC_TRACKS: Record<string, MusicTrack> = ${JSON.stringify(tracks, null, 2)};
 `);
