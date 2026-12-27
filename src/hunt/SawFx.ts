@@ -87,6 +87,9 @@ export class SawFx {
     this.place(1);
   }
 
+  /** Stand-ins for the parts that are hidden until the saw runs (the smear of the moving chain, a puff of smoke), for building their shaders before she first revs it. */
+  warmParts(): Object3D[] { return [new Mesh(this.smear.geometry, this.smearMaterial), new Sprite(this.puffs[0]!.material)]; }
+
   /** the parts lit like the rest of the street, so the host can put the fog on them */
   get solids(): Array<MeshStandardMaterial | MeshBasicMaterial> { return [this.steel, this.smearMaterial]; }
 

@@ -5,7 +5,6 @@
 import { LabApp } from './lab/LabApp';
 import { menuFlags } from './menu/entry';
 import { takeBackToMenu } from './core/SaveGame';
-import { buildUI } from './lab/LabUI';
 import { POSES } from './world/Lab';
 
 declare global { interface Window { __lab?: unknown } }
@@ -22,7 +21,8 @@ const menuUiP = flags.menu ? import('./menu/MenuUI').then((m) => new m.MenuUI())
 
 app.init(canvas).then(async () => {
   if (info) info.style.display = 'none';
-  if (!q.has('nogui') && !q.has('play') && !flags.menu) buildUI(app);
+  // the developer panel (lil-gui) is only for the Lab's own addresses, so players never download it: its own chunk, loaded when asked for
+  if (!q.has('nogui') && !q.has('play') && !flags.menu) void import('./lab/LabUI').then((m) => m.buildUI(app));
   if ((q.has('hud') === false && q.has('nohud')) || (flags.menu && !q.has('hud'))) { const h = document.getElementById('hud'); if (h) h.style.display = 'none'; }
   if (menuUiP) { const [ui, { MenuDirector }] = await Promise.all([menuUiP, import('./menu/MenuDirector')]); app.menu = new MenuDirector(app, ui, flags); }
   if (q.has('twohands')) app.play.view.setTwoHands(true);
