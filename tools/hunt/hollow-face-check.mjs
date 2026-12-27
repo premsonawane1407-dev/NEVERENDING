@@ -1,16 +1,16 @@
 /**
- * The player's own picture on the Hollow's face (src/characters/hollowFace), checked in the running game and filmed.
+ * The player's own picture for the Hollow (src/characters/hollowFace): a cardboard box over his head with the picture taped on its front, checked in the running game and filmed.
  *   node tools/hunt/hollow-face-check.mjs [out dir]        (E2E_SOFTWARE=1 on a machine with no GPU)
  * The picture used is a still of the Huntress's own face from the studio (so no outside photo is needed): it is chosen through the studio's own file
  * button, as a player would. Checks: refused files (not a picture, an empty file, too small, a broken file), a huge picture cut and scaled to 768 x 1024,
- * the picture on him in the studio and kept in this browser (still there after a reload), Remove takes it off and deletes it, and the picture on him in the
- * street at night under the torch. Stills: before and after in the studio (front, three-quarter, side, the pause), in the street at 1.6 m and 3 m.
+ * the box on him in the studio and kept in this browser (still there after a reload), Remove takes it off and deletes it, and the box on him in the
+ * street at night under the torch and at dusk. Stills: before and after in the studio (front, three-quarter, side, back, the pause), in the street at 1.6 m and 3 m.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { root, withPage } from '../perf/browser.mjs';
 
-const out = resolve(process.argv[2] ?? resolve(root, 'captures/hunt/hollow-face')); mkdirSync(out, { recursive: true });
+const out = resolve(process.argv[2] ?? resolve(root, 'captures/hunt/hollow-face-box')); mkdirSync(out, { recursive: true });
 let failed = 0; const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failed++; };
 const png = (name, url) => writeFileSync(resolve(out, name), Buffer.from(url.split(',')[1], 'base64'));
 
@@ -75,7 +75,7 @@ await withPage({ width: 1280, height: 800, query: '?world=lab&nogui&nohud&preset
   // the real one, through the same button
   const ok = await choose(page, 'my-face.jpg', 'image/jpeg', Buffer.from(portrait.split(',')[1], 'base64'));
   const st = await state(page);
-  check(!ok.bad && /Kept in this browser only/.test(ok.text) && st.on, `the picture is on him: "${ok.text}" (gain ${st.gain.toFixed(2)}, his skin ${st.ref.toFixed(3)}, the picture ${st.mean.toFixed(3)})`);
+  check(!ok.bad && /Kept in this browser only/.test(ok.text) && st.on && st.boxes >= 1 && await page.evaluate(() => { let v = false; window.__lab.app.gallery.shown.root.traverse((o) => { if (o.name === 'hollow-face-box' && o.visible) v = true; }); return v; }), `the box with the picture is on him: "${ok.text}" (${st.boxes} box in the scene)`);
   check(await page.evaluate(() => getComputedStyle(document.querySelector('[data-gallery=root] .gl-face-off')).display !== 'none'), 'the studio now offers his own face back');
   const after = await page.evaluate(() => window.__g.shot(0, 1.3, 0.16));
   png('02-after-front.jpg', after);
@@ -86,7 +86,7 @@ await withPage({ width: 1280, height: 800, query: '?world=lab&nogui&nohud&preset
   await page.evaluate(() => window.__g.show(1, 0, 3));   // When you look (the pause): head rolled, the picture goes with it
   png('07-after-the-pause.jpg', await page.evaluate(() => window.__g.shot(0.2, 1.4, 0.12, 0.05, 2)));
   const diff = await page.evaluate(async ([a, b]) => { const im = async (u) => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'); c.width = 64; c.height = 80; c.getContext('2d').drawImage(i, i.width * 0.36, i.height * 0.25, i.width * 0.18, i.height * 0.45, 0, 0, 64, 80); return c.getContext('2d').getImageData(0, 0, 64, 80).data; }; const x = await im(a), y = await im(b); let s = 0; for (let i = 0; i < x.length; i += 4) s += Math.abs(x[i] - y[i]) + Math.abs(x[i + 1] - y[i + 1]) + Math.abs(x[i + 2] - y[i + 2]); return s / (x.length / 4) / 3; }, [before, after]);
-  check(diff > 4, `his face looks different with the picture (mean change ${diff.toFixed(2)} of 255 round his head)`);
+  check(diff > 4, `his head looks different with the box (mean change ${diff.toFixed(2)} of 255 round his head)`);
 
   // kept: still on him after the page is loaded again
   await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => window.__lab?.ready, null, { timeout: 900000 });
@@ -105,10 +105,10 @@ await withPage({ width: 1280, height: 800, query: '?world=lab&nogui&nohud&preset
 });
 
 // in the street, at night, under the torch: his hunt with the picture on him
-await withPage({ width: 1280, height: 720, query: '?world=city&play&nogui&nohud&preset=low&fresh&hunt=now&scares=0&antagonist=hollow&env=night' }, async (page, messages) => {
+for (const env of ['night', 'dusk']) await withPage({ width: 1280, height: 720, query: `?world=city&play&nogui&nohud&preset=low&fresh&hunt=now&scares=0&antagonist=hollow&env=${env}` }, async (page, messages) => {
   await page.waitForFunction(() => window.__lab?.ready && window.__lab.app.hunt, null, { timeout: 900000 });
   const r = await page.evaluate(async (u) => { const b = await (await fetch(u)).blob(); const m = await import('/src/characters/hollowFace/HollowFace.ts'); const x = await m.chooseHollowFace(new File([b], 'my-face.jpg', { type: 'image/jpeg' })); return { ...x, s: m.hollowFaceState() }; }, portrait);
-  check(!r.problem && r.s.on, 'in the street the same picture goes on him');
+  check(!r.problem && r.s.on && r.s.boxes >= 1, `in the street (${env}) the box with the picture goes on him (${r.s.boxes} box)`);
   await page.evaluate(() => {
     const app = window.__lab.app, play = app.play, lab = app.lab; app.paused = true; app.settings.camera.view = 'first'; play.input.locked = true; play.setPaused(false);
     window.__s = {
@@ -122,13 +122,13 @@ await withPage({ width: 1280, height: 720, query: '?world=city&play&nogui&nohud&
     const p = app.play.player, W = app.hunt.world; for (let k = 0; k < 16; k++) { const yaw = p.yaw + k * Math.PI / 8, fx = -Math.sin(yaw), fz = -Math.cos(yaw); if (W.lineOfSight(p.x, p.z, p.x + fx * 25, p.z + fz * 25) && W.free(p.x + fx * 12, p.z + fz * 12)) { p.teleport(p.x, p.z, yaw, 0); break; } }
     for (let i = 0; i < 10; i++) { step(10); await new Promise((r) => setTimeout(r, 60)); }
   });
-  for (const [name, d, look] of [['10-street-night-torch-3m.jpg', 3, 0], ['11-street-night-torch-1-6m.jpg', 1.6, -0.32]]) {
-    const u = await page.evaluate(({ d, look }) => { const app = window.__lab.app; app.lab.flashlight.setOn(true); window.__s.place(d, 'observe'); const P = app.play.player; if (P.pitch !== undefined) P.pitch = 0.2 - look * 0; window.__s.step(80); return window.__s.png(); }, { d, look });
-    png(name, u);
+  for (const [name, d] of [[`street-${env}-torch-3m.jpg`, 3], [`street-${env}-torch-1-6m.jpg`, 1.6], [`street-${env}-torch-6m.jpg`, 6]]) {
+    const u = await page.evaluate(({ d }) => { const app = window.__lab.app; app.lab.flashlight.setOn(true); window.__s.place(d, 'observe'); window.__s.step(80); const P = app.play.player; P.teleport(P.x, P.z, P.yaw, Math.atan2(2.45 - 1.6, d) * 0.9); window.__s.step(4); return window.__s.png(); }, { d });   // looking up at his head, the torch on it, as a player would
+    png(`${env === 'night' ? 1 : 2}${name.includes('1-6') ? 1 : name.includes('6m') ? 2 : 0}-${name}`, u);
   }
   const shown = await page.evaluate(() => window.__lab.app.stage.activeName);
-  check(shown === 'hollow', `his model is on the stage in the street (${shown})`);
-  const bad = messages.filter((m) => /error/i.test(m) && !/favicon|404/.test(m)); check(bad.length === 0, `no errors in the street${bad.length ? ': ' + bad.slice(0, 3).join(' | ') : ''}`);
+  check(shown === 'hollow', `his model is on the stage in the street, ${env} (${shown})`);
+  const bad = messages.filter((m) => /error/i.test(m) && !/favicon|404/.test(m)); check(bad.length === 0, `no errors in the street, ${env}${bad.length ? ': ' + bad.slice(0, 3).join(' | ') : ''}`);
 });
 
 console.log(failed ? `${failed} FAILED` : 'all ok', '->', out);

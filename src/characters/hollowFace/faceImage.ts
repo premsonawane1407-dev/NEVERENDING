@@ -1,10 +1,10 @@
 /**
  * A face picture for the Hollow, chosen by the player (docs/CHARACTER_REALISM/HOLLOW_FACE.md): the pure parts. Which files are taken, how a picture is cut
- * and sized, where on his skull it lies, and how bright it is drawn so that it reads as his skin and not as a sticker. No DOM, no WebGL: tested in node.
+ * and sized, and where the cardboard box that carries it sits over his skull. No DOM, no WebGL: tested in node.
  *
- * Where it lies: his skull is a tall faceless shell (tools/characters/hollow-mesh.mjs: 2.29 to 2.66 m in the bind pose, the front at z ~0.077, the whole
- * skull rolled 8 degrees and set 3 cm off the neck). The picture is wrapped round the front of it the way face photo templates are (a cylinder about the
- * skull's own upright axis, flat from chin to brow), so it does not smear at the sides as a flat projection would.
+ * The picture is not laid on his skin (the owner, 2026-12-27: that "doesn't look good"): he wears a cardboard box over his head and the picture is a print
+ * taped to its front. His skull (tools/characters/hollow-mesh.mjs, bind pose) runs from the chin at 2.29 m to the crown at 2.66 m, 0.16 m wide and 0.19 m
+ * deep, rolled 8 degrees and set 3 cm off the neck; the box is cut to fit over it with room to spare.
  */
 
 /** The picture's shape: portrait 3:4, as a head-and-shoulders photo is (WWE 2K's face photos are square, and it says to fit them by the brows and mouth). */
@@ -49,57 +49,34 @@ export function fitSize(w: number, h: number, max: { w: number; h: number } = FA
   const k = Math.min(1, max.w / w, max.h / h); return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)) };
 }
 
-/** sRGB byte to linear light */
-export const toLinear = (b: number): number => { const c = b / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
-
-/**
- * How bright the picture is where it will show (inside the oval), as linear luminance weighted by its alpha; `rgba` is a small copy of it (w x h, 4 bytes a pixel).
- * Returns the mean luminance and how much of the oval is covered at all (a cut-out face on a clear background covers less).
- */
-export function faceLuminance(rgba: ArrayLike<number>, w: number, h: number): { mean: number; cover: number } {
-  let sum = 0, wsum = 0, n = 0;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const ex = ((x + 0.5) / w - 0.5) * 2, ey = ((y + 0.5) / h - 0.5) * 2; if (ex * ex + ey * ey > 1) continue; n++;
-    const i = (y * w + x) * 4, a = rgba[i + 3]! / 255; if (a <= 0) continue;
-    sum += a * (0.2126 * toLinear(rgba[i]!) + 0.7152 * toLinear(rgba[i + 1]!) + 0.0722 * toLinear(rgba[i + 2]!)); wsum += a;
-  }
-  return { mean: wsum > 0 ? sum / wsum : 0, cover: n ? wsum / n : 0 };
-}
-
-/**
- * The gain on the picture so that its brightness comes most of the way to his skin's (`skin`, linear): a bright selfie on him would glow in the dark street
- * and a dark one would vanish. Most of the way, not all: a pale face should still read paler than a dark one.
- */
-export function faceGain(pictureMean: number, skin: number): number {
-  if (!(pictureMean > 1e-4) || !(skin > 0)) return 1;
-  return Math.min(2.5, Math.max(0.3, (skin / pictureMean) ** 0.8));
-}
-
-/** The frame on his skull the picture is wrapped round (model space of hollow.glb, bind pose, metres). */
-export const FACE_FRAME = {
-  /** a point on the skull's upright axis, at the height of the middle of the picture (it is 3 cm left of the body's centre line, like the skull) */
-  centre: [-0.016, 2.445, -0.012] as const,
-  /** the skull's roll (degrees, built 8 degrees over: tools/characters/hollow-mesh.mjs skullTurn) */
+/** The box over his head (model space of hollow.glb, bind pose, metres): a tall carton, for a tall skull. */
+export const BOX = {
+  /** the middle of the box: over the middle of the skull (it follows the skull's 3 cm offset) */
+  centre: [-0.016, 2.478, -0.017] as const,
+  /** the skull's roll (degrees): the box sits square on the skull, so it is rolled with it */
   roll: 8,
-  /** how far round the skull the picture reaches, side to side (degrees), and how tall it is (metres: chin to brow, below the crown's turn) */
-  span: 118, height: 0.245,
+  /** outside size: width, height, depth */
+  size: [0.29, 0.43, 0.28] as const,
+  /** how far round its edges are (a carton's folded edges, a little softened: it reads at a distance as a box, not a block) */
+  edge: 0.014,
+  /** the print on its front (3:4, as FACE_ASPECT) and the white border round the photo */
+  print: [0.21, 0.28] as const, border: 0.011,
+  /** where the neck goes in through the bottom (box space, metres from its middle) and the hole's radius */
+  neck: [0.039, 0.004] as const, hole: 0.045,
 } as const;
 
-const ROLL = (FACE_FRAME.roll * Math.PI) / 180, R = [Math.cos(ROLL), -Math.sin(ROLL)] as const, U = [Math.sin(ROLL), Math.cos(ROLL)] as const, SPAN = (FACE_FRAME.span * Math.PI) / 180;
+/** The skull's extremes in the bind pose (measured from hollow.glb): the box must clear all of them. */
+export const SKULL = { min: [-0.088, 2.289, -0.112] as const, max: [0.069, 2.663, 0.077] as const } as const;
 
-/**
- * Where a point of his skin (bind pose) is on the picture: u (0 left .. 1 right as you look at him), v (0 chin .. 1 brow) and how much of the head it is
- * (`head`: the head bone's skin weight, faded to nothing round the back so no triangle at the back of the skull can pick up the picture).
- */
-export function faceCoord(x: number, y: number, z: number, head: number, out: [number, number, number] = [0, 0, 0]): [number, number, number] {
-  const c = FACE_FRAME.centre, dx = x - c[0], dy = y - c[1], dz = z - c[2];
-  const side = dx * R[0] + dy * R[1], up = dx * U[0] + dy * U[1];
-  const a = Math.atan2(side, dz), front = Math.max(0, Math.min(1, (Math.cos(a) - Math.cos(SPAN * 0.62)) / (Math.cos(SPAN * 0.5) - Math.cos(SPAN * 0.62))));
-  out[0] = Math.max(-0.5, Math.min(1.5, a / SPAN + 0.5)); out[1] = up / FACE_FRAME.height + 0.5; out[2] = Math.max(0, Math.min(1, head)) * front;
-  return out;
+/** A point in model space into the box's own frame (its middle at 0, rolled with the skull): for checks and for placing things in it. */
+export function toBox(x: number, y: number, z: number): [number, number, number] {
+  const c = BOX.centre, r = (BOX.roll * Math.PI) / 180, dx = x - c[0], dy = y - c[1];
+  // the box is turned by -roll about z (its up leans toward +x as the skull does): undo that
+  return [dx * Math.cos(r) - dy * Math.sin(r), dx * Math.sin(r) + dy * Math.cos(r), z - c[2]];
 }
 
-/** The oval the picture is seen through (the shader does the same per pixel): 1 inside, fading to 0 over the last `feather` of the way to the edge. */
-export function faceOval(u: number, v: number, feather = 0.22): number {
-  const r = Math.hypot((u - 0.5) * 2, (v - 0.5) * 2); const t = Math.max(0, Math.min(1, (r - (1 - feather)) / feather)); return 1 - t * t * (3 - 2 * t);
+/** Is a point inside the box with at least `gap` metres to its walls (top, sides, front, back; the bottom is open round the neck)? */
+export function insideBox(x: number, y: number, z: number, gap = 0.01): boolean {
+  const [bx, by, bz] = toBox(x, y, z), [w, h, d] = BOX.size;
+  return Math.abs(bx) < w / 2 - gap && by < h / 2 - gap && by > -h / 2 && Math.abs(bz) < d / 2 - gap;
 }
