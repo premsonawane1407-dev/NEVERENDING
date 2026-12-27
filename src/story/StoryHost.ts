@@ -50,6 +50,8 @@ export function attachStory(app: LabApp): StoryController | null {
   const lab = app.lab, city = lab.city, furnisher = lab.furnisher; if (!city || !furnisher) return null;
   void app.stage?.preload(FIRST_MODEL);
   const storage = typeof localStorage !== 'undefined' && !new URLSearchParams(location.search).has('fresh') ? localStorage : null;
+  /** only the thing in the hands stays sharp, in front of everything (camera/FocusPass), following how far it is raised */
+  const focus = (): void => { const f = app.renderer.focus; f.root = examine.item?.root ?? null; f.k = examine.lift; };
   const examine = new Examine(lab.camera, lab.scene), ui = typeof document !== 'undefined' ? new StoryUI() : null;
   let cued = false;
   const gunLevel = () => GUN_BY_LEVEL[app.settings.play.difficulty] ?? GUN_BY_LEVEL.normal;
@@ -222,6 +224,7 @@ export function attachStory(app: LabApp): StoryController | null {
     },
     off: false,
     frame(dt, pressed, n, third) {
+      if (!examine.active) focus();
       { const g = app.play.gun; if (g.state.owned) { const k = g.saved(), sig = `${k.chambers}${k.top}${k.loose}`; if (sig !== gunSig) { gunSig = sig; keepGun(); } } }   // what is in the gun, kept as it changes
       story.update(app.play.player.x, app.play.player.z);                       // the corner's pieces (place C) come and go with the player
       if (this.off) { if (examine.active) examine.end(false); ui?.holding(false, '', false); ui?.frame(dt); return false; }   // his night: nothing of hers moves
@@ -237,7 +240,7 @@ export function attachStory(app: LabApp): StoryController | null {
         app.play.input.consumeMouse(mouse);                                     // the mouse turns the object, not the view
         for (let i = 0; i < n; i++) { const k = pressed[i]; if (k === useKey) examine.end(true); else if (k === 'KeyR' || k === 'Mouse2' || k === 'Escape') examine.end(false); }
         const zoom = (app.play.input.isDown('KeyW') ? 1 : 0) - (app.play.input.isDown('KeyS') ? 1 : 0);
-        examine.frame(dt, mouse.x, mouse.y, zoom); ui?.holding(examine.active, third ? 'F' : 'E', examine.item?.takeable ?? false); ui?.frame(dt);
+        examine.frame(dt, mouse.x, mouse.y, zoom); focus(); ui?.holding(examine.active, third ? 'F' : 'E', examine.item?.takeable ?? false); ui?.frame(dt);
         return true;
       }
       ui?.holding(false, '', false);

@@ -21,6 +21,7 @@ const FRAG = /* glsl */ `
 precision highp float;
 in vec2 vUv;
 uniform sampler2D tScene, tExposure, tS1, tS2, tB3, tB4, tB5, tB6;
+uniform sampler2D tFocus; uniform float uFocusOn;
 uniform sampler2D tVol, tDepth; uniform float uVolOn, uVolGain, uVolOnly, uVolToe, uVolCeil; uniform vec2 uVolSize, uNF;
 uniform vec2  uRes;          // output size in pixels
 uniform float uSrcScale;     // render-target overscan factor
@@ -124,6 +125,7 @@ void main(){
     // toe: a faint, wide veil is what the fog already is (approved look), so it is suppressed; only concentrated light (lamp glow, torch beam, a shaft) passes.
     // ceiling: whatever passes can never add more than ~uVolCeil of display-referred light, so no beam turns into a white solid.
     v *= (lv / (lv + uVolToe)) / (1.0 + lv / uVolCeil);
+    if (uFocusOn > 0.5) v *= 1.0 - texture(tFocus, suv).a;     // a thing held up to look at (FocusPass) is in front of the haze, not inside it
     col = col * (1.0 - uVolOnly) + v;
   }
   col *= expo;
@@ -135,6 +137,7 @@ void main(){
     g2 *= max(soft, lg - uBloomThreshold) / max(lg, 1e-4);
     vec3 glow = g2 * 0.40 + bspline(tB3, suv) * expo * 0.55 + bspline(tB4, suv) * expo * 0.70 + bspline(tB5, suv) * expo * 0.85 + bspline(tB6, suv) * expo * 1.00;
     glow *= mix(vec3(1.0), vec3(1.0, 0.82, 0.62), uGlowTint);        // slightly warm halation
+    if (uFocusOn > 0.5) glow *= 1.0 - 0.9 * texture(tFocus, suv).a;   // the glow of the blurred street behind does not wash over the thing held in front of it
     col += glow * uBloom;
   }
 
@@ -235,6 +238,7 @@ export class LensPass {
         uDither: { value: 1 / 255 },
         uBloom: { value: 0 }, uBloomThreshold: { value: 0.9 }, uGlowTint: { value: 0.5 }, uSoft: { value: 0 }, uSoftStart: { value: 0.5 }, uSharpen: { value: 0 }, uCompress: { value: 0 }, uChain: { value: 0 },
         uMotion: { value: new Vector2(0, 0) }, uMotionOn: { value: 0 },
+        tFocus: { value: blank }, uFocusOn: { value: 0 },
         tVol: { value: blank }, tDepth: { value: blank }, uVolOn: { value: 0 }, uVolGain: { value: 1 }, uVolOnly: { value: 0 }, uVolToe: { value: 0.022 }, uVolCeil: { value: 0.26 }, uVolSize: { value: new Vector2(1, 1) }, uNF: { value: new Vector2(0.08, 700) },
       },
     });
@@ -266,6 +270,8 @@ export class LensPass {
   /** Hand the half-resolution atmosphere (or null) to the shader; the same `suv` that undoes the lens distortion samples it. */
   /** Debug: scale the scattering (tuning) or show it alone. */
   setVolDebug(gain: number, only: boolean, toe = 0.022, ceil = 0.26): void { const u = this.material.uniforms as Record<string, { value: unknown }>; u['uVolGain']!.value = gain; u['uVolOnly']!.value = only ? 1 : 0; u['uVolToe']!.value = toe; u['uVolCeil']!.value = ceil; }
+  /** The picture of a thing held up to look at (FocusPass), or null: its alpha keeps the haze off it. */
+  setFocus(t: Texture | null): void { const u = this.material.uniforms as Record<string, { value: unknown }>; u['uFocusOn']!.value = t ? 1 : 0; if (t) u['tFocus']!.value = t; }
   setAtmosphere(vol: Texture | null, depth: Texture | null, size: Vector2, near: number, far: number): void {
     const u = this.material.uniforms as Record<string, { value: unknown }>;
     u['tVol']!.value = vol; u['tDepth']!.value = depth; u['uVolOn']!.value = vol && depth ? 1 : 0; (u['uVolSize']!.value as Vector2).copy(size); (u['uNF']!.value as Vector2).set(near, far);

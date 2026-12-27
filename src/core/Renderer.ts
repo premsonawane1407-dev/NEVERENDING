@@ -1,11 +1,12 @@
 import {
   ACESFilmicToneMapping, DepthTexture, HalfFloatType, LinearFilter, LinearSRGBColorSpace, NoToneMapping, PCFShadowMap, Quaternion, RGBAFormat, Vector2,
-  WebGLRenderTarget, WebGLRenderer, type Object3D, type PerspectiveCamera, type Scene,
+  WebGLRenderTarget, WebGLRenderer, type Light, type Object3D, type PerspectiveCamera, type Scene,
 } from 'three';
 import { AutoExposure } from '../camera/AutoExposure';
 import type { AtmosphereSystem } from '../atmosphere/AtmosphereSystem';
 import { VolumetricPass } from '../atmosphere/Volumetrics';
 import { DEFAULT_GRADE, LensPass, type GradeParams } from '../camera/LensPass';
+import { FOCUS_LAYER, FocusPass } from '../camera/FocusPass';
 import { PostChain } from '../camera/PostChain';
 import { NO_LENS, type LensParams } from '../camera/Presets';
 import { PerfMonitor } from './Debug';
@@ -37,6 +38,12 @@ export class LabRenderer {
   /** World atmosphere (lights, zones, quality). When set and not `off`, the scene target carries a depth texture and the localised ray-march runs between the world and the first-person overlay. */
   atmosphere: AtmosphereSystem | null = null;
   private readonly vol = new VolumetricPass();
+  /**
+   * A thing held up to look at (gameplay/Examine.ts, set by story/StoryHost): `root` and how far it is raised, `k` 0..1. While `k` is above zero the world, the hands
+   * and the haze are blurred by `k` and the thing is drawn sharp in front of everything (camera/FocusPass).
+   */
+  readonly focus: { root: Object3D | null; k: number } = { root: null, k: 0 };
+  private readonly focusFx = new FocusPass();
   /** Debug: scale the scattering and/or show it alone (set from the console / tools). */
   /** gain/only are debug dials; toe/ceil shape how scattered light is composited (see LensPass): toe hides a faint uniform veil, ceil bounds what a beam can add. */
   volDebug = { gain: 1, only: false, toe: 0.022, ceil: 0.26 };
@@ -127,11 +134,15 @@ export class LabRenderer {
     if (atm) atm.viewHeightPx = rtH;
     const baseFov = camera.fov;
     if (os !== 1) { camera.fov = (2 * Math.atan(os * Math.tan((baseFov * Math.PI) / 360)) * 180) / Math.PI; camera.updateProjectionMatrix(); }
+    const held = this.focus.k > 0.002 && this.focus.root ? this.focus.root : null, heldShown = held?.visible ?? false;
+    if (held) held.visible = false;                                    // the world is drawn without it (it is drawn on its own, sharp, after the blur)
     gl.setRenderTarget(target); target.resolveDepthBuffer = true; gl.render(scene, camera);
+    if (held) held.visible = heldShown;
     const volOn = wantDepth && !!target.depthTexture && atm!.volumetricsActive;
     if (volOn) this.vol.render(gl, camera, target.depthTexture!, atm!, rtW, rtH);
     if (wantDepth) target.resolveDepthBuffer = false;                  // the overlay clears and redraws depth: keep the WORLD depth for the lens pass
     this.drawOverlay(overlay, os);
+    if (held && heldShown) { this.focusFx.blurInto(gl, target, this.focus.k); this.drawHeld(scene, camera, target, held); }
     target.resolveDepthBuffer = true;
     if (os !== 1) { camera.fov = baseFov; camera.updateProjectionMatrix(); }
     this.lastScene = { calls: gl.info.render.calls, triangles: gl.info.render.triangles };
@@ -141,11 +152,25 @@ export class LabRenderer {
     this.updateMotion(camera, dt, jump);
     this.lensPass.set(this.lens, this.grade, this.res, time, this.motion);
     this.lensPass.setVolDebug(this.volDebug.gain, this.volDebug.only, this.volDebug.toe, this.volDebug.ceil);
-    this.lensPass.setAtmosphere(volOn ? this.vol.texture : null, volOn ? target.depthTexture : null, this.vol.size, camera.near, camera.far);
+    const haze = volOn && held && heldShown ? this.focusFx.haze(gl, this.vol.texture!, this.vol.size.x, this.vol.size.y, this.focus.k) : this.vol.texture;
+    this.lensPass.setAtmosphere(volOn ? haze : null, volOn ? target.depthTexture : null, this.vol.size, camera.near, camera.far);
+    this.lensPass.setFocus(held && heldShown ? this.focusFx.objectTexture : null);
     (this.lensPass.material.uniforms['uFixedExposure'] as { value: number }).value = this.fixedExposure;
     this.lensPass.setFlash(this.flash.dip, this.flash.after, this.flash.x, this.flash.y);
     gl.setRenderTarget(null);
     this.lensPass.render(gl, target.texture, this.autoExposure.texture, useChain ? this.chain.textures : null, camera);
+  }
+
+  /** The held thing alone, on its own layer (with every light of the scene), into a picture of its own, then over the blurred one: in front of the walls and the hands. */
+  private drawHeld(scene: Scene, camera: PerspectiveCamera, target: WebGLRenderTarget, root: Object3D): void {
+    const gl = this.gl;
+    root.traverse((o) => o.layers.enable(FOCUS_LAYER));
+    scene.traverse((o) => { if ((o as Light).isLight) o.layers.enable(FOCUS_LAYER); });   // the same lights as the scene pass, so the same shaders and the same light on it
+    const mask = camera.layers.mask, bg = scene.background, au = gl.shadowMap.autoUpdate, nu = gl.shadowMap.needsUpdate;
+    camera.layers.set(FOCUS_LAYER); scene.background = null; gl.shadowMap.autoUpdate = false; gl.shadowMap.needsUpdate = false;
+    try { this.focusFx.objectTarget(gl, target); gl.autoClear = false; gl.render(scene, camera); }
+    finally { gl.autoClear = true; camera.layers.mask = mask; scene.background = bg; gl.shadowMap.autoUpdate = au; gl.shadowMap.needsUpdate = nu; }
+    this.focusFx.objectOver(gl, target);
   }
 
   /** Camera rotation since the last frame -> blur streak (physically: angular velocity x shutter time). Zero for stills and when disabled. */
@@ -184,7 +209,7 @@ export class LabRenderer {
     return lumaStatsFromRGBA(buf, w, h);
   }
 
-  dispose(): void { this.vol.dispose(); this.sceneRT?.dispose(); this.autoExposure.dispose(); this.chain.dispose(); this.gl.dispose(); }
+  dispose(): void { this.focusFx.dispose(); this.vol.dispose(); this.sceneRT?.dispose(); this.autoExposure.dispose(); this.chain.dispose(); this.gl.dispose(); }
 }
 
 /** Shared statistic definition (also used for the reference images): Rec.709 weights on sRGB-coded values, HSV saturation. */
