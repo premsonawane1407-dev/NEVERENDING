@@ -51,7 +51,7 @@ export function attachStory(app: LabApp): StoryController | null {
   void app.stage?.preload(FIRST_MODEL);
   const storage = typeof localStorage !== 'undefined' && !new URLSearchParams(location.search).has('fresh') ? localStorage : null;
   /** only the thing in the hands stays sharp, in front of everything (camera/FocusPass), following how far it is raised */
-  const focus = (): void => { const f = app.renderer.focus; f.root = examine.item?.root ?? null; f.k = examine.lift; };
+  const focus = (): void => { const f = app.renderer.focus; f.root = examine.item?.root ?? null; f.k = examine.lift; f.still = examine.still; };
   const examine = new Examine(lab.camera, lab.scene), ui = typeof document !== 'undefined' ? new StoryUI() : null;
   let cued = false;
   const gunLevel = () => GUN_BY_LEVEL[app.settings.play.difficulty] ?? GUN_BY_LEVEL.normal;

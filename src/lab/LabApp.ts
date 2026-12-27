@@ -201,10 +201,15 @@ export class LabApp {
       this.time += dt;
       this.renderer.perf.beginFrame(now);
       this.menu?.update(dt);
-      if (this.play.active) { this.play.update(dt); if (!this.play.paused) this.tickCycle(dt); } else { this.cam.scripted = this.path.on; this.updatePath(dt); this.cam.update(dt); }
-      this.lab.update(dt, this.time);
-      this.asHer?.update(dt);
-      for (const f of this.onFrame) f(dt);
+      // a thing held up and looked at (gameplay/Examine.ts): the rest of the game holds still (the street, her, the hunt, the weather), as an inspection screen does;
+      // only the hands' own frame runs, which turns the thing. Nothing of the world is updated or drawn again until it is lowered (camera/FocusPass keeps the picture).
+      const still = this.renderer.focus.still && !!this.renderer.focus.root;
+      if (this.play.active) { this.play.update(dt); if (!this.play.paused && !still) this.tickCycle(dt); } else { this.cam.scripted = this.path.on; this.updatePath(dt); this.cam.update(dt); }
+      if (!still) {
+        this.lab.update(dt, this.time);
+        this.asHer?.update(dt);
+        for (const f of this.onFrame) f(dt);
+      }
       if (this.gallery?.open) this.gallery.frame(dt);
       else this.renderer.render(this.lab.scene, this.lab.camera, dt, this.lab.frozenTime ?? this.time, false, this.play.overlay);
       this.renderer.perf.endFrame();

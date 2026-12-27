@@ -83,3 +83,13 @@ drawn again on its own, sharp, with the same lights, and laid over everything, s
 glow of the street behind are kept off it. Resident Evil 2 and 4 (remakes) and The Last of Us Part I inspect items the same way: the world goes
 soft behind the item and the item is held in front of everything. It costs only while something is held.
 Pictures: `tools/perf/examine-shots.mjs` (in the street, and right up against a house wall, where the held thing used to go into the wall).
+
+### The game holds still while you look (the owner's ask, 27 December)
+"For object viewing u can simply pause the rest of the game." Once the thing is fully raised, the street, her, the hunt and the weather stop
+(LabApp.frame skips the world's update), and the blurred picture of the last full frame is kept and laid down again each frame (FocusPass
+`drawStill`); the world, the haze and the hands are not drawn at all until it is lowered. Raising and lowering still run the game and draw it
+live, so the blur fades in and out as before. Resident Evil 2 and 4 (remakes) stop the game on their item inspection screen in the same way.
+Counted with `tools/perf/examine-shots.mjs` in the street at night: a frame with nothing held draws 485 calls and 2.16 M triangles; a frame
+while a thing is held drew 499 calls and 2.17 M triangles before (the world, then the thing again) and now draws 14 calls and
+3.7 k triangles (the thing itself and the full-screen copies). In the street the picture behind it no longer moves (21,792 pixels changed in a
+second before, 760 now: only the film grain).

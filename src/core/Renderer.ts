@@ -40,9 +40,10 @@ export class LabRenderer {
   private readonly vol = new VolumetricPass();
   /**
    * A thing held up to look at (gameplay/Examine.ts, set by story/StoryHost): `root` and how far it is raised, `k` 0..1. While `k` is above zero the world, the hands
-   * and the haze are blurred by `k` and the thing is drawn sharp in front of everything (camera/FocusPass).
+   * and the haze are blurred by `k` and the thing is drawn sharp in front of everything (camera/FocusPass). `still`: it is fully raised and the rest of the game is
+   * paused (LabApp.frame), so the blurred world is drawn once and kept: each frame then draws only the thing and two full-screen copies.
    */
-  readonly focus: { root: Object3D | null; k: number } = { root: null, k: 0 };
+  readonly focus: { root: Object3D | null; k: number; still: boolean } = { root: null, k: 0, still: false };
   private readonly focusFx = new FocusPass();
   /** Debug: scale the scattering and/or show it alone (set from the console / tools). */
   /** gain/only are debug dials; toe/ceil shape how scattered light is composited (see LensPass): toe hides a faint uniform veil, ceil bounds what a beam can add. */
@@ -135,14 +136,19 @@ export class LabRenderer {
     const baseFov = camera.fov;
     if (os !== 1) { camera.fov = (2 * Math.atan(os * Math.tan((baseFov * Math.PI) / 360)) * 180) / Math.PI; camera.updateProjectionMatrix(); }
     const held = this.focus.k > 0.002 && this.focus.root ? this.focus.root : null, heldShown = held?.visible ?? false;
-    if (held) held.visible = false;                                    // the world is drawn without it (it is drawn on its own, sharp, after the blur)
-    gl.setRenderTarget(target); target.resolveDepthBuffer = true; gl.render(scene, camera);
-    if (held) held.visible = heldShown;
+    // the game is paused behind a thing held up to look at: the blurred world kept from the frame it was fully raised is drawn instead of the world
+    const kept = !!held && heldShown && this.focus.still && this.focus.k >= 0.999 && this.focusFx.hasStill(target);
     const volOn = wantDepth && !!target.depthTexture && atm!.volumetricsActive;
-    if (volOn) this.vol.render(gl, camera, target.depthTexture!, atm!, rtW, rtH);
-    if (wantDepth) target.resolveDepthBuffer = false;                  // the overlay clears and redraws depth: keep the WORLD depth for the lens pass
-    this.drawOverlay(overlay, os);
-    if (held && heldShown) { this.focusFx.blurInto(gl, target, this.focus.k); this.drawHeld(scene, camera, target, held); }
+    if (kept) { this.focusFx.drawStill(gl, target); this.drawHeld(scene, camera, target, held!); }
+    else {
+      if (held) held.visible = false;                                    // the world is drawn without it (it is drawn on its own, sharp, after the blur)
+      gl.setRenderTarget(target); target.resolveDepthBuffer = true; gl.render(scene, camera);
+      if (held) held.visible = heldShown;
+      if (volOn) this.vol.render(gl, camera, target.depthTexture!, atm!, rtW, rtH);
+      if (wantDepth) target.resolveDepthBuffer = false;                  // the overlay clears and redraws depth: keep the WORLD depth for the lens pass
+      this.drawOverlay(overlay, os);
+      if (held && heldShown) { this.focusFx.blurInto(gl, target, this.focus.k); this.drawHeld(scene, camera, target, held); } else this.focusFx.forgetStill();
+    }
     target.resolveDepthBuffer = true;
     if (os !== 1) { camera.fov = baseFov; camera.updateProjectionMatrix(); }
     this.lastScene = { calls: gl.info.render.calls, triangles: gl.info.render.triangles };
@@ -152,7 +158,7 @@ export class LabRenderer {
     this.updateMotion(camera, dt, jump);
     this.lensPass.set(this.lens, this.grade, this.res, time, this.motion);
     this.lensPass.setVolDebug(this.volDebug.gain, this.volDebug.only, this.volDebug.toe, this.volDebug.ceil);
-    const haze = volOn && held && heldShown ? this.focusFx.haze(gl, this.vol.texture!, this.vol.size.x, this.vol.size.y, this.focus.k) : this.vol.texture;
+    const haze = !volOn ? null : kept ? this.focusFx.keptHaze : held && heldShown ? this.focusFx.haze(gl, this.vol.texture!, this.vol.size.x, this.vol.size.y, this.focus.k) : this.vol.texture;
     this.lensPass.setAtmosphere(volOn ? haze : null, volOn ? target.depthTexture : null, this.vol.size, camera.near, camera.far);
     this.lensPass.setFocus(held && heldShown ? this.focusFx.objectTexture : null);
     (this.lensPass.material.uniforms['uFixedExposure'] as { value: number }).value = this.fixedExposure;

@@ -29,6 +29,7 @@ export class Examine {
 
   constructor(private readonly camera: Camera, private readonly scene: Object3D) {}
   get active(): boolean { return this.item !== null; }
+  /** fully raised and being looked at (not on its way up or down): the rest of the game holds still (camera/FocusPass, LabApp.frame) */ get still(): boolean { return !!this.item && !this.leaving && this.t >= 1; }
   /** how far it is raised, eased 0..1 (the focus on it follows this: camera/FocusPass) */ get lift(): number { const t = this.t; return this.item ? t * t * (3 - 2 * t) : 0; }
   /** while true the player's legs and look stay still */ get holding(): boolean { return this.item !== null; }
 
