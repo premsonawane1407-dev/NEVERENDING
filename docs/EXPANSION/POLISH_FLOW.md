@@ -74,3 +74,12 @@ lil-gui and the Lab's control panel are loaded only on the Lab's own addresses.
 * Whether the integrated Radeon still stutters, and the frame times after these changes, need the owner's laptops.
 * Browsers without `KHR_parallel_shader_compile` (software rendering, some others) still finish linking a shader when it is first drawn; there the house
   is a frame later to show, but the stall is the same size as before, not larger.
+
+## Looking at a thing in the hands (the owner's ask, 27 December)
+"When viewing an object, blur out hands, light and environment, only the object should be visible clearly", and "object should be at front,
+everything behind it". `camera/FocusPass.ts`: while a thing is raised (gameplay/Examine.ts), the world, the hands, the torch beam and the haze are
+blurred (half size, two Gaussian passes each way) and faded in with the lift itself, so the blur comes and goes with the object. The object is
+drawn again on its own, sharp, with the same lights, and laid over everything, so it can no longer go into a wall or the hands; the haze and the
+glow of the street behind are kept off it. Resident Evil 2 and 4 (remakes) and The Last of Us Part I inspect items the same way: the world goes
+soft behind the item and the item is held in front of everything. It costs only while something is held.
+Pictures: `tools/perf/examine-shots.mjs` (in the street, and right up against a house wall, where the held thing used to go into the wall).
